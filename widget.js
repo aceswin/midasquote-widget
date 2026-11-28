@@ -3366,6 +3366,7 @@
         });
         return {
           kind: mstep ? 'meas' : '',
+          img: mstep && c.img ? String(c.img) : '',
           meas: mstep ? c.meas : '',
           id: c.id,
           name: String(c.name || 'Extras'),
@@ -3542,7 +3543,9 @@
       const key = `${p}-cc-${cat.id}`;
       let body;
       if (cat.kind === 'meas') {
-        body = `<div class="mq-grid3 mq-cc-measstep" id="mq-${p}-ccm-${cat.id}"></div>`;
+        // Nov 28 (Jordan): optional picture (e.g. how to measure) above the box; tap to zoom.
+        const mimg = cat.img ? `<img class="mq-cc-mimg" src="${mqCcEsc(cat.img)}" alt="" loading="lazy" onerror="this.style.display='none'" onclick="window.mqPhotoLightbox && window.mqPhotoLightbox(this.src, ${mqCcEsc(JSON.stringify(cat.name))})" style="display:block;width:100%;max-width:420px;max-height:280px;object-fit:contain;border-radius:10px;border:1px solid #e5e7eb;background:#f9fafb;margin:0 0 14px;cursor:zoom-in"/>` : '';
+        body = `${mimg}<div class="mq-grid3 mq-cc-measstep" id="mq-${p}-ccm-${cat.id}"></div>`;
       } else if (cat.answer === 'one') {
         const opts = cat.items.map(it => ({
           value: it.id, label: it.name, photoUrl: it.photoUrl, featured: it.featured, icon: '✨', price: it.rate,

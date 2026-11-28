@@ -6977,9 +6977,14 @@ window.mqphGoToWizard = function() {
       let top = document.getElementById('mqph-top');
       if (!top) { top = document.createElement('div'); top.id = 'mqph-top'; intro.after(top); }
       if (!bar || bar.parentNode !== top) { if (bar) bar.remove(); bar = document.createElement('div'); bar.id = 'mqcc-fbar'; top.prepend(bar); }
-      if (!document.getElementById('mq-training-video-pricing') && typeof window.mqTrainingVideoBlockHTML === 'function') {
+      // The video spot always lives here, under the filter bar (moved here
+      // if the dashboard had already put one under the page header).
+      const tvSlot = page.querySelector('.mq-tv-slot[data-tv="pricing"]');
+      if (tvSlot && !top.contains(tvSlot)) { const w = document.createElement('div'); w.id = 'mqph-top-video'; w.appendChild(tvSlot); top.appendChild(w); }
+      else if (!tvSlot && typeof window.mqTrainingVideoBlockHTML === 'function') {
         const v = document.createElement('div'); v.id = 'mqph-top-video'; v.innerHTML = window.mqTrainingVideoBlockHTML('pricing'); top.appendChild(v);
       }
+      if (typeof window.mqTvRefreshAll === 'function') window.mqTvRefreshAll();
       const hw = page.querySelector('.mq-pricing-hardware-note');
       if (hw && hw.previousElementSibling !== top) top.after(hw);
     }
@@ -7221,6 +7226,12 @@ window.mqphGoToWizard = function() {
               <div id="mqcc-cat-mprice-here" class="mqph-field"><label>Price</label><div class="mqcc-money" style="max-width:320px"><span>$</span><input type="number" id="mqcc-cat-mrate" min="0" step="0.01" placeholder="0.00"/><em id="mqcc-cat-mper">per sq ft</em></div></div>
               <div id="mqcc-cat-mprice-later" class="mqcc-hint" style="display:none;margin:-4px 0 16px">Customers enter the number here, then options in a later step use it — e.g. ${mqccIsCab() ? '<em>Door style</em> with Shaker at $28 per sq ft' : '<em>Type of flooring</em> with Hardwood at $7.25 per sq ft'}. When you add those options, pick <strong>per sq ft of</strong> this measurement.</div>
               <div class="mqph-field"><label>Name on the quote (optional)</label><input type="text" id="mqcc-cat-mlabel" maxlength="40" placeholder="e.g. Door area" style="max-width:320px"/></div>
+              <div class="mqph-field"><label>Picture (optional)</label>
+                <input type="hidden" id="mqcc-cat-mimg" value=""/>
+                <input type="file" id="mqcc-cat-mimg-file" accept="image/*" style="display:none" onchange="mqccCatMImgUpload(this)"/>
+                <div id="mqcc-cat-mimg-box"></div>
+                <div style="font-size:11px;color:#6b7280;margin-top:6px;line-height:1.45">Shows above the box customers type in — great for a how-to-measure picture. They can tap it to see it bigger.</div>
+              </div>
             </div>
             <div class="mqph-field" id="mqcc-cat-answer-wrap"><label>Customers can pick</label>
               <select id="mqcc-cat-answer" onchange="mqccCatAnswerChanged()">
@@ -7582,6 +7593,8 @@ window.mqphGoToWizard = function() {
     document.getElementById('mqcc-cat-mlabel').value = m && c && m.label !== c.name ? m.label : '';
     document.getElementById('mqcc-cat-mrate').value = c && c.kind === 'meas' && parseFloat(c.rate) > 0 ? c.rate : '';
     document.getElementById('mqcc-cat-mpmode').value = c && c.kind === 'meas' && !(parseFloat(c.rate) > 0) ? 'later' : 'here';
+    document.getElementById('mqcc-cat-mimg').value = c && c.kind === 'meas' && c.img ? c.img : '';
+    mqccCatMImgRender();
     window._mqccRowsGone = [];
     window._mqccKindWas = kind;
     window._mqccRows = c ? (c.kind === 'meas' ? [] : mqccItems(c.id).map(mqccRowFromItem)) : [{ name: '', rate: '', how: 'flat' }];
@@ -7809,13 +7822,43 @@ window.mqphGoToWizard = function() {
     if (window._mqShopRecord && window._mqShopRecord.fields) window._mqShopRecord.fields['Hidden widget tabs'] = json;
   }
   // What a measurement step looks like on the widget (live preview).
-  function mqccMeasStepPvHtml(name, desc, label, type, unit, rate) {
+  // Nov 28 (Jordan): measurement steps can show a picture (library or own upload).
+  function mqccCatMImgRender() {
+    const box = document.getElementById('mqcc-cat-mimg-box'); if (!box) return;
+    const url = (document.getElementById('mqcc-cat-mimg') || {}).value || '';
+    const btn = 'display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font:600 13px inherit;color:#111827;cursor:pointer';
+    box.innerHTML = `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      ${url ? `<img src="${mqccEsc(url)}" alt="" style="width:120px;height:80px;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb;background:#f3f4f6"/>` : ''}
+      <span id="mqcc-cat-mimg-btns" style="display:inline-flex;gap:8px;flex-wrap:wrap">
+        ${typeof window.mqImgLibPickFor === 'function' ? `<button type="button" style="${btn}" onclick="mqccCatMImgLib()">🖼️ Choose from library</button>` : ''}
+        <button type="button" style="${btn}" onclick="document.getElementById('mqcc-cat-mimg-file').click()">📤 ${url ? 'Upload a different one' : 'Upload your own'}</button>
+        ${url ? `<button type="button" style="${btn};color:#b91c1c" onclick="mqccCatMImgSet('')">✕ Remove</button>` : ''}
+      </span>
+      <span id="mqcc-cat-mimg-st" style="font-size:12px;color:#6b7280"></span>
+    </div>`;
+  }
+  window.mqccCatMImgSet = function(url) {
+    const h = document.getElementById('mqcc-cat-mimg'); if (h) h.value = url || '';
+    mqccCatMImgRender(); try { mqccDraftCatPreview(); } catch (e) {}
+  };
+  window.mqccCatMImgLib = function() { window.mqImgLibPickFor(url => window.mqccCatMImgSet(url)); };
+  window.mqccCatMImgUpload = async function(input) {
+    const file = input.files && input.files[0]; input.value = '';
+    if (!file) return;
+    const st = document.getElementById('mqcc-cat-mimg-st');
+    if (typeof window.mqUploadImageFile !== 'function') { if (st) st.textContent = 'Please refresh the page and try again.'; return; }
+    if (st) { st.textContent = 'Uploading…'; st.style.color = '#6b7280'; }
+    try { window.mqccCatMImgSet(await window.mqUploadImageFile(file, 'measure-guides')); }
+    catch (e) { const s2 = document.getElementById('mqcc-cat-mimg-st'); if (s2) { s2.textContent = 'Upload failed — try again.'; s2.style.color = '#b91c1c'; } }
+  };
+  function mqccMeasStepPvHtml(name, desc, label, type, unit, rate, img) {
     const u = mqccMeasUnitWord(type, unit);
     const sampleN = type === 'count' ? 6 : (type === 'lft' ? 24 : 48);
     const calc = type === 'count' ? '' : `<div style="font-size:12.5px;color:#2563eb;font-weight:600;margin-top:10px">🧮 Use the calculator</div>`;
     return `<div style="background:#fff;border:1px solid #dbe3ef;border-radius:12px;padding:16px">
       <div style="display:flex;align-items:center;gap:10px;font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.02em;color:#111827"><span style="width:24px;height:24px;border-radius:50%;background:#1d4ed8;color:#fff;display:grid;place-items:center;font-size:12px;flex:none">📏</span>${mqccEsc(name || 'Your heading')}</div>
       ${desc ? `<div style="font-size:13px;color:#4b5563;margin:8px 0 0;line-height:1.5">${mqccEsc(desc)}</div>` : ''}
+      ${img ? `<img src="${mqccEsc(img)}" alt="" style="display:block;width:100%;max-width:420px;max-height:260px;object-fit:contain;border-radius:10px;border:1px solid #e5e7eb;background:#f9fafb;margin-top:12px"/>` : ''}
       <div style="margin-top:12px;font-size:13px;font-weight:600;color:#374151">${mqccEsc(label || name || 'Measurement')}</div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><div style="width:130px;border:1px solid #d1d5db;border-radius:8px;padding:9px 11px;font-size:15px;font-weight:600;color:#111827;background:#fff">${sampleN}</div><span style="font-size:13px;color:#6b7280">${mqccEsc(u)}</span></div>
       ${calc}
@@ -7917,7 +7960,9 @@ window.mqphGoToWizard = function() {
         cats[ci].kind = 'meas';
         if (rate > 0) cats[ci].rate = Math.round(rate * 100) / 100; else delete cats[ci].rate;
         if (mLabel) cats[ci].priceName = mLabel; else delete cats[ci].priceName;
-      } else if (ci >= 0) { delete cats[ci].kind; delete cats[ci].meas; delete cats[ci].rate; delete cats[ci].priceName; }
+        const mImg = ((document.getElementById('mqcc-cat-mimg') || {}).value || '').trim();
+        if (mImg) cats[ci].img = mImg; else delete cats[ci].img;
+      } else if (ci >= 0) { delete cats[ci].kind; delete cats[ci].meas; delete cats[ci].rate; delete cats[ci].priceName; delete cats[ci].img; }
       await mqccSaveCats(cats);
       await mqccSaveCatRooms(id, roomPick);
       // Switched kind on an existing step.
@@ -9238,7 +9283,7 @@ window.mqphGoToWizard = function() {
     if (!box) return;
     if (document.getElementById('mqcc-cat-kind').value === 'meas') {
       const t = document.getElementById('mqcc-cat-mtype').value;
-      box.innerHTML = mqccMeasStepPvHtml(document.getElementById('mqcc-cat-name').value.trim(), document.getElementById('mqcc-cat-desc').value.trim(), document.getElementById('mqcc-cat-mlabel').value.trim(), t, document.getElementById('mqcc-cat-munit').value, (document.getElementById('mqcc-cat-mpmode').value === 'later' ? 0 : (parseFloat(document.getElementById('mqcc-cat-mrate').value) || 0)))
+      box.innerHTML = mqccMeasStepPvHtml(document.getElementById('mqcc-cat-name').value.trim(), document.getElementById('mqcc-cat-desc').value.trim(), document.getElementById('mqcc-cat-mlabel').value.trim(), t, document.getElementById('mqcc-cat-munit').value, (document.getElementById('mqcc-cat-mpmode').value === 'later' ? 0 : (parseFloat(document.getElementById('mqcc-cat-mrate').value) || 0)), (document.getElementById('mqcc-cat-mimg') || {}).value || '')
         + `<div style="font-size:11px;color:#6b7280;line-height:1.5;margin-top:10px">📍 Step goes: <strong>${mqccEsc(mqccPlaceLabel(document.getElementById('mqcc-cat-after').value, (document.getElementById('mqcc-cat-qt') || {}).value || ''))}</strong></div>`;
       return;
     }

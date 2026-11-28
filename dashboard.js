@@ -2084,12 +2084,18 @@ window.logoutMember = async function () {
   function mqTvBuiltIn(key) { const v = MQ_TRAINING_VIDEOS[key]; return v ? 'https://youtu.be/' + v.youtubeId : ''; }
   try { window._mqTvCfg = JSON.parse(localStorage.getItem('mq-tv-cfg') || 'null') || null; } catch (e) { window._mqTvCfg = null; }
   function mqTvIsCab() { try { return !!mqBizOf((window._mqShopRecord || {}).fields || {}).cab; } catch (e) { return true; } }
-  function mqTvUrl(key) {
+  // Nov 28 (Jordan): cabinet shops get BOTH videos (cabinet one first,
+  // then the everyone-else one); other shops get the everyone-else one.
+  function mqTvUrls(key) {
     const c = (window._mqTvCfg || {})[key] || {};
     const cab = 'cab' in c ? String(c.cab || '').trim() : mqTvBuiltIn(key);
-    if (cab && mqTvIsCab()) return cab;
-    return String(c.all || '').trim();
+    const all = String(c.all || '').trim();
+    const out = (mqTvIsCab() ? [cab, all] : [all]).filter(u => u && mqTvEmbed(u));
+    return out.filter((u, i) => out.indexOf(u) === i);
   }
+  // One string for the page's video(s) — also what "Hide video" remembers,
+  // so adding a new video to a page shows it again.
+  function mqTvUrl(key) { return mqTvUrls(key).join(' '); }
   // YouTube / Vimeo / Loom / a direct video file → what to embed.
   function mqTvEmbed(url) {
     const u = String(url || '').trim(); let m;
@@ -2107,18 +2113,20 @@ window.logoutMember = async function () {
     return h === true ? url === mqTvBuiltIn(key) : h === url;
   }
   function mqTvInner(key) {
-    const url = mqTvUrl(key); const e = mqTvEmbed(url);
-    if (!e) return '';
+    const embeds = mqTvUrls(key).map(mqTvEmbed).filter(Boolean);
+    if (!embeds.length) return '';
     const hidden = mqTvHidden(key);
     const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-    const player = e.kind === 'file'
+    const player = e => e.kind === 'file'
       ? `<video src="${esc(e.src)}" controls preload="metadata" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;background:#000"></video>`
       : `<iframe src="${esc(e.src)}" title="Training video" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="position:absolute;top:0;left:0;width:100%;height:100%;border:0"></iframe>`;
-    const tip = e.kind === 'yt' ? `<div style="max-width:640px;margin-top:6px;font-size:12px;color:#6b7280;line-height:1.5">Video looks blurry? Click the ⚙ gear on the video → Quality → 1080p, or <a href="${esc(e.open)}" target="_blank" rel="noopener" style="color:#2563eb">watch it on YouTube</a>.</div>` : '';
+    const yt = embeds.find(e => e.kind === 'yt');
+    const tip = yt ? `<div style="margin-top:6px;font-size:12px;color:#6b7280;line-height:1.5">Video looks blurry? Click the ⚙ gear on the video → Quality → 1080p${embeds.length === 1 ? `, or <a href="${esc(yt.open)}" target="_blank" rel="noopener" style="color:#2563eb">watch it on YouTube</a>` : ''}.</div>` : '';
+    const two = embeds.length > 1;
     return `
       <div id="mq-training-video-${key}" style="display:${hidden ? 'none' : 'block'};margin-bottom:1rem">
-        <div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;color:#1a1a1a;margin-bottom:8px">Watch the video <span style="font-size:17px">→</span></div>
-        <div style="position:relative;width:100%;max-width:640px;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#000">${player}</div>
+        <div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;color:#1a1a1a;margin-bottom:8px">${two ? 'Watch the videos' : 'Watch the video'} <span style="font-size:17px">→</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:14px">${embeds.map((e, i) => `<div style="flex:1 1 360px;max-width:640px">${two ? `<div style="font-size:12px;font-weight:600;color:#6b7280;margin-bottom:5px">Video ${i + 1}</div>` : ''}<div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#000">${player(e)}</div></div>`).join('')}</div>
         ${tip}
         <button type="button" class="mq-btn mq-btn-sm" style="margin-top:10px" onclick="mqHideTrainingVideo('${key}')">Hide video</button>
       </div>
@@ -2132,6 +2140,18 @@ window.logoutMember = async function () {
   // Redraw every video spot + the header "Watch video" buttons (after the
   // links load, or the shop's trades change).
   window.mqTvRefreshAll = function() {
+    // Safety net: a page with a video link but no video spot (or only an
+    // empty one) gets one under its header (Pricing: under the filter bar).
+    MQ_TV_PAGES.forEach(([k]) => {
+      const pg = document.getElementById('mq-page-' + k); if (!pg || !mqTvUrls(k).length) return;
+      const hiddenIn = el => { for (let e = el.parentElement; e && e !== pg; e = e.parentElement) if (e.style.display === 'none' || (e.offsetParent === null && getComputedStyle(e).display === 'none')) return true; return false; };
+      const slots = [...pg.querySelectorAll(`.mq-tv-slot[data-tv="${k}"]`)];
+      if (slots.some(x => !hiddenIn(x))) return;
+      const sl = slots[0] || document.createElement('div'); sl.className = 'mq-tv-slot'; sl.dataset.tv = k;
+      const top = k === 'pricing' && document.getElementById('mqph-top');
+      const ph = pg.querySelector('.mqt-ph');
+      if (top) top.appendChild(sl); else if (ph) ph.insertAdjacentElement('afterend', sl); else pg.prepend(sl);
+    });
     document.querySelectorAll('.mq-tv-slot[data-tv]').forEach(sl => { const html = mqTvInner(sl.dataset.tv); if (sl.dataset.html !== html) { sl.innerHTML = html; sl.dataset.html = html; } });
     document.querySelectorAll('.mqt-video[data-video]').forEach(b => { try { mqtVideoLabel(b); } catch (e) {} });
   };
@@ -2156,7 +2176,7 @@ window.logoutMember = async function () {
     const inp = 'width:100%;box-sizing:border-box;font-size:12.5px;padding:7px 9px;border:1px solid #d1d5db;border-radius:6px';
     box.innerHTML = `
       <div style="display:grid;grid-template-columns:170px 1fr 1fr;gap:8px 10px;align-items:center;font-size:13px">
-        <div></div><div style="font-size:11.5px;font-weight:700;color:#374151">Cabinet shops</div><div style="font-size:11.5px;font-weight:700;color:#374151">Everyone else</div>
+        <div></div><div style="font-size:11.5px;font-weight:700;color:#374151">Cabinet shops <span style="font-weight:500;color:#6b7280">(see this + Everyone else)</span></div><div style="font-size:11.5px;font-weight:700;color:#374151">Everyone else</div>
         ${MQ_TV_PAGES.map(([k, l]) => { const c = cfg[k] || {}; const cab = 'cab' in c ? c.cab : mqTvBuiltIn(k);
           return `<div style="font-weight:600;color:#111">${esc(l)}</div>
             <input type="url" data-tvk="${k}" data-tvw="cab" value="${esc(cab)}" placeholder="YouTube, Vimeo or Loom link" style="${inp}"/>
@@ -2491,7 +2511,7 @@ window.logoutMember = async function () {
   }
   // Header row on every page: title + description left, buttons right.
   function mqtVideoHidden(key) { return mqTvHidden(key); }
-  function mqtVideoLabel(btn) { const k = btn.dataset.video; btn.style.display = mqTvUrl(k) && mqTvEmbed(mqTvUrl(k)) ? '' : 'none'; btn.innerHTML = mqtVideoHidden(k) ? mqtSvg('play', 14) + 'Watch video' : mqtSvg('x', 14) + 'Hide video'; }
+  function mqtVideoLabel(btn) { const k = btn.dataset.video; btn.style.display = mqTvUrls(k).length ? '' : 'none'; btn.innerHTML = mqtVideoHidden(k) ? mqtSvg('play', 14) + 'Watch video' : mqtSvg('x', 14) + 'Hide video'; }
   window.mqtToggleVideo = async function (key) {
     if (mqtVideoHidden(key)) {
       const p = window.mqReshowTrainingVideo(key);
@@ -7041,12 +7061,24 @@ ${W} .mqs2-fhead{position:static}
     if (st.picked.has(i)) st.picked.delete(i); else st.picked.add(i);
     mqImgLibRender();
   };
+  // Nov 28: pick ONE library picture for something other than a project
+  // type (Pricing → measurement step picture). Opens on Measuring guides.
+  window.mqImgLibPickFor = async function(cb) {
+    await window.mqImgLibOpen(null, 'slot', 0);
+    if (window._mqImgLib) window._mqImgLib.cb = cb;
+  };
+  // Upload one picture (resized like every upload) → its link.
+  window.mqUploadImageFile = function(file, category) {
+    const tok = (window._mqShopRecord && window._mqShopRecord.fields && window._mqShopRecord.fields['Shop token']) || 'unknown-shop';
+    return mqUploadImage(file, tok, category || 'general');
+  };
   window.mqImgLibApply = async function() {
     const st = window._mqImgLib;
     if (!st) return;
     const urls = [...st.picked].map(i => st.all[i].url); // in the order they were picked
     document.getElementById('mq-imglib-overlay')?.remove();
     if (!urls.length) return;
+    if (typeof st.cb === 'function') { st.cb(urls[0]); return; } // mqImgLibPick (Pricing → measurement step picture)
     await mqSaveRooms(); // keep any unsaved edits first
     const r = (window._mqRooms || []).find(x => x.id === st.roomId);
     if (!r) return;
