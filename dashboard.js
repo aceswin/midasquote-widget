@@ -267,7 +267,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     shop:      { label: '💾 Save changes',  fn: () => window.mqSaveShop() },
     rooms:     { label: '💾 Save changes',  fn: () => window.mqSaveRooms() },
     products:  { label: '💾 Save changes',  fn: () => window.mqSaveProducts() },
-    templates: { label: '💾 Save all changes', fn: () => { window.mqSaveMasterRoomDefs(); window.mqSaveTemplatePhotos(); } },
+    templates: { label: '💾 Save all changes', fn: async () => { window.mqSaveMasterRoomDefs(); window.mqSaveTemplatePhotos(); if (document.querySelector('#mq-tv-admin input[data-tvk]') && window.mqTvAdminSave) await window.mqTvAdminSave(); } },
   };
 
   // Per-tab help content shown in the "Need help?" modal. Written as plain
@@ -2155,11 +2155,27 @@ window.logoutMember = async function () {
     document.querySelectorAll('.mq-tv-slot[data-tv]').forEach(sl => { const html = mqTvInner(sl.dataset.tv); if (sl.dataset.html !== html) { sl.innerHTML = html; sl.dataset.html = html; } });
     document.querySelectorAll('.mqt-video[data-video]').forEach(b => { try { mqtVideoLabel(b); } catch (e) {} });
   };
+  // Nov 28: the links now live in their own row (Proposal templates table,
+  // "MQLIB:tv:videos" on the MASTER_TEMPLATE shop — every shop can read it).
+  // They used to sit inside the template shop's Photos field, which is shared
+  // with the image library and close to Airtable's 100k limit, so saves
+  // could fail and the links vanished. Old Photos copy is still read as a
+  // fallback until the first save.
+  async function mqTvReadCfg(masterRec) {
+    try {
+      const rows = await mqLibRows('tv');
+      const row = (rows || []).find(r => r.key === 'videos');
+      if (row) { window._mqTvRec = row.id; return row.body && typeof row.body === 'object' ? row.body : {}; }
+    } catch (e) { console.warn('Training videos: row read failed', e); }
+    let rec = masterRec;
+    if (!rec) { const recs = await atGet(CONFIG.SHOPS_TABLE, `{Shop name} = "${MASTER_TEMPLATE_SHOP_NAME}"`); rec = recs[0]; }
+    let photos = {}; try { photos = rec && rec.fields['Photos'] ? JSON.parse(rec.fields['Photos']) : {}; } catch (e) {}
+    let cfg = {}; try { cfg = photos.__trainingVideos ? JSON.parse(photos.__trainingVideos) : {}; } catch (e) {}
+    return cfg;
+  }
   async function mqTvLoad() {
     try {
-      const recs = await atGet(CONFIG.SHOPS_TABLE, `{Shop name} = "${MASTER_TEMPLATE_SHOP_NAME}"`);
-      let photos = {}; try { photos = recs[0] && recs[0].fields['Photos'] ? JSON.parse(recs[0].fields['Photos']) : {}; } catch (e) {}
-      let cfg = {}; try { cfg = photos.__trainingVideos ? JSON.parse(photos.__trainingVideos) : {}; } catch (e) {}
+      const cfg = await mqTvReadCfg();
       window._mqTvCfg = cfg;
       try { localStorage.setItem('mq-tv-cfg', JSON.stringify(cfg)); } catch (e) {}
       window.mqTvRefreshAll();
@@ -2169,9 +2185,7 @@ window.logoutMember = async function () {
   // Templates (admin) → 🎬 Training videos.
   window.mqTvAdminRender = async function() {
     const box = document.getElementById('mq-tv-admin'); if (!box) return;
-    let master; try { master = await ensureMasterTemplateShop(); } catch (e) { box.innerHTML = '<div style="color:#b91c1c;font-size:13px">Could not load the template shop.</div>'; return; }
-    let photos = {}; try { photos = master.fields['Photos'] ? JSON.parse(master.fields['Photos']) : {}; } catch (e) {}
-    let cfg = {}; try { cfg = photos.__trainingVideos ? JSON.parse(photos.__trainingVideos) : {}; } catch (e) {}
+    let cfg; try { cfg = await mqTvReadCfg(); } catch (e) { box.innerHTML = '<div style="color:#b91c1c;font-size:13px">Could not load the video links.</div>'; return; }
     const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
     const inp = 'width:100%;box-sizing:border-box;font-size:12.5px;padding:7px 9px;border:1px solid #d1d5db;border-radius:6px';
     box.innerHTML = `
@@ -2201,16 +2215,14 @@ window.logoutMember = async function () {
     Object.keys(cfg).forEach(k => { const c = cfg[k]; if (c.cab === mqTvBuiltIn(k)) delete c.cab; if (!c.all) delete c.all; if (!Object.keys(c).length) delete cfg[k]; });
     say('Saving…');
     try {
-      const master = await ensureMasterTemplateShop();
-      let photos = {}; try { photos = master.fields['Photos'] ? JSON.parse(master.fields['Photos']) : {}; } catch (e) {}
-      photos.__trainingVideos = JSON.stringify(cfg);
-      const json = JSON.stringify(photos);
-      await atUpdate(CONFIG.SHOPS_TABLE, master.id, { 'Photos': json });
-      master.fields['Photos'] = json;
+      window._mqTvRec = await mqLibSave('tv', 'videos', cfg, window._mqTvRec);
+      // Read it back so "Saved" only shows when it really is.
+      const back = await mqTvReadCfg();
+      if (JSON.stringify(back) !== JSON.stringify(cfg)) throw new Error('read-back mismatch');
       window._mqTvCfg = cfg; try { localStorage.setItem('mq-tv-cfg', JSON.stringify(cfg)); } catch (e) {}
       window.mqTvRefreshAll();
       say('✓ Saved — every shop sees these now.', '#16a34a');
-    } catch (e) { say('Could not save — try again.', '#dc2626'); }
+    } catch (e) { console.error('Training videos save failed', e); say('Could not save — ' + String(e && e.message || e).slice(0, 160), '#dc2626'); }
   };
   // Exposed on window (unlike most of this file's helpers) because the
   // Pricing tab's own content isn't rendered from this file's buildHTML —
@@ -22613,7 +22625,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   // Stay; closing or reloading the browser tab gets the browser's own
   // "Leave site?" warning. Fields that save themselves don't count.
   const MQ_DIRTY = new Set(); window._mqDirty = MQ_DIRTY;
-  const MQ_SAVE_FNS = { shop: ['mqSaveShop'], rooms: ['mqSaveRooms'], products: ['mqSaveProducts'], templates: ['mqSaveMasterRoomDefs', 'mqSaveTemplatePhotos'] };
+  const MQ_SAVE_FNS = { shop: ['mqSaveShop'], rooms: ['mqSaveRooms'], products: ['mqSaveProducts'], templates: ['mqSaveMasterRoomDefs', 'mqSaveTemplatePhotos', 'mqTvAdminSave'] };
   const MQ_AUTOSAVE_RE = /save|mqQt|mqBiz|mqTrade|mqcc|mqLib|mqStep|atUpdate|mqRoomGrp|mqRoomSec|filter|sort|search/i;
   function mqWrapSaves() {
     Object.entries(MQ_SAVE_FNS).forEach(([pg, names]) => names.forEach(n => {
