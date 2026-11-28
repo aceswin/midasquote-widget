@@ -11675,7 +11675,15 @@
         lineItems: state.lines,
         showPrices: !!state.showPrices,
         subtotal, deposit: depositAmt, tax: taxAmt, total,
-        renderedBody: renderedBodyHtml,
+        // Nov 28: Airtable fields hold 100,000 characters at most. Squeeze out
+        // spacing between tags if a huge proposal gets close; if it still
+        // won't fit, save without the frozen copy (reprints rebuild it).
+        renderedBody: (() => {
+          let h = renderedBodyHtml;
+          if (h.length > 95000) h = h.replace(/>\s+</g, '><').replace(/\s{2,}/g, ' ');
+          if (h.length > 99000) { console.warn('Proposal too large to freeze (' + h.length + ' chars)'); return h.replace(/^[\s\S]*?(<!--mq-photos:[^>]*-->)?$/, '$1'); }
+          return h;
+        })(),
         accentColour: accent,
       };
 

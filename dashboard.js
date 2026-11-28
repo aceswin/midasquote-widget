@@ -50,8 +50,33 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const m = document.cookie.match(/(?:^|;\s*)_ms-mid=([^;]+)/);
     return m ? decodeURIComponent(m[1]) : '';
   }
+  // Nov 28: Airtable refuses any text field over 100,000 characters. Check
+  // before sending so the shop gets a clear message (never a silent loss),
+  // and remember anything getting close (Templates → Storage check shows it).
+  const MQ_FIELD_MAX = 100000, MQ_FIELD_WARN = 75000;
+  function mqFieldSizeCheck(payload) {
+    if (!payload || !payload.fields || !/^(create|update)$/.test(payload.op)) return;
+    for (const [k, v] of Object.entries(payload.fields)) {
+      const n = typeof v === 'string' ? v.length : 0;
+      if (n > MQ_FIELD_MAX - 500) {
+        mqStorageFullNotice(k, n);
+        const e = new Error(`"${k}" is full (${Math.round(n / 1000)}k of 100k characters)`); e.full = true; throw e;
+      }
+      if (n > MQ_FIELD_WARN) { (window._mqNearFull = window._mqNearFull || {})[k] = n; console.warn(`MidasQuote: "${k}" is ${Math.round(n / 1000)}k of 100k characters`); }
+    }
+  }
+  function mqStorageFullNotice(field, n) {
+    let d = document.getElementById('mq-storage-full');
+    if (!d) {
+      d = document.createElement('div'); d.id = 'mq-storage-full';
+      d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100050;max-width:min(560px,92vw);background:#7f1d1d;color:#fff;padding:12px 16px;border-radius:10px;font:600 13px Inter,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.25)';
+      document.body.appendChild(d);
+    }
+    d.innerHTML = `That change couldn't be saved — this part of your account is full. Please message support (Account &amp; help → Support) and we'll make room. <span style="opacity:.7;font-weight:500">(${String(field).replace(/</g, '&lt;')}: ${Math.round(n / 1000)}k)</span> <button type="button" onclick="this.parentElement.remove()" style="margin-left:8px;background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:2px 8px;cursor:pointer;font:inherit">OK</button>`;
+  }
   async function mqDash(payload, attempt) {
     attempt = attempt || 0;
+    if (!attempt) mqFieldSizeCheck(payload);
     const jwt = await mqMemberJwt();
     let res;
     try {
@@ -3760,6 +3785,12 @@ ${W} .mqs2-fhead{position:static}
               <div id="mq-imglib-admin"><div class="mq-loading">Loading...</div></div>
             </div>
             <div class="mq-card" style="margin-bottom:1.5rem">
+              <div class="mq-card-title">🧮 Storage check</div>
+              <p style="font-size:13px;color:#6b7280;margin-bottom:1rem">Airtable can hold up to 100,000 characters in one field. This scans every shop (plus specialty items and saved designs/library rows) and lists anything over half full, biggest first.</p>
+              <button type="button" class="mq-btn mq-btn-sm" onclick="mqStorageScan()">Run storage check</button>
+              <div id="mq-storage-scan" style="margin-top:12px"></div>
+            </div>
+            <div class="mq-card" style="margin-bottom:1.5rem">
               <div class="mq-card-title">🎬 Training videos</div>
               <p style="font-size:13px;color:#6b7280;margin-bottom:1rem">Paste a YouTube, Vimeo or Loom link for any dashboard page and it shows at the top of that page for every shop. <strong>Cabinet shops</strong> (Cabinetry ticked in What does your business do?) get the first link; if it's empty, they get the second. <strong>Everyone else</strong> gets the second. Leave both empty for no video. Shops can hide a video, and it stays hidden until you put up a new one.</p>
               <div id="mq-tv-admin"><div class="mq-loading">Loading...</div></div>
@@ -6998,13 +7029,23 @@ ${W} .mqs2-fhead{position:static}
     Object.entries(MQ_DEFAULT_MASTER_MEASURE_IMAGE_MAP).forEach(([k, u]) => add(u, cap(k), 'measure'));
     return out;
   }
-  function mqImgLibAdded(masterShop) {
+  // Nov 28: the admin's added library photos now live in their own rows
+  // ("MQLIB:imglib:list#0", "#1"… in the Proposal templates table — split
+  // into parts so it can never hit Airtable's 100k-per-field limit). Before,
+  // they sat inside the template shop's Photos field. Old copy is still read
+  // until the first save, which then removes it from Photos.
+  async function mqImgLibAdded(masterShop) {
+    try {
+      const v = await mqLibBigLoad('imglib', 'list');
+      if (v && Array.isArray(v.value)) { window._mqImgLibRecs = v.ids; return v.value.filter(x => x && x.url); }
+    } catch (e) { console.warn('Image library: row read failed', e); }
     let photos = {};
     try { photos = masterShop && masterShop.fields['Photos'] ? JSON.parse(masterShop.fields['Photos']) : {}; } catch(e) { photos = {}; }
     let list = [];
     try { list = photos.__imageLibrary ? JSON.parse(photos.__imageLibrary) : []; } catch(e) { list = []; }
     return Array.isArray(list) ? list.filter(x => x && x.url) : [];
   }
+  window.mqImgLibAllList = () => mqImgLibAll();
   async function mqImgLibAll() {
     const out = mqImgLibBuiltIn();
     const add = (url, label, kind) => { url = String(url || '').trim(); if (url && /^https?:\/\//.test(url) && !out.some(x => x.url === url)) out.push({ url, label, kind }); };
@@ -7016,7 +7057,7 @@ ${W} .mqs2-fhead{position:static}
         add(r.coverImage, r.name || 'Project', 'cover');
         [r.measureImage, ...(r.measureImages || [])].forEach((u, i) => add(u, (r.name || 'Project') + (i ? ` (${i + 1})` : ''), 'measure'));
       });
-      mqImgLibAdded(master).forEach(x => add(x.url, x.label || 'Photo', x.kind === 'measure' ? 'measure' : 'cover'));
+      (await mqImgLibAdded(master)).forEach(x => add(x.url, x.label || 'Photo', x.kind === 'measure' ? 'measure' : 'cover'));
     } catch(e) { console.warn('Image library: could not load the template shop', e); }
     return out;
   }
@@ -7114,7 +7155,7 @@ ${W} .mqs2-fhead{position:static}
     if (!box) return;
     let master;
     try { master = await ensureMasterTemplateShop(); } catch(e) { box.innerHTML = '<div style="color:#b91c1c;font-size:13px">Could not load the template shop.</div>'; return; }
-    const added = mqImgLibAdded(master);
+    const added = await mqImgLibAdded(master);
     const esc = mqEscHtml;
     box.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:14px">
@@ -7161,7 +7202,7 @@ ${W} .mqs2-fhead{position:static}
       if (added.length) {
         try {
           const master = await ensureMasterTemplateShop();
-          const list = mqImgLibAdded(master);
+          const list = await mqImgLibAdded(master);
           added.forEach(x => { if (!list.some(y => y.url === x.url)) list.push(x); });
           await mqImgLibAdminSave(list);
         } catch (e) { say('Could not save — try again', '#dc2626'); return; }
@@ -7172,21 +7213,51 @@ ${W} .mqs2-fhead{position:static}
     };
   };
   async function mqImgLibAdminSave(list) {
+    if (!window._mqImgLibRecs) { try { const v = await mqLibBigLoad('imglib', 'list'); if (v) window._mqImgLibRecs = v.ids; } catch (e) {} }
+    window._mqImgLibRecs = await mqLibBigSave('imglib', 'list', list, window._mqImgLibRecs || []);
+    // Moved out of the template shop's Photos — free that space (once).
     const master = await ensureMasterTemplateShop();
     let photos = {};
-    try { photos = master.fields['Photos'] ? JSON.parse(master.fields['Photos']) : {}; } catch(e) { photos = {}; }
-    photos.__imageLibrary = JSON.stringify(list);
-    const json = JSON.stringify(photos);
-    await atUpdate(CONFIG.SHOPS_TABLE, master.id, { 'Photos': json });
-    master.fields['Photos'] = json;
+    try { photos = master.fields['Photos'] ? JSON.parse(master.fields['Photos']) : {}; } catch(e) { photos = null; }
+    if (photos && ('__imageLibrary' in photos || '__trainingVideos' in photos)) {
+      delete photos.__imageLibrary; delete photos.__trainingVideos;
+      const json = JSON.stringify(photos);
+      try { await atUpdate(CONFIG.SHOPS_TABLE, master.id, { 'Photos': json }); master.fields['Photos'] = json; } catch (e) { console.warn('Could not tidy template Photos', e); }
+    }
   }
+  window.mqStorageScan = async function() {
+    const box = document.getElementById('mq-storage-scan'); if (!box) return;
+    box.innerHTML = '<div style="font-size:13px;color:#6b7280">Scanning…</div>';
+    const esc = x => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const rows = [];
+    const scan = (recs, what, nameOf) => (recs || []).forEach(r => Object.entries(r.fields || {}).forEach(([k, v]) => {
+      const n = typeof v === 'string' ? v.length : 0;
+      if (n > 50000) rows.push({ what, name: nameOf(r), field: k, n });
+    }));
+    try {
+      const [shops, specs, tpls] = await Promise.all([
+        atGet(CONFIG.SHOPS_TABLE, ''),
+        atGet(CONFIG.SPECIALTY_TABLE, '').catch(() => []),
+        atGet(CONFIG.PROPOSAL_TEMPLATES_TABLE, '').catch(() => []),
+      ]);
+      scan(shops, 'Shop', r => r.fields['Shop name'] || r.id);
+      scan(specs, 'Specialty item', r => (r.fields['Item name'] || r.id) + (r.fields['Shop'] ? '' : ''));
+      scan(tpls, 'Template / library row', r => r.fields['Template name'] || r.id);
+      rows.sort((a, b) => b.n - a.n);
+      const bar = n => { const p = Math.min(100, Math.round(n / 1000)); const c = p >= 90 ? '#dc2626' : p >= 75 ? '#d97706' : '#16a34a'; return `<div style="height:6px;border-radius:4px;background:#f3f4f6;width:140px;overflow:hidden"><div style="height:100%;width:${p}%;background:${c}"></div></div>`; };
+      box.innerHTML = rows.length
+        ? `<div style="font-size:12.5px;color:#374151;margin-bottom:8px">Checked ${shops.length} shops, ${specs.length} specialty items, ${tpls.length} template rows. Over 75% = worth tidying; over 90% = about to fail.</div>
+           <table style="width:100%;border-collapse:collapse;font-size:12.5px">${rows.map(x => `<tr style="border-top:1px solid #eef0f3"><td style="padding:6px 8px 6px 0">${esc(x.what)}: <strong>${esc(x.name)}</strong></td><td style="padding:6px 8px;color:#6b7280">${esc(x.field)}</td><td style="padding:6px 8px;white-space:nowrap">${Math.round(x.n / 1000)}k / 100k</td><td style="padding:6px 0">${bar(x.n)}</td></tr>`).join('')}</table>`
+        : `<div style="font-size:13px;color:#16a34a;font-weight:600">✓ All good — nothing is over half full (${shops.length} shops, ${specs.length} specialty items, ${tpls.length} template rows checked).</div>`;
+    } catch (e) { box.innerHTML = `<div style="font-size:13px;color:#b91c1c">Could not scan — ${esc(e.message)}</div>`; }
+  };
   window.mqImgLibAdminAdd = async function() {
     const url = (el('mq-imglib-url')?.value || '').trim();
     const label = (el('mq-imglib-label')?.value || '').trim();
     if (!/^https?:\/\//.test(url)) { showMsg('mq-templates-msg', 'Add an image link or upload a photo first.', 'error'); return; }
     try {
       const master = await ensureMasterTemplateShop();
-      const list = mqImgLibAdded(master);
+      const list = await mqImgLibAdded(master);
       if (!list.some(x => x.url === url)) list.push({ url, label: label || 'Photo', kind: el('mq-imglib-kind')?.value === 'measure' ? 'measure' : 'cover' });
       await mqImgLibAdminSave(list);
       showMsg('mq-templates-msg', '✓ Added to the image library — every shop can pick it now.');
@@ -7196,7 +7267,7 @@ ${W} .mqs2-fhead{position:static}
   window.mqImgLibAdminRemove = async function(i) {
     try {
       const master = await ensureMasterTemplateShop();
-      const list = mqImgLibAdded(master);
+      const list = await mqImgLibAdded(master);
       list.splice(i, 1);
       await mqImgLibAdminSave(list);
       mqImgLibAdminRender();
@@ -13997,6 +14068,37 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     return rec.id;
   }
   async function mqLibDelete(recId) { if (recId) { try { await atDelete(CONFIG.PROPOSAL_TEMPLATES_TABLE, recId); } catch(e) {} } }
+  // Nov 28: anything that could outgrow one row is split over several
+  // ("MQLIB:<kind>:<key>#0", "#1", …), each well under Airtable's 100k.
+  const MQ_LIB_PART = 40000; // characters of JSON per part (escaping can roughly double it)
+  async function mqLibBigLoad(kind, key) {
+    const rows = (await mqLibRows(kind)).filter(r => r.key.split('#')[0] === key && r.body && typeof r.body.s === 'string');
+    if (!rows.length) return null;
+    rows.sort((a, b) => a.body.part - b.body.part);
+    const of = rows[0].body.of;
+    const parts = []; rows.forEach(r => { if (parts[r.body.part] == null) parts[r.body.part] = r; });
+    const ids = rows.map(r => r.id);
+    if (parts.length !== of || parts.some(p => !p)) throw new Error('library parts missing');
+    return { value: JSON.parse(parts.map(p => p.body.s).join('')), ids: parts.map(p => p.id), allIds: ids };
+  }
+  async function mqLibBigSave(kind, key, value, oldIds) {
+    const json = JSON.stringify(value);
+    const chunks = []; for (let i = 0; i < json.length || i === 0; i += MQ_LIB_PART) chunks.push(json.slice(i, i + MQ_LIB_PART));
+    const ids = [];
+    for (let i = 0; i < chunks.length; i++) {
+      const body = { part: i, of: chunks.length, s: chunks[i] };
+      const rid = oldIds[i] || null;
+      let id = null;
+      if (rid) { try { await atUpdate(CONFIG.PROPOSAL_TEMPLATES_TABLE, rid, { 'Template name': `MQLIB:${kind}:${key}#${i}`, 'Body': JSON.stringify(body) }); id = rid; } catch (e) { id = null; } }
+      if (!id) id = await mqLibSave(kind, `${key}#${i}`, body, null);
+      ids.push(id);
+    }
+    for (const rid of oldIds.slice(chunks.length)) await mqLibDelete(rid);
+    const back = await mqLibBigLoad(kind, key);
+    if (!back || JSON.stringify(back.value) !== json) throw new Error('saved copy did not match');
+    for (const rid of back.allIds.filter(x => !back.ids.includes(x))) await mqLibDelete(rid); // stray duplicates
+    return back.ids;
+  }
   // A saved pack body is either one quote snapshot ({qt, rooms, …}, the
   // original shape) or {quotes:[snapshot, …]}.
   function mqPackQuotes(body) {

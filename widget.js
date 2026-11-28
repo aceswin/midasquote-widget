@@ -546,6 +546,9 @@
   // Resolves {ok:true} or {ok:false, error} with the real reason, so the
   // failure alert email can say why.
   async function mqPostLead(payload) {
+    // Nov 28: Airtable rejects any text over 100,000 characters — trim a
+    // runaway text value rather than lose the whole lead.
+    try { Object.keys(payload || {}).forEach(k => { const v = payload[k]; if (typeof v === 'string' && v.length > 98000) payload[k] = v.slice(0, 98000) + ' …(cut — too long)'; }); } catch (e) {}
     const waitsBeforeRetry = [3000, 6000, 13000, 23000];
     let lastError = '';
     for (let attempt = 0; attempt <= waitsBeforeRetry.length; attempt++) {
