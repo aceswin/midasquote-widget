@@ -13563,6 +13563,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     { id: 'insulation', label: 'Insulation', icon: 'layers', qtName: 'Insulation', group: 'interior' },
     { id: 'interiordesign', label: 'Interior design', icon: 'sofa', qtName: 'Interior design', group: 'interior' },
     { id: 'stairs', label: 'Stairs & railings', icon: 'stairs', qtName: 'Stairs & railings', group: 'interior' },
+    { id: 'glass', label: 'Glass', icon: 'window', qtName: 'Glass', group: 'interior' },
     // Renovations & building
     { id: 'contracting', label: 'Renovations / contracting', icon: 'home', qtName: 'Renovations', group: 'build' },
     { id: 'homebuild', label: 'Home building', icon: 'home', qtName: 'New home', group: 'build' },
@@ -14313,8 +14314,8 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
         return nc;
       })];
       const upd = { 'Room types': JSON.stringify(rooms), 'Custom categories': JSON.stringify(cats) };
-      [['Photos', pack.photos], ['Hidden', pack.hidden], ['Featured items', pack.featured]].forEach(([k, src]) => { const v = merge(k, src); if (v) upd[k] = v; });
-      [['Category rooms', pack.catRooms], ['Category picker labels', pack.pickerLabels]].forEach(([k, src]) => { const v = mergeCat(k, src); if (v) upd[k] = v; });
+      [['Photos', pack.photos], ['Hidden', pack.hidden], ['Featured items', pack.featured]].forEach(([k, src]) => { const v = merge(k, mqJsonObj(src, {})); if (v) upd[k] = v; });
+      [['Category rooms', pack.catRooms], ['Category picker labels', pack.pickerLabels]].forEach(([k, src]) => { const v = mergeCat(k, mqJsonObj(src, {})); if (v) upd[k] = v; });
       await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, upd);
       Object.assign(shopRec.fields, upd);
       const ctOk = mqBizOf(shopRec.fields).ct;
