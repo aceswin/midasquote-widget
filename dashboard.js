@@ -3419,6 +3419,23 @@ ${W} .mqs2-fhead{position:static}
                        pasting onto a page with a dark or unusual background, since the
                        defaults below are tuned to look right on a plain white page. -->
                   <div style="background:#f9fafb;border:1.5px solid #e5e7eb;border-radius:8px;padding:14px;margin-bottom:1.25rem">
+                    <div style="font-size:13px;font-weight:600;color:#111;margin-bottom:2px">✏️ Header &amp; trust bar wording</div>
+                    <div style="font-size:11px;color:#6b7280;margin-bottom:12px">Write it your way. Leave a box empty to use the wording shown in grey. After changing it, copy the code again and paste it into your website.</div>
+                    ${(() => { const d = mqEmbedTextDefaults(); const t = _mqHeaderText || {}; const inp = 'width:100%;box-sizing:border-box;border:1px solid #d1d5db;border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;background:#fff';
+                      return `<div style="display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:12px">
+                        <label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:600;color:#374151">Small text on top
+                          <input type="text" id="mq-embed-txt-eyebrow" maxlength="40" value="${mqEmbedEsc(t.eyebrow || '')}" placeholder="${mqEmbedEsc(d.eyebrow)}" oninput="mqUpdateEmbedText()" style="${inp}"/></label>
+                        <label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:600;color:#374151">Headline <span style="font-weight:400;color:#9ca3af">(press Enter for a second line)</span>
+                          <textarea id="mq-embed-txt-headline" rows="2" maxlength="120" placeholder="${mqEmbedEsc(d.headline)}" oninput="mqUpdateEmbedText()" style="${inp};resize:vertical">${mqEmbedEsc(t.headline || '')}</textarea></label>
+                        <label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:600;color:#374151">Paragraph <span style="font-weight:400;color:#9ca3af">(type just a dash "-" to leave it out)</span>
+                          <textarea id="mq-embed-txt-para" rows="3" maxlength="400" placeholder="${mqEmbedEsc(d.para)}" oninput="mqUpdateEmbedText()" style="${inp};resize:vertical">${mqEmbedEsc(t.para || '')}</textarea></label>
+                      </div>
+                      <div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:6px">Trust bar <span style="font-weight:400;color:#9ca3af">(type "-" to remove one)</span></div>
+                      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:12px">${MQ_TRUST_DEFAULT.map((x, i) => `<label style="display:flex;align-items:center;gap:6px;font-size:14px">${x[0]}<input type="text" id="mq-embed-txt-trust${i}" maxlength="50" value="${mqEmbedEsc((_mqTrustText || [])[i] || '')}" placeholder="${mqEmbedEsc(x[1])}" oninput="mqUpdateEmbedText()" style="${inp}"/></label>`).join('')}</div>`; })()}
+                    <button class="mq-btn mq-btn-sm" onclick="mqResetEmbedText()">↩ Use the original wording</button>
+                  </div>
+
+                  <div style="background:#f9fafb;border:1.5px solid #e5e7eb;border-radius:8px;padding:14px;margin-bottom:1.25rem">
                     <div style="font-size:13px;font-weight:600;color:#111;margin-bottom:2px">🎨 Header &amp; trust bar colors</div>
                     <div style="font-size:11px;color:#6b7280;margin-bottom:12px">Only matters if you're pasting this onto a page with a dark or unusual background — the defaults already look right on a plain white page. Doesn't touch the widget itself, which has its own colors on the Business info tab.</div>
 
@@ -21434,6 +21451,10 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   let _mqHeaderBgColor = '';
   let _mqTrustBgColor = '';
   let _mqTrustTextColor = '';
+  // Nov 29 (Jordan): shops can rewrite the header + trust bar wording.
+  // Blank = the built-in wording. Saved in 'Marketing headlines' JSON.
+  let _mqHeaderText = { eyebrow: '', headline: '', para: '' };
+  let _mqTrustText = ['', '', '', ''];
 
   let _mqHeadlineSaveTimer = null;
   function saveHeadlinesDebounced(shopRecord) {
@@ -21445,6 +21466,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
           qrColor: _mqQrCustomColor, signColor: _mqSignCustomColor,
           headerColors: { eyebrow: _mqHeaderEyebrowColor, headline: _mqHeaderHeadlineColor, para: _mqHeaderParaColor, bg: _mqHeaderBgColor },
           trustColors: { bg: _mqTrustBgColor, text: _mqTrustTextColor },
+          headerText: _mqHeaderText, trustText: _mqTrustText,
         });
         await atUpdate(CONFIG.SHOPS_TABLE, shopRecord.id, { 'Marketing headlines': payload });
         shopRecord.fields['Marketing headlines'] = payload;
@@ -21473,20 +21495,50 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">`;
 
+  const MQ_TRUST_DEFAULT = [['✅', 'No commitment required'], ['📧', 'Results sent to your inbox'], ['🔒', 'We never sell your info'], ['⚡', 'Instant ballpark estimate']];
+  function mqEmbedEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function mqEmbedTextDefaults() {
+    return { eyebrow: 'Instant Pricing', headline: `Get your ${mqCabShop() ? 'cabinet ' : ''}estimate\nin under 5 minutes`, para: "No phone tag, no awkward sales call. Fill in a few details and we'll send you a ballpark range you can actually plan around." };
+  }
+  // What the header says right now: the shop's own wording, or the default
+  // for anything left blank. A paragraph of just "-" hides it.
+  function mqEmbedTextNow() {
+    const d = mqEmbedTextDefaults(), t = _mqHeaderText || {};
+    const pick = k => { const v = String(t[k] || '').trim(); return v === '-' ? '' : (v || d[k]); };
+    return { eyebrow: pick('eyebrow'), headline: pick('headline'), para: pick('para') };
+  }
+  window.mqUpdateEmbedText = function() {
+    const g = id => (document.getElementById(id) || {}).value || '';
+    _mqHeaderText = { eyebrow: g('mq-embed-txt-eyebrow'), headline: g('mq-embed-txt-headline'), para: g('mq-embed-txt-para') };
+    _mqTrustText = [0, 1, 2, 3].map(i => g('mq-embed-txt-trust' + i));
+    window._mqRawHeaderCode = buildHeroHeaderHTML();
+    window._mqRawTrustCode = buildTrustBarHTML();
+    if (typeof window.mqUpdateCombinedEmbed === 'function') window.mqUpdateCombinedEmbed();
+    if (window._mqShopRecord) saveHeadlinesDebounced(window._mqShopRecord);
+  };
+  window.mqResetEmbedText = function() {
+    ['eyebrow', 'headline', 'para'].forEach(k => { const e = document.getElementById('mq-embed-txt-' + k); if (e) e.value = ''; });
+    [0, 1, 2, 3].forEach(i => { const e = document.getElementById('mq-embed-txt-trust' + i); if (e) e.value = ''; });
+    window.mqUpdateEmbedText();
+  };
   function buildHeroHeaderHTML() {
     const eyebrow = _mqHeaderEyebrowColor || '#b8763a';
     const headline = _mqHeaderHeadlineColor || '#3d3830';
     const para = _mqHeaderParaColor || '#5c5650';
     const bgStyle = _mqHeaderBgColor ? `background:${_mqHeaderBgColor};border-radius:12px;` : '';
+    const ht = mqEmbedTextNow();
+    const tEyebrow = mqEmbedEsc(ht.eyebrow);
+    const tHeadline = mqEmbedEsc(ht.headline).replace(/\n/g, '<br/>');
+    const tPara = mqEmbedEsc(ht.para).replace(/\n/g, '<br/>');
     return `${mqEmbedFontLinks}
 <div style="text-align:center;padding:2rem 1rem 1.5rem;${bgStyle}font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
   <div style="font-size:11px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:${eyebrow};margin-bottom:0.75rem;display:flex;align-items:center;justify-content:center;gap:10px">
     <span style="display:block;width:24px;height:1.5px;background:${eyebrow}"></span>
-    Instant Pricing
+    ${tEyebrow}
     <span style="display:block;width:24px;height:1.5px;background:${eyebrow}"></span>
   </div>
-  <h2 style="font-family:'Cormorant Garamond',Georgia,serif;font-size:32px;font-weight:600;color:${headline};line-height:1.2;margin:0 0 0.75rem;letter-spacing:-0.01em">Get your ${mqCabShop() ? 'cabinet ' : ''}estimate<br/>in under 5 minutes</h2>
-  <p style="font-size:14px;color:${para};line-height:1.7;max-width:460px;margin:0 auto">No phone tag, no awkward sales call. Fill in a few details and we'll send you a ballpark range you can actually plan around.</p>
+  <h2 style="font-family:'Cormorant Garamond',Georgia,serif;font-size:32px;font-weight:600;color:${headline};line-height:1.2;margin:0 0 0.75rem;letter-spacing:-0.01em">${tHeadline}</h2>
+  ${tPara ? `<p style="font-size:14px;color:${para};line-height:1.7;max-width:460px;margin:0 auto">${tPara}</p>` : ''}
 </div>`;
   }
 
@@ -21497,10 +21549,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const item = (icon, label) => `<div style="display:flex;align-items:center;gap:6px;font-size:13px;color:${text}"><span style="font-size:15px">${icon}</span><span>${label}</span></div>`;
     return `${mqEmbedFontLinks}
 <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:1.5rem;padding:14px 16px;background:${bg};border:1px solid ${border};border-radius:10px;margin:30px 0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
-  ${item('✅', 'No commitment required')}
-  ${item('📧', 'Results sent to your inbox')}
-  ${item('🔒', 'We never sell your info')}
-  ${item('⚡', 'Instant ballpark estimate')}
+  ${MQ_TRUST_DEFAULT.map((d, i) => { const t = (_mqTrustText[i] || '').trim(); return t === '-' ? '' : item(d[0], mqEmbedEsc(t || d[1])); }).filter(Boolean).join('\n  ')}
 </div>`;
   }
 
@@ -22737,6 +22786,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const savedTrustColors = savedHeadlines.trustColors || {};
       _mqTrustBgColor = savedTrustColors.bg || '';
       _mqTrustTextColor = savedTrustColors.text || '';
+      const ht = savedHeadlines.headerText || {}; _mqHeaderText = { eyebrow: String(ht.eyebrow || ''), headline: String(ht.headline || ''), para: String(ht.para || '') };
+      const tt = Array.isArray(savedHeadlines.trustText) ? savedHeadlines.trustText : []; _mqTrustText = [0, 1, 2, 3].map(i => String(tt[i] || ''));
     } catch(e) {}
     container.innerHTML = buildHTML(shopRecord.fields);
     try { mqtRefresh(); } catch (e) {}
