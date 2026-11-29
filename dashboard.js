@@ -3127,26 +3127,6 @@ ${W} .mqs2-fhead{position:static}
                 </div>
                 <div class="mq-toggle on" id="mq-showroom-toggle" onclick="mqToggleShowroom()"></div>
               </div>
-              <div class="mq-toggle-row" style="margin-bottom:0">
-                <div>
-                  <div style="font-size:13px;font-weight:500;color:#111">Show your logo on the widget</div>
-                  <div style="font-size:12px;color:#6b7280;margin-top:2px">Turn off if your website already shows your logo right above the widget</div>
-                </div>
-                <div class="mq-toggle on" id="mq-hdr-logo" onclick="mqHdrToggle('logo')"></div>
-              </div>
-              <div class="mq-toggle-row" style="margin-bottom:0">
-                <div>
-                  <div style="font-size:13px;font-weight:500;color:#111">Show your shop name on the widget</div>
-                </div>
-                <div class="mq-toggle on" id="mq-hdr-name" onclick="mqHdrToggle('name')"></div>
-              </div>
-              <div class="mq-toggle-row" style="margin-bottom:0">
-                <div>
-                  <div style="font-size:13px;font-weight:500;color:#111">Show your city &amp; phone number on the widget</div>
-                  <div style="font-size:12px;color:#6b7280;margin-top:2px">With all of these and the showroom link off, the widget's top bar goes away completely</div>
-                </div>
-                <div class="mq-toggle on" id="mq-hdr-contact" onclick="mqHdrToggle('contact')"></div>
-              </div>
               </div>
             </div>
 
@@ -3473,11 +3453,23 @@ ${W} .mqs2-fhead{position:static}
                     <button class="mq-btn mq-btn-sm" onclick="mqResetEmbedColors()">↩ Reset to defaults</button>
                   </div>
 
+                  <!-- Nov 29: what shows in the widget's own top bar -->
+                  <div style="background:#f9fafb;border:1.5px solid #e5e7eb;border-radius:8px;padding:14px;margin-bottom:1.25rem">
+                    <div style="font-size:13px;font-weight:600;color:#111;margin-bottom:2px">🪪 Widget top bar</div>
+                    <div style="font-size:11px;color:#6b7280;margin-bottom:12px">Already showing your logo or name right above the widget on your website? Turn them off here so they don't show twice. Turn everything off and the top bar disappears. Saves straight away — no need to re-copy your code.</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px 18px">
+                      <label style="display:flex;align-items:center;gap:7px;font-size:13px;color:#111;cursor:pointer"><input type="checkbox" id="mq-hdr-logo" checked onchange="mqHdrToggle('logo', this.checked)" style="width:16px;height:16px;accent-color:#1a1a1a"/> Logo</label>
+                      <label style="display:flex;align-items:center;gap:7px;font-size:13px;color:#111;cursor:pointer"><input type="checkbox" id="mq-hdr-name" checked onchange="mqHdrToggle('name', this.checked)" style="width:16px;height:16px;accent-color:#1a1a1a"/> Shop name</label>
+                      <label style="display:flex;align-items:center;gap:7px;font-size:13px;color:#111;cursor:pointer"><input type="checkbox" id="mq-hdr-contact" checked onchange="mqHdrToggle('contact', this.checked)" style="width:16px;height:16px;accent-color:#1a1a1a"/> City &amp; phone</label>
+                      <label style="display:flex;align-items:center;gap:7px;font-size:13px;color:#111;cursor:pointer"><input type="checkbox" id="mq-hdr-showroom" checked onchange="mqHdrToggle('showroom', this.checked)" style="width:16px;height:16px;accent-color:#1a1a1a"/> "See our showroom" button</label>
+                    </div>
+                  </div>
+
                   <!-- Live preview -->
                   <div id="mq-embed-preview-wrap" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:1rem;margin-bottom:1.25rem;transform:scale(0.75);transform-origin:top left;width:133%;margin-right:-33%">
                     <div id="mq-embed-preview-header"></div>
                     <div id="mq-embed-preview-trust"></div>
-                    <div style="background:#fff;border:1.5px dashed #d1d5db;border-radius:10px;padding:1.5rem;text-align:center;font-size:13px;color:#9ca3af" id="mq-embed-preview-widget">📋 Widget appears here</div>
+                    <div id="mq-embed-preview-widget"><div style="background:#fff;border:1.5px dashed #d1d5db;border-radius:10px;padding:1.5rem;text-align:center;font-size:13px;color:#9ca3af">📋 Loading your widget…</div></div>
                   </div>
 
                   <div class="mq-embed-box" style="margin-bottom:10px"><span id="mq-combined-embed-display" style="white-space:pre-wrap;word-break:break-all"></span></div>
@@ -5512,6 +5504,8 @@ ${W} .mqs2-fhead{position:static}
       if (previewTrust)  previewTrust.innerHTML  = (wantTrust  && trustCode)  ? trustCode  : '';
       if (previewWidget) {
         previewWidget.style.display = wantWidget ? 'block' : 'none';
+        // Only load the real widget once the builder is actually open.
+        if (wantWidget && previewWidget.offsetParent) mqEmbedPrevWidget(widgetCode);
       }
     }, 10);
   };
@@ -5606,6 +5600,7 @@ ${W} .mqs2-fhead{position:static}
     const opening = body.style.display === 'none';
     body.style.display = opening ? 'block' : 'none';
     if (arrow) arrow.style.transform = opening ? 'rotate(90deg)' : 'rotate(0deg)';
+    if (opening && key === 'websites' && window.mqUpdateCombinedEmbed) window.mqUpdateCombinedEmbed(); // loads the live widget preview
   };
 
   // ============================================================
@@ -6282,7 +6277,7 @@ ${W} .mqs2-fhead{position:static}
       const isOn = f['Show showroom'] !== 'Hide';
       toggle.classList.toggle('on', isOn);
     }
-    try { const hc = (JSON.parse(f['Hidden widget tabs'] || '{}') || {}).header || {}; ['logo', 'name', 'contact'].forEach(k => { const t = el('mq-hdr-' + k); if (t) t.classList.toggle('on', hc[k] !== false); }); } catch (e) {}
+    try { mqHdrSync(); } catch (e) {}
     const financingToggle = el('mq-financing-toggle');
     const financingLinkWrap = el('mq-financing-link-wrap');
     if (financingToggle) {
@@ -8795,6 +8790,44 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
 
 **A signed copy of this proposal will be kept on file.**`;
 
+  // Nov 29 (Jordan): the Standard / Large starters above talk about cabinets
+  // (wood movement, cleaning painted doors). Shops that don't quote
+  // Cabinetry now get these trade-neutral versions instead — for new
+  // templates, first-time seeding and "Reset to defaults". Templates a shop
+  // already has are never changed.
+  const PROPOSAL_BODY_STANDARD_GENERIC = `**Prepared for {customer_name}**
+{customer_address}
+{customer_phone}
+
+**Job name:** {job_name}
+
+{description}
+
+**Before we start:** we'll confirm final measurements and selections with you before anything is ordered. If we uncover hidden conditions once work begins (for example damage, rot, or wiring or plumbing that needs attention), we'll talk with you before going any further.
+
+{items}
+
+{totals_box}
+
+**This proposal is valid for 30 days** from the date above.
+
+All materials are guaranteed to be as specified. All work will be completed in a workmanlike manner according to standard industry practices.
+
+Any alteration or deviation from the specifications above involving additional cost will be carried out only upon **written authorization**, and will become an extra charge added to this estimate.
+
+This agreement is contingent upon strikes, accidents, or delays beyond our control. The property owner is responsible for carrying fire, windstorm, and other necessary insurance. Our workers are fully covered by workers' compensation insurance.
+
+{signature_line}`;
+
+  const PROPOSAL_BODY_LARGE_GENERIC = PROPOSAL_BODY_STANDARD_GENERIC + `
+
+**A signed copy of this proposal will be kept on file.**`;
+
+  // Cabinet wording only for shops that quote Cabinetry.
+  function mqPropIsCab() { try { return !!mqBizOf((window._mqShopRecord || {}).fields || {}).cab; } catch (e) { return true; } }
+  const mqPropStd = () => mqPropIsCab() ? PROPOSAL_BODY_STANDARD : PROPOSAL_BODY_STANDARD_GENERIC;
+  const mqPropLarge = () => mqPropIsCab() ? PROPOSAL_BODY_LARGE : PROPOSAL_BODY_LARGE_GENERIC;
+
   async function ensureProposalTemplatesSeeded(shopRecord) {
     if (shopRecord.fields['Proposal templates seeded']) return;
 
@@ -8813,8 +8846,8 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     const doSeed = (async () => {
       const starters = [
         { name: 'Simple', size: 'Simple', accent: '#1a3a6b', body: PROPOSAL_BODY_SIMPLE, showPrices: true, depositType: 'Percent', depositValue: 0, taxPct: 0 },
-        { name: 'Standard', size: 'Standard', accent: '#1a3a6b', body: PROPOSAL_BODY_STANDARD, showPrices: true, depositType: 'Percent', depositValue: 25, taxPct: 13 },
-        { name: 'Large Project', size: 'Large', accent: '#1a3a6b', body: PROPOSAL_BODY_LARGE, showPrices: true, depositType: 'Percent', depositValue: 30, taxPct: 13 },
+        { name: 'Standard', size: 'Standard', accent: '#1a3a6b', body: mqPropStd(), showPrices: true, depositType: 'Percent', depositValue: 25, taxPct: 13 },
+        { name: 'Large Project', size: 'Large', accent: '#1a3a6b', body: mqPropLarge(), showPrices: true, depositType: 'Percent', depositValue: 30, taxPct: 13 },
       ];
       try {
         for (let i = 0; i < starters.length; i++) {
@@ -8873,8 +8906,8 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
 
   function mqDefaultBodyForSize(size) {
     if (size === 'Simple') return PROPOSAL_BODY_SIMPLE;
-    if (size === 'Large') return PROPOSAL_BODY_LARGE;
-    return PROPOSAL_BODY_STANDARD;
+    if (size === 'Large') return mqPropLarge();
+    return mqPropStd();
   }
 
   // Everything a fresh starter template of this size was originally seeded
@@ -8882,8 +8915,8 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
   // on an existing template, so the two always stay in sync automatically.
   function mqDefaultSettingsForSize(size) {
     if (size === 'Simple') return { body: PROPOSAL_BODY_SIMPLE, accent: '#1a3a6b', showPrices: true, depositType: 'Percent', depositValue: 0, taxPct: 0 };
-    if (size === 'Large') return { body: PROPOSAL_BODY_LARGE, accent: '#1a3a6b', showPrices: true, depositType: 'Percent', depositValue: 30, taxPct: 13 };
-    return { body: PROPOSAL_BODY_STANDARD, accent: '#1a3a6b', showPrices: true, depositType: 'Percent', depositValue: 25, taxPct: 13 };
+    if (size === 'Large') return { body: mqPropLarge(), accent: '#1a3a6b', showPrices: true, depositType: 'Percent', depositValue: 30, taxPct: 13 };
+    return { body: mqPropStd(), accent: '#1a3a6b', showPrices: true, depositType: 'Percent', depositValue: 25, taxPct: 13 };
   }
 
 
@@ -10264,7 +10297,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
         'Tax percent': 0,
         // Pre-filled with the Standard starter's body as a working example
         // of token usage — fully editable/erasable, just not a blank box.
-        'Body': PROPOSAL_BODY_STANDARD,
+        'Body': mqPropStd(),
         'Sort order': existing.length,
       });
       const templates = await loadProposalTemplates(shopRec.fields['Shop token']);
@@ -13442,19 +13475,74 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
   }
   // Nov 29: show/hide the logo, shop name and city + phone in the widget's
   // top bar. Saved in 'Hidden widget tabs' as header:{logo|name|contact:false}.
-  window.mqHdrToggle = async function(k) {
+  function mqHdrCfg() { try { return Object.assign({}, (JSON.parse(((window._mqShopRecord || {}).fields || {})['Hidden widget tabs'] || '{}') || {}).header || {}); } catch (e) { return {}; } }
+  function mqHdrSync() {
+    const f = (window._mqShopRecord || {}).fields || {}; const hc = mqHdrCfg();
+    ['logo', 'name', 'contact'].forEach(k => { const c = el('mq-hdr-' + k); if (c) c.checked = hc[k] !== false; });
+    const sr = el('mq-hdr-showroom'); if (sr) sr.checked = f['Show showroom'] !== 'Hide';
+    const tg = el('mq-showroom-toggle'); if (tg) tg.classList.toggle('on', f['Show showroom'] !== 'Hide');
+  }
+  window.mqHdrSync = mqHdrSync;
+  // Nov 29: Embed code → "Widget top bar" ticks. Logo / name / city & phone
+  // are saved as header:{…:false} in 'Hidden widget tabs'; the showroom
+  // button is the same 'Show showroom' setting as Business info's toggle.
+  window.mqHdrToggle = async function(k, on) {
     const shopRec = window._mqShopRecord; if (!shopRec) return;
-    const t = el('mq-hdr-' + k); if (!t) return;
-    const turnOn = !t.classList.contains('on');
-    t.classList.toggle('on', turnOn);
-    let hc = {}; try { hc = Object.assign({}, (JSON.parse(shopRec.fields['Hidden widget tabs'] || '{}') || {}).header || {}); } catch (e) {}
-    if (turnOn) delete hc[k]; else hc[k] = false;
-    const label = { logo: 'Logo', name: 'Shop name', contact: 'City & phone' }[k];
+    const label = { logo: 'Logo', name: 'Shop name', contact: 'City & phone', showroom: '"See our showroom" button' }[k];
+    const prevShow = shopRec.fields['Show showroom'];
+    const prevTabs = shopRec.fields['Hidden widget tabs'];
     try {
-      await mqSaveTabsCfg({ header: Object.keys(hc).length ? hc : undefined });
-      showMsg('mq-shop-msg', `✓ ${label} ${turnOn ? 'shown on' : 'hidden from'} your widget.`);
-    } catch (e) { t.classList.toggle('on', !turnOn); showMsg('mq-shop-msg', 'Error saving — try again.', 'error'); }
+      if (k === 'showroom') {
+        shopRec.fields['Show showroom'] = on ? 'Show' : 'Hide';
+        mqEmbedPrevApplyHdr();
+        await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, { 'Show showroom': on ? 'Show' : 'Hide' });
+      } else {
+        const hc = mqHdrCfg(); if (on) delete hc[k]; else hc[k] = false;
+        const p = mqSaveTabsCfg({ header: Object.keys(hc).length ? hc : undefined });
+        mqEmbedPrevApplyHdr();
+        await p;
+      }
+      mqHdrSync();
+      showMsg('mq-shop-msg', `✓ ${label} ${on ? 'shown on' : 'hidden from'} your widget.`);
+    } catch (e) {
+      shopRec.fields['Show showroom'] = prevShow; if (k !== 'showroom') shopRec.fields['Hidden widget tabs'] = prevTabs;
+      mqHdrSync(); mqEmbedPrevApplyHdr();
+      showMsg('mq-shop-msg', 'Error saving — try again.', 'error');
+    }
   };
+  // Live preview: the real widget (exactly the embed code the shop pastes),
+  // in a frame. Top-bar ticks are shown instantly inside it.
+  function mqEmbedPrevApplyHdr() {
+    const fr = document.getElementById('mq-embed-preview-frame');
+    const d = fr && fr.contentDocument; if (!d) return;
+    const h = d.querySelector('#midasquote-widget .mq-header'); if (!h) return;
+    const hc = mqHdrCfg(); const f = (window._mqShopRecord || {}).fields || {};
+    const showSr = f['Show showroom'] !== 'Hide';
+    const set = (sel, hide) => h.querySelectorAll(sel).forEach(x => { x.style.setProperty('display', hide ? 'none' : '', hide ? 'important' : ''); if (!hide) x.style.removeProperty('display'); });
+    set('.mq-logo-real, .mq-logo', hc.logo === false);
+    set('.mq-shop-name', hc.name === false);
+    set('.mq-shop-sub', hc.contact === false);
+    set(':scope > a[href]', !showSr);
+    const allOff = hc.logo === false && hc.name === false && hc.contact === false && !showSr;
+    if (allOff) h.style.setProperty('display', 'none', 'important'); else h.style.removeProperty('display');
+    h.classList.remove('mq-hdr-off');
+  }
+  window.mqEmbedPrevApplyHdr = mqEmbedPrevApplyHdr;
+  function mqEmbedPrevWidget(code) {
+    const box = document.getElementById('mq-embed-preview-widget'); if (!box) return;
+    if (!code) { box.innerHTML = ''; window._mqEmbedPrevCode = ''; return; }
+    if (window._mqEmbedPrevCode === code && document.getElementById('mq-embed-preview-frame')) return;
+    window._mqEmbedPrevCode = code;
+    // Skip the widget's "First time here?" tips inside the preview (this only
+    // affects the dashboard's own browser storage, not the shop's website).
+    try { const tok = ((window._mqShopRecord || {}).fields || {})['Shop token']; if (tok) localStorage.setItem('mq_tips_seen_' + tok, '1'); } catch (e) {}
+    box.innerHTML = '<iframe id="mq-embed-preview-frame" title="Widget preview" style="display:block;width:100%;height:720px;border:0;border-radius:10px;background:#fff"></iframe>';
+    const fr = box.firstChild;
+    fr.addEventListener('load', () => {
+      let n = 0; const t = setInterval(() => { mqEmbedPrevApplyHdr(); if (++n > 40) clearInterval(t); }, 250);
+    });
+    fr.srcdoc = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank"></head><body style="margin:0;padding:10px;background:#fff">' + code + '</body></html>';
+  }
   window.mqToggleShowroom = async function() {
     const shopRec = window._mqShopRecord;
     if (!shopRec) return;
@@ -13464,6 +13552,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     try {
       await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, { 'Show showroom': !isOn ? 'Show' : 'Hide' });
       shopRec.fields['Show showroom'] = !isOn ? 'Show' : 'Hide';
+      try { mqHdrSync(); mqEmbedPrevApplyHdr(); } catch (e) {}
       showMsg('mq-products-msg', !isOn ? '✓ Showroom link enabled on widget.' : '✓ Showroom link hidden from widget.');
     } catch(e) { toggle.classList.toggle('on', isOn); showMsg('mq-products-msg', 'Error saving.', 'error'); }
   };
