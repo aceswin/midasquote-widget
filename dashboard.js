@@ -3127,6 +3127,26 @@ ${W} .mqs2-fhead{position:static}
                 </div>
                 <div class="mq-toggle on" id="mq-showroom-toggle" onclick="mqToggleShowroom()"></div>
               </div>
+              <div class="mq-toggle-row" style="margin-bottom:0">
+                <div>
+                  <div style="font-size:13px;font-weight:500;color:#111">Show your logo on the widget</div>
+                  <div style="font-size:12px;color:#6b7280;margin-top:2px">Turn off if your website already shows your logo right above the widget</div>
+                </div>
+                <div class="mq-toggle on" id="mq-hdr-logo" onclick="mqHdrToggle('logo')"></div>
+              </div>
+              <div class="mq-toggle-row" style="margin-bottom:0">
+                <div>
+                  <div style="font-size:13px;font-weight:500;color:#111">Show your shop name on the widget</div>
+                </div>
+                <div class="mq-toggle on" id="mq-hdr-name" onclick="mqHdrToggle('name')"></div>
+              </div>
+              <div class="mq-toggle-row" style="margin-bottom:0">
+                <div>
+                  <div style="font-size:13px;font-weight:500;color:#111">Show your city &amp; phone number on the widget</div>
+                  <div style="font-size:12px;color:#6b7280;margin-top:2px">With all of these and the showroom link off, the widget's top bar goes away completely</div>
+                </div>
+                <div class="mq-toggle on" id="mq-hdr-contact" onclick="mqHdrToggle('contact')"></div>
+              </div>
               </div>
             </div>
 
@@ -6262,6 +6282,7 @@ ${W} .mqs2-fhead{position:static}
       const isOn = f['Show showroom'] !== 'Hide';
       toggle.classList.toggle('on', isOn);
     }
+    try { const hc = (JSON.parse(f['Hidden widget tabs'] || '{}') || {}).header || {}; ['logo', 'name', 'contact'].forEach(k => { const t = el('mq-hdr-' + k); if (t) t.classList.toggle('on', hc[k] !== false); }); } catch (e) {}
     const financingToggle = el('mq-financing-toggle');
     const financingLinkWrap = el('mq-financing-link-wrap');
     if (financingToggle) {
@@ -6554,7 +6575,14 @@ ${W} .mqs2-fhead{position:static}
     if (!shopRec) throw new Error('no shop');
     const prevIndustry = mqTabsCfgOf(shopRec.fields).business.industry || '';
     const cfg = Object.assign(mqTabsCfgOf(shopRec.fields), changes || {});
-    const out = { hidden: cfg.hidden, applyToPro: !!cfg.applyToPro, quoteTypes: cfg.quoteTypes };
+    // Nov 29: keep every other setting stored in this field (financingMax,
+    // header, …) — it used to be rebuilt from scratch, which silently wiped
+    // them whenever a quote type or trade tick was saved.
+    let rawPrev = {}; try { rawPrev = JSON.parse(shopRec.fields['Hidden widget tabs'] || '{}') || {}; } catch (e) { rawPrev = {}; }
+    const out = Object.assign({}, rawPrev, { hidden: cfg.hidden, applyToPro: !!cfg.applyToPro, quoteTypes: cfg.quoteTypes });
+    ['hidden', 'applyToPro', 'quoteTypes', 'builtinOff', 'business'].forEach(k => { if (changes && k in changes && changes[k] === undefined) delete out[k]; });
+    Object.keys(changes || {}).forEach(k => { if (!['hidden', 'applyToPro', 'quoteTypes', 'builtinOff', 'business'].includes(k)) { if (changes[k] === undefined || changes[k] === null) delete out[k]; else out[k] = changes[k]; } });
+    delete out.builtinOff; delete out.business;
     if (cfg.builtinOff && cfg.builtinOff.length) out.builtinOff = cfg.builtinOff;
     // Business type (Business info): the extra trades, plus which of
     // Cabinetry / Countertops the business said it doesn't do (the ticks
@@ -13412,6 +13440,21 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     if (copyBtn)  copyBtn.onclick = () => mqCopyText(showroomUrl, copyBtn);
     if (openBtn)  openBtn.onclick = () => window.open(showroomUrl, '_blank');
   }
+  // Nov 29: show/hide the logo, shop name and city + phone in the widget's
+  // top bar. Saved in 'Hidden widget tabs' as header:{logo|name|contact:false}.
+  window.mqHdrToggle = async function(k) {
+    const shopRec = window._mqShopRecord; if (!shopRec) return;
+    const t = el('mq-hdr-' + k); if (!t) return;
+    const turnOn = !t.classList.contains('on');
+    t.classList.toggle('on', turnOn);
+    let hc = {}; try { hc = Object.assign({}, (JSON.parse(shopRec.fields['Hidden widget tabs'] || '{}') || {}).header || {}); } catch (e) {}
+    if (turnOn) delete hc[k]; else hc[k] = false;
+    const label = { logo: 'Logo', name: 'Shop name', contact: 'City & phone' }[k];
+    try {
+      await mqSaveTabsCfg({ header: Object.keys(hc).length ? hc : undefined });
+      showMsg('mq-shop-msg', `✓ ${label} ${turnOn ? 'shown on' : 'hidden from'} your widget.`);
+    } catch (e) { t.classList.toggle('on', !turnOn); showMsg('mq-shop-msg', 'Error saving — try again.', 'error'); }
+  };
   window.mqToggleShowroom = async function() {
     const shopRec = window._mqShopRecord;
     if (!shopRec) return;

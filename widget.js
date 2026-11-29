@@ -835,6 +835,8 @@
       }
       #midasquote-widget .mq-measure-carousel-track::-webkit-scrollbar{display:none}
       #midasquote-widget .mq-header{display:flex;align-items:center;padding:1rem 1.5rem;border-bottom:1px solid #e5e7eb;gap:12px}
+      #midasquote-widget .mq-header .mq-hdr-x{display:none!important}
+      #midasquote-widget .mq-header.mq-hdr-off{display:none!important}
       #midasquote-widget .mq-logo{width:48px;height:48px;border-radius:8px;background:${bc};display:flex;align-items:center;justify-content:center;color:${bcInk};font-size:14px;font-weight:700;flex-shrink:0;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.28)}
       /* A real uploaded logo isn't forced into that square anymore — shown
          at its natural aspect ratio instead, so a wide or tall logo doesn't
@@ -4632,12 +4634,23 @@
     const showroomOwnUrl = (showroomSettings.buttonTarget === 'own_page' && typeof showroomSettings.buttonUrl === 'string') ? showroomSettings.buttonUrl.trim() : '';
     const showroomHref = showroomOwnUrl || showroomPopupUrl;
 
+    // Nov 29 (Jordan): Business info can hide the logo, shop name and/or
+    // city + phone in the widget's top bar (saved as header:{logo,name,
+    // contact} = false in 'Hidden widget tabs'). With all three off and no
+    // showroom link, the top bar disappears. Pieces are hidden by class (not
+    // removed) so Focused full-screen's side panel, which copies them, still
+    // shows the shop's branding over the page.
+    let hdrCfg = {}; try { hdrCfg = (JSON.parse(shop['Hidden widget tabs'] || '{}') || {}).header || {}; } catch (e) { hdrCfg = {}; }
+    const hdrX = k => hdrCfg[k] === false ? ' mq-hdr-x' : '';
+    const hdrShowroom = shop['Show showroom'] !== 'Hide' && !!shop['Shop token'];
+    const hdrAllOff = hdrCfg.logo === false && hdrCfg.name === false && hdrCfg.contact === false && !hdrShowroom;
+    const hdrContact = [shop['City'] || '', shop['Phone'] || ''].map(x => String(x).trim()).filter(Boolean).join(' &nbsp;·&nbsp; ');
     return `
-      <div class="mq-header">
-        ${logoHTML}
+      <div class="mq-header${hdrAllOff ? ' mq-hdr-off' : ''}">
+        <div class="mq-hdr-logo${hdrX('logo')}" style="display:contents">${logoHTML}</div>
         <div style="flex:1">
-          <div class="mq-shop-name">${shop['Shop name']||''}</div>
-          <div class="mq-shop-sub">${shop['City']||''} &nbsp;·&nbsp; ${shop['Phone']||''}</div>
+          <div class="mq-shop-name${hdrX('name')}">${shop['Shop name']||''}</div>
+          <div class="mq-shop-sub${hdrX('contact')}">${hdrContact}</div>
         </div>
         ${shop['Show showroom'] !== 'Hide' && shop['Shop token'] ? `<a href="${showroomHref}" target="_blank" style="font-size:13px;font-weight:600;color:${mqBrandInk(shop['Brand colour'])};text-decoration:none;background:${shop['Brand colour']||'#1a1a1a'};border-radius:8px;padding:7px 14px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px;transition:opacity 0.15s;box-shadow:0 8px 24px rgba(0,0,0,0.30),0 2px 6px rgba(0,0,0,0.15);margin-left:auto" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">🖼️ See our showroom</a>` : ''}
       </div>
