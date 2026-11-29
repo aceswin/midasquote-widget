@@ -6881,7 +6881,12 @@ window.mqphGoToWizard = function() {
     return mqccQts().filter(q => !off.has(q.id));
   }
   // null = every quote; '' = Cabinets; 'qt_…' = that quote type.
+  // Nov 29 (Jordan, D.R. Sales): a shop that only quotes cabinets has no
+  // Quote row to pick from, so Cabinets counts as picked — that's what lets
+  // the Project type row (and pre-ticking new steps) work for it too.
+  function mqccFOnlyCab() { return !mqphComputeTabScope().countertopsOnly && !mqccFLiveQts().length; }
   function mqccFKey() {
+    if (mqccFOnlyCab()) return '';
     const f = mqccF();
     if (f.qt === 'cab') return mqphComputeTabScope().countertopsOnly ? null : '';
     if (f.qt && f.qt !== 'all') return mqccFLiveQts().some(q => q.id === f.qt) ? f.qt : null;
@@ -6892,7 +6897,7 @@ window.mqphGoToWizard = function() {
     if (k === null || !f.room) return '';
     return mqccQtRooms(k).some(r => r.id === f.room) ? f.room : '';
   }
-  function mqccFActive() { return mqccFKey() !== null || mqccF().pro !== 'all'; }
+  function mqccFActive() { return (mqccFKey() !== null && !mqccFOnlyCab()) || !!mqccFRoom() || mqccF().pro !== 'all'; }
   function mqccItemRooms(r) { let v = []; try { v = JSON.parse((r && r.fields && r.fields['Visible rooms']) || '[]'); } catch (e) { v = []; } return Array.isArray(v) ? v : []; }
   function mqccFStepOk(c) {
     const f = mqccF(), k = mqccFKey(), room = mqccFRoom();
@@ -6917,7 +6922,7 @@ window.mqphGoToWizard = function() {
   // What a new step / option made right now gets tagged with.
   function mqccFTagText(qtOverride) {
     const k = mqccFKey(), room = mqccFRoom(), f = mqccF(), bits = [];
-    if (k !== null) bits.push(k === '' ? 'Cabinets' : mqccQtName(k));
+    if (k !== null && !mqccFOnlyCab()) bits.push(k === '' ? 'Cabinets' : mqccQtName(k));
     if (room && (qtOverride === undefined || qtOverride === k)) bits.push((mqccQtRooms(k).find(r => r.id === room) || {}).name + ' only');
     if (f.pro === 'pro') bits.push('⚡ MidasQuote Pro only');
     return bits.join(' · ');

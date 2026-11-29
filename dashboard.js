@@ -12400,11 +12400,14 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     const qts = mqQuoteTypesOf((window._mqShopRecord || {}).fields || {}).filter(q => groups.some(g => g.dataset.qt === q.id));
     const hasCab = !!(content && [...content.querySelectorAll('.mq-product-category-card[data-mq-cat]')].some(c => !c.closest('.mq-prod-qtgroup')));
     const f = mqProdF();
-    const k = f.qt === 'cab' ? (hasCab ? 'cab' : 'all') : (qts.some(q => q.id === f.qt) ? f.qt : 'all');
+    // Only cabinets/countertops (no quote types): nothing to pick in Quote,
+    // so they count as picked and the Project type row shows (Nov 29).
+    const onlyCab = hasCab && !qts.length;
+    const k = onlyCab ? 'cab' : (f.qt === 'cab' ? (hasCab ? 'cab' : 'all') : (qts.some(q => q.id === f.qt) ? f.qt : 'all'));
     const rs = k === 'all' ? [] : mqProdRoomsOf(k);
     const room = rs.some(r => r.id === f.room) ? f.room : '';
     const pro = ['all', 'widget', 'pro'].includes(f.pro) ? f.pro : 'all';
-    return { k, room, rs, qts, hasCab, pro };
+    return { k, room, rs, qts, hasCab, pro, onlyCab };
   }
   window.mqProdSetFilter = function(key, v) { const f = mqProdF(); if (key === 'reset') { f.qt = 'all'; f.room = ''; f.pro = 'all'; } else f[key] = v; if (key === 'qt') f.room = ''; try { localStorage.setItem(mqProdFKey(), JSON.stringify(f)); } catch (e) {} mqProdFRender(); };
   function mqProdFRender() {
@@ -12426,7 +12429,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     if (choices > 1) rows.push(`<div class="mqpf-row"><span class="mqpf-lab">Quote</span>${chip(S.k === 'all', 'All', "mqProdSetFilter('qt','all')")}${S.hasCab ? chip(S.k === 'cab', esc(cabLabel), "mqProdSetFilter('qt','cab')") : ''}${S.qts.map(q => chip(S.k === q.id, esc(q.name), `mqProdSetFilter('qt','${q.id}')`)).join('')}</div>`);
     if (S.rs.length > 1) rows.push(`<div class="mqpf-row"><span class="mqpf-lab">Project type</span>${chip(!S.room, 'All ' + esc(S.k === 'cab' ? cabLabel.toLowerCase() : ((S.qts.find(q => q.id === S.k) || {}).name || '')) + ' types', "mqProdSetFilter('room','')")}${S.rs.map(r => chip(S.room === r.id, esc(r.name || 'Project type'), `mqProdSetFilter('room','${r.id}')`)).join('')}</div>`);
     rows.push(`<div class="mqpf-row"><span class="mqpf-lab">Shows on</span>${chip(S.pro === 'all', 'Everything', "mqProdSetFilter('pro','all')")}${chip(S.pro === 'widget', 'Website widget', "mqProdSetFilter('pro','widget')")}${chip(S.pro === 'pro', '⚡ MidasQuote Pro', "mqProdSetFilter('pro','pro')")}</div>`);
-    bar.innerHTML = rows.length ? `<div class="mqpf"><div class="mqpf-t">🔎 Show only…${S.k !== 'all' || S.pro !== 'all' ? `<button type="button" class="mqpf-clear" onclick="mqProdSetFilter('reset','')">Show everything</button>` : ''}</div>${rows.join('')}<div class="mqpf-empty" id="mq-prod-fempty" style="display:none">Nothing to show for this — try another project type.</div></div>` : '';
+    bar.innerHTML = rows.length ? `<div class="mqpf"><div class="mqpf-t">🔎 Show only…${(S.k !== 'all' && !S.onlyCab) || S.room || S.pro !== 'all' ? `<button type="button" class="mqpf-clear" onclick="mqProdSetFilter('reset','')">Show everything</button>` : ''}</div>${rows.join('')}<div class="mqpf-empty" id="mq-prod-fempty" style="display:none">Nothing to show for this — try another project type.</div></div>` : '';
     mqProdFApply(S);
   }
   window.mqProdFRender = mqProdFRender;
@@ -12473,12 +12476,12 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
       hide(specCard, (!!want || wOnly) && !any);
     }
     const anyCard = [...content.querySelectorAll('.mq-product-category-card')].some(c => !c.classList.contains('mq-pf-hide') && !(c.closest('.mq-pf-hide')) && c.style.display !== 'none');
-    const em = document.getElementById('mq-prod-fempty'); if (em) em.style.display = ((S.k !== 'all' || S.pro !== 'all') && !anyCard) ? '' : 'none';
+    const em = document.getElementById('mq-prod-fempty'); if (em) em.style.display = (((S.k !== 'all' && !S.onlyCab) || S.room || S.pro !== 'all') && !anyCard) ? '' : 'none';
   }
   // Grids get rebuilt on their own (sorting, groups) — keep the filter on.
   (function () {
     let t = null;
-    const mo = new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => { try { if (mqProdF().qt !== 'all' || (mqProdF().pro || 'all') !== 'all') mqProdFApply(); } catch (e) {} }, 60); });
+    const mo = new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => { try { const S = mqProdFState(); if (S.k !== 'all' || S.pro !== 'all') mqProdFApply(S); } catch (e) {} }, 60); });
     window._mqProdFObsStart = () => { const c = document.getElementById('mq-products-content'); if (c && !c._mqPfObs) { c._mqPfObs = true; mo.observe(c, { childList: true, subtree: true }); } };
   })();
   async function initProductsTab(shopRecord, lineItemsData) {
