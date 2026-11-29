@@ -5523,6 +5523,7 @@ ${W} .mqs2-fhead{position:static}
         previewWidget.style.display = wantWidget ? 'block' : 'none';
         // Only load the real widget once the builder is actually open.
         if (wantWidget && previewWidget.offsetParent) mqEmbedPrevWidget(widgetCode);
+        try { if (previewWidget.offsetParent) mqEmbFoldInit(); } catch (e) {}
       }
     }, 10);
   };
@@ -5610,6 +5611,56 @@ ${W} .mqs2-fhead{position:static}
   // Collapsible sections on the Embed page ("Code for websites" / "Direct
   // link" / "MidasQuote Pro") — same idea as the widget's own collapsible
   // sections, just a small self-contained version for this one page.
+  // Nov 29 (Jordan): every settings box in the embed builder folds up, so
+  // the live preview below stays in view while changing things. Built on
+  // the existing boxes (nothing re-rendered, all wiring kept). Open/closed
+  // is remembered per browser; they start folded.
+  function mqEmbFoldInit() {
+    const chk = document.getElementById('mq-embed-chk-header'); if (!chk) return;
+    const card = chk.closest('.mq-card'); if (!card || card.dataset.mqFold) return;
+    card.dataset.mqFold = '1';
+    if (!document.getElementById('mq-embfold-css')) {
+      const st = document.createElement('style'); st.id = 'mq-embfold-css';
+      st.textContent = 'html body #midasquote-dashboard#midasquote-dashboard#midasquote-dashboard .mq-embfold{background:#f9fafb!important;border:1.5px solid #e5e7eb!important;border-radius:8px!important;margin:0 0 10px!important;padding:0!important;display:block!important}html body #midasquote-dashboard#midasquote-dashboard#midasquote-dashboard .mq-embfold-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;padding:11px 14px!important;cursor:pointer!important;user-select:none;font-size:13px!important;font-weight:600!important;color:#111!important}html body #midasquote-dashboard#midasquote-dashboard#midasquote-dashboard .mq-embfold-head:hover{background:#f3f4f6!important;border-radius:8px}html body #midasquote-dashboard#midasquote-dashboard#midasquote-dashboard .mq-embfold-sum{font-weight:400!important;font-size:11.5px!important;color:#6b7280!important;margin-left:8px!important}html body #midasquote-dashboard#midasquote-dashboard#midasquote-dashboard .mq-embfold-chev{transition:transform .15s;color:#9ca3af!important;font-size:11px!important;flex-shrink:0}html body #midasquote-dashboard#midasquote-dashboard#midasquote-dashboard .mq-embfold.open .mq-embfold-chev{transform:rotate(90deg)}html body #midasquote-dashboard#midasquote-dashboard#midasquote-dashboard .mq-embfold-body{padding:0 14px 14px!important;display:block!important}html body #midasquote-dashboard#midasquote-dashboard#midasquote-dashboard .mq-embfold:not(.open) .mq-embfold-body{display:none!important}';
+      document.head.appendChild(st);
+    }
+    const remember = (k, open) => { try { localStorage.setItem('mq-embfold-' + k, open ? '1' : '0'); } catch (e) {} };
+    const isOpen = k => { try { return localStorage.getItem('mq-embfold-' + k) === '1'; } catch (e) { return false; } };
+    const make = (key, title, nodes, sumFn) => {
+      if (!nodes.length) return;
+      const box = document.createElement('div'); box.className = 'mq-embfold' + (isOpen(key) ? ' open' : ''); box.dataset.k = key;
+      box.innerHTML = `<div class="mq-embfold-head"><span>${title}<span class="mq-embfold-sum"></span></span><span class="mq-embfold-chev">▶</span></div><div class="mq-embfold-body"></div>`;
+      nodes[0].parentNode.insertBefore(box, nodes[0]);
+      const body = box.lastChild; nodes.forEach(n => body.appendChild(n));
+      const sum = () => { const t = sumFn ? sumFn() : ''; box.querySelector('.mq-embfold-sum').textContent = t || ''; };
+      box.firstChild.addEventListener('click', () => { const o = !box.classList.contains('open'); box.classList.toggle('open', o); remember(key, o); });
+      body.addEventListener('change', sum); body.addEventListener('input', sum); sum();
+    };
+    // 1. The three "include" ticks
+    const list = chk.closest('label') && chk.closest('label').parentElement;
+    if (list) { list.style.marginBottom = '0';
+      make('include', '🧩 What to include', [list], () => [['mq-embed-chk-header', 'Header'], ['mq-embed-chk-trust', 'Trust bar'], ['mq-embed-chk-widget', 'Widget']].filter(([id]) => (document.getElementById(id) || {}).checked).map(x => x[1]).join(', ') || 'nothing'); }
+    // 2. The existing grey boxes (wording, colours, top bar): their bold first
+    //    line becomes the fold header.
+    [...card.querySelectorAll(':scope > div')].forEach(div => {
+      const first = div.firstElementChild;
+      if (!first || div.classList.contains('mq-embfold') || !/background:#f9fafb/.test(div.getAttribute('style') || '')) return;
+      const title = first.textContent.trim();
+      const key = /wording/i.test(title) ? 'wording' : /colou?rs/i.test(title) ? 'colors' : /top bar/i.test(title) ? 'topbar' : '';
+      if (!key) return;
+      first.remove();
+      const kids = [...div.childNodes];
+      const box = document.createElement('div'); div.parentNode.insertBefore(box, div);
+      kids.forEach(n => box.appendChild(n)); div.remove();
+      const sums = {
+        topbar: () => [['mq-hdr-logo', 'logo'], ['mq-hdr-name', 'name'], ['mq-hdr-contact', 'city & phone'], ['mq-hdr-showroom', 'showroom']].filter(([id]) => (document.getElementById(id) || {}).checked).map(x => x[1]).join(', ') || 'top bar hidden',
+        wording: () => [...box.querySelectorAll('input,textarea')].some(i => i.value.trim()) ? 'your own wording' : 'original wording',
+      };
+      make(key, title, [box], sums[key]);
+      box.style.display = 'contents';
+    });
+  }
+  window.mqEmbFoldInit = mqEmbFoldInit;
   window.mqToggleEmbedSection = function(key) {
     const body = document.getElementById(`mq-embed-${key}-body`);
     const arrow = document.getElementById(`mq-embed-${key}-arrow`);
@@ -5617,6 +5668,7 @@ ${W} .mqs2-fhead{position:static}
     const opening = body.style.display === 'none';
     body.style.display = opening ? 'block' : 'none';
     if (arrow) arrow.style.transform = opening ? 'rotate(90deg)' : 'rotate(0deg)';
+    if (opening && key === 'websites') { try { mqEmbFoldInit(); } catch (e) {} }
     if (opening && key === 'websites' && window.mqUpdateCombinedEmbed) window.mqUpdateCombinedEmbed(); // loads the live widget preview
   };
 
