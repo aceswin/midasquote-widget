@@ -11203,7 +11203,15 @@
       if (!el) { clearInterval(mqLoadingInterval); return; }
       // After a few seconds stop the playful phrases and say what's going on, so a slow
       // connection never just looks like a frozen page.
-      if (Date.now() - mqLoadingStart > 6000) { el.textContent = 'Still loading — your connection looks a bit slow. Hang tight…'; return; }
+      // Nov 29 (Jordan): never hint it's the customer's connection — after a
+      // few seconds switch to "almost done" phrases in the same playful style,
+      // changing a bit more slowly so it still clearly isn't frozen.
+      if (Date.now() - mqLoadingStart > 6000) {
+        const late = ['Almost there — polishing the final details…', 'Tightening the last few screws…', 'Putting the finishing touches on…'];
+        window._mqLoadLateTick = (window._mqLoadLateTick || 0) + 1;
+        if (window._mqLoadLateTick % 3 === 1) el.textContent = late[Math.floor(window._mqLoadLateTick / 3) % late.length];
+        return;
+      }
       mqLoadingPhraseIdx = (mqLoadingPhraseIdx + 1) % MQ_LOADING_PHRASES.length;
       el.textContent = MQ_LOADING_PHRASES[mqLoadingPhraseIdx];
     }, 900);
