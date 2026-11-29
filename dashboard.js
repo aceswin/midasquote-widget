@@ -3665,6 +3665,7 @@ ${W} .mqs2-fhead{position:static}
               <strong>Option 3 —</strong> Already have a photo hosted somewhere reliable? Paste its direct image link instead — just avoid social media links, since those expire and will eventually break.
             </div>
             <div id="mq-products-msg"></div>
+            <div id="mq-prod-fbar"></div>
             <div id="mq-products-content"><div class="mq-loading">Loading your products...</div></div>
           </div>
 
@@ -12378,7 +12379,110 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     } catch(e) { showMsg('mq-templates-msg', 'Error saving — please try again.', 'error'); }
   };
 
+  // ── My Products "Show only…" filter (Nov 29, Jordan: same as Pricing) ──
+  // Quote (All / Cabinets / each quote type) and, for a quote with 2+
+  // project types, one project type. Only hides cards on screen (class
+  // mq-pf-hide) — nothing is re-rendered or changed, so saving is unaffected.
+  // Remembered per shop in this browser.
+  function mqProdFKey() { return 'mqprod_filter_' + (((window._mqShopRecord || {}).id) || ''); }
+  function mqProdF() {
+    if (!window._mqProdFilter) { try { window._mqProdFilter = JSON.parse(localStorage.getItem(mqProdFKey()) || 'null'); } catch (e) {} }
+    if (!window._mqProdFilter || typeof window._mqProdFilter !== 'object') window._mqProdFilter = { qt: 'all', room: '' };
+    return window._mqProdFilter;
+  }
+  function mqProdRoomsOf(k) {
+    let rooms = window._mqRooms; if (!rooms) { try { rooms = JSON.parse((window._mqShopRecord || {}).fields['Room types'] || '[]'); } catch (e) { rooms = []; } }
+    return (rooms || []).filter(r => r && r.id && r.active !== false && (k === 'cab' ? !r.forQt : r.forQt === k));
+  }
+  function mqProdFState() {
+    const content = document.getElementById('mq-products-content');
+    const groups = content ? [...content.querySelectorAll('.mq-prod-qtgroup[data-qt]')] : [];
+    const qts = mqQuoteTypesOf((window._mqShopRecord || {}).fields || {}).filter(q => groups.some(g => g.dataset.qt === q.id));
+    const hasCab = !!(content && [...content.querySelectorAll('.mq-product-category-card[data-mq-cat]')].some(c => !c.closest('.mq-prod-qtgroup')));
+    const f = mqProdF();
+    const k = f.qt === 'cab' ? (hasCab ? 'cab' : 'all') : (qts.some(q => q.id === f.qt) ? f.qt : 'all');
+    const rs = k === 'all' ? [] : mqProdRoomsOf(k);
+    const room = rs.some(r => r.id === f.room) ? f.room : '';
+    const pro = ['all', 'widget', 'pro'].includes(f.pro) ? f.pro : 'all';
+    return { k, room, rs, qts, hasCab, pro };
+  }
+  window.mqProdSetFilter = function(key, v) { const f = mqProdF(); if (key === 'reset') { f.qt = 'all'; f.room = ''; f.pro = 'all'; } else f[key] = v; if (key === 'qt') f.room = ''; try { localStorage.setItem(mqProdFKey(), JSON.stringify(f)); } catch (e) {} mqProdFRender(); };
+  function mqProdFRender() {
+    const bar = document.getElementById('mq-prod-fbar'); const content = document.getElementById('mq-products-content');
+    if (!bar || !content) return;
+    if (!document.getElementById('mq-prod-fcss')) {
+      const st = document.createElement('style'); st.id = 'mq-prod-fcss';
+      const P = 'html body #midasquote-dashboard#midasquote-dashboard#midasquote-dashboard ';
+      st.textContent = `${P}.mq-pf-hide{display:none!important}${P}#mq-prod-fbar .mqpf{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:12px 16px;margin:0 0 14px;box-shadow:0 1px 3px rgba(0,0,0,.04)}${P}#mq-prod-fbar .mqpf-t{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#6b7280;margin-bottom:8px;display:flex;align-items:center;gap:8px}${P}#mq-prod-fbar .mqpf-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}${P}#mq-prod-fbar .mqpf-lab{font-size:12px;font-weight:700;color:#374151;min-width:96px}${P}#mq-prod-fbar .mqpf-chip{border:1px solid #d1d5db!important;background:#fff!important;color:#374151!important;border-radius:8px!important;padding:5px 12px!important;font-size:12.5px!important;font-weight:600!important;cursor:pointer;line-height:1.3}${P}#mq-prod-fbar .mqpf-chip:hover{border-color:#9ca3af!important}${P}#mq-prod-fbar .mqpf-chip.on{background:#111827!important;border-color:#111827!important;color:#fff!important}${P}#mq-prod-fbar .mqpf-clear{margin-left:auto;font-size:12px;font-weight:600;color:#2563eb;background:none;border:0;cursor:pointer;padding:0;text-transform:none;letter-spacing:0}${P}#mq-prod-fbar .mqpf-empty{font-size:12.5px;color:#6b7280;margin-top:8px}@media(max-width:640px){${P}#mq-prod-fbar .mqpf-lab{min-width:0;width:100%}}`;
+      document.head.appendChild(st);
+    }
+    const S = mqProdFState();
+    const esc = x => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    const biz = (() => { try { return mqBizOf((window._mqShopRecord || {}).fields || {}); } catch (e) { return { cab: true }; } })();
+    const cabLabel = biz.cab && biz.ct ? 'Cabinets & countertops' : (!biz.cab && biz.ct ? 'Countertops' : 'Cabinets');
+    const choices = (S.hasCab ? 1 : 0) + S.qts.length;
+    const chip = (on, label, js) => `<button type="button" class="mqpf-chip${on ? ' on' : ''}" onclick="${js}">${label}</button>`;
+    const rows = [];
+    if (choices > 1) rows.push(`<div class="mqpf-row"><span class="mqpf-lab">Quote</span>${chip(S.k === 'all', 'All', "mqProdSetFilter('qt','all')")}${S.hasCab ? chip(S.k === 'cab', esc(cabLabel), "mqProdSetFilter('qt','cab')") : ''}${S.qts.map(q => chip(S.k === q.id, esc(q.name), `mqProdSetFilter('qt','${q.id}')`)).join('')}</div>`);
+    if (S.rs.length > 1) rows.push(`<div class="mqpf-row"><span class="mqpf-lab">Project type</span>${chip(!S.room, 'All ' + esc(S.k === 'cab' ? cabLabel.toLowerCase() : ((S.qts.find(q => q.id === S.k) || {}).name || '')) + ' types', "mqProdSetFilter('room','')")}${S.rs.map(r => chip(S.room === r.id, esc(r.name || 'Project type'), `mqProdSetFilter('room','${r.id}')`)).join('')}</div>`);
+    rows.push(`<div class="mqpf-row"><span class="mqpf-lab">Shows on</span>${chip(S.pro === 'all', 'Everything', "mqProdSetFilter('pro','all')")}${chip(S.pro === 'widget', 'Website widget', "mqProdSetFilter('pro','widget')")}${chip(S.pro === 'pro', '⚡ MidasQuote Pro', "mqProdSetFilter('pro','pro')")}</div>`);
+    bar.innerHTML = rows.length ? `<div class="mqpf"><div class="mqpf-t">🔎 Show only…${S.k !== 'all' || S.pro !== 'all' ? `<button type="button" class="mqpf-clear" onclick="mqProdSetFilter('reset','')">Show everything</button>` : ''}</div>${rows.join('')}<div class="mqpf-empty" id="mq-prod-fempty" style="display:none">Nothing to show for this — try another project type.</div></div>` : '';
+    mqProdFApply(S);
+  }
+  window.mqProdFRender = mqProdFRender;
+  function mqProdFApply(S) {
+    const content = document.getElementById('mq-products-content'); if (!content) return;
+    S = S || mqProdFState();
+    const hide = (el, h) => el && el.classList.toggle('mq-pf-hide', !!h);
+    const roomsOk = (json, ids) => { let v = []; try { v = JSON.parse(json || '[]'); } catch (e) { v = []; } if (!Array.isArray(v) || !v.length) return true; return ids.some(id => v.includes(id)); };
+    const catRooms = window._mqCategoryRooms || {};
+    const want = S.room ? [S.room] : (S.k === 'all' ? null : S.rs.map(r => r.id));
+    // "Website widget" hides anything MidasQuote Pro only (quote types,
+    // steps, options, specialty items). "MidasQuote Pro" shows everything
+    // Pro shows — which is everything (same as Pricing's filter).
+    const wOnly = S.pro === 'widget';
+    const qts = mqQuoteTypesOf((window._mqShopRecord || {}).fields || {});
+    const qtPro = id => !!(qts.find(q => q.id === id) || {}).proOnly;
+    let ccs = []; try { ccs = JSON.parse(((window._mqShopRecord || {}).fields || {})['Custom categories'] || '[]'); } catch (e) {}
+    const stepPro = cat => { const c = (ccs || []).find(x => x && x.id === cat); return !!(c && (c.proOnly || (c.qt && qtPro(c.qt)))); };
+    const liPro = {}; (window._mqProdLineItems || []).forEach(r => { try { liPro[r.id] = !!JSON.parse((r.fields || {})['Custom pricing'] || '{}').proOnly; } catch (e) {} });
+    content.querySelectorAll('.mq-prod-qtgroup[data-qt]').forEach(g => hide(g, (S.k !== 'all' && g.dataset.qt !== S.k) || (wOnly && qtPro(g.dataset.qt))));
+    content.querySelectorAll('.mq-product-category-card[data-mq-cat]').forEach(card => {
+      const inQt = card.closest('.mq-prod-qtgroup');
+      if (!inQt && S.k !== 'all' && S.k !== 'cab') { hide(card, true); return; }
+      hide(card, !!(S.room && (catRooms[card.dataset.mqCat] || []).includes(S.room)) || (wOnly && stepPro(card.dataset.mqCat)));
+    });
+    content.querySelectorAll('.mq-pcard[data-mq-vr]').forEach(c => {
+      if (c.closest('.mq-spec-card-wrap')) return; // specialty handled below
+      const wrap = c.closest('.mq-product-card-wrap') || c;
+      const ids = (c.dataset.mqIds || '').split(',').filter(Boolean);
+      const allPro = ids.length && ids.every(id => liPro[id]);
+      hide(wrap, !!(want && !roomsOk(c.dataset.mqVr, want)) || !!(wOnly && allPro));
+    });
+    const specBody = document.getElementById('mq-cat-body-specialty');
+    const specCard = specBody && specBody.closest('.mq-product-category-card');
+    if (specCard) {
+      let any = false;
+      specCard.querySelectorAll('.mq-spec-card-wrap').forEach(w => {
+        // A specialty item with no project types picked is a cabinet item
+        // (quote types only show items tagged to their own project types).
+        let v = []; try { v = JSON.parse(w.getAttribute('data-rooms') || '[]'); } catch (e) { v = []; }
+        const ok = (!want || (v.length ? want.some(id => v.includes(id)) : S.k === 'cab')) && !(wOnly && w.getAttribute('data-proonly') === '1');
+        hide(w, !ok); if (ok) any = true;
+      });
+      hide(specCard, (!!want || wOnly) && !any);
+    }
+    const anyCard = [...content.querySelectorAll('.mq-product-category-card')].some(c => !c.classList.contains('mq-pf-hide') && !(c.closest('.mq-pf-hide')) && c.style.display !== 'none');
+    const em = document.getElementById('mq-prod-fempty'); if (em) em.style.display = ((S.k !== 'all' || S.pro !== 'all') && !anyCard) ? '' : 'none';
+  }
+  // Grids get rebuilt on their own (sorting, groups) — keep the filter on.
+  (function () {
+    let t = null;
+    const mo = new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => { try { if (mqProdF().qt !== 'all' || (mqProdF().pro || 'all') !== 'all') mqProdFApply(); } catch (e) {} }, 60); });
+    window._mqProdFObsStart = () => { const c = document.getElementById('mq-products-content'); if (c && !c._mqPfObs) { c._mqPfObs = true; mo.observe(c, { childList: true, subtree: true }); } };
+  })();
   async function initProductsTab(shopRecord, lineItemsData) {
+    window._mqProdLineItems = lineItemsData || [];
     const token = shopRecord.fields['Shop token'] || '';
     const showroomUrl = `https://widget.midasquote.com/showroom.html?shop=${token}`;
 
@@ -13495,6 +13599,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
           })();
 
       mqApplyEstimatorTabScopeToProducts();
+      try { mqProdFRender(); window._mqProdFObsStart && window._mqProdFObsStart(); } catch (e) { console.warn('products filter', e); }
 
       // Wire up upload buttons for every photo card just rendered
       const shopToken = shopRecord.fields['Shop token'] || 'unknown-shop';
@@ -18357,7 +18462,9 @@ ${mqIsFreePlanShop() ? mqShowroomLockNoteHTML(true) : `      <label class="mq-bt
       ? `<img src="${savedUrl}" style="width:100%;height:120px;object-fit:contain;background:#f0efeb;border-radius:8px;margin-bottom:10px" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/><div style="display:none;width:100%;height:120px;background:#f0efeb;border-radius:8px;align-items:center;justify-content:center;font-size:36px;margin-bottom:10px">${emoji}</div>`
       : `<div style="width:100%;height:120px;background:#f0efeb;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:10px">${emoji}</div>`;
     const roomLinkHtml = ids ? `<div style="margin-bottom:8px">${lineItemRoomDisclosure(key, visibleRoomsJson, ids, cat)}</div>` : '';
-    return `<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:1rem">
+    const vrAttr = String(Array.isArray(visibleRoomsJson) ? JSON.stringify(visibleRoomsJson) : (visibleRoomsJson || '')).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    const idsAttr = Array.isArray(ids) ? ids.join(',') : '';
+    return `<div class="mq-pcard" data-mq-vr="${vrAttr}" data-mq-ids="${idsAttr}" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:1rem">
       <div id="mq-photo-preview-${key}">${preview}</div>
       <div style="font-size:13px;font-weight:600;color:#111;margin-bottom:6px">${name}</div>
       ${roomLinkHtml}
