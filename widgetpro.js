@@ -3458,7 +3458,12 @@
       const box = hit && secOf(hit.c);
       const dest = box ? box.querySelector('.mq-grid3') : home;
       if (f.parentNode !== dest) dest.appendChild(f);
-      const on = !box || wantsM(hit.c, m);
+      // Nov 29 (Jordan, Glass → Windshields asked for mirror/railing sizes):
+      // a measurement that only options of OTHER project types (or hidden
+      // steps) use isn't asked for. Only measurements no option uses at all
+      // stay on the plain Measurements screen.
+      const usedSomewhere = cats.some(c => (c.items || []).some(it => (it.how === 'meas' && it.meas === m.id) || (it.inst && it.inst.how === 'meas' && it.inst.meas === m.id)));
+      const on = box ? wantsM(hit.c, m) : !usedSomewhere;
       f.style.display = on ? '' : 'none';
       if (box && on) used.add(box);
     });
@@ -3490,7 +3495,7 @@
         cp.style.cssText = guide.style.cssText;
       });
     }
-    msec.style.display = home.children.length ? '' : 'none';
+    msec.style.display = [...home.children].some(x => x.style.display !== 'none') ? '' : 'none';
   }
   window.mqCcSync = function(p) {
     if (!(p === 'c' || p === 'b' || mqIsQt(p))) return;
