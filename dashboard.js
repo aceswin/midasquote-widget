@@ -3807,6 +3807,10 @@ ${W} .mqs2-fhead{position:static}
               <strong>⚠️ Editing here alone changes nothing live.</strong> Changes only apply to a shop once you actually click "Push" — but be aware: pushing to an item a shop already has now <strong>fully overwrites</strong> its name, price, units, project types, and photo to match the master (this is intentional while you're still setting things up, since there's nothing real to protect yet — this should get smarter once real shops exist and may have customized their own copies).
             </div>
             <div id="mq-templates-msg"></div>
+            <div class="mq-afold-all" style="display:flex;gap:14px;justify-content:flex-end;margin:0 0 10px;font-size:12.5px">
+              <a href="#" onclick="mqAdminFoldAll(true);return false" style="color:#374151;text-decoration:underline">Open all</a>
+              <a href="#" onclick="mqAdminFoldAll(false);return false" style="color:#374151;text-decoration:underline">Close all</a>
+            </div>
             <div class="mq-card" style="margin-bottom:1.5rem">
               <div class="mq-card-title">🏷️ Default project type descriptions</div>
               <p style="font-size:13px;color:#6b7280;margin-bottom:1rem">These are the name and description every brand-new shop gets automatically for Refacing, Repainting, and Restaining — the note customers see on the widget when they pick that project type. Editing here only affects shops seeded from now on; it doesn't retroactively change any shop's existing project types.</p>
@@ -3838,8 +3842,11 @@ ${W} .mqs2-fhead{position:static}
               <p style="font-size:13px;color:#6b7280;margin-bottom:1rem">Ready-made priced steps (like “Paint finish” or “Number of coats”) that any shop can drop into one of its quotes from <strong>Pricing → 🧩 Premade steps</strong>. Build the step in this shop on the Pricing tab, then save it here. Saving again updates it; shops that already added it keep their copy.</p>
               <div id="mq-steplib-admin"><div class="mq-loading">Loading...</div></div>
             </div>
-            <div id="mq-templates-content"><div class="mq-loading">Loading templates...</div></div>
-            <button class="mq-btn" style="margin-top:8px" onclick="mqAddTemplateItem()">+ Add template item</button>
+            <div class="mq-card" style="margin-bottom:1.5rem">
+              <div class="mq-card-title">📦 Template items (Refacing, Repainting, Restaining)</div>
+              <div id="mq-templates-content"><div class="mq-loading">Loading templates...</div></div>
+              <button class="mq-btn" style="margin-top:8px" onclick="mqAddTemplateItem()">+ Add template item</button>
+            </div>
             <!-- No bulk "push to all shops" here on purpose: a template item
                  you add only ever reaches brand-new shops automatically when
                  they sign up (see ensureProjectTypeTemplates). If you want to
@@ -5665,6 +5672,47 @@ ${W} .mqs2-fhead{position:static}
     });
   }
   window.mqEmbFoldInit = mqEmbFoldInit;
+  // Nov 29 (Jordan): every Templates (Admin) section folds up. Click a
+  // section's title to open/close it; starts closed; open/closed is
+  // remembered per browser (mq-afold-<n>). Nothing inside is re-drawn —
+  // the section's own content is just moved into a body wrapper.
+  function mqAdminFoldInit() {
+    const page = document.getElementById('mq-page-templates'); if (!page) return;
+    if (!document.getElementById('mq-afold-css')) {
+      const st = document.createElement('style'); st.id = 'mq-afold-css';
+      const P = 'html body #midasquote-dashboard#midasquote-dashboard#midasquote-dashboard #mq-page-templates';
+      st.textContent = `${P} .mq-card.mq-afold>.mq-card-title{cursor:pointer!important;user-select:none;display:flex!important;align-items:center!important;gap:8px;margin-bottom:0!important}
+${P} .mq-card.mq-afold>.mq-card-title:hover{color:#92400e!important}
+${P} .mq-card.mq-afold>.mq-card-title .mq-afold-chev{margin-left:auto;display:inline-flex;transition:transform .15s;color:#6b7280}
+${P} .mq-card.mq-afold.open>.mq-card-title .mq-afold-chev{transform:rotate(90deg)}
+${P} .mq-card.mq-afold>.mq-afold-body{display:none!important;padding-top:12px}
+${P} .mq-card.mq-afold.open>.mq-afold-body{display:block!important}
+${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px!important}`;
+      document.head.appendChild(st);
+    }
+    const key = t => 'mq-afold-' + t.replace(/[^a-z]+/gi, '-').toLowerCase().slice(0, 40);
+    [...page.querySelectorAll(':scope > .mq-card')].forEach(card => {
+      if (card.classList.contains('mq-afold')) return;
+      const title = card.querySelector(':scope > .mq-card-title'); if (!title) return;
+      const k = key(title.textContent.trim()); card.dataset.afk = k;
+      const body = document.createElement('div'); body.className = 'mq-afold-body';
+      [...card.childNodes].filter(n => n !== title).forEach(n => body.appendChild(n));
+      card.appendChild(body);
+      const chev = document.createElement('span'); chev.className = 'mq-afold-chev';
+      chev.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+      title.appendChild(chev);
+      card.classList.add('mq-afold');
+      let open = false; try { open = localStorage.getItem(k) === '1'; } catch (e) {}
+      card.classList.toggle('open', open);
+      title.addEventListener('click', e => { if (e.target.closest('a,button,input,select,textarea')) return; mqAdminFoldSet(card, !card.classList.contains('open')); });
+    });
+  }
+  function mqAdminFoldSet(card, open) {
+    card.classList.toggle('open', open);
+    try { localStorage.setItem(card.dataset.afk, open ? '1' : '0'); } catch (e) {}
+  }
+  window.mqAdminFoldAll = function(open) { document.querySelectorAll('#mq-page-templates > .mq-card.mq-afold').forEach(c => mqAdminFoldSet(c, open)); };
+  window.mqAdminFoldInit = mqAdminFoldInit;
   window.mqToggleEmbedSection = function(key) {
     const body = document.getElementById(`mq-embed-${key}-body`);
     const arrow = document.getElementById(`mq-embed-${key}-arrow`);
@@ -23670,6 +23718,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       }
     }
     if (page === 'templates') {
+      try { mqAdminFoldInit(); } catch (e) {}
       const tmplContent = document.getElementById('mq-templates-content');
       if (tmplContent && mqShouldRefetch('templates')) {
         tmplContent.innerHTML = '<div class="mq-loading">Loading templates...</div>';
