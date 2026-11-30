@@ -6605,6 +6605,31 @@ ${W} .mqs2-fhead{position:static}
     layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/>',
     stairs: '<path d="M3 20h5v-5h5v-5h5V5h3"/><path d="M3 20h18"/>',
     sofa: '<path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v4H3z"/><path d="M5 17v2M19 17v2"/>',
+    // Nov 29 — more icons
+    glass: '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8.5 9.5l4-4M8.5 14l7-7M12.5 17.5l3-3"/>',
+    shower: '<path d="M4 21V8a4.5 4.5 0 0 1 9 0"/><path d="M9.5 8h7l-1.2 3h-4.6z"/><path d="M11 14v1M13 14.5v1M15 14v1M12 17.5v1M14 17.5v1"/>',
+    bath: '<path d="M3 12h18v2.5a5.5 5.5 0 0 1-5.5 5.5h-7A5.5 5.5 0 0 1 3 14.5z"/><path d="M6 12V6.5a2.5 2.5 0 0 1 5 0"/><path d="M7 20l-1 1.5M17 20l1 1.5"/>',
+    stove: '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 9h16"/><path d="M8 6.2h.01M11 6.2h.01M14 6.2h.01"/><rect x="7.5" y="12" width="9" height="5.5" rx="1"/>',
+    fridge: '<rect x="5.5" y="2.5" width="13" height="19" rx="2"/><path d="M5.5 9.5h13M9 5.3v2M9 12.5v3.5"/>',
+    roller: '<rect x="3" y="3.5" width="14" height="5" rx="1.5"/><path d="M17 6h3v5h-9v3"/><rect x="9.5" y="14" width="3" height="7" rx="1"/>',
+    hammer: '<path d="M14.5 3.5l5.5 5.5-2.5 2.5L12 6z"/><path d="M13.2 7.3L3.8 16.7a1.4 1.4 0 0 0 0 2l1.5 1.5a1.4 1.4 0 0 0 2 0l9.4-9.4"/>',
+    ruler: '<path d="M3.5 15.5L15.5 3.5l5 5-12 12z"/><path d="M7.5 11.5l2 2M10 9l1.5 1.5M12.5 6.5l2 2"/>',
+    truck: '<path d="M2.5 6.5h11v10h-11z"/><path d="M13.5 9.5h4.2l2.8 3.6v3.4h-7"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
+    car: '<path d="M4.5 15.5V12l2-5h11l2 5v3.5"/><path d="M3 15.5h18V19H3z"/><path d="M7.5 12.5h.01M16.5 12.5h.01"/><path d="M5 19v1.5M19 19v1.5"/>',
+    snow: '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6"/><path d="M9.5 4.2L12 6.5l2.5-2.3M9.5 19.8l2.5-2.3 2.5 2.3"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+    pool: '<path d="M2.5 17c1.6 0 1.6-1.2 3.2-1.2s1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2"/><path d="M2.5 20.5c1.6 0 1.6-1.2 3.2-1.2s1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2"/><path d="M8 13.5V5.5a2 2 0 0 1 4 0M14 13.5V5.5a2 2 0 0 1 4 0M8 8.5h6M8 11.5h6"/>',
+    tree: '<path d="M12 21v-4.5"/><path d="M12 2.5l5.5 7h-3l4 6.5H5.5l4-6.5h-3z"/>',
+    broom: '<path d="M20 3.5l-7.5 7.5"/><path d="M12.5 11l2.5 2.5L12.5 21 3 11.5z"/><path d="M6.5 15.5l2-2M9.5 18.5l2-2"/>',
+    bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>',
+    thermo: '<path d="M14 14.8V4.5a2 2 0 0 0-4 0v10.3a4 4 0 1 0 4 0z"/><path d="M12 9.5v6.5"/>',
+    key: '<circle cx="8" cy="15.5" r="4.5"/><path d="M11.2 12.3L20 3.5M17 6.5l2.5 2.5M14.5 9l2 2"/>',
+    shield: '<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.9-4.3-1.9-7.5-5.4-7.5-9.9V6z"/><path d="M9 12l2 2 4-4"/>',
+    camera: '<path d="M3.5 7.5h4L9 5h6l1.5 2.5h4v12h-17z"/><circle cx="12" cy="13.5" r="3.8"/>',
+    bed: '<path d="M3 19V6M21 19v-5"/><path d="M3 14h18"/><path d="M3 14v-2.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V14"/><path d="M10 11h7.5a3.5 3.5 0 0 1 3.5 3.5"/>',
+    rug: '<rect x="4.5" y="5" width="15" height="14" rx="1"/><rect x="7.5" y="8" width="9" height="8" rx=".5"/><path d="M6 3v2M9 3v2M12 3v2M15 3v2M18 3v2M6 19v2M9 19v2M12 19v2M15 19v2M18 19v2"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z"/>',
   };
   window.mqQtIconSvg = (k, z) => mqQtIconSvg(k, z);
   // One colour per quote type, same on My Products and Pricing.
@@ -13959,7 +13984,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     { id: 'insulation', label: 'Insulation', icon: 'layers', qtName: 'Insulation', group: 'interior' },
     { id: 'interiordesign', label: 'Interior design', icon: 'sofa', qtName: 'Interior design', group: 'interior' },
     { id: 'stairs', label: 'Stairs & railings', icon: 'stairs', qtName: 'Stairs & railings', group: 'interior' },
-    { id: 'glass', label: 'Glass', icon: 'window', qtName: 'Glass', group: 'interior' },
+    { id: 'glass', label: 'Glass', icon: 'glass', qtName: 'Glass', group: 'interior' },
     // Renovations & building
     { id: 'contracting', label: 'Renovations / contracting', icon: 'home', qtName: 'Renovations', group: 'build' },
     { id: 'homebuild', label: 'Home building', icon: 'home', qtName: 'New home', group: 'build' },
@@ -15524,9 +15549,32 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
         </div>
         ${pts.length ? `<div style="font-size:11.5px;color:#6b7280;margin:10px 0 6px">Or use one of your project type photos:</div><div style="display:flex;gap:8px;flex-wrap:wrap">${pts.map(p => `<button type="button" title="${esc(p.name)}" onclick="mqCardSet('${T}', { mode: 'image', url: this.dataset.u })" data-u="${esc(p.url)}" style="padding:0;border:2px solid ${c.url === p.url ? '#2563eb' : '#e5e7eb'};border-radius:8px;background:#fff;cursor:pointer;overflow:hidden;width:92px"><img src="${esc(p.url)}" alt="" style="display:block;width:100%;height:56px;object-fit:cover"/><span style="display:block;font-size:10.5px;color:#374151;padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</span></button>`).join('')}</div>` : ''}
       </div>` : ''}
-      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#111;cursor:pointer;margin-top:4px"><input type="checkbox" ${c.brand ? 'checked' : ''} onchange="mqCardSet('${T}', { brand: this.checked })" style="width:16px;height:16px;accent-color:#2563eb"/> Fill the icon with my brand colour <span style="font-size:11.5px;color:#6b7280">(whenever the icon shows)</span></label>
+      ${(() => {
+        // Icon colour + a small live preview of the icon look (Nov 29).
+        const brandCol = (String(((window._mqShopRecord || {}).fields || {})['Brand colour'] || '').trim().match(/^#[0-9a-f]{6}$/i) || ['#1a1a1a'])[0];
+        const custom = /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '';
+        const col = custom || brandCol;
+        const ink = mqCardInk(col);
+        const iconKey = T.startsWith('qt:') ? ((mqQuoteTypesOf(((window._mqShopRecord || {}).fields) || {}).find(q => 'qt:' + q.id === T) || {}).icon || 'grid') : (T === 'bi:countertops' ? 'counter' : 'cabinet');
+        const pv = c.brand
+          ? `background:${col};background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,${col} 78%,#fff),${col} 60%,color-mix(in srgb,${col} 82%,#000))`
+          : `background:radial-gradient(120% 90% at 50% 0%,#fff,color-mix(in srgb,${col} 10%,#fff) 55%,color-mix(in srgb,${col} 18%,#fff))`;
+        const badge = c.brand
+          ? `background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.38);box-shadow:0 10px 20px -8px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.35)`
+          : `background:${col};background:linear-gradient(150deg,color-mix(in srgb,${col} 62%,#fff),${col} 52%,color-mix(in srgb,${col} 74%,#000));box-shadow:0 10px 20px -8px color-mix(in srgb,${col} 55%,transparent),0 2px 5px rgba(0,0,0,.12),inset 0 2px 0 rgba(255,255,255,.45),inset 0 -5px 10px rgba(0,0,0,.18)`;
+        return `<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:10px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">
+          <div title="Preview" style="width:128px;height:84px;border-radius:10px;display:flex;align-items:center;justify-content:center;${pv};flex-shrink:0"><span style="width:62px;height:62px;border-radius:18px;display:flex;align-items:center;justify-content:center;color:${ink};${badge}">${mqQtIconSvg(iconKey, 30)}</span></div>
+          <div style="display:grid;gap:6px;font-size:13px;color:#111">
+            <div style="font-size:12px;font-weight:600;color:#374151">Icon colour <span style="font-weight:400;color:#6b7280">(whenever the icon shows)</span></div>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="radio" name="mq-cardcol-${T.replace(':', '-')}" ${custom ? '' : 'checked'} onchange="mqCardSet('${T}', { color: '' })" style="accent-color:#2563eb"/> My brand colour <span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${brandCol};border:1px solid rgba(0,0,0,.15)"></span></label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="radio" name="mq-cardcol-${T.replace(':', '-')}" ${custom ? 'checked' : ''} onchange="mqCardSet('${T}', { color: (this.closest('label').querySelector('input[type=color]') || {}).value || '#2563eb' })" style="accent-color:#2563eb"/> Pick a colour <input type="color" value="${custom || '#2563eb'}" onchange="mqCardSet('${T}', { color: this.value })" onclick="event.stopPropagation()" style="width:38px;height:26px;padding:1px;border:1px solid #d1d5db;border-radius:6px;cursor:pointer"/></label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" ${c.brand ? 'checked' : ''} onchange="mqCardSet('${T}', { brand: this.checked })" style="width:16px;height:16px;accent-color:#2563eb"/> Fill the whole picture with that colour</label>
+          </div>
+        </div>`;
+      })()}
     </div>`;
   }
+  function mqCardInk(hex) { const h = String(hex || '#1a1a1a').replace('#', ''); const v = i => { const x = parseInt(h.slice(i, i + 2), 16) / 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }; const L = .2126 * v(0) + .7152 * v(2) + .0722 * v(4); return (1.05 / (L + .05)) >= 3 ? '#ffffff' : '#111827'; } // icons only need 3:1, and white reads better on most colours
   const mqRoomPhotoList = rooms => (rooms || []).map(r => ({ name: r.name || 'Project type', url: String(r.coverImage || r.packCover || '').trim() })).filter(x => x.url);
   function mqQtCardPicHtml(q) {
     return `<div style="margin-top:14px">
@@ -15569,6 +15617,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     if (card.mode === 'auto' || !card.mode) delete card.mode;
     if (!card.brand) delete card.brand;
     if (!card.url) delete card.url;
+    if (!/^#[0-9a-f]{6}$/i.test(card.color || '')) delete card.color;
     const val = Object.keys(card).length ? card : undefined;
     if (kind === 'qt') return mqQtUpdate(id, { card: val }, '✓ Card picture updated.');
     let all = {}; try { all = Object.assign({}, (JSON.parse(f['Hidden widget tabs'] || '{}') || {}).builtinCards || {}); } catch (e) {}

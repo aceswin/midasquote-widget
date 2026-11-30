@@ -4252,6 +4252,31 @@
     layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/>',
     stairs: '<path d="M3 20h5v-5h5v-5h5V5h3"/><path d="M3 20h18"/>',
     sofa: '<path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v4H3z"/><path d="M5 17v2M19 17v2"/>',
+    // Nov 29 — more icons
+    glass: '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8.5 9.5l4-4M8.5 14l7-7M12.5 17.5l3-3"/>',
+    shower: '<path d="M4 21V8a4.5 4.5 0 0 1 9 0"/><path d="M9.5 8h7l-1.2 3h-4.6z"/><path d="M11 14v1M13 14.5v1M15 14v1M12 17.5v1M14 17.5v1"/>',
+    bath: '<path d="M3 12h18v2.5a5.5 5.5 0 0 1-5.5 5.5h-7A5.5 5.5 0 0 1 3 14.5z"/><path d="M6 12V6.5a2.5 2.5 0 0 1 5 0"/><path d="M7 20l-1 1.5M17 20l1 1.5"/>',
+    stove: '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 9h16"/><path d="M8 6.2h.01M11 6.2h.01M14 6.2h.01"/><rect x="7.5" y="12" width="9" height="5.5" rx="1"/>',
+    fridge: '<rect x="5.5" y="2.5" width="13" height="19" rx="2"/><path d="M5.5 9.5h13M9 5.3v2M9 12.5v3.5"/>',
+    roller: '<rect x="3" y="3.5" width="14" height="5" rx="1.5"/><path d="M17 6h3v5h-9v3"/><rect x="9.5" y="14" width="3" height="7" rx="1"/>',
+    hammer: '<path d="M14.5 3.5l5.5 5.5-2.5 2.5L12 6z"/><path d="M13.2 7.3L3.8 16.7a1.4 1.4 0 0 0 0 2l1.5 1.5a1.4 1.4 0 0 0 2 0l9.4-9.4"/>',
+    ruler: '<path d="M3.5 15.5L15.5 3.5l5 5-12 12z"/><path d="M7.5 11.5l2 2M10 9l1.5 1.5M12.5 6.5l2 2"/>',
+    truck: '<path d="M2.5 6.5h11v10h-11z"/><path d="M13.5 9.5h4.2l2.8 3.6v3.4h-7"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
+    car: '<path d="M4.5 15.5V12l2-5h11l2 5v3.5"/><path d="M3 15.5h18V19H3z"/><path d="M7.5 12.5h.01M16.5 12.5h.01"/><path d="M5 19v1.5M19 19v1.5"/>',
+    snow: '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6"/><path d="M9.5 4.2L12 6.5l2.5-2.3M9.5 19.8l2.5-2.3 2.5 2.3"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+    pool: '<path d="M2.5 17c1.6 0 1.6-1.2 3.2-1.2s1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2"/><path d="M2.5 20.5c1.6 0 1.6-1.2 3.2-1.2s1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2"/><path d="M8 13.5V5.5a2 2 0 0 1 4 0M14 13.5V5.5a2 2 0 0 1 4 0M8 8.5h6M8 11.5h6"/>',
+    tree: '<path d="M12 21v-4.5"/><path d="M12 2.5l5.5 7h-3l4 6.5H5.5l4-6.5h-3z"/>',
+    broom: '<path d="M20 3.5l-7.5 7.5"/><path d="M12.5 11l2.5 2.5L12.5 21 3 11.5z"/><path d="M6.5 15.5l2-2M9.5 18.5l2-2"/>',
+    bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>',
+    thermo: '<path d="M14 14.8V4.5a2 2 0 0 0-4 0v10.3a4 4 0 1 0 4 0z"/><path d="M12 9.5v6.5"/>',
+    key: '<circle cx="8" cy="15.5" r="4.5"/><path d="M11.2 12.3L20 3.5M17 6.5l2.5 2.5M14.5 9l2 2"/>',
+    shield: '<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.9-4.3-1.9-7.5-5.4-7.5-9.9V6z"/><path d="M9 12l2 2 4-4"/>',
+    camera: '<path d="M3.5 7.5h4L9 5h6l1.5 2.5h4v12h-17z"/><circle cx="12" cy="13.5" r="3.8"/>',
+    bed: '<path d="M3 19V6M21 19v-5"/><path d="M3 14h18"/><path d="M3 14v-2.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V14"/><path d="M10 11h7.5a3.5 3.5 0 0 1 3.5 3.5"/>',
+    rug: '<rect x="4.5" y="5" width="15" height="14" rx="1"/><rect x="7.5" y="8" width="9" height="8" rx=".5"/><path d="M6 3v2M9 3v2M12 3v2M15 3v2M18 3v2M6 19v2M9 19v2M12 19v2M15 19v2M18 19v2"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z"/>',
   };
   function mqQtIconSvg(key, size) {
     const s = size || 30;
@@ -12054,9 +12079,16 @@
       #mq-fx-chooser .mq-fx-card-photo{order:2;margin-top:auto;position:relative;display:flex;gap:2px;width:100%;height:118px;background:#fff;overflow:hidden;flex-shrink:0}
       #mq-fx-chooser .mq-fx-card-photo img{position:relative;z-index:1;flex:1 1 0;min-width:0;height:100%;object-fit:cover;display:block;transition:transform .45s ease;box-shadow:inset 0 -56px 44px -34px rgba(0,0,0,.3)}
       #mq-fx-chooser .mq-fx-card:hover .mq-fx-card-photo img,#mq-fx-chooser .mq-fx-card:focus-visible .mq-fx-card-photo img{transform:scale(1.06)}
-      #mq-fx-chooser .mq-fx-card-icon{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--mq-card-tint,#f3f4f6);color:var(--mq-card-ink,#1a1a1a)}
-      #mq-fx-chooser .mq-fx-card-icon svg{width:44px;height:44px}
-      #mq-fx-chooser .mq-fx-card-photo-brand .mq-fx-card-icon{background:var(--mq-card-a,#1a1a1a);color:var(--mq-card-fg,#fff)}
+      /* Nov 29 (Jordan): bigger, "3D" app-style icon badge. --mq-ic = the
+         icon colour (brand colour unless the shop picked one), --mq-ic-ink =
+         the symbol colour on it. Older browsers without color-mix() just get
+         a flat badge. */
+      #mq-fx-chooser .mq-fx-card-photo{--mq-ic:var(--mq-card-a,#1a1a1a);--mq-ic-ink:var(--mq-card-fg,#fff)}
+      #mq-fx-chooser .mq-fx-card-icon{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--mq-card-tint,#f3f4f6);background:radial-gradient(120% 90% at 50% 0%,#fff 0%,color-mix(in srgb,var(--mq-ic) 10%,#fff) 55%,color-mix(in srgb,var(--mq-ic) 18%,#fff) 100%);color:var(--mq-ic-ink)}
+      #mq-fx-chooser .mq-fx-card-icon svg{box-sizing:border-box;flex:0 0 auto;width:96px;height:96px;padding:22px;border-radius:28px;stroke-width:1.9;background:var(--mq-ic);background:linear-gradient(150deg,color-mix(in srgb,var(--mq-ic) 62%,#fff) 0%,var(--mq-ic) 52%,color-mix(in srgb,var(--mq-ic) 74%,#000) 100%);box-shadow:0 14px 26px -8px color-mix(in srgb,var(--mq-ic) 55%,transparent),0 3px 6px rgba(0,0,0,.12),inset 0 2px 0 rgba(255,255,255,.45),inset 0 -6px 12px rgba(0,0,0,.18);transition:transform .25s ease}
+      #mq-fx-chooser .mq-fx-card:hover .mq-fx-card-icon svg,#mq-fx-chooser .mq-fx-card:focus-visible .mq-fx-card-icon svg{transform:translateY(-3px) scale(1.04)}
+      #mq-fx-chooser .mq-fx-card-photo-brand .mq-fx-card-icon{background:var(--mq-ic);background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--mq-ic) 78%,#fff) 0%,var(--mq-ic) 60%,color-mix(in srgb,var(--mq-ic) 82%,#000) 100%)}
+      #mq-fx-chooser .mq-fx-card-photo-brand .mq-fx-card-icon svg{background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.38);box-shadow:0 14px 28px -10px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.35);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
       #mq-fx-chooser .mq-fx-card-body{order:1;display:flex;align-items:center;gap:12px;padding:13px 16px 15px}
       #mq-fx-chooser .mq-fx-card-text{flex:1;min-width:0}
       #mq-fx-chooser .mq-fx-card-title{font-size:17px;font-weight:800;color:#111827;display:block}
@@ -12111,7 +12143,7 @@
         #mq-fx-chooser .mq-fx-cards-many .mq-fx-card{flex-direction:row;align-items:center}
         #mq-fx-chooser .mq-fx-cards-many .mq-fx-card-photo{order:0;margin:8px 0 8px 8px;width:64px;height:64px;flex:0 0 64px;border-radius:10px}
         #mq-fx-chooser .mq-fx-cards-many .mq-fx-card-photo img:not(:nth-of-type(1)){display:none}
-        #mq-fx-chooser .mq-fx-cards-many .mq-fx-card-icon svg{width:28px;height:28px}
+        #mq-fx-chooser .mq-fx-cards-many .mq-fx-card-icon svg{width:50px;height:50px;padding:11px;border-radius:14px}
         #mq-fx-chooser .mq-fx-cards-many .mq-fx-card-body{flex:1;min-width:0;padding:10px 12px 10px 12px}
         #mq-fx-chooser .mq-fx-cards-many .mq-fx-card-title{font-size:15.5px}
         #mq-fx-chooser .mq-fx-cards-many .mq-fx-card-sub{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -12144,7 +12176,7 @@
            customers can see there's more (Jordan, Oct 2026). */
         #mq-fx-chooser .mq-fx-cards-many > .mq-fx-cardwrap{flex:0 0 calc((100% - 36px) / 2.7);min-width:0;scroll-snap-align:start}
         #mq-fx-chooser .mq-fx-card-photo{height:168px}
-        #mq-fx-chooser .mq-fx-card-icon svg{width:54px;height:54px}
+        #mq-fx-chooser .mq-fx-card-icon svg{width:116px;height:116px;padding:27px;border-radius:32px}
         #mq-fx-chooser .mq-fx-card-body{padding:16px 18px 18px}
         #mq-fx-chooser .mq-fx-card-title{font-size:18px}
         #mq-fx-chooser .mq-fx-trust{margin:-14px auto 30px;font-size:14px;gap:6px 22px}
@@ -12557,7 +12589,7 @@
         ${many ? '<div class="mq-fx-slider"><button type="button" class="mq-fx-slide-arrow" data-dir="-1" aria-label="Previous">‹</button>' : ''}<div class="mq-fx-cards mq-fx-cards-${shown.length}${many ? ' mq-fx-cards-many' : ''}">${shown.map(t => {
           const n = typesFor(t.id).length;
           const ptBar = ptHTML(t);
-          return `<div class="mq-fx-cardwrap${ptBar ? '' : ' mq-fx-solo'}"><button type="button" class="mq-fx-card" data-tab="${t.id}" onclick="mqFxStart('${t.id}')"><span class="mq-fx-card-photo${(t.qt ? ((mqQtOfPrefix(t.id) || {}).card || {}) : mqFxBuiltinCard(t.id)).brand ? ' mq-fx-card-photo-brand' : ''}"><span class="mq-fx-card-icon">${t.icon}</span>${imgs(t.id)}</span><span class="mq-fx-card-body"><span class="mq-fx-card-text"><span class="mq-fx-card-title">${one ? t.startTitle : escH(t.title)}</span><span class="mq-fx-card-sub">${one ? 'Takes about 5 minutes' : escH(t.sub)}</span>${many && n > 1 ? `<span class="mq-fx-card-count">${n} project types</span>` : ''}</span><span class="mq-fx-card-arrow">›</span></span></button>${ptBar}</div>`;
+          return `<div class="mq-fx-cardwrap${ptBar ? '' : ' mq-fx-solo'}"><button type="button" class="mq-fx-card" data-tab="${t.id}" onclick="mqFxStart('${t.id}')">${(() => { const cd = t.qt ? ((mqQtOfPrefix(t.id) || {}).card || {}) : mqFxBuiltinCard(t.id); const col = /^#[0-9a-f]{6}$/i.test(cd.color || '') ? cd.color : ''; return `<span class="mq-fx-card-photo${cd.brand ? ' mq-fx-card-photo-brand' : ''}"${col ? ` style="--mq-ic:${col};--mq-ic-ink:${(1.05 / (mqBrandLum(col) + 0.05)) >= 3 ? '#ffffff' : '#111827'}"` : ''}>`; })()}<span class="mq-fx-card-icon">${t.icon}</span>${imgs(t.id)}</span><span class="mq-fx-card-body"><span class="mq-fx-card-text"><span class="mq-fx-card-title">${one ? t.startTitle : escH(t.title)}</span><span class="mq-fx-card-sub">${one ? 'Takes about 5 minutes' : escH(t.sub)}</span>${many && n > 1 ? `<span class="mq-fx-card-count">${n} project types</span>` : ''}</span><span class="mq-fx-card-arrow">›</span></span></button>${ptBar}</div>`;
         }).join('')}
         </div>${many ? '<button type="button" class="mq-fx-slide-arrow" data-dir="1" aria-label="Next">›</button></div>' : ''}${pillsHTML}`;
       if (many) {
