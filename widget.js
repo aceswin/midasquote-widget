@@ -4339,6 +4339,7 @@
         sub: String(q.sub || '').trim(),
         icon: MQ_QT_ICONS[q.icon] ? q.icon : 'grid',
         proOnly: !!q.proOnly,
+        card: q.card && typeof q.card === 'object' ? q.card : null, // Nov 29: card picture choice
         // Building blocks the shop ticked on Project types: the countertop
         // step (same surfaces builder as the Countertops tab).
         countertops: mqQtCtRoomIds(q.id, rooms, ctItems, cfg).length > 0,
@@ -12052,6 +12053,7 @@
       #mq-fx-chooser .mq-fx-card:hover .mq-fx-card-photo img,#mq-fx-chooser .mq-fx-card:focus-visible .mq-fx-card-photo img{transform:scale(1.06)}
       #mq-fx-chooser .mq-fx-card-icon{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--mq-card-tint,#f3f4f6);color:var(--mq-card-ink,#1a1a1a)}
       #mq-fx-chooser .mq-fx-card-icon svg{width:44px;height:44px}
+      #mq-fx-chooser .mq-fx-card-photo-brand .mq-fx-card-icon{background:var(--mq-card-a,#1a1a1a);color:var(--mq-card-fg,#fff)}
       #mq-fx-chooser .mq-fx-card-body{order:1;display:flex;align-items:center;gap:12px;padding:13px 16px 15px}
       #mq-fx-chooser .mq-fx-card-text{flex:1;min-width:0}
       #mq-fx-chooser .mq-fx-card-title{font-size:17px;font-weight:800;color:#111827;display:block}
@@ -12473,7 +12475,14 @@
       const ctDefaultKey = ctRoom ? String(ctRoom.id || '').replace(/^ct_/, '') : 'kitchen';
       const ctPhoto = cleanUrl((ctRoom && !window._mqIsDemoPlan && (ctRoom.coverImage || '').trim()) || CT_BASE + (['kitchen', 'bathroom', 'laundry', 'garage', 'commercial', 'other'].includes(ctDefaultKey) ? ctDefaultKey : 'kitchen') + '.jpg');
       const photosFor = id => {
-        if (mqIsQt(id)) { const first = typesFor(id)[0]; const u = first ? ptPhoto(first) : ''; return u ? [u] : []; }
+        if (mqIsQt(id)) {
+          // Nov 29: the shop can pick the card picture (Project types → ① Card & icon):
+          // their own picture, just the icon, or (default) the first project type's photo.
+          const cd = ((mqQtOfPrefix(id) || {}).card) || {};
+          if (cd.mode === 'icon') return [];
+          if (cd.mode === 'image') return cd.url && !window._mqIsDemoPlan ? [cleanUrl(cd.url)] : [];
+          const first = typesFor(id)[0]; const u = first ? ptPhoto(first) : ''; return u ? [u] : [];
+        }
         return id === 'cabinets' ? [cabPhoto] : id === 'countertops' ? [ctPhoto] : [cabPhoto, ctPhoto];
       };
       // Project-type thumbnails (collapsible list under each card). The same
@@ -12541,7 +12550,7 @@
         ${many ? '<div class="mq-fx-slider"><button type="button" class="mq-fx-slide-arrow" data-dir="-1" aria-label="Previous">‹</button>' : ''}<div class="mq-fx-cards mq-fx-cards-${shown.length}${many ? ' mq-fx-cards-many' : ''}">${shown.map(t => {
           const n = typesFor(t.id).length;
           const ptBar = ptHTML(t);
-          return `<div class="mq-fx-cardwrap${ptBar ? '' : ' mq-fx-solo'}"><button type="button" class="mq-fx-card" data-tab="${t.id}" onclick="mqFxStart('${t.id}')"><span class="mq-fx-card-photo"><span class="mq-fx-card-icon">${t.icon}</span>${imgs(t.id)}</span><span class="mq-fx-card-body"><span class="mq-fx-card-text"><span class="mq-fx-card-title">${one ? t.startTitle : escH(t.title)}</span><span class="mq-fx-card-sub">${one ? 'Takes about 5 minutes' : escH(t.sub)}</span>${many && n > 1 ? `<span class="mq-fx-card-count">${n} project types</span>` : ''}</span><span class="mq-fx-card-arrow">›</span></span></button>${ptBar}</div>`;
+          return `<div class="mq-fx-cardwrap${ptBar ? '' : ' mq-fx-solo'}"><button type="button" class="mq-fx-card" data-tab="${t.id}" onclick="mqFxStart('${t.id}')"><span class="mq-fx-card-photo${t.qt && ((mqQtOfPrefix(t.id) || {}).card || {}).brand ? ' mq-fx-card-photo-brand' : ''}"><span class="mq-fx-card-icon">${t.icon}</span>${imgs(t.id)}</span><span class="mq-fx-card-body"><span class="mq-fx-card-text"><span class="mq-fx-card-title">${one ? t.startTitle : escH(t.title)}</span><span class="mq-fx-card-sub">${one ? 'Takes about 5 minutes' : escH(t.sub)}</span>${many && n > 1 ? `<span class="mq-fx-card-count">${n} project types</span>` : ''}</span><span class="mq-fx-card-arrow">›</span></span></button>${ptBar}</div>`;
         }).join('')}
         </div>${many ? '<button type="button" class="mq-fx-slide-arrow" data-dir="1" aria-label="Next">›</button></div>' : ''}${pillsHTML}`;
       if (many) {

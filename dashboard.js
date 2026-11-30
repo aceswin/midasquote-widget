@@ -7209,8 +7209,8 @@ ${W} .mqs2-fhead{position:static}
   };
   // Nov 28: pick ONE library picture for something other than a project
   // type (Pricing → measurement step picture). Opens on Measuring guides.
-  window.mqImgLibPickFor = async function(cb) {
-    await window.mqImgLibOpen(null, 'slot', 0);
+  window.mqImgLibPickFor = async function(cb, kind) {
+    await window.mqImgLibOpen(null, kind === 'cover' ? 'cover' : 'slot', 0);
     if (window._mqImgLib) window._mqImgLib.cb = cb;
   };
   // Upload one picture (resized like every upload) → its link.
@@ -8213,7 +8213,8 @@ ${W} .mqs2-fhead{position:static}
               <input type="text" id="mq-qt-sub-${q.id}" maxlength="70" value="${mqEscHtml(q.sub || '')}" placeholder="${mqCabShop() ? 'e.g. New doors and fronts on your existing boxes' : 'e.g. What this quote covers, in a few words'}" onchange="mqQtUpdate('${q.id}', { sub: this.value.trim() }, '✓ Saved.')" style="width:100%;max-width:420px;font-size:13px;padding:7px 10px;border:1px solid #d1d5db;border-radius:6px;font-family:inherit"/>
               <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin:10px 0 6px">Icon</label>
               <div style="display:flex;flex-wrap:wrap;gap:6px">${Object.keys(MQ_QT_ICONS).map(k => `<button type="button" title="${k}" aria-label="Icon: ${k}" onclick="mqQtUpdate('${q.id}', { icon: '${k}' }, '✓ Icon updated.')" style="width:38px;height:38px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;${(q.icon || 'grid') === k ? 'background:#1a1a1a;color:#fff;border:1.5px solid #1a1a1a' : 'background:#fff;color:#374151;border:1px solid #d1d5db'}">${mqQtIconSvg(k, 20)}</button>`).join('')}</div>
-              <div style="font-size:12px;color:#6b7280;margin-top:10px;line-height:1.5">The card photo customers see in Focused layout is the cover image of the first project type below. Name, on/off and Pro only are on <a href="#" onclick="event.preventDefault();mqGoTo('shop')" style="color:#1d4ed8">Business info</a>.</div>
+              ${mqQtCardPicHtml(q)}
+              <div style="font-size:12px;color:#6b7280;margin-top:10px;line-height:1.5">Name, on/off and Pro only are on <a href="#" onclick="event.preventDefault();mqGoTo('shop')" style="color:#1d4ed8">Business info</a>.</div>
 `)}
             ${mqGrpBox(q.id + ':meas', '#0d9488', '#f0fdfa', '② Measurements', (q.measures || []).length ? (q.measures || []).map(m => mqEscHtml(m.label || 'Untitled')).join(' · ') : 'None yet', 'Numbers customers enter once — like “Wall area” or “Number of rooms”. Any option on the Pricing tab can then be priced on one (pick “One of this quote’s measurements”).', `
                 ${(q.measures || []).map((m, mi) => `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
@@ -15405,6 +15406,50 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
       mqRenderQuoteTypes();
       showMsg('mq-shop-msg', `✓ "${name}" added. Next: give it steps on the Pricing tab (pick "${name}" when you add a custom pricing category), then set up its project types.`);
     } catch(e) { showMsg('mq-shop-msg', 'Error saving.', 'error'); }
+  };
+  // Nov 29 (Jordan): the picture on a quote type's card (Focused layout).
+  // q.card = { mode: 'auto' (default: first project type's photo, icon until
+  // there is one) | 'icon' | 'image', url, brand (icon filled with the brand
+  // colour) }. Saved on the quote type in 'Hidden widget tabs'.
+  function mqQtCardPicHtml(q) {
+    const c = q.card || {}; const mode = ['icon', 'image'].includes(c.mode) ? c.mode : 'auto';
+    const esc = mqEscHtml;
+    const pts = mqQtRoomsOf(q.id).map(r => ({ name: r.name || 'Project type', url: String(r.coverImage || r.packCover || '').trim() })).filter(x => x.url);
+    const radio = (v, label, hint) => `<label style="display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:1.5px solid ${mode === v ? '#2563eb' : '#e5e7eb'};background:${mode === v ? '#eff6ff' : '#fff'};border-radius:8px;cursor:pointer;margin-bottom:6px"><input type="radio" name="mq-qtcard-${q.id}" ${mode === v ? 'checked' : ''} onchange="mqQtCardSet('${q.id}', { mode: '${v}' })" style="margin-top:2px;accent-color:#2563eb"/><span><span style="display:block;font-size:13px;font-weight:600;color:#111">${label}</span><span style="display:block;font-size:11.5px;color:#6b7280;margin-top:1px;line-height:1.45">${hint}</span></span></label>`;
+    const btn = 'display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font-family:inherit;font-size:12.5px;font-weight:600;color:#111827;cursor:pointer;line-height:1.3';
+    return `<div style="margin-top:14px">
+      <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:2px">Picture on this quote's card</label>
+      <div style="font-size:11.5px;color:#6b7280;margin-bottom:8px;line-height:1.45">The big picture customers see on this quote's card when your widget uses the Focused layout.</div>
+      ${radio('auto', 'Photo from my first project type', 'Uses the cover photo of the first project type below. Shows the icon until one has a photo.')}
+      ${radio('icon', 'Just the icon', 'Always shows the icon you picked above — no photo.')}
+      ${radio('image', 'A picture I choose', 'Upload one, pick from our library, or use one of your project type photos.')}
+      ${mode === 'image' ? `<div style="margin:4px 0 10px 4px;padding:10px;border:1px dashed #cbd5e1;border-radius:8px;background:#f8fafc">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          ${c.url ? `<img src="${esc(c.url)}" alt="" style="width:120px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb"/>` : `<span style="font-size:12px;color:#92400e">No picture picked yet — the icon shows until you pick one.</span>`}
+          <span style="display:inline-flex;gap:6px;flex-wrap:wrap">
+            <label style="${btn}">📤 Upload<input type="file" accept="image/*" style="display:none" onchange="mqQtCardUpload('${q.id}', this)"/></label>
+            <button type="button" style="${btn}" onclick="mqImgLibPickFor(u => mqQtCardSet('${q.id}', { mode: 'image', url: u }), 'cover')">🖼️ Choose from library</button>
+          </span>
+          <span id="mq-qtcard-st-${q.id}" style="font-size:12px;color:#6b7280"></span>
+        </div>
+        ${pts.length ? `<div style="font-size:11.5px;color:#6b7280;margin:10px 0 6px">Or use one of your project type photos:</div><div style="display:flex;gap:8px;flex-wrap:wrap">${pts.map(p => `<button type="button" title="${esc(p.name)}" onclick="mqQtCardSet('${q.id}', { mode: 'image', url: '${esc(p.url).replace(/'/g, '%27')}' })" style="padding:0;border:2px solid ${c.url === p.url ? '#2563eb' : '#e5e7eb'};border-radius:8px;background:#fff;cursor:pointer;overflow:hidden;width:92px"><img src="${esc(p.url)}" alt="" style="display:block;width:100%;height:56px;object-fit:cover"/><span style="display:block;font-size:10.5px;color:#374151;padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</span></button>`).join('')}</div>` : ''}
+      </div>` : ''}
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#111;cursor:pointer;margin-top:4px"><input type="checkbox" ${c.brand ? 'checked' : ''} onchange="mqQtCardSet('${q.id}', { brand: this.checked })" style="width:16px;height:16px;accent-color:#2563eb"/> Fill the icon with my brand colour <span style="font-size:11.5px;color:#6b7280">(whenever the icon shows)</span></label>
+    </div>`;
+  }
+  window.mqQtCardSet = function(id, change) {
+    const q = mqQuoteTypesOf(window._mqShopRecord.fields).find(x => x.id === id); if (!q) return;
+    const card = Object.assign({}, q.card || {}, change);
+    if (card.mode === 'auto' || !card.mode) delete card.mode;
+    if (!card.brand) delete card.brand;
+    if (!card.url) delete card.url;
+    mqQtUpdate(id, { card: Object.keys(card).length ? card : undefined }, '✓ Card picture updated.');
+  };
+  window.mqQtCardUpload = async function(id, input) {
+    const file = input.files && input.files[0]; input.value = ''; if (!file) return;
+    const st = document.getElementById('mq-qtcard-st-' + id); if (st) st.textContent = 'Uploading…';
+    try { const url = await window.mqUploadImageFile(file, 'products'); window.mqQtCardSet(id, { mode: 'image', url }); }
+    catch (e) { if (st) { st.textContent = 'Upload failed — try again.'; st.style.color = '#b91c1c'; } }
   };
   async function mqQtUpdate(id, change, okMsg) {
     const shopRec = window._mqShopRecord;

@@ -3988,6 +3988,7 @@
         sub: String(q.sub || '').trim(),
         icon: MQ_QT_ICONS[q.icon] ? q.icon : 'grid',
         proOnly: !!q.proOnly,
+        card: q.card && typeof q.card === 'object' ? q.card : null, // Nov 29: card picture choice
         // Building blocks the shop ticked on Project types: the countertop
         // step (same surfaces builder as the Countertops tab).
         countertops: mqQtCtRoomIds(q.id, rooms, ctItems, cfg).length > 0,
