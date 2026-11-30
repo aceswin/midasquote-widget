@@ -7127,17 +7127,43 @@ ${W} .mqs2-fhead{position:static}
   // into parts so it can never hit Airtable's 100k-per-field limit). Before,
   // they sat inside the template shop's Photos field. Old copy is still read
   // until the first save, which then removes it from Photos.
-  async function mqImgLibAdded(masterShop) {
-    try {
-      const v = await mqLibBigLoad('imglib', 'list');
-      if (v && Array.isArray(v.value)) { window._mqImgLibRecs = v.ids; return v.value.filter(x => x && x.url); }
-    } catch (e) { console.warn('Image library: row read failed', e); }
+  async function mqImgLibAdded(masterShop, strict) {
+    let vs = null;
+    try { vs = await mqLibBigVersions('imglib', 'list'); } catch (e) { if (strict) throw e; }
+    if (vs && vs.length) {
+      const good = vs.find(x => x.ok);
+      if (good && Array.isArray(good.value)) return good.value.filter(x => x && x.url);
+      // Rows exist but none can be read: never treat that as "empty" when
+      // about to save (that's how a library got wiped) — stop instead.
+      if (strict) throw new Error('The image library could not be read safely. Nothing was changed — refresh and try again, or use Recover.');
+      return mqImgLibSalvage(vs.flatMap(x => x.rows.map(r => r.body.s)).join('\n'));
+    }
     let photos = {};
     try { photos = masterShop && masterShop.fields['Photos'] ? JSON.parse(masterShop.fields['Photos']) : {}; } catch(e) { photos = {}; }
     let list = [];
     try { list = photos.__imageLibrary ? JSON.parse(photos.__imageLibrary) : []; } catch(e) { list = []; }
     return Array.isArray(list) ? list.filter(x => x && x.url) : [];
   }
+  // Pulls every {url,label,kind} library entry out of any text (saved rows,
+  // half-written parts, old Photos copies, something pasted from Airtable's
+  // revision history) — even when it's not complete JSON.
+  function mqImgLibSalvage(text) {
+    const out = [], seen = new Set();
+    const t = String(text || '');
+    [t, t.replace(/\\"/g, '"').replace(/\\\\/g, '\\')].forEach(src => {
+      const re = /\{"url":"((?:[^"\\]|\\.)*)"(?:,"label":"((?:[^"\\]|\\.)*)")?(?:,"kind":"(\w+)")?/g;
+      let m; while ((m = re.exec(src))) {
+        let url = m[1], label = m[2] || 'Photo';
+        try { url = JSON.parse('"' + url + '"'); } catch (e) {}
+        try { label = JSON.parse('"' + label + '"'); } catch (e) {}
+        if (!/^https?:\/\//.test(url) || seen.has(url)) continue;
+        seen.add(url); out.push({ url, label, kind: m[3] === 'measure' ? 'measure' : 'cover' });
+      }
+    });
+    return out;
+  }
+  // Every library change runs one at a time.
+  function mqImgLibQueue(fn) { const run = (window._mqImgLibQ || Promise.resolve()).catch(() => {}).then(fn); window._mqImgLibQ = run; return run; }
   window.mqImgLibAllList = () => mqImgLibAll();
   async function mqImgLibAll() {
     const out = mqImgLibBuiltIn();
@@ -7252,12 +7278,20 @@ ${W} .mqs2-fhead{position:static}
     const esc = mqEscHtml;
     box.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:14px">
-        ${added.map((x, i) => `<div style="border:1px solid #e5e7eb;border-radius:10px;padding:6px">
+        ${added.map((x, i) => `<div data-imglib="1" style="border:1px solid #e5e7eb;border-radius:10px;padding:6px">
           <img src="${esc(x.url)}" alt="" style="width:100%;height:96px;object-fit:cover;border-radius:7px;background:#f3f4f6" onerror="this.style.opacity=.2"/>
           <div style="font-size:12px;font-weight:600;color:#111;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.label || 'Photo')}</div>
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#6b7280">${x.kind === 'measure' ? 'Measuring guide' : 'Cover photo'}<button type="button" class="mq-btn mq-btn-danger mq-btn-sm" style="font-size:11px" onclick="mqImgLibAdminRemove(${i})">Remove</button></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#6b7280">${x.kind === 'measure' ? 'Measuring guide' : 'Cover photo'}<button type="button" class="mq-btn mq-btn-danger mq-btn-sm" style="font-size:11px" onclick="mqImgLibAdminRemove(this.dataset.url, this)" data-url="${esc(x.url)}">Remove</button></div>
         </div>`).join('') || '<div style="font-size:12px;color:#9ca3af">No added photos yet — the built-in ones are always there.</div>'}
       </div>
+      <details style="margin:0 0 14px;border:1px solid #fde68a;background:#fffbeb;border-radius:10px;padding:10px 12px">
+        <summary style="cursor:pointer;font-size:13px;font-weight:700;color:#92400e">♻️ Recover lost photos</summary>
+        <div style="font-size:12.5px;color:#78350f;line-height:1.55;margin-top:8px">Looks through every saved copy of the library (including the backup copy and any half-saved ones) and brings back photos that are missing above. Nothing is removed.<br>
+        <strong>Deleted in Airtable?</strong> First restore them: in Airtable, open the base → click the base history (clock) icon at the top right → <em>Trash</em> → restore any <em>MQLIB:imglib:list</em> records (Airtable keeps deleted records for 7 days). Then click Find photos.<br>
+        You can also paste anything that has old library links in it (for example an old <em>Body</em> or <em>Photos</em> value copied from a record's revision history).</div>
+        <textarea id="mq-imglib-rec-paste" rows="3" placeholder="Optional: paste old text here" style="width:100%;box-sizing:border-box;margin-top:8px;font-size:12px;padding:7px 9px;border:1px solid #fcd34d;border-radius:6px;font-family:ui-monospace,monospace"></textarea>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><button type="button" class="mq-btn mq-btn-sm" onclick="mqImgLibRecoverScan()">🔎 Find photos</button><span id="mq-imglib-rec-out" style="font-size:12.5px;color:#78350f"></span></div>
+      </details>
       <div style="border-top:1px dashed #e5e7eb;padding-top:12px;display:grid;gap:8px;max-width:560px">
         <input type="text" id="mq-imglib-label" maxlength="60" placeholder="Name (e.g. Closet measuring guide)" style="font-size:13px;padding:7px 10px;border:1px solid #d1d5db;border-radius:6px"/>
         <select id="mq-imglib-kind" onchange="window._mqImgLibKind=this.value" style="font-size:13px;padding:7px 8px;border:1px solid #d1d5db;border-radius:6px"><option value="cover">Cover photo</option><option value="measure"${window._mqImgLibKind === 'measure' ? ' selected' : ''}>Measuring guide</option></select>
@@ -7294,10 +7328,12 @@ ${W} .mqs2-fhead{position:static}
       fi.value = ''; fi.disabled = false;
       if (added.length) {
         try {
-          const master = await ensureMasterTemplateShop();
-          const list = await mqImgLibAdded(master);
-          added.forEach(x => { if (!list.some(y => y.url === x.url)) list.push(x); });
-          await mqImgLibAdminSave(list);
+          await mqImgLibQueue(async () => {
+            const master = await ensureMasterTemplateShop();
+            const list = await mqImgLibAdded(master, true);
+            added.forEach(x => { if (!list.some(y => y.url === x.url)) list.push(x); });
+            await mqImgLibAdminSave(list);
+          });
         } catch (e) { say('Could not save — try again', '#dc2626'); return; }
       }
       const msg = `✓ ${added.length} photo${added.length === 1 ? '' : 's'} added to the image library${failed ? ` · ${failed} didn't upload — try ${failed === 1 ? 'it' : 'them'} again` : ''}.`;
@@ -7306,8 +7342,7 @@ ${W} .mqs2-fhead{position:static}
     };
   };
   async function mqImgLibAdminSave(list) {
-    if (!window._mqImgLibRecs) { try { const v = await mqLibBigLoad('imglib', 'list'); if (v) window._mqImgLibRecs = v.ids; } catch (e) {} }
-    window._mqImgLibRecs = await mqLibBigSave('imglib', 'list', list, window._mqImgLibRecs || []);
+    await mqLibBigSave('imglib', 'list', list);
     // Moved out of the template shop's Photos — free that space (once).
     const master = await ensureMasterTemplateShop();
     let photos = {};
@@ -7348,23 +7383,62 @@ ${W} .mqs2-fhead{position:static}
     const url = (el('mq-imglib-url')?.value || '').trim();
     const label = (el('mq-imglib-label')?.value || '').trim();
     if (!/^https?:\/\//.test(url)) { showMsg('mq-templates-msg', 'Add an image link or upload a photo first.', 'error'); return; }
+    const kind = el('mq-imglib-kind')?.value === 'measure' ? 'measure' : 'cover';
     try {
-      const master = await ensureMasterTemplateShop();
-      const list = await mqImgLibAdded(master);
-      if (!list.some(x => x.url === url)) list.push({ url, label: label || 'Photo', kind: el('mq-imglib-kind')?.value === 'measure' ? 'measure' : 'cover' });
-      await mqImgLibAdminSave(list);
+      await mqImgLibQueue(async () => {
+        const master = await ensureMasterTemplateShop();
+        const list = await mqImgLibAdded(master, true);
+        if (!list.some(x => x.url === url)) list.push({ url, label: label || 'Photo', kind });
+        await mqImgLibAdminSave(list);
+      });
       showMsg('mq-templates-msg', '✓ Added to the image library — every shop can pick it now.');
       mqImgLibAdminRender();
-    } catch(e) { showMsg('mq-templates-msg', 'Error saving.', 'error'); }
+    } catch(e) { showMsg('mq-templates-msg', 'Not saved — ' + (e && e.message || 'try again'), 'error'); }
   };
-  window.mqImgLibAdminRemove = async function(i) {
+  window.mqImgLibRecoverScan = async function() {
+    const out = document.getElementById('mq-imglib-rec-out'); if (out) out.textContent = 'Looking…';
     try {
+      const texts = [];
+      const vs = await mqLibBigVersions('imglib', 'list');
+      vs.forEach(x => { const rs = x.rows.slice().sort((a, b) => a.body.part - b.body.part); texts.push(rs.map(r => r.body.s).join('')); });
       const master = await ensureMasterTemplateShop();
-      const list = await mqImgLibAdded(master);
-      list.splice(i, 1);
-      await mqImgLibAdminSave(list);
+      texts.push(String(master.fields['Photos'] || ''));
+      texts.push((document.getElementById('mq-imglib-rec-paste') || {}).value || '');
+      const found = mqImgLibSalvage(texts.join('\n'));
+      let cur = []; try { cur = await mqImgLibAdded(master, true); } catch (e) { cur = []; }
+      const missing = found.filter(x => !cur.some(y => y.url === x.url));
+      window._mqImgLibRecFound = missing;
+      if (out) out.innerHTML = missing.length ? `Found <strong>${missing.length}</strong> photo${missing.length === 1 ? '' : 's'} that ${missing.length === 1 ? 'is' : 'are'} missing (${missing.filter(x => x.kind === 'measure').length} measuring guides, ${missing.filter(x => x.kind !== 'measure').length} cover photos). <button type="button" class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqImgLibRecoverApply(this)">Bring them back</button>` : 'Nothing missing found in the saved copies.' + (vs.length ? '' : ' Restore the deleted records from Airtable\'s trash first, or paste old text above.');
+    } catch (e) { if (out) out.textContent = 'Could not look — ' + (e && e.message || 'try again'); }
+  };
+  window.mqImgLibRecoverApply = async function(btn) {
+    const add = window._mqImgLibRecFound || []; if (!add.length) return;
+    if (btn) { btn.disabled = true; btn.textContent = 'Restoring…'; }
+    try {
+      await mqImgLibQueue(async () => {
+        const master = await ensureMasterTemplateShop();
+        let cur = []; try { cur = await mqImgLibAdded(master, true); } catch (e) { cur = []; }
+        const next = cur.concat(add.filter(x => !cur.some(y => y.url === x.url)));
+        await mqImgLibAdminSave(next);
+      });
+      showMsg('mq-templates-msg', `✓ ${add.length} photo${add.length === 1 ? '' : 's'} brought back to the image library.`);
+      window._mqImgLibRecFound = [];
       mqImgLibAdminRender();
-    } catch(e) { showMsg('mq-templates-msg', 'Error saving.', 'error'); }
+    } catch (e) { showMsg('mq-templates-msg', 'Could not restore — ' + (e && e.message || 'try again'), 'error'); if (btn) { btn.disabled = false; btn.textContent = 'Bring them back'; } }
+  };
+  window.mqImgLibAdminRemove = async function(url, btn) {
+    window._mqImgLibPend = (window._mqImgLibPend || 0) + 1;
+    if (btn) { btn.disabled = true; btn.textContent = 'Removing…'; const card = btn.closest('[data-imglib]'); if (card) card.style.opacity = '.4'; }
+    try {
+      await mqImgLibQueue(async () => {
+        const master = await ensureMasterTemplateShop();
+        const list = await mqImgLibAdded(master, true);
+        const next = list.filter(x => x.url !== url);
+        if (next.length !== list.length) await mqImgLibAdminSave(next);
+      });
+      // Only redraw once every queued change is done (no flicker mid-way).
+      if (!window._mqImgLibPend || !--window._mqImgLibPend) mqImgLibAdminRender();
+    } catch(e) { window._mqImgLibPend = Math.max(0, (window._mqImgLibPend || 1) - 1); showMsg('mq-templates-msg', 'Not removed — ' + (e && e.message || 'try again'), 'error'); if (!window._mqImgLibPend) mqImgLibAdminRender(); }
   };
 
   // Clears the field rather than writing a concrete URL — leaving it blank
@@ -14390,33 +14464,46 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
   // Nov 28: anything that could outgrow one row is split over several
   // ("MQLIB:<kind>:<key>#0", "#1", …), each well under Airtable's 100k.
   const MQ_LIB_PART = 40000; // characters of JSON per part (escaping can roughly double it)
-  async function mqLibBigLoad(kind, key) {
+  // Nov 29 (Jordan lost his library while deleting photos quickly): each
+  // save now writes a brand-new VERSION (new rows, body.v = time) and only
+  // then removes versions older than the one before it — old rows are never
+  // overwritten, so two saves at once can't scramble each other, and the
+  // previous version is always kept as a backup. Reading picks the newest
+  // complete version.
+  async function mqLibBigVersions(kind, key) {
     const rows = (await mqLibRows(kind)).filter(r => r.key.split('#')[0] === key && r.body && typeof r.body.s === 'string');
-    if (!rows.length) return null;
-    rows.sort((a, b) => a.body.part - b.body.part);
-    const of = rows[0].body.of;
-    const parts = []; rows.forEach(r => { if (parts[r.body.part] == null) parts[r.body.part] = r; });
-    const ids = rows.map(r => r.id);
-    if (parts.length !== of || parts.some(p => !p)) throw new Error('library parts missing');
-    return { value: JSON.parse(parts.map(p => p.body.s).join('')), ids: parts.map(p => p.id), allIds: ids };
+    const byV = {};
+    rows.forEach(r => { const v = Number(r.body.v) || 0; (byV[v] = byV[v] || []).push(r); });
+    return Object.keys(byV).map(Number).sort((a, b) => b - a).map(v => {
+      const rs = byV[v]; const of = Number(rs[0].body.of) || 0; const parts = [];
+      rs.forEach(r => { if (parts[r.body.part] == null) parts[r.body.part] = r; });
+      let value; let ok = of > 0 && parts.length === of && !parts.some(p => !p);
+      if (ok) { try { value = JSON.parse(parts.map(p => p.body.s).join('')); } catch (e) { ok = false; } }
+      return { v, ok, value, ids: rs.map(r => r.id), rows: rs };
+    });
   }
-  async function mqLibBigSave(kind, key, value, oldIds) {
+  async function mqLibBigLoad(kind, key) {
+    const vs = await mqLibBigVersions(kind, key);
+    if (!vs.length) return null;
+    const good = vs.find(x => x.ok);
+    if (!good) throw new Error('library parts missing');
+    return { value: good.value, ids: good.ids, allIds: vs.flatMap(x => x.ids), v: good.v };
+  }
+  async function mqLibBigSave(kind, key, value) {
     const json = JSON.stringify(value);
+    // Always newer than anything already saved (even if a clock was off).
+    let v = Date.now(); try { const prev = await mqLibBigVersions(kind, key); if (prev.length && prev[0].v >= v) v = prev[0].v + 1; } catch (e) {}
     const chunks = []; for (let i = 0; i < json.length || i === 0; i += MQ_LIB_PART) chunks.push(json.slice(i, i + MQ_LIB_PART));
-    const ids = [];
-    for (let i = 0; i < chunks.length; i++) {
-      const body = { part: i, of: chunks.length, s: chunks[i] };
-      const rid = oldIds[i] || null;
-      let id = null;
-      if (rid) { try { await atUpdate(CONFIG.PROPOSAL_TEMPLATES_TABLE, rid, { 'Template name': `MQLIB:${kind}:${key}#${i}`, 'Body': JSON.stringify(body) }); id = rid; } catch (e) { id = null; } }
-      if (!id) id = await mqLibSave(kind, `${key}#${i}`, body, null);
-      ids.push(id);
-    }
-    for (const rid of oldIds.slice(chunks.length)) await mqLibDelete(rid);
-    const back = await mqLibBigLoad(kind, key);
-    if (!back || JSON.stringify(back.value) !== json) throw new Error('saved copy did not match');
-    for (const rid of back.allIds.filter(x => !back.ids.includes(x))) await mqLibDelete(rid); // stray duplicates
-    return back.ids;
+    const mine = [];
+    for (let i = 0; i < chunks.length; i++) mine.push(await mqLibSave(kind, `${key}#${i}`, { part: i, of: chunks.length, v, s: chunks[i] }, null));
+    const vs = await mqLibBigVersions(kind, key);
+    const me = vs.find(x => x.v === v);
+    if (!me || !me.ok || JSON.stringify(me.value) !== json) throw new Error('saved copy did not match');
+    // Keep this version + the newest older complete one (backup); remove the rest.
+    const older = vs.filter(x => x.v < v);
+    const keep = older.find(x => x.ok);
+    for (const x of older) if (x !== keep) for (const id of x.ids) await mqLibDelete(id);
+    return me.ids;
   }
   // A saved pack body is either one quote snapshot ({qt, rooms, …}, the
   // original shape) or {quotes:[snapshot, …]}.
