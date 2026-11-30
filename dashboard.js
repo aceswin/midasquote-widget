@@ -7312,6 +7312,11 @@ ${W} .mqs2-fhead{position:static}
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#6b7280">${x.kind === 'measure' ? 'Measuring guide' : 'Cover photo'}<button type="button" class="mq-btn mq-btn-danger mq-btn-sm" style="font-size:11px" onclick="mqImgLibAdminRemove(this.dataset.url, this)" data-url="${esc(x.url)}">Remove</button></div>
         </div>`).join('') || '<div style="font-size:12px;color:#9ca3af">No added photos yet — the built-in ones are always there.</div>'}
       </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px">
+        <button type="button" class="mq-btn mq-btn-sm" onclick="mqImgLibDupScan()">🧹 Find duplicates</button>
+        <span id="mq-imglib-dup-out" style="font-size:12.5px;color:#374151"></span>
+      </div>
+      <div id="mq-imglib-dup-list"></div>
       <details style="margin:0 0 14px;border:1px solid #fde68a;background:#fffbeb;border-radius:10px;padding:10px 12px">
         <summary style="cursor:pointer;font-size:13px;font-weight:700;color:#92400e">♻️ Recover lost photos</summary>
         <div style="font-size:12.5px;color:#78350f;line-height:1.55;margin-top:8px">Looks through every saved copy of the library (including the backup copy and any half-saved ones) and brings back photos that are missing above. Nothing is removed.<br>
@@ -7344,13 +7349,22 @@ ${W} .mqs2-fhead{position:static}
       const kind = el('mq-imglib-kind')?.value === 'measure' ? 'measure' : 'cover';
       const tok = window._mqShopRecord?.fields?.['Shop token'] || 'library';
       fi.disabled = true;
-      const added = []; let failed = 0;
+      const added = []; let failed = 0, skipped = 0;
+      // Nov 29 (Jordan): never add the same picture twice. Each file gets a
+      // fingerprint (h) from its exact bytes; one already in the library (or
+      // earlier in this same batch) is skipped before it's even uploaded.
+      let have = new Set();
+      try { have = new Set((await mqImgLibAdded(await ensureMasterTemplateShop())).map(x => x.h).filter(Boolean)); } catch (e) {}
       for (let i = 0; i < files.length; i++) {
         say(files.length > 1 ? `Uploading ${i + 1} of ${files.length}…` : 'Uploading…');
+        let h = '';
+        try { h = await mqFileHash(files[i]); } catch (e) { h = ''; }
+        if (h && have.has(h)) { skipped++; continue; }
         try {
           const url = await mqUploadImage(files[i], tok, 'products');
           const fromFile = files[i].name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim().slice(0, 60).replace(/^./, c => c.toUpperCase());
-          added.push({ url, label: base ? (files.length > 1 ? `${base} (${i + 1})` : base) : (fromFile || 'Photo'), kind });
+          added.push(Object.assign({ url, label: base ? (files.length > 1 ? `${base} (${i + 1})` : base) : (fromFile || 'Photo'), kind }, h ? { h } : {}));
+          if (h) have.add(h);
         } catch (e) { failed++; }
       }
       fi.value = ''; fi.disabled = false;
@@ -7364,8 +7378,9 @@ ${W} .mqs2-fhead{position:static}
           });
         } catch (e) { say('Could not save — try again', '#dc2626'); return; }
       }
-      const msg = `✓ ${added.length} photo${added.length === 1 ? '' : 's'} added to the image library${failed ? ` · ${failed} didn't upload — try ${failed === 1 ? 'it' : 'them'} again` : ''}.`;
+      const msg = `✓ ${added.length} photo${added.length === 1 ? '' : 's'} added to the image library${skipped ? ` · ${skipped} skipped — already in the library` : ''}${failed ? ` · ${failed} didn't upload — try ${failed === 1 ? 'it' : 'them'} again` : ''}.`;
       if (added.length) { mqImgLibAdminRender(); showMsg('mq-templates-msg', msg, failed ? 'error' : undefined); }
+      else if (skipped && !failed) { say(skipped === 1 ? 'That photo is already in the library — nothing new to add.' : `All ${skipped} are already in the library — nothing new to add.`, '#16a34a'); }
       else say('Upload failed — try again', '#dc2626');
     };
   };
@@ -7422,6 +7437,68 @@ ${W} .mqs2-fhead{position:static}
       showMsg('mq-templates-msg', '✓ Added to the image library — every shop can pick it now.');
       mqImgLibAdminRender();
     } catch(e) { showMsg('mq-templates-msg', 'Not saved — ' + (e && e.message || 'try again'), 'error'); }
+  };
+  async function mqFileHash(fileOrBlob) {
+    const buf = await fileOrBlob.arrayBuffer();
+    const d = await crypto.subtle.digest('SHA-256', buf);
+    return [...new Uint8Array(d)].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  // Same picture twice = same fingerprint (h), or — for photos saved before
+  // fingerprints existed — the same picture bytes when we can download them
+  // to check. Photos only matching by name are listed for you to look at
+  // but NOT pre-ticked.
+  window.mqImgLibDupScan = async function() {
+    const out = document.getElementById('mq-imglib-dup-out'), box = document.getElementById('mq-imglib-dup-list');
+    if (out) out.textContent = 'Checking…'; if (box) box.innerHTML = '';
+    try {
+      const list = await mqImgLibAdded(await ensureMasterTemplateShop(), true);
+      // Fill in fingerprints we can work out (downloads each picture once).
+      let done = 0;
+      for (const x of list) {
+        if (!x.h) { try { const r = await fetch(x.url, { mode: 'cors' }); if (r.ok) x._h = await mqFileHash(await r.blob()); } catch (e) {} }
+        done++; if (out && done % 10 === 0) out.textContent = `Checking… ${done} of ${list.length}`;
+      }
+      const key = x => (x.h || x._h) ? (x.kind === 'measure' ? 'm' : 'c') + ':' + (x.h || x._h) : ''; // same picture in the same tab (cover vs measuring guide)
+      const byH = {}; list.forEach((x, i) => { const k = key(x); if (k) (byH[k] = byH[k] || []).push(i); });
+      const exact = Object.values(byH).filter(g => g.length > 1);
+      const inExact = new Set(exact.flat());
+      const norm = t => String(t || '').toLowerCase().replace(/\(\d+\)|\d+$/g, '').replace(/[^a-z]+/g, ' ').trim();
+      const byName = {}; list.forEach((x, i) => { if (inExact.has(i)) return; const k = (x.kind || 'cover') + '|' + norm(x.label); if (norm(x.label)) (byName[k] = byName[k] || []).push(i); });
+      const maybe = Object.values(byName).filter(g => g.length > 1);
+      window._mqDup = { list, exact, maybe };
+      const extra = exact.reduce((n, g) => n + g.length - 1, 0);
+      if (out) out.textContent = !exact.length && !maybe.length ? '✓ No duplicates found.' : `${extra ? `${extra} exact cop${extra === 1 ? 'y' : 'ies'} found (ticked)` : 'No exact copies'}${maybe.length ? ` · ${maybe.length} group${maybe.length === 1 ? '' : 's'} with the same name to check yourself` : ''}.`;
+      if (!box || (!exact.length && !maybe.length)) return;
+      const esc = mqEscHtml;
+      const card = (i, tick, keep) => { const x = list[i]; return `<label style="display:block;width:120px;border:2px solid ${tick ? '#dc2626' : '#e5e7eb'};border-radius:8px;padding:4px;cursor:pointer;background:#fff;position:relative">
+          <img src="${esc(x.url)}" alt="" style="display:block;width:100%;height:72px;object-fit:cover;border-radius:5px;background:#f3f4f6"/>
+          <span style="display:block;font-size:11px;color:#111;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.label || 'Photo')}</span>
+          <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:${keep ? '#16a34a' : '#b91c1c'}"><input type="checkbox" data-dupi="${i}" ${tick ? 'checked' : ''} onchange="this.closest('label').style.borderColor=this.checked?'#dc2626':'#e5e7eb'" style="width:13px;height:13px"/>${keep ? 'Keep (untick)' : 'Remove'}</span>
+        </label>`; };
+      const group = (g, auto, title) => `<div style="border:1px solid #e5e7eb;border-radius:10px;padding:8px;margin-bottom:8px;background:#fafafa"><div style="font-size:11.5px;font-weight:700;color:#6b7280;margin-bottom:6px">${title}</div><div style="display:flex;gap:8px;flex-wrap:wrap">${g.map((i, n) => card(i, auto && n > 0, n === 0)).join('')}</div></div>`;
+      box.innerHTML = `<div style="max-height:420px;overflow:auto;margin-bottom:8px">${exact.map(g => group(g, true, 'Exact same picture — the extra copies are ticked')).join('')}${maybe.map(g => group(g, false, 'Same name — tick any that really are the same picture')).join('')}</div>
+        <button type="button" class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqImgLibDupRemove(this)">Remove ticked photos</button>
+        <button type="button" class="mq-btn mq-btn-sm" onclick="document.getElementById('mq-imglib-dup-list').innerHTML='';document.getElementById('mq-imglib-dup-out').textContent=''">Close</button>`;
+    } catch (e) { if (out) out.textContent = 'Could not check — ' + (e && e.message || 'try again'); }
+  };
+  window.mqImgLibDupRemove = async function(btn) {
+    const D = window._mqDup; if (!D) return;
+    const urls = [...document.querySelectorAll('#mq-imglib-dup-list input[data-dupi]:checked')].map(c => (D.list[Number(c.dataset.dupi)] || {}).url).filter(Boolean);
+    if (!urls.length) { showMsg('mq-templates-msg', 'Nothing ticked.', 'error'); return; }
+    if (!confirm(`Remove ${urls.length} photo${urls.length === 1 ? '' : 's'} from the image library?`)) return;
+    if (btn) { btn.disabled = true; btn.textContent = 'Removing…'; }
+    try {
+      await mqImgLibQueue(async () => {
+        const master = await ensureMasterTemplateShop();
+        const list = await mqImgLibAdded(master, true);
+        // Remember fingerprints we worked out, so next time is instant.
+        const hs = {}; D.list.forEach(x => { if (x._h) hs[x.url] = x._h; });
+        const next = list.filter(x => !urls.includes(x.url)).map(x => (!x.h && hs[x.url]) ? Object.assign({}, x, { h: hs[x.url] }) : x);
+        await mqImgLibAdminSave(next);
+      });
+      showMsg('mq-templates-msg', `✓ Removed ${urls.length} duplicate photo${urls.length === 1 ? '' : 's'}.`);
+      window._mqDup = null; mqImgLibAdminRender();
+    } catch (e) { showMsg('mq-templates-msg', 'Not removed — ' + (e && e.message || 'try again'), 'error'); if (btn) { btn.disabled = false; btn.textContent = 'Remove ticked photos'; } }
   };
   window.mqImgLibRecoverScan = async function() {
     const out = document.getElementById('mq-imglib-rec-out'); if (out) out.textContent = 'Looking…';
