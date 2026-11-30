@@ -12392,22 +12392,25 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
   }
   function mqProdRoomsOf(k) {
     let rooms = window._mqRooms; if (!rooms) { try { rooms = JSON.parse((window._mqShopRecord || {}).fields['Room types'] || '[]'); } catch (e) { rooms = []; } }
-    return (rooms || []).filter(r => r && r.id && r.active !== false && (k === 'cab' ? !r.forQt : r.forQt === k));
+    return (rooms || []).filter(r => r && r.id && r.active !== false && (k === 'cab' ? (!r.forQt && !r.forCountertops) : k === 'ct' ? !!r.forCountertops : r.forQt === k));
   }
   function mqProdFState() {
     const content = document.getElementById('mq-products-content');
     const groups = content ? [...content.querySelectorAll('.mq-prod-qtgroup[data-qt]')] : [];
     const qts = mqQuoteTypesOf((window._mqShopRecord || {}).fields || {}).filter(q => groups.some(g => g.dataset.qt === q.id));
-    const hasCab = !!(content && [...content.querySelectorAll('.mq-product-category-card[data-mq-cat]')].some(c => !c.closest('.mq-prod-qtgroup')));
+    const loose = content ? [...content.querySelectorAll('.mq-product-category-card[data-mq-cat]')].filter(c => !c.closest('.mq-prod-qtgroup')) : [];
+    // Cabinets and Countertops are separate choices (Nov 29).
+    const hasCab = loose.some(c => c.dataset.mqCat !== 'countertop');
+    const hasCt = loose.some(c => c.dataset.mqCat === 'countertop');
     const f = mqProdF();
-    // Only cabinets/countertops (no quote types): nothing to pick in Quote,
-    // so they count as picked and the Project type row shows (Nov 29).
-    const onlyCab = hasCab && !qts.length;
-    const k = onlyCab ? 'cab' : (f.qt === 'cab' ? (hasCab ? 'cab' : 'all') : (qts.some(q => q.id === f.qt) ? f.qt : 'all'));
+    // Only one thing to pick: it counts as picked, so the Project type row shows.
+    const n = (hasCab ? 1 : 0) + (hasCt ? 1 : 0) + qts.length;
+    const onlyCab = n === 1 && (hasCab || hasCt);
+    const k = onlyCab ? (hasCab ? 'cab' : 'ct') : (f.qt === 'cab' ? (hasCab ? 'cab' : 'all') : f.qt === 'ct' ? (hasCt ? 'ct' : 'all') : (qts.some(q => q.id === f.qt) ? f.qt : 'all'));
     const rs = k === 'all' ? [] : mqProdRoomsOf(k);
     const room = rs.some(r => r.id === f.room) ? f.room : '';
     const pro = ['all', 'widget', 'pro'].includes(f.pro) ? f.pro : 'all';
-    return { k, room, rs, qts, hasCab, pro, onlyCab };
+    return { k, room, rs, qts, hasCab, hasCt, pro, onlyCab };
   }
   window.mqProdSetFilter = function(key, v) { const f = mqProdF(); if (key === 'reset') { f.qt = 'all'; f.room = ''; f.pro = 'all'; } else f[key] = v; if (key === 'qt') f.room = ''; try { localStorage.setItem(mqProdFKey(), JSON.stringify(f)); } catch (e) {} mqProdFRender(); };
   function mqProdFRender() {
@@ -12422,12 +12425,12 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     const S = mqProdFState();
     const esc = x => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     const biz = (() => { try { return mqBizOf((window._mqShopRecord || {}).fields || {}); } catch (e) { return { cab: true }; } })();
-    const cabLabel = biz.cab && biz.ct ? 'Cabinets & countertops' : (!biz.cab && biz.ct ? 'Countertops' : 'Cabinets');
-    const choices = (S.hasCab ? 1 : 0) + S.qts.length;
+    const cabLabel = 'Cabinets';
+    const choices = (S.hasCab ? 1 : 0) + (S.hasCt ? 1 : 0) + S.qts.length;
     const chip = (on, label, js) => `<button type="button" class="mqpf-chip${on ? ' on' : ''}" onclick="${js}">${label}</button>`;
     const rows = [];
-    if (choices > 1) rows.push(`<div class="mqpf-row"><span class="mqpf-lab">Quote</span>${chip(S.k === 'all', 'All', "mqProdSetFilter('qt','all')")}${S.hasCab ? chip(S.k === 'cab', esc(cabLabel), "mqProdSetFilter('qt','cab')") : ''}${S.qts.map(q => chip(S.k === q.id, esc(q.name), `mqProdSetFilter('qt','${q.id}')`)).join('')}</div>`);
-    if (S.rs.length > 1) rows.push(`<div class="mqpf-row"><span class="mqpf-lab">Project type</span>${chip(!S.room, 'All ' + esc(S.k === 'cab' ? cabLabel.toLowerCase() : ((S.qts.find(q => q.id === S.k) || {}).name || '')) + ' types', "mqProdSetFilter('room','')")}${S.rs.map(r => chip(S.room === r.id, esc(r.name || 'Project type'), `mqProdSetFilter('room','${r.id}')`)).join('')}</div>`);
+    if (choices > 1) rows.push(`<div class="mqpf-row"><span class="mqpf-lab">Quote</span>${chip(S.k === 'all', 'All', "mqProdSetFilter('qt','all')")}${S.hasCab ? chip(S.k === 'cab', esc(cabLabel), "mqProdSetFilter('qt','cab')") : ''}${S.hasCt ? chip(S.k === 'ct', 'Countertops', "mqProdSetFilter('qt','ct')") : ''}${S.qts.map(q => chip(S.k === q.id, esc(q.name), `mqProdSetFilter('qt','${q.id}')`)).join('')}</div>`);
+    if (S.rs.length > 1) rows.push(`<div class="mqpf-row"><span class="mqpf-lab">Project type</span>${chip(!S.room, 'All ' + esc(S.k === 'cab' ? 'cabinet' : S.k === 'ct' ? 'countertop' : ((S.qts.find(q => q.id === S.k) || {}).name || '')) + ' types', "mqProdSetFilter('room','')")}${S.rs.map(r => chip(S.room === r.id, esc(r.name || 'Project type'), `mqProdSetFilter('room','${r.id}')`)).join('')}</div>`);
     rows.push(`<div class="mqpf-row"><span class="mqpf-lab">Shows on</span>${chip(S.pro === 'all', 'Everything', "mqProdSetFilter('pro','all')")}${chip(S.pro === 'widget', 'Website widget', "mqProdSetFilter('pro','widget')")}${chip(S.pro === 'pro', '⚡ MidasQuote Pro', "mqProdSetFilter('pro','pro')")}</div>`);
     bar.innerHTML = rows.length ? `<div class="mqpf"><div class="mqpf-t">🔎 Show only…${(S.k !== 'all' && !S.onlyCab) || S.room || S.pro !== 'all' ? `<button type="button" class="mqpf-clear" onclick="mqProdSetFilter('reset','')">Show everything</button>` : ''}</div>${rows.join('')}<div class="mqpf-empty" id="mq-prod-fempty" style="display:none">Nothing to show for this — try another project type.</div></div>` : '';
     mqProdFApply(S);
@@ -12452,7 +12455,8 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     content.querySelectorAll('.mq-prod-qtgroup[data-qt]').forEach(g => hide(g, (S.k !== 'all' && g.dataset.qt !== S.k) || (wOnly && qtPro(g.dataset.qt))));
     content.querySelectorAll('.mq-product-category-card[data-mq-cat]').forEach(card => {
       const inQt = card.closest('.mq-prod-qtgroup');
-      if (!inQt && S.k !== 'all' && S.k !== 'cab') { hide(card, true); return; }
+      const isCt = card.dataset.mqCat === 'countertop';
+      if (!inQt && S.k !== 'all' && !(S.k === 'cab' && !isCt) && !(S.k === 'ct' && isCt)) { hide(card, true); return; }
       hide(card, !!(S.room && (catRooms[card.dataset.mqCat] || []).includes(S.room)) || (wOnly && stepPro(card.dataset.mqCat)));
     });
     content.querySelectorAll('.mq-pcard[data-mq-vr]').forEach(c => {
@@ -12470,7 +12474,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
         // A specialty item with no project types picked is a cabinet item
         // (quote types only show items tagged to their own project types).
         let v = []; try { v = JSON.parse(w.getAttribute('data-rooms') || '[]'); } catch (e) { v = []; }
-        const ok = (!want || (v.length ? want.some(id => v.includes(id)) : S.k === 'cab')) && !(wOnly && w.getAttribute('data-proonly') === '1');
+        const ok = (!want || (v.length ? want.some(id => v.includes(id)) : S.k === 'cab')) && !(S.k === 'ct' && !v.length) && !(wOnly && w.getAttribute('data-proonly') === '1');
         hide(w, !ok); if (ok) any = true;
       });
       hide(specCard, (!!want || wOnly) && !any);

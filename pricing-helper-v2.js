@@ -4011,7 +4011,7 @@ window.mqphGoToWizard = function() {
         ? `📏 Min: ${minSupply>0?`${CUR()}${minSupply.toLocaleString('en-US')} supply`:''}${(minSupply>0&&minInstall>0)?' + ':''}${minInstall>0?`${CUR()}${minInstall.toLocaleString('en-US')} install`:''} per counter`
         : null;
       return `
-        <div class="mqph-row">
+        <div class="mqph-row" data-mq-ctrooms="${String(r.fields['Visible rooms'] || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">
           <div style="flex:1;min-width:0">
             <div class="mqph-row-name">${r.fields['Name']||'—'}</div>
             <div class="mqph-row-desc">🧱 ${bsSummary}${cutoutSummary ? ` &nbsp;·&nbsp; ✂️ ${cutoutSummary}` : ''}${minSummary ? ` &nbsp;·&nbsp; ${minSummary}` : ''}</div>
@@ -6884,10 +6884,20 @@ window.mqphGoToWizard = function() {
   // Nov 29 (Jordan, D.R. Sales): a shop that only quotes cabinets has no
   // Quote row to pick from, so Cabinets counts as picked — that's what lets
   // the Project type row (and pre-ticking new steps) work for it too.
-  function mqccFOnlyCab() { return !mqphComputeTabScope().countertopsOnly && !mqccFLiveQts().length; }
+  // Nov 29 (Jordan): Cabinets and Countertops are separate choices ('' and
+  // 'ct'); the "Cabinets + countertops" tab just uses both, so it isn't one.
+  function mqccFHasCab() { return !mqphComputeTabScope().countertopsOnly; }
+  function mqccFHasCt() { return !mqphComputeTabScope().cabinetsOnly; }
+  function mqccFSingle() { const n = (mqccFHasCab() ? 1 : 0) + (mqccFHasCt() ? 1 : 0) + mqccFLiveQts().length; if (n !== 1) return null; return mqccFHasCab() ? '' : (mqccFHasCt() ? 'ct' : null); }
+  function mqccFOnlyCab() { return mqccFSingle() !== null; }
+  function mqccFRooms(k) {
+    if (k === 'ct') { let rooms = []; try { rooms = JSON.parse(mqccShopFields()['Room types'] || '[]'); } catch (e) {} return (Array.isArray(rooms) ? rooms : []).filter(r => r && r.id && r.forCountertops); }
+    return mqccQtRooms(k);
+  }
   function mqccFKey() {
-    if (mqccFOnlyCab()) return '';
+    const single = mqccFSingle(); if (single !== null) return single;
     const f = mqccF();
+    if (f.qt === 'ct') return mqccFHasCt() ? 'ct' : null;
     if (f.qt === 'cab') return mqphComputeTabScope().countertopsOnly ? null : '';
     if (f.qt && f.qt !== 'all') return mqccFLiveQts().some(q => q.id === f.qt) ? f.qt : null;
     return null;
@@ -6895,12 +6905,13 @@ window.mqphGoToWizard = function() {
   function mqccFRoom() {
     const k = mqccFKey(), f = mqccF();
     if (k === null || !f.room) return '';
-    return mqccQtRooms(k).some(r => r.id === f.room) ? f.room : '';
+    return mqccFRooms(k).some(r => r.id === f.room) ? f.room : '';
   }
   function mqccFActive() { return (mqccFKey() !== null && !mqccFOnlyCab()) || !!mqccFRoom() || mqccF().pro !== 'all'; }
   function mqccItemRooms(r) { let v = []; try { v = JSON.parse((r && r.fields && r.fields['Visible rooms']) || '[]'); } catch (e) { v = []; } return Array.isArray(v) ? v : []; }
   function mqccFStepOk(c) {
     const f = mqccF(), k = mqccFKey(), room = mqccFRoom();
+    if (k === 'ct') return false;
     if (k !== null && (c.qt || '') !== k) return false;
     if (room && (mqccCatRoomsHidden()[c.id] || []).includes(room)) return false;
     const stepPro = !!c.proOnly || mqccQtIsPro(c.qt);
@@ -6922,8 +6933,8 @@ window.mqphGoToWizard = function() {
   // What a new step / option made right now gets tagged with.
   function mqccFTagText(qtOverride) {
     const k = mqccFKey(), room = mqccFRoom(), f = mqccF(), bits = [];
-    if (k !== null && !mqccFOnlyCab()) bits.push(k === '' ? 'Cabinets' : mqccQtName(k));
-    if (room && (qtOverride === undefined || qtOverride === k)) bits.push((mqccQtRooms(k).find(r => r.id === room) || {}).name + ' only');
+    if (k !== null && !mqccFOnlyCab()) bits.push(k === '' ? 'Cabinets' : k === 'ct' ? 'Countertops' : mqccQtName(k));
+    if (room && (qtOverride === undefined || qtOverride === k)) bits.push((mqccFRooms(k).find(r => r.id === room) || {}).name + ' only');
     if (f.pro === 'pro') bits.push('⚡ MidasQuote Pro only');
     return bits.join(' · ');
   }
@@ -6941,12 +6952,13 @@ window.mqphGoToWizard = function() {
     const f = mqccF(), k = mqccFKey(), room = mqccFRoom();
     const cab = !mqphComputeTabScope().countertopsOnly;
     const qts = mqccFLiveQts();
-    const qtChoices = (cab ? 1 : 0) + qts.length;
+    const ctOn = mqccFHasCt();
+    const qtChoices = (cab ? 1 : 0) + (ctOn ? 1 : 0) + qts.length;
     const chip = (on, label, js, title) => `<button type="button" class="mqcc-fchip${on ? ' on' : ''}" onclick="${js}"${title ? ` title="${mqccEsc(title)}"` : ''}>${label}</button>`;
     const rows = [];
-    if (qtChoices > 1) rows.push(`<div class="mqcc-frow"><span class="mqcc-flab">Quote</span>${chip(k === null, 'All', "mqccSetFilter('qt','all')")}${cab ? chip(k === '', 'Cabinets', "mqccSetFilter('qt','cab')") : ''}${qts.map(q => chip(k === q.id, mqccEsc(q.name) + (q.proOnly ? ' ⚡' : ''), `mqccSetFilter('qt','${q.id}')`)).join('')}</div>`);
-    const rs = k !== null ? mqccQtRooms(k).filter(r => r.active !== false) : [];
-    if (rs.length > 1) rows.push(`<div class="mqcc-frow"><span class="mqcc-flab">Project type</span>${chip(!room, 'All ' + mqccEsc(k === '' ? 'cabinet' : mqccQtName(k)) + ' types', "mqccSetFilter('room','')")}${rs.map(r => chip(room === r.id, mqccEsc(r.name || 'Project type'), `mqccSetFilter('room','${r.id}')`)).join('')}</div>`);
+    if (qtChoices > 1) rows.push(`<div class="mqcc-frow"><span class="mqcc-flab">Quote</span>${chip(k === null, 'All', "mqccSetFilter('qt','all')")}${cab ? chip(k === '', 'Cabinets', "mqccSetFilter('qt','cab')") : ''}${ctOn ? chip(k === 'ct', 'Countertops', "mqccSetFilter('qt','ct')") : ''}${qts.map(q => chip(k === q.id, mqccEsc(q.name) + (q.proOnly ? ' ⚡' : ''), `mqccSetFilter('qt','${q.id}')`)).join('')}</div>`);
+    const rs = k !== null ? mqccFRooms(k).filter(r => r.active !== false) : [];
+    if (rs.length > 1) rows.push(`<div class="mqcc-frow"><span class="mqcc-flab">Project type</span>${chip(!room, 'All ' + mqccEsc(k === '' ? 'cabinet' : k === 'ct' ? 'countertop' : mqccQtName(k)) + ' types', "mqccSetFilter('room','')")}${rs.map(r => chip(room === r.id, mqccEsc(r.name || 'Project type'), `mqccSetFilter('room','${r.id}')`)).join('')}</div>`);
     rows.push(`<div class="mqcc-frow"><span class="mqcc-flab">Shows on</span>${chip(f.pro === 'all', 'Everything', "mqccSetFilter('pro','all')")}${chip(f.pro === 'widget', 'Website widget', "mqccSetFilter('pro','widget')", 'Hide anything that is MidasQuote Pro only')}${chip(f.pro === 'pro', '⚡ MidasQuote Pro', "mqccSetFilter('pro','pro')", 'Everything MidasQuote Pro shows — anything you add here is set to Pro only')}</div>`);
     const tag = mqccFActive() ? mqccFTagText() : '';
     return `<style>
@@ -7006,13 +7018,31 @@ window.mqphGoToWizard = function() {
     // shop's only quote, so there's nothing to pick (Jordan, Nov 2026).
     const wiz = document.getElementById('mqph-wizard-row');
     if (wiz) { const cab = !mqphComputeTabScope().countertopsOnly; wiz.style.display = cab && (k === '' || (k === null && !mqccFLiveQts().length)) ? 'flex' : 'none'; }
-    if (k !== null && k !== '') {
+    if (k === 'ct') {
+      // Countertops: only the countertop pricing (custom steps live on the
+      // cabinet side and your own quote types).
+      const ctb = document.getElementById('mqph-scope-countertop');
+      host.querySelectorAll('.mqph-cat-block, [id^="mqph-scope-"], .mq-pricing-hardware-note').forEach(e => {
+        if (e === bar || e === ctb || (ctb && (ctb.contains(e) || e.contains(ctb)))) return;
+        e.style.display = 'none';
+      });
+      document.querySelectorAll('.mq-pricing-hardware-note').forEach(e => { e.style.display = 'none'; });
+      if (ctb) ctb.style.display = '';
+    } else if (k !== null && k !== '') {
       host.querySelectorAll('.mqph-cat-block, [id^="mqph-scope-"], .mq-pricing-hardware-note').forEach(e => {
         if (e === custom || e === bar || custom.contains(e)) return;
         e.style.display = 'none';
       });
       document.querySelectorAll('.mq-pricing-hardware-note').forEach(e => { e.style.display = 'none'; });
+    } else if (k === '' && mqccFHasCt() && !mqccFOnlyCab()) {
+      const ctb = document.getElementById('mqph-scope-countertop'); if (ctb) ctb.style.display = 'none';
     }
+    // Countertop materials follow the picked countertop project type.
+    const ctRoom = k === 'ct' ? mqccFRoom() : '';
+    document.querySelectorAll('#mqph-scope-countertop .mqph-row[data-mq-ctrooms]').forEach(row => {
+      let v = []; try { v = JSON.parse(row.getAttribute('data-mq-ctrooms') || '[]'); } catch (e) { v = []; }
+      row.style.display = ctRoom && Array.isArray(v) && v.length && !v.includes(ctRoom) ? 'none' : '';
+    });
   }
   window.mqccApplyFilterScope = mqccApplyFilterScope;
 
@@ -7427,7 +7457,7 @@ window.mqphGoToWizard = function() {
     // choice -- unless it's editing an old cabinet-side step (Nov 2026).
     const noCab = mqphComputeTabScope().countertopsOnly && qts.length > 0;
     const fk = mqccFKey();
-    const curQt = c ? (c.qt || '') : (window._mqccNewCatQt || (fk ? fk : '') || (noCab ? qts[0].id : ''));
+    const curQt = c ? (c.qt || '') : (window._mqccNewCatQt || (fk && fk !== 'ct' ? fk : '') || (noCab ? qts[0].id : ''));
     window._mqccNewCatQt = '';
     // Only quotes the shop actually offers (+ the one this step is in);
     // shown as a plain name with a "Move to another quote" link (Nov 18).
