@@ -4326,6 +4326,9 @@
     (ctItems || []).filter(it => it && it['Active'] !== false).forEach(it => (parseVisibleRooms(it) || []).forEach(id => { if (!hiddenCat.includes(id)) ticked.add(id); }));
     return mine.filter(id => ticked.has(id));
   }
+  function mqFxBuiltinCard(id) {
+    try { const c = JSON.parse(((window._mqShopData || {})['Hidden widget tabs']) || '{}'); const b = (c && c.builtinCards) || {}; return (b[id] && typeof b[id] === 'object') ? b[id] : {}; } catch (e) { return {}; }
+  }
   function mqQtBuild(shop, allowPro, specs, rooms, ctItems) {
     let cfg = null;
     try { cfg = shop['Hidden widget tabs'] ? JSON.parse(shop['Hidden widget tabs']) : null; } catch(e) { cfg = null; }
@@ -12483,6 +12486,10 @@
           if (cd.mode === 'image') return cd.url && !window._mqIsDemoPlan ? [cleanUrl(cd.url)] : [];
           const first = typesFor(id)[0]; const u = first ? ptPhoto(first) : ''; return u ? [u] : [];
         }
+        // Built-in cards follow Project types → 🖼️ Card picture too.
+        const bcd = mqFxBuiltinCard(id);
+        if (bcd.mode === 'icon') return [];
+        if (bcd.mode === 'image') return bcd.url && !window._mqIsDemoPlan ? [cleanUrl(bcd.url)] : [];
         return id === 'cabinets' ? [cabPhoto] : id === 'countertops' ? [ctPhoto] : [cabPhoto, ctPhoto];
       };
       // Project-type thumbnails (collapsible list under each card). The same
@@ -12550,7 +12557,7 @@
         ${many ? '<div class="mq-fx-slider"><button type="button" class="mq-fx-slide-arrow" data-dir="-1" aria-label="Previous">‹</button>' : ''}<div class="mq-fx-cards mq-fx-cards-${shown.length}${many ? ' mq-fx-cards-many' : ''}">${shown.map(t => {
           const n = typesFor(t.id).length;
           const ptBar = ptHTML(t);
-          return `<div class="mq-fx-cardwrap${ptBar ? '' : ' mq-fx-solo'}"><button type="button" class="mq-fx-card" data-tab="${t.id}" onclick="mqFxStart('${t.id}')"><span class="mq-fx-card-photo${t.qt && ((mqQtOfPrefix(t.id) || {}).card || {}).brand ? ' mq-fx-card-photo-brand' : ''}"><span class="mq-fx-card-icon">${t.icon}</span>${imgs(t.id)}</span><span class="mq-fx-card-body"><span class="mq-fx-card-text"><span class="mq-fx-card-title">${one ? t.startTitle : escH(t.title)}</span><span class="mq-fx-card-sub">${one ? 'Takes about 5 minutes' : escH(t.sub)}</span>${many && n > 1 ? `<span class="mq-fx-card-count">${n} project types</span>` : ''}</span><span class="mq-fx-card-arrow">›</span></span></button>${ptBar}</div>`;
+          return `<div class="mq-fx-cardwrap${ptBar ? '' : ' mq-fx-solo'}"><button type="button" class="mq-fx-card" data-tab="${t.id}" onclick="mqFxStart('${t.id}')"><span class="mq-fx-card-photo${(t.qt ? ((mqQtOfPrefix(t.id) || {}).card || {}) : mqFxBuiltinCard(t.id)).brand ? ' mq-fx-card-photo-brand' : ''}"><span class="mq-fx-card-icon">${t.icon}</span>${imgs(t.id)}</span><span class="mq-fx-card-body"><span class="mq-fx-card-text"><span class="mq-fx-card-title">${one ? t.startTitle : escH(t.title)}</span><span class="mq-fx-card-sub">${one ? 'Takes about 5 minutes' : escH(t.sub)}</span>${many && n > 1 ? `<span class="mq-fx-card-count">${n} project types</span>` : ''}</span><span class="mq-fx-card-arrow">›</span></span></button>${ptBar}</div>`;
         }).join('')}
         </div>${many ? '<button type="button" class="mq-fx-slide-arrow" data-dir="1" aria-label="Next">›</button></div>' : ''}${pillsHTML}`;
       if (many) {

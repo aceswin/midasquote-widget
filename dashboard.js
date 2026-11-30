@@ -245,6 +245,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const bar = document.getElementById('mq-floating-save'); if (!bar || bar.style.display === 'none') return;
       const t = e.target; if (!t || !t.closest || !t.closest('#midasquote-dashboard .mq-page.active')) return;
       if (t.closest('.mqh-shell') || t.id === 'mq-help-search') return;
+      if (t.closest('[data-mq-cardpic], [data-mq-autosave]')) return; // these save on their own
       if (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable) window.mqtMarkDirty(true);
     };
     document.addEventListener('input', mark, true);
@@ -3262,6 +3263,7 @@ ${W} .mqs2-fhead{position:static}
                 <span class="mq-rooms-sec-count" id="mq-rooms-sec-cab-count"></span>
               </button>
               <div class="mq-rooms-sec-body" id="mq-rooms-sec-cab-body">
+              <div id="mq-bcard-cab"></div>
               <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 12px;margin-bottom:1rem;font-size:12px;color:#1e40af;line-height:1.6">
                 💡 You can adjust the ballpark outputs for bases, uppers, installation, or the total ballpark price. We've automatically taken off 5% for bathroom cabinets because they're smaller. You could also use this for a project type with a generally more difficult installation than normal — or if you typically charge 10% more for renos than new builds, add 10% to the overall ballpark range of your reno project type.
               </div>
@@ -3283,6 +3285,7 @@ ${W} .mqs2-fhead{position:static}
                 <span class="mq-rooms-sec-count" id="mq-rooms-sec-ct-count"></span>
               </button>
               <div class="mq-rooms-sec-body" id="mq-rooms-sec-ct-body">
+              <div id="mq-bcard-ct"></div>
               <div style="font-size:12px;color:#6b7280;margin-bottom:1rem;line-height:1.6">A separate set of project types just for countertop quotes — shown to customers on your Countertops tab (and in the countertop section of a full project quote) before they measure. These are purely descriptive — a welcome note plus a measuring guide — and never change pricing.</div>
               <div id="mq-rooms-list-ct"></div>
               <div id="mq-rooms-list-ct-empty" style="display:none;font-size:12px;color:#9ca3af;padding:4px 0 12px">No countertop project types yet. Add one below if you'd like customers to pick something like "New countertop install" or "Countertop replacement" before they measure — totally optional.</div>
@@ -8334,6 +8337,7 @@ ${W} .mqs2-fhead{position:static}
   // page can get busy once a shop has several quote types). What's open is
   // remembered while the dashboard is open.
   function mqRoomSecApply() {
+    try { mqBuiltinCardsRender(); } catch (e) {}
     const open = window._mqRoomSecOpen = window._mqRoomSecOpen || new Set();
     const set = (secEl, key) => {
       if (!secEl) return;
@@ -15498,44 +15502,89 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
   // q.card = { mode: 'auto' (default: first project type's photo, icon until
   // there is one) | 'icon' | 'image', url, brand (icon filled with the brand
   // colour) }. Saved on the quote type in 'Hidden widget tabs'.
-  function mqQtCardPicHtml(q) {
-    const c = q.card || {}; const mode = ['icon', 'image'].includes(c.mode) ? c.mode : 'auto';
-    const esc = mqEscHtml;
-    const pts = mqQtRoomsOf(q.id).map(r => ({ name: r.name || 'Project type', url: String(r.coverImage || r.packCover || '').trim() })).filter(x => x.url);
-    const radio = (v, label, hint) => `<label style="display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:1.5px solid ${mode === v ? '#2563eb' : '#e5e7eb'};background:${mode === v ? '#eff6ff' : '#fff'};border-radius:8px;cursor:pointer;margin-bottom:6px"><input type="radio" name="mq-qtcard-${q.id}" ${mode === v ? 'checked' : ''} onchange="mqQtCardSet('${q.id}', { mode: '${v}' })" style="margin-top:2px;accent-color:#2563eb"/><span><span style="display:block;font-size:13px;font-weight:600;color:#111">${label}</span><span style="display:block;font-size:11.5px;color:#6b7280;margin-top:1px;line-height:1.45">${hint}</span></span></label>`;
+  // Shared picker. target = 'qt:<quote id>' or 'bi:cabinets|countertops|both'.
+  function mqCardPicBlock(target, c, pts, autoLabel, autoHint, iconHint) {
+    c = c || {}; const mode = ['icon', 'image'].includes(c.mode) ? c.mode : 'auto';
+    const esc = mqEscHtml; const T = target.replace(/[^a-z0-9_:]/gi, '');
+    const rname = 'mq-card-' + T.replace(':', '-');
+    const radio = (v, label, hint) => `<label style="display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:1.5px solid ${mode === v ? '#2563eb' : '#e5e7eb'};background:${mode === v ? '#eff6ff' : '#fff'};border-radius:8px;cursor:pointer;margin-bottom:6px"><input type="radio" name="${rname}" ${mode === v ? 'checked' : ''} onchange="mqCardSet('${T}', { mode: '${v}' })" style="margin-top:2px;accent-color:#2563eb"/><span><span style="display:block;font-size:13px;font-weight:600;color:#111">${label}</span><span style="display:block;font-size:11.5px;color:#6b7280;margin-top:1px;line-height:1.45">${hint}</span></span></label>`;
     const btn = 'display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font-family:inherit;font-size:12.5px;font-weight:600;color:#111827;cursor:pointer;line-height:1.3';
-    return `<div style="margin-top:14px">
-      <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:2px">Picture on this quote's card</label>
-      <div style="font-size:11.5px;color:#6b7280;margin-bottom:8px;line-height:1.45">The big picture customers see on this quote's card when your widget uses the Focused layout.</div>
-      ${radio('auto', 'Photo from my first project type', 'Uses the cover photo of the first project type below. Shows the icon until one has a photo.')}
-      ${radio('icon', 'Just the icon', 'Always shows the icon you picked above — no photo.')}
+    return `<div data-mq-cardpic="${T}">
+      ${radio('auto', autoLabel, autoHint)}
+      ${radio('icon', 'Just the icon', iconHint)}
       ${radio('image', 'A picture I choose', 'Upload one, pick from our library, or use one of your project type photos.')}
       ${mode === 'image' ? `<div style="margin:4px 0 10px 4px;padding:10px;border:1px dashed #cbd5e1;border-radius:8px;background:#f8fafc">
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
           ${c.url ? `<img src="${esc(c.url)}" alt="" style="width:120px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb"/>` : `<span style="font-size:12px;color:#92400e">No picture picked yet — the icon shows until you pick one.</span>`}
           <span style="display:inline-flex;gap:6px;flex-wrap:wrap">
-            <label style="${btn}">📤 Upload<input type="file" accept="image/*" style="display:none" onchange="mqQtCardUpload('${q.id}', this)"/></label>
-            <button type="button" style="${btn}" onclick="mqImgLibPickFor(u => mqQtCardSet('${q.id}', { mode: 'image', url: u }), 'cover')">🖼️ Choose from library</button>
+            <label style="${btn}">📤 Upload<input type="file" accept="image/*" style="display:none" onchange="mqCardUpload('${T}', this)"/></label>
+            <button type="button" style="${btn}" onclick="mqImgLibPickFor(u => mqCardSet('${T}', { mode: 'image', url: u }), 'cover')">🖼️ Choose from library</button>
           </span>
-          <span id="mq-qtcard-st-${q.id}" style="font-size:12px;color:#6b7280"></span>
+          <span class="mq-card-st" style="font-size:12px;color:#6b7280"></span>
         </div>
-        ${pts.length ? `<div style="font-size:11.5px;color:#6b7280;margin:10px 0 6px">Or use one of your project type photos:</div><div style="display:flex;gap:8px;flex-wrap:wrap">${pts.map(p => `<button type="button" title="${esc(p.name)}" onclick="mqQtCardSet('${q.id}', { mode: 'image', url: '${esc(p.url).replace(/'/g, '%27')}' })" style="padding:0;border:2px solid ${c.url === p.url ? '#2563eb' : '#e5e7eb'};border-radius:8px;background:#fff;cursor:pointer;overflow:hidden;width:92px"><img src="${esc(p.url)}" alt="" style="display:block;width:100%;height:56px;object-fit:cover"/><span style="display:block;font-size:10.5px;color:#374151;padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</span></button>`).join('')}</div>` : ''}
+        ${pts.length ? `<div style="font-size:11.5px;color:#6b7280;margin:10px 0 6px">Or use one of your project type photos:</div><div style="display:flex;gap:8px;flex-wrap:wrap">${pts.map(p => `<button type="button" title="${esc(p.name)}" onclick="mqCardSet('${T}', { mode: 'image', url: this.dataset.u })" data-u="${esc(p.url)}" style="padding:0;border:2px solid ${c.url === p.url ? '#2563eb' : '#e5e7eb'};border-radius:8px;background:#fff;cursor:pointer;overflow:hidden;width:92px"><img src="${esc(p.url)}" alt="" style="display:block;width:100%;height:56px;object-fit:cover"/><span style="display:block;font-size:10.5px;color:#374151;padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</span></button>`).join('')}</div>` : ''}
       </div>` : ''}
-      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#111;cursor:pointer;margin-top:4px"><input type="checkbox" ${c.brand ? 'checked' : ''} onchange="mqQtCardSet('${q.id}', { brand: this.checked })" style="width:16px;height:16px;accent-color:#2563eb"/> Fill the icon with my brand colour <span style="font-size:11.5px;color:#6b7280">(whenever the icon shows)</span></label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#111;cursor:pointer;margin-top:4px"><input type="checkbox" ${c.brand ? 'checked' : ''} onchange="mqCardSet('${T}', { brand: this.checked })" style="width:16px;height:16px;accent-color:#2563eb"/> Fill the icon with my brand colour <span style="font-size:11.5px;color:#6b7280">(whenever the icon shows)</span></label>
     </div>`;
   }
-  window.mqQtCardSet = function(id, change) {
-    const q = mqQuoteTypesOf(window._mqShopRecord.fields).find(x => x.id === id); if (!q) return;
-    const card = Object.assign({}, q.card || {}, change);
+  const mqRoomPhotoList = rooms => (rooms || []).map(r => ({ name: r.name || 'Project type', url: String(r.coverImage || r.packCover || '').trim() })).filter(x => x.url);
+  function mqQtCardPicHtml(q) {
+    return `<div style="margin-top:14px">
+      <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:2px">Picture on this quote's card</label>
+      <div style="font-size:11.5px;color:#6b7280;margin-bottom:8px;line-height:1.45">The big picture customers see on this quote's card when your widget uses the Focused layout.</div>
+      ${mqCardPicBlock('qt:' + q.id, q.card, mqRoomPhotoList(mqQtRoomsOf(q.id)), 'Photo from my first project type', 'Uses the cover photo of the first project type below. Shows the icon until one has a photo.', 'Always shows the icon you picked above — no photo.')}
+    </div>`;
+  }
+  // Built-in cards (Cabinets + countertops / Cabinets only / Countertops only)
+  // — saved as builtinCards:{ both|cabinets|countertops: {mode,url,brand} }.
+  function mqBuiltinCardsRender() {
+    const f = (window._mqShopRecord || {}).fields || {};
+    let cfgRaw = {}; try { cfgRaw = JSON.parse(f['Hidden widget tabs'] || '{}') || {}; } catch (e) {}
+    const bc = cfgRaw.builtinCards || {};
+    const hidden = Array.isArray(cfgRaw.hidden) ? cfgRaw.hidden : [];
+    let rooms = window._mqRooms; if (!rooms) { try { rooms = JSON.parse(f['Room types'] || '[]'); } catch (e) { rooms = []; } }
+    const cabPts = mqRoomPhotoList((rooms || []).filter(r => r && !r.forQt && !r.forCountertops));
+    const ctPts = mqRoomPhotoList((rooms || []).filter(r => r && r.forCountertops));
+    const one = (key, title, pts, autoLabel, autoHint) => `<div style="margin-bottom:12px"><div style="font-size:12.5px;font-weight:700;color:#111;margin:4px 0 6px">${title}</div>${mqCardPicBlock('bi:' + key, bc[key], pts, autoLabel, autoHint, 'Always shows the built-in icon — no photo.')}</div>`;
+    const wrap = (key, inner, sum) => mqGrpBox('bicard:' + key, '#2563eb', '#eff6ff', '🖼️ Card picture', sum, 'The big picture customers see on this quote\'s card when your widget uses the Focused layout.', inner);
+    const sumOf = c => !c || !c.mode ? 'Your project type photos (default)' : c.mode === 'icon' ? 'Just the icon' + (c.brand ? ' · brand colour' : '') : (c.url ? 'Your own picture' : 'Your own picture — none picked yet');
+    const cab = document.getElementById('mq-bcard-cab');
+    if (cab) {
+      const parts = [];
+      if (!hidden.includes('both')) parts.push(one('both', 'Cabinets + countertops card', cabPts.concat(ctPts), 'Photos from my Kitchen project types', 'Shows your Kitchen cabinets photo and your kitchen countertops photo side by side.'));
+      if (!hidden.includes('cabinets')) parts.push(one('cabinets', 'Cabinets only card', cabPts, 'Photo from my Kitchen project type', 'Uses your Kitchen project type\'s cover photo.'));
+      cab.innerHTML = parts.length ? wrap('cab', parts.join(''), [!hidden.includes('both') ? sumOf(bc.both) : '', !hidden.includes('cabinets') ? sumOf(bc.cabinets) : ''].filter(Boolean).join(' / ')) : '';
+    }
+    const ct = document.getElementById('mq-bcard-ct');
+    if (ct) ct.innerHTML = !hidden.includes('countertops') ? wrap('ct', one('countertops', 'Countertops only card', ctPts, 'Photo from my kitchen countertops project type', 'Uses your Kitchen counters project type\'s cover photo.'), sumOf(bc.countertops)) : '';
+  }
+  window.mqBuiltinCardsRender = mqBuiltinCardsRender;
+  window.mqCardSet = function(T, change) {
+    const [kind, id] = String(T).split(':');
+    const f = window._mqShopRecord.fields;
+    let cur = {};
+    if (kind === 'qt') cur = (mqQuoteTypesOf(f).find(x => x.id === id) || {}).card || {};
+    else { try { cur = ((JSON.parse(f['Hidden widget tabs'] || '{}') || {}).builtinCards || {})[id] || {}; } catch (e) {} }
+    const card = Object.assign({}, cur, change);
     if (card.mode === 'auto' || !card.mode) delete card.mode;
     if (!card.brand) delete card.brand;
     if (!card.url) delete card.url;
-    mqQtUpdate(id, { card: Object.keys(card).length ? card : undefined }, '✓ Card picture updated.');
+    const val = Object.keys(card).length ? card : undefined;
+    if (kind === 'qt') return mqQtUpdate(id, { card: val }, '✓ Card picture updated.');
+    let all = {}; try { all = Object.assign({}, (JSON.parse(f['Hidden widget tabs'] || '{}') || {}).builtinCards || {}); } catch (e) {}
+    if (val) all[id] = val; else delete all[id];
+    const box = document.querySelector(`[data-mq-cardpic="${T}"]`); const top0 = box ? box.getBoundingClientRect().top : null;
+    mqSaveTabsCfg({ builtinCards: Object.keys(all).length ? all : undefined }).then(() => {
+      mqBuiltinCardsRender();
+      const b2 = document.querySelector(`[data-mq-cardpic="${T}"]`); if (b2 && top0 != null) window.scrollBy(0, b2.getBoundingClientRect().top - top0);
+      showMsg('mq-shop-msg', '✓ Card picture updated.');
+    }).catch(() => showMsg('mq-shop-msg', 'Error saving — try again.', 'error'));
   };
-  window.mqQtCardUpload = async function(id, input) {
+  window.mqQtCardSet = (id, change) => window.mqCardSet('qt:' + id, change);
+  window.mqCardUpload = async function(T, input) {
     const file = input.files && input.files[0]; input.value = ''; if (!file) return;
-    const st = document.getElementById('mq-qtcard-st-' + id); if (st) st.textContent = 'Uploading…';
-    try { const url = await window.mqUploadImageFile(file, 'products'); window.mqQtCardSet(id, { mode: 'image', url }); }
+    const st = input.closest('[data-mq-cardpic]') && input.closest('[data-mq-cardpic]').querySelector('.mq-card-st'); if (st) st.textContent = 'Uploading…';
+    try { const url = await window.mqUploadImageFile(file, 'products'); window.mqCardSet(T, { mode: 'image', url }); }
     catch (e) { if (st) { st.textContent = 'Upload failed — try again.'; st.style.color = '#b91c1c'; } }
   };
   async function mqQtUpdate(id, change, okMsg) {
@@ -15546,10 +15595,17 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     // pictures again"), so it can't put back an old name.
     const liveMeas = !('measures' in (change || {})) && document.querySelector(`[data-mq-meas^="${id}|"]`) ? mqQtMeasList(id) : null;
     const qts = mqQuoteTypesOf(shopRec.fields).map(q => q.id === id ? Object.assign({}, q, liveMeas ? { measures: liveMeas } : {}, change) : q);
+    // Nov 29 (Jordan): re-drawing Project types could leave the page
+    // scrolled somewhere else (he landed on another quote's icons). Keep
+    // the quote being edited exactly where it was on screen.
+    const anchorOf = () => document.getElementById('mq-rooms-sec-qt-' + id) || document.querySelector(`[data-mq-qt="${id}"]`);
+    const a0 = anchorOf(); const top0 = a0 ? a0.getBoundingClientRect().top : null;
+    const keepPlace = () => { const a1 = anchorOf(); if (top0 == null || !a1) return; const d = a1.getBoundingClientRect().top - top0; if (Math.abs(d) > 1) { const sc = document.scrollingElement || document.documentElement; sc.scrollTop += d; if (Math.abs(a1.getBoundingClientRect().top - top0) > 1) window.scrollBy(0, a1.getBoundingClientRect().top - top0); } };
     try {
       await mqSaveTabsCfg({ quoteTypes: qts });
       mqRenderQuoteTypes();
       if (window._mqRooms) renderRoomsList();
+      keepPlace(); requestAnimationFrame(keepPlace); setTimeout(keepPlace, 120);
       // On/off or a rename changes which quote groups Pricing shows.
       if ('on' in change || 'name' in change) mqApplyEstimatorTabScopeToPricing();
       if (okMsg) showMsg('mq-shop-msg', okMsg);
