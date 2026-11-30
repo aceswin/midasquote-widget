@@ -12442,6 +12442,9 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     const hide = (el, h) => el && el.classList.toggle('mq-pf-hide', !!h);
     const roomsOk = (json, ids) => { let v = []; try { v = JSON.parse(json || '[]'); } catch (e) { v = []; } if (!Array.isArray(v) || !v.length) return true; return ids.some(id => v.includes(id)); };
     const catRooms = window._mqCategoryRooms || {};
+    // Same rule as the widget: a cabinet project type with no box material
+    // for it skips the whole cabinet part (e.g. Refacing done with specialty items).
+    const cabOff = S.k === 'cab' && !!S.room && (((catRooms.material || []).includes(S.room)) || !(window._mqProdLineItems || []).some(r => { const f = r.fields || {}; if (f['Category'] !== 'material' || f['Active'] === false) return false; let v = []; try { v = JSON.parse(f['Visible rooms'] || '[]'); } catch (e) { v = []; } return !Array.isArray(v) || !v.length || v.includes(S.room); }));
     const want = S.room ? [S.room] : (S.k === 'all' ? null : S.rs.map(r => r.id));
     // "Website widget" hides anything MidasQuote Pro only (quote types,
     // steps, options, specialty items). "MidasQuote Pro" shows everything
@@ -12457,6 +12460,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
       const inQt = card.closest('.mq-prod-qtgroup');
       const isCt = card.dataset.mqCat === 'countertop';
       if (!inQt && S.k !== 'all' && !(S.k === 'cab' && !isCt) && !(S.k === 'ct' && isCt)) { hide(card, true); return; }
+      if (!inQt && !isCt && cabOff) { hide(card, true); return; }
       hide(card, !!(S.room && (catRooms[card.dataset.mqCat] || []).includes(S.room)) || (wOnly && stepPro(card.dataset.mqCat)));
     });
     content.querySelectorAll('.mq-pcard[data-mq-vr]').forEach(c => {

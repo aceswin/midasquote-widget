@@ -7042,6 +7042,7 @@ window.mqphGoToWizard = function() {
     // picked project type too — a section switched off for it (My Products'
     // 🗂️ / "Category rooms") disappears, and items not ticked for it hide.
     const room = (k === '' || k === 'ct') ? mqccFRoom() : '';
+    host.querySelectorAll('.mqcc-fhide').forEach(e => e.classList.remove('mqcc-fhide'));
     const catHidden = mqccCatRoomsHidden();
     const offFor = cat => !!room && (catHidden[cat] || []).includes(room);
     host.querySelectorAll('.mqph-cat-block[data-mq-cat]').forEach(b => { if (custom.contains(b)) return; b.classList.toggle('mqcc-fhide', offFor(b.dataset.mqCat)); });
@@ -7053,6 +7054,20 @@ window.mqphGoToWizard = function() {
       let v = []; try { v = JSON.parse(row.getAttribute('data-mq-vr') || '[]'); } catch (e) { v = []; }
       row.classList.toggle('mqcc-fhide', !!room && Array.isArray(v) && v.length > 0 && !v.includes(room));
     });
+    // Same rule as the widget: a cabinet project type with no box material
+    // available skips the whole cabinet part of the quote (measurements,
+    // doors, drawers, hinges, crown, tall cabinets, install, islands — e.g.
+    // Refacing done with specialty items), so none of that pricing applies.
+    let cabOff = false;
+    if (k === '' && room) {
+      const mats = lineItems.filter(r => r.fields && r.fields['Category'] === 'material' && r.fields['Active'] !== false);
+      cabOff = offFor('material') || !mats.some(r => { let v = []; try { v = JSON.parse(r.fields['Visible rooms'] || '[]'); } catch (e) { v = []; } return !Array.isArray(v) || !v.length || v.includes(room); });
+    }
+    host.querySelectorAll('.mqph-cat-block, [id^="mqph-scope-"]').forEach(b => {
+      if (b === custom || custom.contains(b) || b.id === 'mqph-scope-countertop') return;
+      if (cabOff) b.classList.add('mqcc-fhide');
+    });
+    document.querySelectorAll('.mq-pricing-hardware-note, #mqph-wizard-row').forEach(e => e.classList.toggle('mqcc-fhide', cabOff));
     // Countertop materials follow the picked countertop project type.
     const ctRoom = k === 'ct' ? mqccFRoom() : '';
     document.querySelectorAll('#mqph-scope-countertop .mqph-row[data-mq-ctrooms]').forEach(row => {
