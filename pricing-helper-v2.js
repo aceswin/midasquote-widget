@@ -2242,7 +2242,7 @@ window.mqphGoToWizard = function() {
             </div>
             <div${recs.length > 10 ? ' style="max-height:450px;overflow-y:auto"' : ''}>
             ${mqphSortRecs(cat, recs).map(r=>`
-              <div class="mqph-row">
+              <div class="mqph-row" data-mq-vr="${String(r.fields['Visible rooms'] || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">
                 <div style="flex:1;min-width:0">
                   <div class="mqph-row-name"${cat==='door' ? ` id="mqph-door-row-name-${r.id}"` : ''}>${r.fields['Name']||'—'}${['material','door','hinge'].includes(cat) && r.fields['Is baseline'] ? ' <span title="New items in this category are priced as an upcharge against this one" style="font-size:11px;font-weight:600;color:#92400e">⭐ Baseline</span>' : ''}${cat==='door' ? mqphDoorStyleBadgeHtml(r) : ''}</div>
                   ${r.fields['Description']?`<div class="mqph-row-desc">${r.fields['Description']}</div>`:''}
@@ -4244,7 +4244,7 @@ window.mqphGoToWizard = function() {
       let linkedDoors = [];
       try { linkedDoors = r.fields['Linked door style'] ? JSON.parse(r.fields['Linked door style']) : []; } catch(e) { linkedDoors = []; }
       return `
-        <div class="mqph-row">
+        <div class="mqph-row" data-mq-vr="${String(r.fields['Visible rooms'] || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">
           <div style="flex:1;min-width:0">
             <div class="mqph-row-name">${r.fields['Name']||'—'}</div>
             ${linkedDoors.length ? `<div style="font-size:11px;color:#16a34a;margin-top:2px">🔗 Auto-applies with: ${linkedDoors.join(', ')}</div>` : ''}
@@ -4355,7 +4355,7 @@ window.mqphGoToWizard = function() {
 
     function tallRow(r) {
       return `
-        <div class="mqph-row">
+        <div class="mqph-row" data-mq-vr="${String(r.fields['Visible rooms'] || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">
           <div style="flex:1;min-width:0">
             <div class="mqph-row-name">${r.fields['Name']||'—'}</div>
             <div class="mqph-row-desc">Base unit price — door, material & install upcharges applied automatically by widget</div>
@@ -6962,6 +6962,7 @@ window.mqphGoToWizard = function() {
     rows.push(`<div class="mqcc-frow"><span class="mqcc-flab">Shows on</span>${chip(f.pro === 'all', 'Everything', "mqccSetFilter('pro','all')")}${chip(f.pro === 'widget', 'Website widget', "mqccSetFilter('pro','widget')", 'Hide anything that is MidasQuote Pro only')}${chip(f.pro === 'pro', '⚡ MidasQuote Pro', "mqccSetFilter('pro','pro')", 'Everything MidasQuote Pro shows — anything you add here is set to Pro only')}</div>`);
     const tag = mqccFActive() ? mqccFTagText() : '';
     return `<style>
+      .mqcc-fhide{display:none !important}
       #mqcc-fbar{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:12px 16px;margin:0 0 14px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
       #mqcc-fbar .mqcc-ftitle{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#6b7280;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
       #mqcc-fbar .mqcc-frow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
@@ -7037,6 +7038,21 @@ window.mqphGoToWizard = function() {
     } else if (k === '' && mqccFHasCt() && !mqccFOnlyCab()) {
       const ctb = document.getElementById('mqph-scope-countertop'); if (ctb) ctb.style.display = 'none';
     }
+    // Nov 29 (Jordan): the built-in cabinet / countertop sections follow the
+    // picked project type too — a section switched off for it (My Products'
+    // 🗂️ / "Category rooms") disappears, and items not ticked for it hide.
+    const room = (k === '' || k === 'ct') ? mqccFRoom() : '';
+    const catHidden = mqccCatRoomsHidden();
+    const offFor = cat => !!room && (catHidden[cat] || []).includes(room);
+    host.querySelectorAll('.mqph-cat-block[data-mq-cat]').forEach(b => { if (custom.contains(b)) return; b.classList.toggle('mqcc-fhide', offFor(b.dataset.mqCat)); });
+    const trimB = document.getElementById('mqph-scope-trim'); if (trimB) trimB.classList.toggle('mqcc-fhide', offFor('trim_crown') && offFor('trim_valance'));
+    const tallB = document.getElementById('mqph-scope-tallcab'); if (tallB) tallB.classList.toggle('mqcc-fhide', offFor('tall_cabinet'));
+    const ctB = document.getElementById('mqph-scope-countertop'); if (ctB) ctB.classList.toggle('mqcc-fhide', k === 'ct' && offFor('countertop'));
+    host.querySelectorAll('.mqph-row[data-mq-vr]').forEach(row => {
+      if (custom.contains(row)) return;
+      let v = []; try { v = JSON.parse(row.getAttribute('data-mq-vr') || '[]'); } catch (e) { v = []; }
+      row.classList.toggle('mqcc-fhide', !!room && Array.isArray(v) && v.length > 0 && !v.includes(room));
+    });
     // Countertop materials follow the picked countertop project type.
     const ctRoom = k === 'ct' ? mqccFRoom() : '';
     document.querySelectorAll('#mqph-scope-countertop .mqph-row[data-mq-ctrooms]').forEach(row => {
