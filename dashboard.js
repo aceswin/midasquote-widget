@@ -24002,7 +24002,10 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       return [head, ...opts].join('\n');
     };
     const lines = [];
-    lines.push(`Shop: ${f['Shop name'] || ''}. Trades ticked: ${(biz.trades || []).join(', ') || 'none'}. Cabinetry: ${biz.cab ? 'yes' : 'no'}. Countertops: ${biz.ct ? 'yes' : 'no'}.`);
+    // Everything ticked in Business info → "What does your business do?" (Cabinetry and Countertops ARE ticks too).
+    const tradeLabel = id => ((typeof MQ_TRADE_DEFAULTS !== 'undefined' ? MQ_TRADE_DEFAULTS : []).find(t => t.id === id) || {}).label || id;
+    const ticked = [...(biz.cab ? ['Cabinetry'] : []), ...(biz.ct ? ['Countertops'] : []), ...(biz.trades || []).filter(t => !/^(cab|cabinetry|countertops?|ct)$/i.test(t)).map(tradeLabel)];
+    lines.push(`Shop: ${f['Shop name'] || ''}. Ticked in Business info → "What does your business do?": ${ticked.join(', ') || 'nothing yet'}. (These ticks decide which quotes the shop offers; there's no need to tick more unless they do more trades.) Lead notify email: ${String(f['Lead notify email'] || '').trim() ? 'set' : 'MISSING'}. Consultation link/email: ${String(f['Consultation link'] || f['Consultation email'] || '').trim() ? 'set' : 'MISSING'}. Logo: ${String(f['Logo URL'] || '').trim() ? 'set' : 'MISSING'}. Widget layout: ${f['Widget layout'] || 'classic'}.`);
     // Built-in cabinet / countertop pricing (read-only for the assistant — changed on the Pricing page).
     const BI = [['material', 'Box materials'], ['door', 'Door styles'], ['drawer', 'Drawer configurations'], ['drawer_config', 'Drawer configurations'], ['hinge', 'Door hinges'], ['install', 'Installation & removal'], ['zone', 'Travel zones'], ['trim', 'Crown moulding / valance'], ['tall_cabinet', 'Tall cabinets'], ['tax', 'Tax'], ['other', 'Other']];
     const biTxt = (cat, label) => {
@@ -24039,7 +24042,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const probs = [];
     if (!String(f['Lead notify email'] || '').trim()) probs.push('No lead notify email — new-lead emails have nowhere to go (Business info → Leads & consultations).');
     if (!String(f['Consultation link'] || f['Consultation email'] || '').trim()) probs.push('No "Book a consultation" link or email (Business info).');
-    if (!String(f['Logo URL'] || f['Shop logo'] || '').trim()) probs.push('No logo uploaded (Business info → Branding).');
+    if (!String(f['Logo URL'] || '').trim()) probs.push('No logo uploaded (Business info → Branding).');
     qts.filter(q => q.on !== false).forEach(q => {
       const qr = rooms.filter(r => r && r.forQt === q.id && r.active !== false);
       const mine = cats.filter(c => c.qt === q.id);
