@@ -465,6 +465,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           <p style="margin:0">New / Contacted / Booked / Lost are just for your own tracking — customers never see these. Use the dropdown at the top to filter the list down to one status at a time.</p>
         </div>
         <p style="margin-top:1.1rem">A customer can run the widget multiple times without giving their name — you'll still see those as separate quote attempts, just grouped together and numbered ("Estimate 1 of 2", etc.) so you can tell they're the same visitor.</p>
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">Sorting</div>
+          <p style="margin:0">Click any column heading (Date, Name, Email, Phone, Type, Project type, Estimate, Status) to sort by it. Click again to flip the order.</p>
+        </div>
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">Deleting leads</div>
+          <p style="margin:0"><strong>One lead:</strong> the red Delete button at the end of its row.<br><strong>Several:</strong> tick the boxes on the left of each row (the box in the header ticks every row shown — it follows the status filter), then <strong>🗑️ Delete selected</strong>.<br><strong>All:</strong> <strong>🗑️ Clear all leads</strong>.<br>Deleting can't be undone. The ✦ AI Assistant can also find leads with no name or email and delete them for you after you confirm.</p>
+        </div>
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">New-lead emails</div>
+          <p style="margin:0">Every new lead is also emailed to the address in Business info → Leads &amp; consultations → Where new leads go.</p>
+        </div>
       `
     },
     shop: {
@@ -807,6 +819,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           <p style="margin:0">A separate link just for you (or someone you trust, like a regular contractor). It shows the real exact numbers behind every quote alongside the same ballpark customers see. Not for sharing with customers.</p>
         </div>
         <p style="margin-top:1.1rem">Both links have "Add to Home Screen" instructions so they open like a real app on your phone — Android and Desktop Chrome even get a genuine one-tap "Install" button once you've used the page a bit.</p>
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">Building your website code</div>
+          <p style="margin:0">Open <strong>Code for websites → Build your embed code</strong>. Each part folds open: <strong>What to include</strong> (header, trust bar, widget), <strong>Header &amp; trust bar wording</strong> (type your own, "-" removes a line, "↩ Use the original wording" resets), <strong>colours</strong>, and <strong>🪪 Widget top bar</strong> (logo, shop name, city &amp; phone, "See our showroom" button — turn them all off and the top bar disappears). The live preview below shows your real widget as you change things.</p>
+        </div>
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">When to re-copy the code</div>
+          <p style="margin:0">Prices, steps, photos, colours and layout update on your website automatically. Only the header and trust bar <em>wording</em> is part of the pasted code — re-copy and re-paste after changing it.</p>
+        </div>
       `
     },
     midasquotepro: {
@@ -943,6 +963,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       title: 'Account',
       body: `
         <p>Your login, subscription, and payment details for MidasQuote itself.</p>
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">What's on this page</div>
+          <p style="margin:0">📋 <strong>Current plan</strong> (and your free trial end date while on a trial) · 💳 <strong>Payment method</strong> · 🧾 <strong>Invoices</strong> · 🔒 <strong>Account security</strong> · ⚠️ <strong>Cancel subscription</strong>.</p>
+        </div>
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">✦ AI Assistant help</div>
+          <p style="margin:0">Free accounts get a one-time amount of AI help; paid plans get a fresh amount every month. The bar at the top of the assistant shows what's left. When it runs out you can add more with a small one-time payment. AI pictures are bought in packs of 20.</p>
+        </div>
       `
     },
     marketing: {
@@ -23596,6 +23624,9 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
 .mq-ai-foot{border-top:1px solid #e5e7eb;padding:10px 12px;display:flex;gap:8px;align-items:flex-end;background:#fff}
 .mq-ai-foot textarea{flex:1;resize:none;border:1px solid #d1d5db;border-radius:10px;padding:9px 11px;font:14px/1.4 Inter,system-ui,sans-serif;max-height:140px;min-height:42px;outline:none}
 .mq-ai-foot textarea:focus{border-color:#e2bf63;box-shadow:0 0 0 3px rgba(226,191,99,.25)}
+.mq-ai-ideas{display:none;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid #e5e7eb;background:#fffdf5}
+.mq-ai-ideas button{border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:6px 10px;font:12.5px Inter,system-ui,sans-serif;cursor:pointer;color:#111827}
+.mq-ai-ideas button:hover{border-color:#e2bf63}
 .mq-ai-note{font-size:11px;color:#9ca3af;text-align:center;padding:0 12px 8px;background:#fff}
 @media (max-width:600px){#mq-ai-launch{bottom:78px;right:12px;padding:10px 13px}#mq-ai-launch .mq-ai-lbl{display:none}}`;
     document.head.appendChild(st);
@@ -23614,9 +23645,10 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     document.body.appendChild(b);
     const p = document.createElement('div');
     p.id = 'mq-ai-panel';
-    p.innerHTML = `<div class="mq-ai-head"><b><span>✦</span> MidasQuote AI Assistant</b><button type="button" onclick="mqAiNew()">New chat</button><button type="button" onclick="mqAiToggle(false)" aria-label="Close">✕</button></div>
+    p.innerHTML = `<div class="mq-ai-head"><b><span>✦</span> MidasQuote AI Assistant</b><button type="button" onclick="mqAiIdeas()" title="Things I can do for you">💡 Ideas</button><button type="button" onclick="mqAiNew()">New chat</button><button type="button" onclick="mqAiToggle(false)" aria-label="Close">✕</button></div>
       <div class="mq-ai-meter" id="mq-ai-meter">Loading…</div>
       <div class="mq-ai-body" id="mq-ai-body"></div>
+      <div id="mq-ai-ideas" class="mq-ai-ideas"></div>
       <div class="mq-ai-foot"><textarea id="mq-ai-in" rows="1" placeholder="Ask a question, or say what to set up…"></textarea><button type="button" class="mq-ai-btn p" id="mq-ai-send" onclick="mqAiSend()">Send</button></div>
       <div class="mq-ai-note">AI can make mistakes — nothing is saved until you click Create.</div>`;
     document.body.appendChild(p);
@@ -23626,6 +23658,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     // Back from a Stripe payment tab → refresh credits.
     window.addEventListener('focus', () => { if (MQAI.open) mqAiRefreshStatus(); });
     mqAiLoadLocal();
+    mqAiKbLoad();
     setTimeout(mqAiIntro, 2500);
   }
   // First time the assistant is available: a one-time bubble beside the button
@@ -23705,9 +23738,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const html = [];
     const visible = MQAI.msgs.filter(m => !m._hidden);
     if (!visible.length) {
-      const sugg = ['How do I get my quote tool on my website?', 'Set up a new quote for me', 'Why is a step showing for the wrong project type?', 'Make me a cover photo for my quote'];
-      html.push(`<div class="mq-ai-m a"><p>Hi! I'm your MidasQuote AI Assistant. Ask me how anything works, or tell me what you'd like set up — for example <em>"Step 1 asks what type of flooring: hardwood $8.50/sq ft, vinyl $5.25, carpet $4"</em> — and I'll build it for you to check.</p></div>
-        <div class="mq-ai-sugg">${sugg.map(s => `<button type="button" onclick="mqAiSend(${mqEscHtml(JSON.stringify(s))})">${mqEscHtml(s)}</button>`).join('')}</div>`);
+      html.push(`<div class="mq-ai-m a"><p>Hi! I'm your MidasQuote AI Assistant. Ask me how anything works, or tell me what you'd like done — for example <em>"Step 1 asks what type of flooring: hardwood $8.50/sq ft, vinyl $5.25, carpet $4"</em> — and I'll set it up for you to check.</p><p>Or pick a job:</p></div>
+        <div class="mq-ai-sugg">${mqAiJobs().slice(0, 6).map(j => `<button type="button" onclick="mqAiSend(${mqEscHtml(JSON.stringify(j[2]))})">${mqEscHtml(j[1])}</button>`).join('')}</div>`);
     }
     MQAI.msgs.forEach((m, mi) => {
       if (m._hidden) return;
@@ -23751,6 +23783,15 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
           : `<div class="mq-ai-btns"><button type="button" class="mq-ai-btn g" ${pl.fatal ? 'disabled' : ''} onclick="mqAiCreate('${b.id}',this)">✓ Create this</button><button type="button" class="mq-ai-btn" onclick="mqAiDecline('${b.id}')">Change something</button></div>`}
       </div>`;
     }
+    if (MQAI_ACT[b.name]) {
+      const A = MQAI_ACT[b.name], p = b._prep;
+      const done = res && /^DONE/.test(String(res.content));
+      if (!p) return `<div class="mq-ai-card" style="color:#6b7280">${res ? mqEscHtml(ui.msg || 'Not done.') : 'Getting this ready…'}</div>`;
+      const label = !res && A.btn(p);
+      return `<div class="mq-ai-card"><h5>${done ? '✓ ' : ''}${A.title}</h5><div class="mq-ai-plan">${A.html(p) || ''}${p.fatal && !A.html(p).includes(mqEscHtml(p.fatal)) ? `<div class="mq-ai-warn">⚠️ ${mqEscHtml(p.fatal)}</div>` : ''}</div>
+        ${done ? `<div class="mq-ai-done">${mqEscHtml(ui.msg || 'Done.')}</div>` : res ? `<div style="color:#6b7280">${mqEscHtml(ui.msg || 'Not done.')}</div>`
+          : `<div class="mq-ai-btns">${label ? `<button type="button" class="mq-ai-btn g" onclick="mqAiCreate('${b.id}',this)">${mqEscHtml(label)}</button>` : ''}<button type="button" class="mq-ai-btn" onclick="mqAiDecline('${b.id}')">${label ? 'Change something' : 'OK'}</button></div>`}</div>`;
+    }
     if (b.name === 'create_image') {
       const s = MQAI.status || {};
       const inp = b.input || {};
@@ -23773,6 +23814,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const t = String(text != null ? text : (ta ? ta.value : '')).trim();
     if (!t) return;
     if (ta) { ta.value = ''; ta.style.height = 'auto'; }
+    const ideas = document.getElementById('mq-ai-ideas'); if (ideas) ideas.style.display = 'none';
     const content = (MQAI.pending || []).slice(); MQAI.pending = null;
     // Typing instead of clicking a card answers that card.
     const last = MQAI.msgs[MQAI.msgs.length - 1];
@@ -23792,7 +23834,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       for (let guard = 0; guard < 6; guard++) {
         const f = (window._mqShopRecord || {}).fields || {};
         const curPage = ((document.querySelector('.mq-page.active, .mq-page[style*="block"]') || {}).id || '').replace('mq-page-', '');
-        const d = await mqAiPost('/chat', { messages: MQAI.msgs.map(m => ({ role: m.role, content: (m.content || []).map(b => { const c = Object.assign({}, b); delete c._ui; return c; }) })), page: curPage, shopName: f['Shop name'] || '' });
+        const d = await mqAiPost('/chat', { messages: MQAI.msgs.map(m => ({ role: m.role, content: (m.content || []).map(b => { const c = Object.assign({}, b); delete c._ui; delete c._prep; return c; }) })), page: curPage, shopName: f['Shop name'] || '' });
         if (d.status) { MQAI.status = d.status; mqAiMeter(); }
         if (d.error === 'limit') { MQAI.limit = true; break; }
         if (d.error) throw new Error(d.error);
@@ -23807,7 +23849,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
           if (b.name === 'search_help') results.push({ type: 'tool_result', tool_use_id: b.id, content: mqAiSearchHelp((b.input || {}).query || '') });
           else if (b.name === 'get_shop_setup') results.push({ type: 'tool_result', tool_use_id: b.id, content: await mqAiShopSetup() });
           else if (b.name === 'go_to_page') results.push({ type: 'tool_result', tool_use_id: b.id, content: 'Button shown to the user.' });
-          else waiting = true;
+          else { if (MQAI_ACT[b.name]) { try { b._prep = await MQAI_ACT[b.name].prep(b.input || {}); } catch (e) { b._prep = { fatal: 'Could not prepare this: ' + e.message }; } mqAiSaveLocal(); mqAiRender(); } waiting = true; }
         }
         if (waiting) {
           // Keep the instant results until the card is answered.
@@ -23839,6 +23881,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   window.mqAiDecline = function(id) {
     const b = mqAiBlock(id); if (!b || mqAiResultOf(id) || MQAI.busy) return;
     b._ui = { msg: 'Not created.' };
+    if (MQAI_ACT[b.name] && b._prep && !MQAI_ACT[b.name].btn(b._prep)) { b._ui = { msg: 'Nothing to do.' }; mqAiAnswer(id, 'NOT DONE — nothing matched: ' + (b._prep.fatal || 'no items')); return; }
     const ta = document.getElementById('mq-ai-in');
     if (ta) { ta.focus(); ta.placeholder = 'What should be different?'; }
     // Wait for their message — mqAiSend answers the card with it.
@@ -23848,7 +23891,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const b = mqAiBlock(id); if (!b || mqAiResultOf(id) || MQAI.busy) return;
     if (btn) { btn.disabled = true; btn.textContent = 'Creating…'; }
     let out;
-    try { out = await mqAiApplyPlan(mqAiPlanNorm(b.input || {})); b._ui = { msg: out.msg }; }
+    try { out = MQAI_ACT[b.name] ? await MQAI_ACT[b.name].apply(b._prep) : await mqAiApplyPlan(mqAiPlanNorm(b.input || {})); b._ui = { msg: out.msg }; }
     catch (e) { b._ui = { msg: 'Could not create it: ' + (e.message || e) }; out = { result: 'FAILED: ' + (e.message || e) }; }
     await mqAiAnswer(id, out.result);
   };
@@ -23879,9 +23922,18 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
 
   // ── Tool: search the Help guide ──
   let _mqAiHelpIdx = null;
+  function mqAiKbLoad() {
+    if (window.MQ_AI_KB || document.getElementById('mq-ai-kb-js')) return;
+    const sc = document.createElement('script'); sc.id = 'mq-ai-kb-js'; sc.async = true;
+    sc.src = (MQ_DASHBOARD_SCRIPT_URL ? MQ_DASHBOARD_SCRIPT_URL.replace(/[^\/?#]*([?#].*)?$/, '') : 'https://widget.midasquote.com/') + 'ai-knowledge.js?v=' + Math.floor(Date.now() / 864e5);
+    sc.onload = () => { _mqAiHelpIdx = null; };
+    document.head.appendChild(sc);
+  }
   function mqAiHelpIndex() {
     if (_mqAiHelpIdx) return _mqAiHelpIdx;
     const out = [];
+    // The assistant's own knowledge guide (ai-knowledge.js) comes first.
+    (window.MQ_AI_KB || []).forEach(e => out.push({ topic: 'Guide', page: e.p, head: e.t, text: e.x + (e.k ? ' ' : ''), keys: e.k || '' }));
     Object.keys(MQ_HELP_CONTENT).forEach(k => {
       const t = MQ_HELP_CONTENT[k]; if (!t || !t.body) return;
       const box = document.createElement('div'); box.innerHTML = t.body;
@@ -23909,7 +23961,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const stem = w => w.replace(/(ing|ed|es|s)$/, '');
     const ws = words.map(stem);
     const scored = mqAiHelpIndex().map(s => {
-      const hay = (s.head + ' ' + s.text).toLowerCase(), head = (s.topic + ' ' + s.head).toLowerCase();
+      const hay = (s.head + ' ' + s.text + ' ' + (s.keys || '')).toLowerCase(), head = (s.topic + ' ' + s.head + ' ' + (s.keys || '')).toLowerCase();
       let sc = 0; ws.forEach(w => { if (!w) return; const n = hay.split(w).length - 1; if (n) sc += 1 + Math.min(n, 4) * 0.5; if (head.includes(w)) sc += 3; });
       return { s, sc };
     }).filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 5);
@@ -23957,8 +24009,183 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       if (!mine.length) lines.push('  (no steps yet)');
       mine.forEach(c => lines.push(stepTxt(c, qr)));
     });
-    return lines.join('\n').slice(0, 14000);
+    // Things that look missing or wrong (for "check my setup").
+    const probs = [];
+    if (!String(f['Lead notify email'] || '').trim()) probs.push('No lead notify email — new-lead emails have nowhere to go (Business info → Leads & consultations).');
+    if (!String(f['Consultation link'] || f['Consultation email'] || '').trim()) probs.push('No "Book a consultation" link or email (Business info).');
+    if (!String(f['Logo URL'] || f['Shop logo'] || '').trim()) probs.push('No logo uploaded (Business info → Branding).');
+    qts.filter(q => q.on !== false).forEach(q => {
+      const qr = rooms.filter(r => r && r.forQt === q.id && r.active !== false);
+      const mine = cats.filter(c => c.qt === q.id);
+      if (!qr.length) probs.push(`Quote "${q.name}" has no active project types.`);
+      if (!mine.length) probs.push(`Quote "${q.name}" has no steps yet.`);
+      mine.forEach(c => {
+        const opts = li.filter(r => r.fields.Category === c.id && r.fields.Active !== false);
+        if (c.kind !== 'meas' && !opts.length) probs.push(`Step "${c.name}" (${q.name}) has no options.`);
+        const zero = opts.filter(r => !(Number(r.fields.Rate) > 0) && !(mqJsonObj(r.fields['Custom pricing'], {}) || {}).later);
+        if (zero.length) probs.push(`${zero.length} option(s) in "${c.name}" (${q.name}) are $0: ${zero.slice(0, 4).map(r => r.fields.Name).join(', ')}.`);
+      });
+      const noCover = qr.filter(r => !String(r.coverImage || '').trim());
+      if (noCover.length) probs.push(`${q.name}: project types without a cover photo: ${noCover.map(r => r.name).join(', ')}.`);
+    });
+    if (probs.length) lines.push('\nPOSSIBLE PROBLEMS SPOTTED:\n- ' + probs.slice(0, 25).join('\n- '));
+    const leadsN = Array.isArray(window._mqLeads) ? window._mqLeads.length : null;
+    if (leadsN != null) lines.push(`\nLeads: ${leadsN} total, ${window._mqLeads.filter(r => !r.fields['Customer name'] && !r.fields['Customer email'] && !r.fields['Customer phone']).length} with no contact info.`);
+    return lines.join('\n').slice(0, 16000);
   }
+
+  // ── Ready-made jobs: more actions with an Approve card ──
+  // prep(input) works out exactly what will change (shown on the card);
+  // apply(prep) does it with the dashboard's normal save calls.
+  async function mqAiLineItems() {
+    const f = window._mqShopRecord.fields;
+    return atGet(CONFIG.LINE_ITEMS_TABLE, `FIND("${f['Shop token']}", ARRAYJOIN({Shop token (lookup)}))`);
+  }
+  function mqAiFindQuote(id) {
+    const f = window._mqShopRecord.fields; const nm = s => String(s || '').trim().toLowerCase();
+    if (id === '' || id == null || nm(id) === 'cabinets') return { id: '', name: 'Cabinets', cab: true };
+    const q = mqQuoteTypesOf(f).find(x => x.id === id || nm(x.name) === nm(id));
+    return q ? { id: q.id, name: q.name, q } : null;
+  }
+  function mqAiCats(qtId) { let c = mqJsonObj(window._mqShopRecord.fields['Custom categories'], []); if (!Array.isArray(c)) c = []; return c.filter(x => (x.qt || '') === (qtId || '')); }
+  function mqAiRoomsOf(qtId) {
+    const f = window._mqShopRecord.fields; const rooms = (window._mqRooms || mqJsonObj(f['Room types'], [])) || [];
+    return qtId ? rooms.filter(r => r && r.forQt === qtId) : rooms.filter(r => r && !r.forQt && !r.forCountertops);
+  }
+  const MQAI_ACT = {
+    propose_lead_cleanup: {
+      title: '🧹 Clean up leads',
+      async prep(inp) {
+        if (!Array.isArray(window._mqLeads)) { try { window._mqLeads = await loadLeads(window._mqShopRecord.fields['Shop token']); } catch (e) { window._mqLeads = []; } }
+        const miss = (Array.isArray(inp.missing) && inp.missing.length ? inp.missing : ['name', 'email', 'phone']).filter(x => ['name', 'email', 'phone'].includes(x));
+        const F = { name: 'Customer name', email: 'Customer email', phone: 'Customer phone' };
+        const empty = (r, k) => !String(r.fields[F[k]] || '').trim();
+        const old = Number(inp.older_than_days) > 0 ? Date.now() - Number(inp.older_than_days) * 864e5 : null;
+        const list = window._mqLeads.filter(r => (inp.match === 'any' ? miss.some(k => empty(r, k)) : miss.every(k => empty(r, k)))
+          && (!old || new Date(r.createdTime) < old) && (!inp.status || (r.fields.Status || 'New') === inp.status));
+        const desc = `Leads with no ${miss.join(inp.match === 'any' ? ' or no ' : ' and no ')}${old ? `, older than ${inp.older_than_days} days` : ''}${inp.status ? `, status ${inp.status}` : ''}`;
+        return { ids: list.map(r => r.id), desc, total: window._mqLeads.length, sample: list.slice(0, 8).map(r => `${formatLeadDate(r.createdTime)} · ${r.fields['Customer name'] || '—'} · ${mqLeadQt(r.fields) || ''} ${mqLeadRoom(r.fields) || ''} · ${r.fields['Estimate low'] ? '$' + Number(r.fields['Estimate low']).toLocaleString('en-US') : ''}`) };
+      },
+      html(p) { return `<div>${mqEscHtml(p.desc)}: <b>${p.ids.length}</b> of ${p.total} leads.</div>${p.sample.map(s => `<div class="mq-ai-opt">• ${mqEscHtml(s)}</div>`).join('')}${p.ids.length > p.sample.length ? `<div class="mq-ai-opt">…and ${p.ids.length - p.sample.length} more</div>` : ''}<div class="mq-ai-warn">Deleting can't be undone.</div>`; },
+      btn(p) { return p.ids.length ? `🗑️ Delete ${p.ids.length} lead${p.ids.length === 1 ? '' : 's'}` : ''; },
+      async apply(p) {
+        let n = 0;
+        for (const id of p.ids) { try { await atDelete(CONFIG.LEADS_TABLE, id); n++; } catch (e) {} }
+        window._mqLeads = (window._mqLeads || []).filter(r => !p.ids.includes(r.id));
+        try { renderStats(window._mqLeads); el('mq-recent-leads').innerHTML = renderLeads(window._mqLeads, 5); mqFilterLeads(); } catch (e) {}
+        return { msg: `✓ Deleted ${n} lead${n === 1 ? '' : 's'}.`, result: `DONE: deleted ${n} of ${p.ids.length} leads.` };
+      },
+    },
+    propose_price_change: {
+      title: '💲 Change prices',
+      async prep(inp) {
+        const Q = mqAiFindQuote(inp.quote_id); if (!Q) return { fatal: "Couldn't find that quote.", rows: [] };
+        const nm = s => String(s || '').trim().toLowerCase();
+        let cats = mqAiCats(Q.id);
+        if (inp.step_title) cats = cats.filter(c => nm(c.name) === nm(inp.step_title) || nm(c.name).includes(nm(inp.step_title)));
+        const ids = new Set(cats.map(c => c.id));
+        const li = (await mqAiLineItems()).filter(r => ids.has(r.fields.Category));
+        const want = (inp.option_names || []).map(nm);
+        const rows = [];
+        li.forEach(r => {
+          if (want.length && !want.some(w => nm(r.fields.Name) === w || nm(r.fields.Name).includes(w))) return;
+          const c = mqJsonObj(r.fields['Custom pricing'], {}) || {};
+          if (c.later || /^pct/.test(c.how || '')) return; // % and "priced later" options keep their setting
+          const old = Number(r.fields.Rate) || 0, v = Number(inp.value) || 0;
+          let nw = inp.change === 'amount' ? old + v : inp.change === 'set' ? v : old * (1 + v / 100);
+          nw = Math.max(0, inp.round === 'dollar' ? Math.round(nw) : Math.round(nw * 100) / 100);
+          if (nw !== old) rows.push({ id: r.id, name: r.fields.Name, step: (cats.find(c => c.id === r.fields.Category) || {}).name, old, nw });
+        });
+        const what = inp.change === 'percent' ? `${Number(inp.value) > 0 ? '+' : ''}${inp.value}%` : inp.change === 'amount' ? `${Number(inp.value) > 0 ? '+' : '−'}$${Math.abs(Number(inp.value))}` : `set to $${inp.value}`;
+        return { rows, desc: `${Q.name}${inp.step_title ? ' → ' + inp.step_title : ''}: ${what}`, fatal: rows.length ? '' : (Q.cab && !cats.length ? 'Built-in cabinet prices (materials, doors, hinges…) are changed on the Pricing page — I can only change custom steps.' : 'No matching prices to change.') };
+      },
+      html(p) { const $ = n => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 }); return `<div style="margin-bottom:4px">${mqEscHtml(p.desc)}</div>${p.rows.map(r => `<div class="mq-ai-opt">• ${mqEscHtml(r.name)} <span style="color:#9ca3af">(${mqEscHtml(r.step || '')})</span>: ${$(r.old)} → <b>${$(r.nw)}</b></div>`).join('')}${p.fatal ? `<div class="mq-ai-warn">⚠️ ${mqEscHtml(p.fatal)}</div>` : ''}`; },
+      btn(p) { return p.rows.length ? `✓ Update ${p.rows.length} price${p.rows.length === 1 ? '' : 's'}` : ''; },
+      async apply(p) {
+        let n = 0;
+        for (const r of p.rows) { try { await atUpdate(CONFIG.LINE_ITEMS_TABLE, r.id, { Rate: r.nw }); n++; } catch (e) {} }
+        mqAiAfterChange();
+        return { msg: `✓ Updated ${n} price${n === 1 ? '' : 's'}.`, result: `DONE: updated ${n} of ${p.rows.length} prices.` };
+      },
+    },
+    propose_step_visibility: {
+      title: '🗂️ Show a step for some project types',
+      async prep(inp) {
+        const Q = mqAiFindQuote(inp.quote_id); if (!Q) return { fatal: "Couldn't find that quote." };
+        const nm = s => String(s || '').trim().toLowerCase();
+        const cat = mqAiCats(Q.id).find(c => nm(c.name) === nm(inp.step_title)) || mqAiCats(Q.id).find(c => nm(c.name).includes(nm(inp.step_title)));
+        if (!cat) return { fatal: `No step called "${inp.step_title}" in ${Q.name}.` };
+        const rooms = mqAiRoomsOf(Q.id);
+        const show = (inp.show_for || []).map(n => rooms.find(r => nm(r.name) === nm(n))).filter(Boolean);
+        const missing = (inp.show_for || []).filter(n => !rooms.some(r => nm(r.name) === nm(n)));
+        const all = !show.length || show.length === rooms.length;
+        return { catId: cat.id, step: cat.name, quote: Q.name, hidden: all ? [] : rooms.filter(r => !show.includes(r)).map(r => r.id), showNames: all ? ['all project types'] : show.map(r => r.name), hideNames: all ? [] : rooms.filter(r => !show.includes(r)).map(r => r.name), warn: missing.length ? `No project type called ${missing.join(', ')}.` : '' };
+      },
+      html(p) { return p.fatal ? '' : `<div>Step <b>${mqEscHtml(p.step)}</b> (${mqEscHtml(p.quote)})</div><div class="mq-ai-opt">Shows for: <b>${mqEscHtml(p.showNames.join(', '))}</b></div>${p.hideNames.length ? `<div class="mq-ai-opt">Hidden for: ${mqEscHtml(p.hideNames.join(', '))}</div>` : ''}${p.warn ? `<div class="mq-ai-warn">⚠️ ${mqEscHtml(p.warn)}</div>` : ''}`; },
+      btn(p) { return p.fatal ? '' : '✓ Save'; },
+      async apply(p) {
+        const f = window._mqShopRecord.fields; const cr = mqJsonObj(f['Category rooms'], {}) || {};
+        if (p.hidden.length) cr[p.catId] = p.hidden; else delete cr[p.catId];
+        const upd = { 'Category rooms': JSON.stringify(cr) };
+        await atUpdate(CONFIG.SHOPS_TABLE, window._mqShopRecord.id, upd); Object.assign(f, upd);
+        mqAiAfterChange();
+        return { msg: `✓ "${p.step}" now shows for ${p.showNames.join(', ')}.`, result: `DONE: step "${p.step}" shows for ${p.showNames.join(', ')}.` };
+      },
+    },
+    propose_measure_guide: {
+      title: '📐 How-to-measure text',
+      async prep(inp) {
+        const Q = mqAiFindQuote(inp.quote_id); if (!Q) return { fatal: "Couldn't find that quote." };
+        const nm = s => String(s || '').trim().toLowerCase();
+        const rooms = mqAiRoomsOf(Q.id);
+        const names = Array.isArray(inp.project_types) && inp.project_types.length ? inp.project_types : rooms.map(r => r.name);
+        const targets = names.map(n => rooms.find(r => nm(r.name) === nm(n))).filter(Boolean);
+        if (!targets.length) return { fatal: 'No matching project types.' };
+        const text = String(inp.text || '').slice(0, 3000);
+        return { ids: targets.map(r => r.id), names: targets.map(r => r.name), text, replacing: targets.some(r => String(r.measureText || '').trim()) };
+      },
+      html(p) { return p.fatal ? '' : `<div>For: <b>${mqEscHtml(p.names.join(', '))}</b></div><div style="border-left:3px solid #e2bf63;padding:4px 10px;margin:6px 0;color:#374151">${mqAiMd(p.text)}</div>${p.replacing ? '<div class="mq-ai-warn">This replaces the text they have now.</div>' : ''}`; },
+      btn(p) { return p.fatal ? '' : '✓ Save guide'; },
+      async apply(p) {
+        const f = window._mqShopRecord.fields;
+        let rooms = (window._mqRooms || mqJsonObj(f['Room types'], [])).map(r => p.ids.includes(r.id) ? Object.assign({}, r, { measureText: p.text, hideMeasureGuide: false }) : r);
+        const upd = { 'Room types': JSON.stringify(rooms) };
+        await atUpdate(CONFIG.SHOPS_TABLE, window._mqShopRecord.id, upd); Object.assign(f, upd);
+        if (window._mqRooms) { window._mqRooms = rooms; try { renderRoomsList(); } catch (e) {} }
+        mqAiAfterChange();
+        return { msg: `✓ Saved for ${p.names.join(', ')}.`, result: `DONE: how-to-measure text saved for ${p.names.join(', ')}.` };
+      },
+    },
+  };
+  function mqAiAfterChange() {
+    if (window._mqLastFetchTimes) Object.keys(window._mqLastFetchTimes).forEach(k => { window._mqLastFetchTimes[k] = 0; });
+    try { const pg = document.getElementById('mq-page-pricing'); if (pg && pg.offsetParent) window.mqGoTo('pricing'); } catch (e) {}
+  }
+  // Job ideas: shown on a new chat and under 💡 Ideas, tuned to the page.
+  function mqAiJobs() {
+    const pg = ((document.querySelector('.mq-page.active, .mq-page[style*="block"]') || {}).id || '').replace('mq-page-', '');
+    const all = [
+      ['pricing', '🛠️ Build a new quote for me', "I'd like you to set up a new quote for me. Ask me what you need to know."],
+      ['pricing', '➕ Add steps to one of my quotes', 'Help me add new steps and options to one of my quotes.'],
+      ['pricing', '💲 Change prices on a step', 'I want to change some prices (e.g. raise a step by 5%). Ask me which ones.'],
+      ['pricing', '🗂️ Show a step only for some project types', 'I want a step to only show for certain project types.'],
+      ['rooms', '📐 Write how-to-measure instructions', 'Write clear how-to-measure instructions for my project types.'],
+      ['leads', '🧹 Clean up leads with no contact info', 'Delete my leads that have no name, email or phone.'],
+      ['any', '🔍 Check my setup for problems', 'Check my whole setup and tell me anything missing or that looks wrong, most important first.'],
+      ['rooms', '🎨 Make a picture for a quote card', 'Make a picture I can use for one of my quote cards.'],
+      ['google', '🌐 Get my quote tool on Google', 'How do I put my quote link on my Google Business Profile?'],
+      ['embed', '💻 Put the widget on my website', 'How do I add the quote widget to my website?'],
+      ['any', '🧭 What should I do next?', 'Look at my setup and tell me the next 3 things I should do.'],
+    ];
+    const here = all.filter(j => j[0] === pg), rest = all.filter(j => j[0] !== pg);
+    return [...here, ...rest].slice(0, 8);
+  }
+  window.mqAiIdeas = function() {
+    const box = document.getElementById('mq-ai-ideas'); if (!box) return;
+    if (box.style.display === 'flex') { box.style.display = 'none'; return; }
+    box.innerHTML = mqAiJobs().map(j => `<button type="button" onclick="document.getElementById('mq-ai-ideas').style.display='none';mqAiSend(${mqEscHtml(JSON.stringify(j[2]))})">${mqEscHtml(j[1])}</button>`).join('');
+    box.style.display = 'flex';
+  };
 
   // ── Tool: build a plan ──
   // Turns the AI's plan into exactly what will be saved, with warnings for
