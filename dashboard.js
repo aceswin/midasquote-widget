@@ -24041,13 +24041,47 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       if (c.how === 'meas') { let mm = null; qts.forEach(q => (q.measures || []).forEach(x => { if (x.id === c.meas) mm = x; })); return p + ' per unit of ' + (mm ? mm.label : 'a measurement') + ' (that number is typed on a "Let\'s get your measurements" page after this step — not in this step; normal)'; }
       return m[c.how] || (p + ' ' + (c.how || ''));
     };
-    const stepTxt = (c, roomsOfQt) => {
+    // Every rule that decides WHEN a step / option shows is spelled out, so the
+    // assistant never reports something as "showing for everyone" when an
+    // "Only if…" or project-type rule already limits it (Nov 30).
+    const liById = {}; li.forEach(r => { liById[r.id] = r; });
+    const optLabel = id => { const r = liById[id]; if (!r) return 'an option that no longer exists'; const sc = cats.find(c => c.id === r.fields.Category); return `"${r.fields.Name}" (in step "${sc ? sc.name : '?'}")`; };
+    const afterTxt = a => a === 'si' ? 'at the start (right after the project type question)' : a === 'specialty' || !a ? 'after Details & Selections' : /^cc:/.test(a) ? `after step "${(cats.find(c => 'cc:' + c.id === a) || {}).name || '?'}"` : `after the built-in "${a}" section`;
+    const roomNames = ids => ids.map(id => (rooms.find(r => r && r.id === id) || {}).name).filter(Boolean);
+    const stepTxt = (c, roomsOfQt, no) => {
       const hidden = Array.isArray(catRooms[c.id]) ? catRooms[c.id] : [];
       const only = hidden.length ? roomsOfQt.filter(r => !hidden.includes(r.id)).map(r => r.name) : [];
-      const head = `  - Step "${c.name}" (${c.kind === 'meas' ? 'measurement' + (c.rate ? ', $' + c.rate + ' per unit' : ', priced later') : 'pick ' + (c.answer === 'one' ? 'one' : 'any')}${only.length ? '; only for: ' + only.join(', ') : ''})`;
+      const rules = [];
+      rules.push(c.kind === 'meas' ? `measurement step (the number box is in this step)${c.rate ? ', $' + c.rate + ' per unit' : ', priced by a later step'}${c.priceName ? ', estimate line "' + c.priceName + '"' : ''}${c.img ? ', has a picture' : ''}` : 'pick ' + (c.answer === 'one' ? 'one' : 'any'));
+      if (c.required) rules.push('must be answered');
+      if (c.showIf) rules.push(`ONLY SHOWS IF ${optLabel(c.showIf)} is picked — hidden otherwise`);
+      rules.push(only.length ? `ONLY FOR PROJECT TYPES: ${only.join(', ')}` : 'shows for all of this quote\'s project types');
+      if (c.proOnly) rules.push('MidasQuote Pro only (not on the website widget)');
+      rules.push('placed ' + afterTxt(c.after));
+      const head = `  - ${no ? 'STEP ' + no + ': ' : ''}"${c.name}" — ${rules.join('; ')}${c.description ? '. Description: "' + String(c.description).slice(0, 120) + '"' : ''}`;
       const opts = li.filter(r => r.fields.Category === c.id).sort((a, b) => (a.fields['Sort order'] || 0) - (b.fields['Sort order'] || 0))
-        .map(r => { const cc = mqJsonObj(r.fields['Custom pricing'], {}) || {}; return `      • ${r.fields.Name} — ${howTxt(r, cc)}${r.fields.Active === false ? ' (off)' : ''}`; });
-      return [head, ...opts].join('\n');
+        .map(r => {
+          const cc = mqJsonObj(r.fields['Custom pricing'], {}) || {};
+          const ex = [];
+          if (r.fields.Active === false) ex.push('SWITCHED OFF');
+          if (cc.showIf) ex.push(`only if ${optLabel(cc.showIf)} is picked`);
+          let vr = r.fields['Visible rooms']; try { vr = typeof vr === 'string' ? JSON.parse(vr) : vr; } catch (e) { vr = null; }
+          if (Array.isArray(vr) && vr.length) ex.push('only for ' + roomNames(vr).join(', '));
+          if (cc.proOnly) ex.push('Pro only');
+          if (Number(cc.min) > 0) ex.push('min $' + cc.min);
+          if (cc.install) ex.push('offers supply + install');
+          if (Array.isArray(cc.variants) && cc.variants.length) ex.push(cc.variants.length + ' variants');
+          if (cc.ph) ex.push('has photo');
+          return `      • ${r.fields.Name} — ${howTxt(r, cc)}${ex.length ? ' [' + ex.join('; ') + ']' : ''}`;
+        });
+      return [head, ...(opts.length ? opts : c.kind === 'meas' ? [] : ['      (no options)'])].join('\n');
+    };
+    // Steps in the order customers see them.
+    const widgetOrder = list => {
+      const out = [], seen = new Set();
+      ['si', 'specialty'].forEach(a => { let cur = list.find(c => (c.after || 'specialty') === a && !seen.has(c.id)); while (cur && !seen.has(cur.id)) { seen.add(cur.id); out.push(cur); cur = list.find(c => c.after === 'cc:' + cur.id); } });
+      list.forEach(c => { if (!seen.has(c.id)) out.push(c); });
+      return out;
     };
     const lines = [];
     // Everything ticked in Business info → "What does your business do?" (Cabinetry and Countertops ARE ticks too).
@@ -24056,18 +24090,48 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     lines.push(`Shop: ${f['Shop name'] || ''}. Ticked in Business info → "What does your business do?": ${ticked.join(', ') || 'nothing yet'}. (These ticks decide which quotes the shop offers; there's no need to tick more unless they do more trades.) Lead notify email: ${String(f['Lead notify email'] || '').trim() ? 'set' : 'MISSING'}. Consultation link/email: ${String(f['Consultation link'] || f['Consultation email'] || '').trim() ? 'set' : 'MISSING'}. Logo: ${String(f['Logo URL'] || '').trim() ? 'set' : 'MISSING'}. Widget layout: ${f['Widget layout'] || 'classic'}.`);
     // Built-in cabinet / countertop pricing (read-only for the assistant — changed on the Pricing page).
     const BI = [['material', 'Box materials'], ['door', 'Door styles'], ['drawer', 'Drawer configurations'], ['drawer_config', 'Drawer configurations'], ['hinge', 'Door hinges'], ['install', 'Installation & removal'], ['zone', 'Travel zones'], ['trim', 'Crown moulding / valance'], ['tall_cabinet', 'Tall cabinets'], ['tax', 'Tax'], ['other', 'Other']];
-    const biTxt = (cat, label) => {
+    // Built-in items: price, unit, on/off, ⭐ baseline, group, and which project types see them
+    // (the whole section can be hidden for a project type in Category rooms, and each item has its own list).
+    const vrOf = r => { let v = r.fields['Visible rooms']; try { v = typeof v === 'string' ? JSON.parse(v) : v; } catch (e) { v = null; } return Array.isArray(v) ? v : null; };
+    const biTxt = (cat, label, pool) => {
       const rows = li.filter(r => r.fields.Category === cat);
       if (!rows.length) return null;
-      const out = rows.sort((a, b) => (Number(a.fields.Rate) || 0) - (Number(b.fields.Rate) || 0)).slice(0, 30).map(r => `      • ${r.fields.Name} — $${Number(r.fields.Rate) || 0}${r.fields.Unit ? ' ' + r.fields.Unit : ''}${r.fields.Active === false ? ' (off)' : ''}`);
-      return `  - ${label} (${rows.length}):\n${out.join('\n')}`;
+      const keys = cat === 'trim' ? ['trim_crown', 'trim_valance'] : [cat];
+      const hid = [...new Set(keys.flatMap(k => Array.isArray(catRooms[k]) ? catRooms[k] : []))];
+      const hidNames = (pool || []).filter(r => hid.includes(r.id)).map(r => r.name);
+      const out = rows.sort((a, b) => (Number(a.fields.Rate) || 0) - (Number(b.fields.Rate) || 0)).slice(0, 40).map(r => {
+        const ex = [];
+        if (r.fields.Active === false) ex.push('SWITCHED OFF');
+        if (r.fields['Is baseline']) ex.push('⭐ baseline');
+        if (r.fields['Group name']) ex.push('group "' + r.fields['Group name'] + '"');
+        const vr = vrOf(r); if (vr && vr.length && pool) { const nm = roomNames(vr); if (nm.length && nm.length < pool.length) ex.push('only for ' + nm.join(', ')); }
+        if (r.fields['Pro only']) ex.push('Pro only');
+        return `      • ${r.fields.Name} — $${Number(r.fields.Rate) || 0}${r.fields.Unit ? ' ' + r.fields.Unit : ''}${ex.length ? ' [' + ex.join('; ') + ']' : ''}`;
+      });
+      return `  - ${label} (${rows.length})${hidNames.length ? ' — WHOLE SECTION HIDDEN FOR: ' + hidNames.join(', ') : ''}:\n${out.join('\n')}`;
+    };
+    // Project type settings.
+    const roomTxt = (r, cab) => {
+      const ex = [r.active === false ? 'SWITCHED OFF' : 'on'];
+      if (r.proOnly) ex.push('Pro only'); if (r.hideFromPro) ex.push('hidden in Pro');
+      ex.push(r.showRange === false ? 'shows ONE price' : 'shows a price range');
+      if (r.showLinePrices) ex.push('item prices shown in breakdown');
+      ex.push(String(r.coverImage || '').trim() ? 'has cover photo' : 'NO cover photo');
+      const pics = [r.measureImage, ...(r.measureImages || [])].filter(u => String(u || '').trim()).length;
+      ex.push(r.hideMeasureGuide ? 'how-to-measure hidden' : `how-to-measure: ${String(r.measureText || '').trim() ? 'own text' : (cab || r.forCountertops ? 'standard MidasQuote text' : 'no text')}, ${pics} picture${pics === 1 ? '' : 's'}`);
+      if (cab) { const adj = [['materialAdjPct', 'base materials'], ['upperMaterialAdjPct', 'upper materials'], ['installAdjPct', 'install'], ['totalAdjPct', 'total'], ['islandAdjPct', 'islands']].filter(([k]) => Number(r[k])).map(([k, l]) => `${l} ${Number(r[k]) > 0 ? '+' : ''}${r[k]}%`); if (adj.length) ex.push('adjustments: ' + adj.join(', ')); }
+      return `    · ${r.name}: ${ex.join('; ')}${r.description ? ' — "' + String(r.description).slice(0, 80) + '"' : ''}`;
     };
     if (biz.cab) {
       const cr = rooms.filter(r => r && !r.forQt && !r.forCountertops);
       lines.push(`\nCABINETS quote (existing_id "") — built-in cabinet pricing set up with the pricing wizard (you can read it; changes are made on the Pricing page). Project types: ${cr.map(r => r.name + (r.active === false ? ' (off)' : '')).join(', ') || 'none'}.`);
+      lines.push('  Cabinet project types:'); cr.forEach(r => lines.push(roomTxt(r, true)));
       lines.push('  Built-in cabinet pricing:');
       const seen = new Set(); let any = false;
-      BI.forEach(([c, l]) => { if (seen.has(l) && c === 'drawer_config') return; const t = biTxt(c, l); if (t) { lines.push(t); any = true; seen.add(l); } });
+      BI.forEach(([c, l]) => { if (seen.has(l) && c === 'drawer_config') return; const t = biTxt(c, l, cr); if (t) { lines.push(t); any = true; seen.add(l); } });
+      const pf = (window._mqPricingRecord || {}).fields || {};
+      const pr = Object.entries(pf).filter(([k, v]) => typeof v === 'number' && v !== 0 && !/^(Shop|Sort)/.test(k)).map(([k, v]) => `${k}: ${v}`);
+      if (pr.length) lines.push('  Other pricing settings (tax, travel zones, islands…): ' + pr.slice(0, 40).join('; '));
       if (!any) lines.push('  (no cabinet prices yet — the pricing wizard on Pricing sets them up)');
       lines.push('  Custom steps:');
       const cc = cats.filter(c => !c.qt);
@@ -24077,15 +24141,38 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     if (biz.ct) {
       const ctr = rooms.filter(r => r && r.forCountertops);
       lines.push(`\nCOUNTERTOPS (built-in pricing, changed on the Pricing page). Countertop project types: ${ctr.map(r => r.name + (r.active === false ? ' (off)' : '')).join(', ') || 'none'}.`);
-      lines.push(biTxt('countertop', 'Countertop materials') || '  (no countertop materials yet)');
+      ctr.forEach(r => lines.push(roomTxt(r, false)));
+      lines.push(biTxt('countertop', 'Countertop materials', ctr) || '  (no countertop materials yet)');
     }
     qts.forEach(q => {
       const qr = rooms.filter(r => r && r.forQt === q.id);
       lines.push(`\nQUOTE "${q.name}" (existing_id "${q.id}")${q.on === false ? ' — switched off' : ''}${q.proOnly ? ' — Pro only' : ''}. Project types: ${qr.map(r => r.name).join(', ') || 'none'}. Measurements: ${(q.measures || []).map(m => `${m.label} (${m.type === 'count' ? 'count of ' + (m.unit || 'items') : m.type})`).join(', ') || 'none'}. Steps:`);
+      qr.forEach(r => lines.push(roomTxt(r, false)));
       const mine = cats.filter(c => c.qt === q.id);
       if (!mine.length) lines.push('  (no steps yet)');
-      mine.forEach(c => lines.push(stepTxt(c, qr)));
+      widgetOrder(mine).forEach((c, k) => lines.push(stepTxt(c, qr, k + 1)));
+      lines.push('  (Before calling something a problem, read every rule above: ONLY SHOWS IF / ONLY FOR PROJECT TYPES / Pro only / switched off.)');
     });
+    // Specialty items (the "Details & Selections" step).
+    let specs = window._mqSpecRecords;
+    if (!Array.isArray(specs)) { try { specs = await loadSpecialty(f['Shop token']); window._mqSpecRecords = specs; } catch (e) { specs = []; } }
+    if (specs.length) {
+      lines.push(`\nSPECIALTY ITEMS (${specs.length}) — shown together in a "Details & Selections" step, only for the project types each is tagged to (no tags = Cabinets):`);
+      specs.slice(0, 80).forEach(sp => {
+        const x = sp.fields; const ex = [x.Active ? 'on' : 'SWITCHED OFF'];
+        let vr = x['Visible rooms']; try { vr = typeof vr === 'string' ? JSON.parse(vr) : vr; } catch (e) { vr = []; }
+        ex.push(Array.isArray(vr) && vr.length ? 'for ' + roomNames(vr).join(', ') : 'Cabinets');
+        if (x.Category) ex.push('category "' + x.Category + '"');
+        if (x['Pro only']) ex.push('Pro only');
+        if (x['Offers install choice']) ex.push('supply or supply + install ($' + (x['Install price'] || 0) + ')');
+        let vars = 0; try { const v = JSON.parse(x.Variants || x['Variants JSON'] || '[]'); vars = Array.isArray(v) ? v.length : 0; } catch (e) {}
+        if (vars) ex.push(vars + ' variants');
+        lines.push(`  • ${x['Item name'] || x['Special Items']} — $${Number(x.Price) || 0}${x['Per linear foot'] ? ' per lin ft' : x['Per square foot'] ? ' per sq ft' : x['Custom unit'] ? ' per ' + x['Custom unit'] : ''} [${ex.join('; ')}]`);
+      });
+    }
+    // Business info settings customers notice.
+    const fin = (mqJsonObj(f['Hidden widget tabs'], {}) || {}).financingMax;
+    lines.push(`\nBUSINESS INFO: quote range ${f['Quote range low'] ?? 5}% below / ${f['Quote range high'] ?? 20}% above; currency ${f['Currency symbol'] || '$'}; ${f['Disclaimer text'] ? 'disclaimer set' : 'no disclaimer'}; financing ${f['Financing link'] ? `on (rate ${f['Financing APR'] ?? '?'}%, ${f['Financing term months'] ?? '?'} months, min $${f['Financing minimum amount'] ?? 0}${fin ? ', max $' + fin : ''})` : 'off'}; showroom button ${f['Show showroom'] === 'Hide' ? 'hidden' : 'shown'}.`);
     // Things that look missing or wrong (for "check my setup").
     const probs = [];
     if (!String(f['Lead notify email'] || '').trim()) probs.push('No lead notify email — new-lead emails have nowhere to go (Business info → Leads & consultations).');
@@ -24108,7 +24195,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     if (probs.length) lines.push('\nPOSSIBLE PROBLEMS SPOTTED:\n- ' + probs.slice(0, 25).join('\n- '));
     const leadsN = Array.isArray(window._mqLeads) ? window._mqLeads.length : null;
     if (leadsN != null) lines.push(`\nLeads: ${leadsN} total, ${window._mqLeads.filter(r => !r.fields['Customer name'] && !r.fields['Customer email'] && !r.fields['Customer phone']).length} with no contact info.`);
-    return lines.join('\n').slice(0, 16000);
+    return lines.join('\n').slice(0, 30000);
   }
 
   // ── Ready-made jobs: more actions with an Approve card ──
