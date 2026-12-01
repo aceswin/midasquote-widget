@@ -23773,6 +23773,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   function mqAiCardHtml(b, mi) {
     const res = mqAiResultOf(b.id);
     const ui = (b._ui || {});
+    if (ui.declined && !res && b.name !== 'go_to_page') return `<div class="mq-ai-card" style="color:#6b7280">✏️ Type what you'd like changed below and press Send.</div>`;
     if (b.name === 'go_to_page') {
       const label = (b.input && b.input.label) || 'Take me there';
       return `<div class="mq-ai-btns"><button type="button" class="mq-ai-btn" onclick="mqAiGo(${mqEscHtml(JSON.stringify((b.input || {}).page || ''))})">${mqEscHtml(label)} →</button></div>`;
@@ -23805,7 +23806,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       if (res) return `<div class="mq-ai-card" style="color:#6b7280">${mqEscHtml(ui.msg || 'No picture made.')}</div>`;
       const none = !s.admin && !(s.images > 0);
       return `<div class="mq-ai-card"><h5>🎨 Make this picture?</h5><div style="color:#374151;margin-bottom:10px">${mqEscHtml(String(inp.prompt || '').slice(0, 400))}</div>
-        ${none ? `<p style="margin:0 0 8px">You're out of picture credits.</p><div class="mq-ai-btns">${s.imagePackUrl ? `<a class="mq-ai-btn p" href="${mqEscHtml(s.imagePackUrl)}" target="_blank" rel="noopener">Buy ${s.imagePackCount || 20} pictures</a>` : ''}<button type="button" class="mq-ai-btn" onclick="mqAiRefreshStatus().then(mqAiRender)">I've bought them</button><button type="button" class="mq-ai-btn" onclick="mqAiDecline('${b.id}')">Skip</button></div>`
+        ${none ? `<p style="margin:0 0 8px">You're out of picture credits.</p><div class="mq-ai-btns">${s.imagePackUrl ? `<a class="mq-ai-btn p" href="${mqEscHtml(s.imagePackUrl)}" target="_blank" rel="noopener">Buy ${s.imagePackCount || 20} pictures</a>` : ''}<button type="button" class="mq-ai-btn" onclick="mqAiRefreshStatus().then(mqAiRender)">I've bought them</button><button type="button" class="mq-ai-btn" onclick="mqAiDecline('${b.id}', true)">Skip</button></div>`
           : `<div class="mq-ai-btns"><button type="button" class="mq-ai-btn p" onclick="mqAiMakeImage('${b.id}',this)">Make it${s.admin ? '' : ` (uses 1 of ${s.images})`}</button><button type="button" class="mq-ai-btn" onclick="mqAiDecline('${b.id}')">Change it</button></div>`}
       </div>`;
     }
@@ -23884,10 +23885,11 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     await mqAiTurn();
   }
   function mqAiBlock(id) { for (const m of MQAI.msgs) for (const b of (m.content || [])) if (b.type === 'tool_use' && b.id === id) return b; return null; }
-  window.mqAiDecline = function(id) {
+  window.mqAiDecline = function(id, skip) {
     const b = mqAiBlock(id); if (!b || mqAiResultOf(id) || MQAI.busy) return;
-    b._ui = { msg: 'Not created.' };
+    b._ui = { msg: 'Not created.', declined: true };
     if (MQAI_ACT[b.name] && b._prep && !MQAI_ACT[b.name].btn(b._prep)) { b._ui = { msg: 'Nothing to do.' }; mqAiAnswer(id, 'NOT DONE — nothing matched: ' + (b._prep.fatal || 'no items')); return; }
+    if (b.name === 'create_image' && skip) { b._ui = { msg: 'Skipped.' }; mqAiAnswer(id, 'NOT MADE — the user skipped it (no picture credits). Do not offer again unless they ask.'); return; }
     const ta = document.getElementById('mq-ai-in');
     if (ta) { ta.focus(); ta.placeholder = 'What should be different?'; }
     // Wait for their message — mqAiSend answers the card with it.
@@ -23910,7 +23912,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const d = await mqAiPost('/image', { prompt: inp.prompt, shape: inp.shape || (inp.use === 'social' ? 'square' : 'landscape') });
       if (d.status) { MQAI.status = d.status; mqAiMeter(); }
       if (d.error === 'no_credits') { b._ui = { msg: 'Out of picture credits.' }; result = 'NOT MADE — no picture credits left. Tell them they can buy more with the link in the panel.'; }
-      else if (d.error) { b._ui = { msg: d.error }; result = 'NOT MADE — ' + d.error; }
+      else if (d.error) { b._ui = { msg: d.error + (d.detail ? ' (' + d.detail + ')' : '') }; result = 'NOT MADE — ' + d.error + (d.detail ? ' Technical reason (admin): ' + d.detail : ''); }
       else {
         const bin = atob(d.b64); const arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
         const file = new File([arr], 'ai-picture-' + Date.now() + '.png', { type: 'image/png' });
@@ -23990,7 +23992,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       if (c.later) return 'priced later';
       const p = '$' + (r.fields.Rate || 0);
       const m = { flat: p + ' flat', each: p + ' per ' + (c.unit || 'item'), sqft: p + ' per sq ft (entered)', lft: p + ' per lin ft (entered)', pct: (r.fields.Rate || 0) + '% of cabinets', pct_all: (r.fields.Rate || 0) + '% of everything', pct_cc: (r.fields.Rate || 0) + '% of another step' };
-      if (c.how === 'meas') { let mm = null; qts.forEach(q => (q.measures || []).forEach(x => { if (x.id === c.meas) mm = x; })); return p + ' per unit of ' + (mm ? mm.label : 'a measurement'); }
+      if (c.how === 'meas') { let mm = null; qts.forEach(q => (q.measures || []).forEach(x => { if (x.id === c.meas) mm = x; })); return p + ' per unit of ' + (mm ? mm.label : 'a measurement') + ' (that number is typed on a "Let\'s get your measurements" page after this step — not in this step; normal)'; }
       return m[c.how] || (p + ' ' + (c.how || ''));
     };
     const stepTxt = (c, roomsOfQt) => {
@@ -24186,6 +24188,347 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       },
     },
   };
+  // ── More jobs (Nov 30): quote types, project types, steps & options,
+  // specialty items, Business info, embed, lead status. Same pattern:
+  // prep → card with every change listed → apply on click.
+  const mqAiNm = s => String(s || '').trim().toLowerCase();
+  const mqAiRow = (k, a, b) => `<div class="mq-ai-opt">• ${mqEscHtml(k)}: ${a === undefined ? '' : `<span style="color:#9ca3af;text-decoration:line-through">${mqEscHtml(String(a === '' ? '(blank)' : a))}</span> → `}<b>${mqEscHtml(String(b === '' ? '(blank)' : b))}</b></div>`;
+  const mqAiYes = v => v ? 'yes' : 'no';
+  function mqAiRowsHtml(p) { return (p.rows || []).map(r => mqAiRow(r[0], r[1], r[2])).join('') + (p.warn || []).map(w => `<div class="mq-ai-warn">⚠️ ${mqEscHtml(w)}</div>`).join('') + (p.fatal ? `<div class="mq-ai-warn">⚠️ ${mqEscHtml(p.fatal)}</div>` : ''); }
+  function mqAiBtn(p, label) { return p.fatal || !(p.rows || []).length ? '' : label || `✓ Save ${p.rows.length} change${p.rows.length === 1 ? '' : 's'}`; }
+  // Option photos / hidden / best-seller marks are stored by step id + option name.
+  function mqAiMoveKeys(upd, catId, oldName, newName, cfg) {
+    const f = window._mqShopRecord.fields;
+    const a = mqCcPhotoKey(catId, oldName), b = mqCcPhotoKey(catId, newName);
+    if (a === b) return;
+    const pairs = [[a, b], ...((cfg && Array.isArray(cfg.variants)) ? cfg.variants.map(v => [a + '_v' + v.id, b + '_v' + v.id]) : [])];
+    ['Photos', 'Hidden', 'Featured'].forEach(field => {
+      const o = upd[field] ? JSON.parse(upd[field]) : (mqJsonObj(f[field], {}) || {});
+      let ch = false; pairs.forEach(([x, y]) => { if (o[x] !== undefined) { o[y] = o[x]; delete o[x]; ch = true; } });
+      if (ch) upd[field] = JSON.stringify(o);
+    });
+  }
+  // A quote's steps in widget order within one "Where it goes" group.
+  function mqAiChain(cats, anchor) {
+    const out = [], seen = new Set();
+    let cur = cats.find(c => (c.after || 'specialty') === anchor);
+    while (cur && !seen.has(cur.id)) { seen.add(cur.id); out.push(cur); cur = cats.find(c => c.after === 'cc:' + cur.id); }
+    return out;
+  }
+
+  Object.assign(MQAI_ACT, {
+    propose_quote_type_change: {
+      title: '🗂️ Quote type settings',
+      async prep(inp) {
+        const f = window._mqShopRecord.fields; const qts = mqQuoteTypesOf(f);
+        const q = qts.find(x => x.id === inp.quote_id || mqAiNm(x.name) === mqAiNm(inp.quote_id));
+        if (!q) return { fatal: "Couldn't find that quote type." };
+        const ch = {}, rows = [], warn = [];
+        if (inp.name != null && String(inp.name).trim() && inp.name.trim() !== q.name) {
+          if (qts.some(x => x !== q && mqAiNm(x.name) === mqAiNm(inp.name))) warn.push(`Another quote is already called "${inp.name}".`);
+          else { ch.name = String(inp.name).trim().slice(0, 40); rows.push(['Name', q.name, ch.name]); }
+        }
+        if (inp.on != null && !!inp.on !== (q.on !== false)) {
+          if (!inp.on && !qts.some(x => x !== q && x.on !== false) && !(mqBizOf(f) || {}).cab && !(mqBizOf(f) || {}).ct) warn.push('At least one quote has to stay on.');
+          else { ch.on = !!inp.on; rows.push(['On your widget', mqAiYes(q.on !== false), mqAiYes(ch.on)]); }
+        }
+        if (inp.pro_only != null && !!inp.pro_only !== !!q.proOnly) { ch.proOnly = !!inp.pro_only; rows.push(['MidasQuote Pro only', mqAiYes(q.proOnly), mqAiYes(ch.proOnly)]); }
+        if (inp.subtitle != null && String(inp.subtitle) !== (q.sub || '')) { ch.sub = String(inp.subtitle).slice(0, 80); rows.push(['Subtitle', q.sub || '', ch.sub]); }
+        if (inp.icon && inp.icon !== q.icon) { if (MQ_QT_ICONS[inp.icon]) { ch.icon = inp.icon; rows.push(['Icon', q.icon || 'grid', inp.icon]); } else warn.push(`There's no "${inp.icon}" icon.`); }
+        if (inp.card_picture) {
+          const m = inp.card_picture; const cur = q.card || {};
+          const card = Object.assign({}, cur, { mode: m === 'icon' ? 'icon' : m === 'image' ? 'image' : undefined });
+          if (m === 'image') { if (!/^https?:\/\//.test(inp.card_image_url || cur.url || '')) warn.push('A picture link is needed for "A picture I choose".'); else card.url = inp.card_image_url || cur.url; }
+          if (inp.icon_fill_brand != null) card.brand = !!inp.icon_fill_brand;
+          if (!card.mode) delete card.mode; if (!card.brand) delete card.brand; if (!card.url || card.mode !== 'image') delete card.url;
+          ch.card = Object.keys(card).length ? card : undefined;
+          rows.push(['Card picture', cur.mode === 'icon' ? 'Just the icon' : cur.mode === 'image' ? 'My picture' : 'Photo from first project type', m === 'icon' ? 'Just the icon' : m === 'image' ? 'My picture' : 'Photo from first project type']);
+        }
+        return { qid: q.id, ch, rows, warn };
+      },
+      html: p => mqAiRowsHtml(p), btn: p => mqAiBtn(p),
+      async apply(p) {
+        const qts = mqQuoteTypesOf(window._mqShopRecord.fields).map(q => q.id === p.qid ? Object.assign({}, q, p.ch) : q);
+        qts.forEach(q => { if (q.card === undefined) delete q.card; });
+        await mqSaveTabsCfg({ quoteTypes: qts });
+        try { mqRenderQuoteTypes(); } catch (e) {} try { if (typeof mqBuiltinCardsRender === 'function') mqBuiltinCardsRender(); } catch (e) {}
+        mqAiAfterChange();
+        return { msg: '✓ Quote type updated.', result: 'DONE: ' + p.rows.map(r => r[0] + ' → ' + r[2]).join('; ') };
+      },
+    },
+
+    propose_project_type_change: {
+      title: '🏷️ Project type',
+      async prep(inp) {
+        const Q = mqAiFindQuote(inp.quote_id); if (!Q) return { fatal: "Couldn't find that quote." };
+        const f = window._mqShopRecord.fields;
+        const all = (window._mqRooms || mqJsonObj(f['Room types'], [])) || [];
+        const pool = inp.countertops ? all.filter(r => r && r.forCountertops) : mqAiRoomsOf(Q.id);
+        const rows = [], warn = [];
+        if (inp.add) {
+          if (Q.cab || inp.countertops) return { fatal: 'Cabinet and countertop project types are added on the Project types page.' };
+          const name = String(inp.name || '').trim().slice(0, 60);
+          if (!name) return { fatal: 'The new project type needs a name.' };
+          if (pool.some(r => mqAiNm(r.name) === mqAiNm(name))) return { fatal: `"${name}" already exists.` };
+          rows.push(['New project type', undefined, name]); if (inp.description) rows.push(['Description', undefined, inp.description]);
+          return { add: true, qid: Q.id, name, description: String(inp.description || '').slice(0, 300), rows, quote: Q.name };
+        }
+        const r = pool.find(x => mqAiNm(x.name) === mqAiNm(inp.project_type)) || pool.find(x => mqAiNm(x.name).includes(mqAiNm(inp.project_type)));
+        if (!r) return { fatal: `No project type called "${inp.project_type}" in ${inp.countertops ? 'Countertops' : Q.name}.` };
+        const ch = {};
+        if (inp.name && inp.name.trim() !== r.name) { ch.name = inp.name.trim().slice(0, 60); rows.push(['Name', r.name, ch.name]); }
+        if (inp.description != null && inp.description !== (r.description || '')) { ch.description = String(inp.description).slice(0, 300); rows.push(['Description', r.description || '', ch.description]); }
+        if (inp.active != null && !!inp.active !== (r.active !== false)) {
+          if (!inp.active && pool.filter(x => x.active !== false).length <= 1) warn.push('This is the only project type switched on — customers would have nothing to pick.');
+          ch.active = !!inp.active; rows.push(['Switched on', mqAiYes(r.active !== false), mqAiYes(ch.active)]);
+        }
+        if (inp.show_range != null && !!inp.show_range !== (r.showRange !== false)) { ch.showRange = !!inp.show_range; rows.push(['Show a price range', mqAiYes(r.showRange !== false), mqAiYes(ch.showRange)]); }
+        if (inp.show_item_prices != null && !!inp.show_item_prices !== !!r.showLinePrices) { ch.showLinePrices = !!inp.show_item_prices; rows.push(['Show item prices in the breakdown', mqAiYes(r.showLinePrices), mqAiYes(ch.showLinePrices)]); }
+        if (inp.pro_only != null && !!inp.pro_only !== !!r.proOnly) { ch.proOnly = !!inp.pro_only; rows.push(['Pro only', mqAiYes(r.proOnly), mqAiYes(ch.proOnly)]); }
+        return { rid: r.id, ch, rows, warn };
+      },
+      html: p => mqAiRowsHtml(p), btn: p => mqAiBtn(p),
+      async apply(p) {
+        const shopRec = window._mqShopRecord, f = shopRec.fields;
+        let rooms = (window._mqRooms || mqJsonObj(f['Room types'], [])).slice();
+        if (p.add) rooms.push({ id: 'qtroom_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: p.name, materialAdjPct: 0, upperMaterialAdjPct: 0, installAdjPct: 0, totalAdjPct: 0, description: p.description, active: true, proOnly: false, hideFromPro: false, hideMeasureGuide: false, showRange: true, showLinePrices: false, coverImage: '', measureText: '', measureImage: '', measureImages: [], forQt: p.qid });
+        else rooms = rooms.map(r => r.id === p.rid ? Object.assign({}, r, p.ch) : r);
+        const upd = { 'Room types': JSON.stringify(rooms) };
+        await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, upd); Object.assign(f, upd);
+        if (window._mqRooms) { window._mqRooms = rooms; try { renderRoomsList(); } catch (e) {} }
+        mqAiAfterChange();
+        return { msg: p.add ? `✓ Added "${p.name}".` : '✓ Project type updated.', result: 'DONE: ' + p.rows.map(r => r[0] + ' → ' + r[2]).join('; ') };
+      },
+    },
+
+    propose_steps_change: {
+      title: '✏️ Steps & options',
+      async prep(inp) {
+        const Q = mqAiFindQuote(inp.quote_id); if (!Q) return { fatal: "Couldn't find that quote." };
+        const f = window._mqShopRecord.fields;
+        let allCats = mqJsonObj(f['Custom categories'], []); if (!Array.isArray(allCats)) allCats = [];
+        const cats = allCats.filter(c => (c.qt || '') === (Q.id || ''));
+        const li = await mqAiLineItems();
+        const ops = [], rows = [], warn = [];
+        const findStep = t => cats.find(c => mqAiNm(c.name) === mqAiNm(t)) || cats.find(c => mqAiNm(c.name).includes(mqAiNm(t)));
+        (inp.changes || []).forEach(c => {
+          const st = findStep(c.step_title);
+          if (!st) { warn.push(`No step called "${c.step_title}".`); return; }
+          const opts = li.filter(r => r.fields.Category === st.id);
+          const op = c.option_name ? (opts.find(r => mqAiNm(r.fields.Name) === mqAiNm(c.option_name)) || opts.find(r => mqAiNm(r.fields.Name).includes(mqAiNm(c.option_name)))) : null;
+          const needOpt = /option/.test(c.action);
+          if (needOpt && !op) { warn.push(`No option "${c.option_name}" in "${st.name}".`); return; }
+          switch (c.action) {
+            case 'rename_step': if (c.new_name && c.new_name.trim()) { ops.push({ t: 'cat', id: st.id, set: { name: c.new_name.trim().slice(0, 80) } }); rows.push([`Step name`, st.name, c.new_name.trim()]); } break;
+            case 'set_step_description': ops.push({ t: 'cat', id: st.id, set: { description: String(c.value || '').slice(0, 200) } }); rows.push([`"${st.name}" description`, st.description || '', String(c.value || '')]); break;
+            case 'set_pick': if (st.kind === 'meas') { warn.push(`"${st.name}" is a measurement step.`); break; } { const v = c.value === 'one' ? 'one' : 'any'; ops.push({ t: 'cat', id: st.id, set: { answer: v } }); rows.push([`"${st.name}"`, st.answer === 'one' ? 'pick one' : 'pick any', v === 'one' ? 'pick one' : 'pick any']); } break;
+            case 'set_required': ops.push({ t: 'cat', id: st.id, set: { required: !!c.value } }); rows.push([`"${st.name}" must be answered`, mqAiYes(st.required), mqAiYes(!!c.value)]); break;
+            case 'move_step': {
+              if (Q.cab) { warn.push('Cabinet steps are moved with ↑ ↓ on Pricing.'); break; }
+              const grp = (st.after || 'specialty') === 'specialty' || mqAiChain(cats, 'specialty').includes(st) ? 'specialty' : 'si';
+              const chain = mqAiChain(cats, grp);
+              const pos = Math.max(1, Math.min(chain.length, Number(c.value) || 1));
+              ops.push({ t: 'move', id: st.id, grp, pos }); rows.push([`Move "${st.name}"`, `step ${chain.indexOf(st) + 1}`, `step ${pos}${grp === 'specialty' ? ' (after Details & Selections)' : ''}`]); break;
+            }
+            case 'delete_step': ops.push({ t: 'delstep', id: st.id, opts: opts.map(r => r.id), kind: st.kind, meas: st.meas }); rows.push(['Delete step', undefined, `${st.name} (and its ${opts.length} option${opts.length === 1 ? '' : 's'})`]); warn.push("Deleting can't be undone."); break;
+            case 'rename_option': if (c.new_name && c.new_name.trim()) { ops.push({ t: 'li', id: op.id, set: { Name: c.new_name.trim().slice(0, 60) }, rename: [st.id, op.fields.Name, c.new_name.trim().slice(0, 60), mqJsonObj(op.fields['Custom pricing'], {})] }); rows.push([`Option in "${st.name}"`, op.fields.Name, c.new_name.trim()]); } break;
+            case 'set_option_description': ops.push({ t: 'li', id: op.id, set: { Description: String(c.value || '').slice(0, 200) } }); rows.push([`"${op.fields.Name}" description`, op.fields.Description || '', String(c.value || '')]); break;
+            case 'option_on': case 'option_off': { const on = c.action === 'option_on'; if ((op.fields.Active !== false) === on) break; ops.push({ t: 'li', id: op.id, set: { Active: on } }); rows.push([`"${op.fields.Name}"`, on ? 'off' : 'on', on ? 'on' : 'off']); break; }
+            case 'delete_option': ops.push({ t: 'delli', id: op.id }); rows.push(['Delete option', undefined, `${op.fields.Name} (${st.name})`]); if (!warn.includes("Deleting can't be undone.")) warn.push("Deleting can't be undone."); break;
+            default: warn.push(`I can't do "${c.action}".`);
+          }
+        });
+        return { qid: Q.id, ops, rows, warn };
+      },
+      html: p => mqAiRowsHtml(p), btn: p => mqAiBtn(p),
+      async apply(p) {
+        const shopRec = window._mqShopRecord, f = shopRec.fields;
+        let cats = mqJsonObj(f['Custom categories'], []); if (!Array.isArray(cats)) cats = [];
+        cats = cats.map(c => Object.assign({}, c));
+        const upd = {}; let n = 0; let measDrop = [];
+        for (const o of p.ops) {
+          if (o.t === 'cat') { const c = cats.find(x => x.id === o.id); if (c) { Object.assign(c, o.set); n++; } }
+          if (o.t === 'li') { try { await atUpdate(CONFIG.LINE_ITEMS_TABLE, o.id, o.set); if (o.rename) mqAiMoveKeys(upd, ...o.rename); n++; } catch (e) {} }
+          if (o.t === 'delli') { try { await atDelete(CONFIG.LINE_ITEMS_TABLE, o.id); n++; } catch (e) {} }
+          if (o.t === 'delstep') {
+            const gone = cats.find(x => x.id === o.id); if (!gone) continue;
+            cats.forEach(x => { if (x.after === 'cc:' + o.id) x.after = gone.after || 'specialty'; });
+            cats = cats.filter(x => x.id !== o.id);
+            for (const id of o.opts) { try { await atDelete(CONFIG.LINE_ITEMS_TABLE, id); } catch (e) {} }
+            const cr = upd['Category rooms'] ? JSON.parse(upd['Category rooms']) : (mqJsonObj(f['Category rooms'], {}) || {});
+            if (cr[o.id]) { delete cr[o.id]; upd['Category rooms'] = JSON.stringify(cr); }
+            if (o.kind === 'meas' && o.meas) measDrop.push(o.meas);
+            n++;
+          }
+          if (o.t === 'move') {
+            const mine = cats.filter(c => (c.qt || '') === (p.qid || ''));
+            const chain = mqAiChain(mine, o.grp); const st = chain.find(c => c.id === o.id); if (!st) continue;
+            const rest = chain.filter(c => c !== st); rest.splice(o.pos - 1, 0, st);
+            rest.forEach((c, i) => { c.after = i === 0 ? o.grp : 'cc:' + rest[i - 1].id; });
+            n++;
+          }
+        }
+        upd['Custom categories'] = JSON.stringify(cats);
+        await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, upd); Object.assign(f, upd);
+        if (measDrop.length && p.qid) {
+          // A measurement step's own measurement goes too, unless an option still prices from it.
+          const li = await mqAiLineItems().catch(() => []);
+          const used = new Set(li.map(r => (mqJsonObj(r.fields['Custom pricing'], {}) || {}).meas).filter(Boolean));
+          const qts = mqQuoteTypesOf(f).map(q => q.id === p.qid ? Object.assign({}, q, { measures: (q.measures || []).filter(m => !measDrop.includes(m.id) || used.has(m.id)) }) : q);
+          await mqSaveTabsCfg({ quoteTypes: qts });
+        }
+        mqAiAfterChange();
+        return { msg: `✓ Done (${n} change${n === 1 ? '' : 's'}).`, result: `DONE: ${n} of ${p.ops.length} changes saved: ` + p.rows.map(r => r[0] + ' → ' + r[2]).join('; ') };
+      },
+    },
+
+    propose_specialty_change: {
+      title: '⭐ Specialty item',
+      async prep(inp) {
+        const f = window._mqShopRecord.fields;
+        let specs = window._mqSpecRecords;
+        if (!Array.isArray(specs)) { try { specs = await loadSpecialty(f['Shop token']); } catch (e) { specs = []; } }
+        const rows = [], warn = [];
+        const name = s => String(s.fields['Item name'] || s.fields['Special Items'] || '');
+        const priceTxt = (v, lf, sf) => `$${(Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: (Number(v) || 0) % 1 ? 2 : 0, maximumFractionDigits: 2 })}${lf ? ' per lin ft' : sf ? ' per sq ft' : ''}`;
+        const fields = {};
+        let rec = null, rooms = null;
+        if (inp.action === 'add') {
+          if (!String(inp.item_name || '').trim()) return { fatal: 'The item needs a name.' };
+          if (specs.some(s => mqAiNm(name(s)) === mqAiNm(inp.item_name))) warn.push(`You already have an item called "${inp.item_name}".`);
+          fields['Item name'] = fields['Special Items'] = inp.item_name.trim().slice(0, 80);
+          rows.push(['New item', undefined, fields['Item name']]);
+        } else {
+          rec = specs.find(s => mqAiNm(name(s)) === mqAiNm(inp.item_name)) || specs.find(s => mqAiNm(name(s)).includes(mqAiNm(inp.item_name)));
+          if (!rec) return { fatal: `No specialty item called "${inp.item_name}".` };
+          if (inp.new_name && inp.new_name.trim() !== name(rec)) { fields['Item name'] = fields['Special Items'] = inp.new_name.trim().slice(0, 80); rows.push(['Name', name(rec), fields['Item name']]); }
+        }
+        const cur = rec ? rec.fields : {};
+        if (inp.price != null || inp.pricing) {
+          const lf = inp.pricing ? inp.pricing === 'per_lin_ft' : !!cur['Per linear foot'], sf = inp.pricing ? inp.pricing === 'per_sq_ft' : !!cur['Per square foot'];
+          const pr = inp.price != null ? Math.max(0, Math.round(Number(inp.price) * 100) / 100) : (Number(cur.Price) || 0);
+          fields.Price = pr; fields['Per linear foot'] = lf; fields['Per square foot'] = sf;
+          rows.push(['Price', rec ? priceTxt(cur.Price, cur['Per linear foot'], cur['Per square foot']) : undefined, priceTxt(pr, lf, sf)]);
+        }
+        if (inp.active != null && (!rec || !!inp.active !== !!cur.Active)) { fields.Active = !!inp.active; rows.push(['Switched on', rec ? mqAiYes(cur.Active) : undefined, mqAiYes(fields.Active)]); }
+        else if (!rec) { fields.Active = true; rows.push(['Switched on', undefined, 'yes']); }
+        if (inp.description != null && inp.description !== (cur.Description || '')) { fields.Description = String(inp.description).slice(0, 300); rows.push(['Description', rec ? cur.Description || '' : undefined, fields.Description]); }
+        if (inp.category != null && inp.category !== (cur.Category || '')) { fields.Category = String(inp.category).slice(0, 60); rows.push(['Category', rec ? cur.Category || '' : undefined, fields.Category]); }
+        if (inp.quote_id != null || (Array.isArray(inp.project_types) && inp.project_types.length)) {
+          const Q = mqAiFindQuote(inp.quote_id != null ? inp.quote_id : ''); if (!Q) return { fatal: "Couldn't find that quote." };
+          const pool = mqAiRoomsOf(Q.id);
+          const pick = Array.isArray(inp.project_types) && inp.project_types.length ? inp.project_types.map(n => pool.find(r => mqAiNm(r.name) === mqAiNm(n))).filter(Boolean) : pool;
+          rooms = pick.map(r => r.id); fields['Visible rooms'] = JSON.stringify(rooms);
+          rows.push(['Shows for', undefined, `${Q.name}: ${pick.map(r => r.name).join(', ') || '—'}`]);
+        } else if (!rec) warn.push('Not tagged to a quote — it will show on the Cabinets quote. Tell me which quote it belongs to.');
+        return { id: rec && rec.id, add: !rec, fields, rows, warn };
+      },
+      html: p => mqAiRowsHtml(p), btn: p => mqAiBtn(p, p.add ? '✓ Add item' : undefined),
+      async apply(p) {
+        const shopRec = window._mqShopRecord;
+        if (p.add) {
+          const sort = ((window._mqSpecRecords || []).reduce((m, s) => Math.max(m, Number(s.fields['Sort order']) || 0), 0)) + 1;
+          await atCreate(CONFIG.SPECIALTY_TABLE, Object.assign({ Shop: [shopRec.id], Price: 0, 'Per linear foot': false, 'Per square foot': false, 'Sort order': sort, 'Visible rooms': '[]' }, p.fields));
+        } else await atUpdate(CONFIG.SPECIALTY_TABLE, p.id, p.fields);
+        try { const specs = await loadSpecialty(shopRec.fields['Shop token']); window._mqSpecRecords = specs; renderSpecialty(specs, shopRec); } catch (e) {}
+        mqAiAfterChange();
+        return { msg: p.add ? '✓ Item added.' : '✓ Item updated.', result: 'DONE: ' + p.rows.map(r => r[0] + ' → ' + r[2]).join('; ') };
+      },
+    },
+
+    propose_business_info_change: {
+      title: '🏪 Business info',
+      async prep(inp) {
+        const f = window._mqShopRecord.fields;
+        const MAP = { phone: ['Phone', 'Phone number'], city: ['City', 'City'], website: ['Website', 'Website'], lead_email: ['Lead notify email', 'Where new leads go'], consultation_link: ['Consultation link', '"Book a consultation" link'], consultation_email: ['Consultation email', 'Consultation email'], brand_colour: ['Brand colour', 'Brand colour'], focal_colour: ['Focal colour', 'Focal highlight colour'], range_low: ['Quote range low', 'Range — % below'], range_high: ['Quote range high', 'Range — % above'], disclaimer: ['Disclaimer text', 'Disclaimer'], project_type_title: ['Project type title', 'Project type question'], project_type_hint: ['Project type hint', 'Project type hint'], financing_link: ['Financing link', 'Pre-approval link'], financing_rate: ['Financing APR', 'Interest rate %'], financing_term_months: ['Financing term months', 'Term (months)'], financing_min: ['Financing minimum amount', 'Minimum to show a payment'] };
+        const upd = {}, rows = [], warn = []; let fmax, layout;
+        Object.entries(inp.fields || {}).forEach(([k, v]) => {
+          if (k === 'financing_max') { const n = v === '' || v == null ? null : Number(v); fmax = n > 0 ? n : null; const cur = (mqJsonObj(f['Hidden widget tabs'], {}) || {}).financingMax; rows.push(['Maximum to finance', cur ? '$' + cur : '(none)', fmax ? '$' + fmax : '(none)']); return; }
+          if (k === 'widget_layout') { layout = /focus/i.test(v) ? 'Focused' : 'Classic'; rows.push(['Widget layout', /focus/i.test(f['Widget layout'] || '') ? 'Focused' : 'Classic', layout]); return; }
+          const m = MAP[k]; if (!m) { warn.push(`I can't change "${k}" here.`); return; }
+          let val = v == null ? '' : v;
+          if (/colour/.test(k) && val && !/^#[0-9a-f]{6}$/i.test(val)) { warn.push(`${m[1]} must be a colour like #1a3a6b.`); return; }
+          if (/email/.test(k) && val && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val)) { warn.push(`${m[1]} doesn't look like an email.`); return; }
+          if (/(link|website)/.test(k) && val && !/^https?:\/\//i.test(val)) val = 'https://' + String(val).replace(/^\/+/, '');
+          if (/^(range_|financing_(rate|term|min))/.test(k)) { val = val === '' ? null : Number(val); if (val != null && !(val >= 0)) { warn.push(`${m[1]} must be a number.`); return; } }
+          if (String(f[m[0]] ?? '') === String(val ?? '')) return;
+          upd[m[0]] = val; rows.push([m[1], f[m[0]] ?? '', val ?? '']);
+        });
+        return { upd, fmax, layout, rows, warn };
+      },
+      html: p => mqAiRowsHtml(p), btn: p => mqAiBtn(p),
+      async apply(p) {
+        const shopRec = window._mqShopRecord, f = shopRec.fields;
+        const upd = Object.assign({}, p.upd);
+        if (p.layout) upd['Widget layout'] = p.layout;
+        if (Object.keys(upd).length) { await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, upd); Object.assign(f, upd); }
+        if (p.fmax !== undefined) await mqSaveTabsCfg({ financingMax: p.fmax || undefined });
+        try { populateShop(shopRec); } catch (e) {}
+        try { if (p.layout) mqRenderWidgetLayoutUI(p.layout); } catch (e) {}
+        return { msg: '✓ Business info saved.', result: 'DONE: ' + p.rows.map(r => r[0] + ' → ' + r[2]).join('; ') };
+      },
+    },
+
+    propose_embed_change: {
+      title: '🧩 Widget top bar & wording',
+      async prep(inp) {
+        const f = window._mqShopRecord.fields; const rows = [], warn = [];
+        const hc = Object.assign({}, (mqJsonObj(f['Hidden widget tabs'], {}) || {}).header || {});
+        const bar = inp.top_bar || {}; let showroom;
+        const L = { logo: 'Logo', name: 'Shop name', contact: 'City & phone' };
+        Object.keys(L).forEach(k => { if (bar[k] == null) return; const on = !!bar[k], was = hc[k] !== false; if (on === was) return; if (on) delete hc[k]; else hc[k] = false; rows.push([`Top bar: ${L[k]}`, was ? 'shown' : 'hidden', on ? 'shown' : 'hidden']); });
+        if (bar.showroom != null) { const was = f['Show showroom'] !== 'Hide'; if (!!bar.showroom !== was) { showroom = bar.showroom ? 'Show' : 'Hide'; rows.push(['"See our showroom" button', was ? 'shown' : 'hidden', bar.showroom ? 'shown' : 'hidden']); } }
+        const mh = mqJsonObj(f['Marketing headlines'], {}) || {};
+        const ht = Object.assign({}, mh.headerText || {}); let tt = Array.isArray(mh.trustText) ? mh.trustText.slice() : ['', '', '', ''];
+        let wording = false;
+        [['eyebrow', 'Small text on top'], ['headline', 'Headline'], ['paragraph', 'Paragraph']].forEach(([k, lab]) => {
+          if (inp[k] == null) return; const key = k === 'paragraph' ? 'para' : k; const v = String(inp[k]).slice(0, 300);
+          if (v === (ht[key] || '')) return; rows.push([lab, ht[key] || '(original)', v || '(original)']); ht[key] = v; wording = true;
+        });
+        if (Array.isArray(inp.trust_items)) { inp.trust_items.slice(0, 4).forEach((v, i) => { if (v == null) return; v = String(v).slice(0, 60); if (v === (tt[i] || '')) return; rows.push([`Trust bar item ${i + 1}`, tt[i] || '(original)', v || '(original)']); tt[i] = v; wording = true; }); }
+        if (wording) warn.push('Wording is part of your website code — re-copy it from Embed code after saving.');
+        return { header: hc, showroom, headline: wording ? Object.assign({}, mh, { headerText: ht, trustText: tt }) : null, rows, warn };
+      },
+      html: p => mqAiRowsHtml(p), btn: p => mqAiBtn(p),
+      async apply(p) {
+        const shopRec = window._mqShopRecord, f = shopRec.fields;
+        const upd = {};
+        if (p.showroom) upd['Show showroom'] = p.showroom;
+        if (p.headline) upd['Marketing headlines'] = JSON.stringify(p.headline);
+        if (Object.keys(upd).length) { await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, upd); Object.assign(f, upd); }
+        await mqSaveTabsCfg({ header: Object.keys(p.header).length ? p.header : undefined });
+        try { mqHdrSync(); mqEmbedPrevApplyHdr(); } catch (e) {}
+        try { if (typeof mqUpdateCombinedEmbed === 'function') mqUpdateCombinedEmbed(); } catch (e) {}
+        return { msg: '✓ Saved.', result: 'DONE: ' + p.rows.map(r => r[0] + ' → ' + r[2]).join('; ') + (p.headline ? ' (remind them to re-copy the website code)' : '') };
+      },
+    },
+
+    propose_lead_status: {
+      title: '📋 Lead status',
+      async prep(inp) {
+        if (!Array.isArray(window._mqLeads)) { try { window._mqLeads = await loadLeads(window._mqShopRecord.fields['Shop token']); } catch (e) { window._mqLeads = []; } }
+        const to = ['New', 'Contacted', 'Booked', 'Lost'].find(s => mqAiNm(s) === mqAiNm(inp.new_status));
+        if (!to) return { fatal: 'Status must be New, Contacted, Booked or Lost.' };
+        const old = Number(inp.older_than_days) > 0 ? Date.now() - Number(inp.older_than_days) * 864e5 : null;
+        const names = (inp.names || []).map(mqAiNm).filter(Boolean);
+        const list = window._mqLeads.filter(r => (r.fields.Status || 'New') !== to
+          && (!inp.current_status || (r.fields.Status || 'New') === inp.current_status)
+          && (!old || new Date(r.createdTime) < old)
+          && (!names.length || names.some(n => mqAiNm(r.fields['Customer name']).includes(n) || mqAiNm(r.fields['Customer email']).includes(n))));
+        return { to, ids: list.map(r => r.id), sample: list.slice(0, 8).map(r => `${formatLeadDate(r.createdTime)} · ${r.fields['Customer name'] || '—'} · ${r.fields.Status || 'New'}`) };
+      },
+      html(p) { return p.fatal ? '' : `<div>Change <b>${p.ids.length}</b> lead${p.ids.length === 1 ? '' : 's'} to <b>${mqEscHtml(p.to)}</b>:</div>${p.sample.map(s => `<div class="mq-ai-opt">• ${mqEscHtml(s)}</div>`).join('')}${p.ids.length > p.sample.length ? `<div class="mq-ai-opt">…and ${p.ids.length - p.sample.length} more</div>` : ''}`; },
+      btn: p => p.fatal || !p.ids.length ? '' : `✓ Mark ${p.ids.length} as ${p.to}`,
+      async apply(p) {
+        let n = 0;
+        for (const id of p.ids) { try { await atUpdate(CONFIG.LEADS_TABLE, id, { Status: p.to }); const r = window._mqLeads.find(x => x.id === id); if (r) r.fields.Status = p.to; n++; } catch (e) {} }
+        try { renderStats(window._mqLeads); el('mq-recent-leads').innerHTML = renderLeads(window._mqLeads, 5); mqFilterLeads(); } catch (e) {}
+        return { msg: `✓ ${n} lead${n === 1 ? '' : 's'} marked ${p.to}.`, result: `DONE: ${n} leads marked ${p.to}.` };
+      },
+    },
+  });
+
+  window._mqAiActs = MQAI_ACT;
   function mqAiAfterChange() {
     if (window._mqLastFetchTimes) Object.keys(window._mqLastFetchTimes).forEach(k => { window._mqLastFetchTimes[k] = 0; });
     try { const pg = document.getElementById('mq-page-pricing'); if (pg && pg.offsetParent) window.mqGoTo('pricing'); } catch (e) {}
