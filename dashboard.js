@@ -30,6 +30,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     FROM_EMAIL:         'quotes@midasquote.com',
     IMAGE_UPLOAD_URL:   'https://midasquote-image-worker.jordan132001.workers.dev',
     IMAGE_UPLOAD_SECRET:'mq-upload-7f3k9xQ2',
+    AI_WORKER:          'https://midasquote-ai.jordan132001.workers.dev',  // MidasQuote Assistant (Nov 30)
   };
 
   // ── Secure data access (Oct 2026) ──────────────────────────────────
@@ -300,6 +301,55 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // paragraphs/lists for now — designed so a video embed or screenshot can
   // just be dropped in above or below the text later without needing to
   // restructure anything.
+  // Nov 30 (Jordan): Marketing → Google listing. Same steps on the page
+  // (page=true: folding cards) and in the Help guide (page=false).
+  function mqGbpGuideHtml(page) {
+    const steps = (arr) => `<ol style="margin:6px 0 0;padding-left:20px;line-height:1.6;font-size:13.5px;color:#1f2937">${arr.map(x => `<li style="margin:0 0 7px">${x}</li>`).join('')}</ol>`;
+    const tip = (t) => `<div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:9px 12px;margin:10px 0 0;font-size:12.5px;color:#075985">${t}</div>`;
+    const sec = [
+      ['🏪', 'No Google profile yet? Set one up', 'gbp-new', `
+        <p style="margin:0 0 6px;font-size:13px;color:#4b5563">A Google Business Profile is the box with your phone number, reviews and photos that shows up when someone searches your business or looks on Google Maps. It's free.</p>
+        ${steps([
+          'Go to <a href="https://business.google.com" target="_blank" rel="noopener">business.google.com</a> and click <strong>Manage now</strong>. Sign in with a Google (Gmail) account — use one you\'ll keep, ideally your business email.',
+          'Type your business name. If it shows in the list, pick it (it may already exist). If not, choose <strong>Create a business with this name</strong>.',
+          'Pick your <strong>business category</strong> — the closest match to what you do, e.g. <em>Cabinet maker</em>, <em>Painter</em>, <em>Flooring contractor</em>, <em>Glass shop</em>.',
+          'Do customers visit you? If you have a showroom or shop, add your address. If you go to the customer, choose that you <strong>serve customers at their location</strong> and add the towns or areas you cover (your home address stays hidden).',
+          'Add your phone number and website. No website? Paste your quote link from the top of this page.',
+          '<strong>Verify</strong> your business. Google will ask for one of these: a short video of your shop/truck/tools, a phone call or text, an email, or a postcard. Follow its steps — it can take from a few minutes to a few days.',
+          'Once verified, add your hours, a short description and at least 5 good photos of your work.'
+        ])}
+        ${tip('💡 Tip: Google may ask for a video showing your business is real — e.g. your sign or truck, your tools, and proof you manage the business (like your business documents). Have them ready before you start.')}`],
+      ['🔗', 'Add your quote link to your Google profile', 'gbp-link', `
+        ${steps([
+          'Copy your quote link from the top of this page.',
+          'On your phone or computer, sign in with the Google account that manages your profile, then search Google for your business name. Your profile shows with editing buttons (or go to <a href="https://business.google.com" target="_blank" rel="noopener">business.google.com</a>).',
+          'Click <strong>Edit profile</strong>, then find <strong>Bookings</strong> (sometimes called <em>Booking</em> or <em>Appointment links</em>).',
+          'Choose <strong>Add link</strong> (or <em>Links to your online booking tools</em>), paste your quote link and click <strong>Save</strong>.',
+          'If you see more than one link listed, use <strong>Set preferred link</strong> and pick yours.'
+        ])}
+        ${tip('💡 It usually shows on your profile within minutes, but Google sometimes reviews changes first, which can take up to a few days. Google also renames these buttons from time to time — look for anything about bookings, appointments or quotes.')}`],
+      ['✅', 'Turn on "Online estimates"', 'gbp-attr', `
+        <p style="margin:0 0 6px;font-size:13px;color:#4b5563">Google shows a badge and lets people filter for businesses that give online estimates. You do — so say so.</p>
+        ${steps([
+          'In <strong>Edit profile</strong>, open <strong>Business information</strong> and look for <strong>More</strong> (sometimes called <em>Attributes</em> or <em>From the business</em>).',
+          'Find <strong>Online estimates</strong> and switch it on. While you\'re there, also turn on anything else that\'s true, like <em>Free estimates</em> or <em>Onsite services</em>.',
+          'Click <strong>Save</strong>.'
+        ])}
+        ${tip('💡 Not every business category has this option. If you don\'t see it, skip it — your quote link still works.')}`],
+      ['⭐', 'Get the most out of it', 'gbp-more', `
+        ${steps([
+          'Mention it in your description, e.g. <em>"Get an instant price online in about 5 minutes."</em>',
+          '<strong>Ask for reviews.</strong> On your profile click <strong>Ask for reviews</strong> to get a link, and text it to your last few happy customers. Reviews are the biggest thing that moves you up on Google.',
+          'Add new photos every month or two, and reply to every review — good or bad.',
+          'Test it: search your business on your phone, tap your booking/quote button and make sure your quote tool opens.'
+        ])}`],
+    ];
+    if (!page) return sec.map(([ic, t, , b]) => `<h4 style="font-size:12px;font-weight:800;color:#92400e;text-transform:uppercase;letter-spacing:0.03em;margin:18px 0 8px">${ic} ${t}</h4><div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px">${b}</div>`).join('');
+    return sec.map(([ic, t, id, b], i) => `<details class="mq-card mq-gbp-sec" id="${id}" style="margin-bottom:12px;padding:0" ${i === 1 ? 'open' : ''}>
+        <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:14px 18px;font-weight:700;font-size:15px;color:#111"><span style="font-size:18px">${ic}</span><span style="flex:1">${t}</span><span class="mq-gbp-chev" style="color:#9ca3af">›</span></summary>
+        <div style="padding:0 18px 16px">${b}</div>
+      </details>`).join('') + `<style>#mq-page-google details.mq-gbp-sec>summary::-webkit-details-marker{display:none}#mq-page-google details.mq-gbp-sec .mq-gbp-chev{display:inline-block;transition:transform .15s;font-size:20px}#mq-page-google details.mq-gbp-sec[open] .mq-gbp-chev{transform:rotate(90deg)}</style>`;
+  }
   const MQ_HELP_CONTENT = {
     gettingstarted: {
       title: 'Getting started',
@@ -822,6 +872,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         <p><strong>🏆 Best seller badge</strong> — mark any item's photo to show a small badge on the widget; the badge's label (default "Best seller") is customizable from the top of the "My Products" page.</p>
       `
     },
+    google: {
+      title: 'Google listing',
+      body: `
+        <p>Put your quote tool on your free Google Business Profile, so people who find you on Google or Google Maps can get a price straight from your listing. Open <strong>Marketing → Google listing</strong> for your link and a copy button.</p>
+        ${mqGbpGuideHtml(false)}
+      `
+    },
     showroom: {
       title: 'Showroom',
       body: `
@@ -1041,7 +1098,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // since MQ_HELP_CONTENT.templates itself is untouched — it's only
   // excluded from this guide's tab order.
   // ============================================================
-  const MQ_HELP_GUIDE_ORDER = ['gettingstarted','overview','leads','shop','rooms','pricing','specialty','products','embed','midasquotepro','marketing','showroom','proposals','billing'];
+  const MQ_HELP_GUIDE_ORDER = ['gettingstarted','overview','leads','shop','rooms','pricing','specialty','products','embed','midasquotepro','marketing','showroom','google','proposals','billing'];
   const MQ_HELP_GUIDE_ICONS = {
     gettingstarted:'🚀', overview:'📊', leads:'👥', shop:'🏪', rooms:'🚪', pricing:'💰',
     specialty:'⭐', products:'📦', showroom:'🖼️', embed:'🔗', midasquotepro:'📱', marketing:'📣',
@@ -1075,7 +1132,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ['Set up your estimator', ['shop', 'rooms', 'pricing', 'specialty', 'products', 'embed']],
     ['Leads & quotes', ['overview', 'leads']],
     ['MidasQuote Pro', ['midasquotepro', 'proposals']],
-    ['Marketing', ['marketing', 'showroom']],
+    ['Marketing', ['marketing', 'showroom', 'google']],
     ['Account', ['billing']],
   ];
   const MQH_I = {
@@ -1085,6 +1142,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     pricing: '<path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.41l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
     specialty: '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>',
     products: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
+    google: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
     showroom: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
     embed: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
     overview: '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
@@ -2508,7 +2566,7 @@ window.logoutMember = async function () {
   }
   // Menu: outline icons instead of glyphs/emojis.
   const MQT_GROUP_ICON = { overview: 'home', setup: 'gear', leads: 'users', pro: 'zap', marketing: 'palette', account: 'user' };
-  const MQT_PAGE_ICON = { showroom: 'image', overview: 'chart', leads: 'users', pro: 'zap', proposals: 'file', marketing: 'palette', billing: 'card', helpguide: 'book', support: 'chat', templates: 'wrench' };
+  const MQT_PAGE_ICON = { google: 'globe', showroom: 'image', overview: 'chart', leads: 'users', pro: 'zap', proposals: 'file', marketing: 'palette', billing: 'card', helpguide: 'book', support: 'chat', templates: 'wrench' };
   function mqtStripLead(el) {
     // Drops the leading glyph/emoji (and &nbsp;) from an element's first text.
     for (const n of el.childNodes) {
@@ -2816,6 +2874,7 @@ ${W} .mqs2-fhead{position:static}
             <div class="mq-nav-item" data-mq-group="pro" onclick="mqNav('proposals',this)">📄 &nbsp; Proposals</div>
             <div class="mq-nav-item" data-mq-group="marketing" onclick="mqNav('marketing',this)">🎨 &nbsp; Design Studio</div>
             <div class="mq-nav-item" data-mq-group="marketing" onclick="mqNav('showroom',this)">🖼️ &nbsp; Showroom</div>
+            <div class="mq-nav-item" data-mq-group="marketing" onclick="mqNav('google',this)">🌐 &nbsp; Google listing</div>
             <div class="mq-nav-item" data-mq-group="account" onclick="mqNav('billing',this)">💳 &nbsp; My account</div>
             <div class="mq-nav-item${showHelpGuideNudge ? ' mq-nav-item-nudge' : ''}" data-mq-group="account" id="mq-nav-helpguide" onclick="mqNav('helpguide',this)">📖 &nbsp; Help guide</div>
             <div class="mq-nav-item" data-mq-group="account" onclick="mqNav('support',this)">💬 &nbsp; Support</div>
@@ -3672,6 +3731,23 @@ ${W} .mqs2-fhead{position:static}
             <div id="mq-products-content"><div class="mq-loading">Loading your products...</div></div>
           </div>
 
+          <!-- GOOGLE LISTING (Nov 30) -->
+          <div class="mq-page" id="mq-page-google">
+            <button class="mq-help-btn" onclick="mqShowHelp('google')"><span class="mq-help-badge">?</span> Need help?</button>
+            <div class="mq-page-title">🌐 Google listing</div>
+            <div class="mq-page-sub" style="max-width:680px">Get found on Google and Google Maps, and let people get a price right from your listing. It's free and takes about 10 minutes once your profile is set up.</div>
+            <div class="mq-card" style="margin-bottom:1.25rem">
+              <div class="mq-card-title">🔗 Your quote link</div>
+              <p style="font-size:13px;color:#6b7280;margin:0 0 10px">This is the link you'll paste into Google. It opens your quote tool on its own page, so it works even without a website.</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <input id="mq-gbp-link" type="text" readonly value="https://widget.midasquote.com/?shop=${token}&mode=shop" style="flex:1;min-width:240px;max-width:520px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px" onclick="this.select()"/>
+                <button class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqCopyText(document.getElementById('mq-gbp-link').value,this)">Copy</button>
+                <button class="mq-btn mq-btn-sm" onclick="window.open(document.getElementById('mq-gbp-link').value,'_blank')">Open</button>
+              </div>
+            </div>
+            <div id="mq-gbp-guide">${mqGbpGuideHtml(true)}</div>
+          </div>
+
           <!-- SHOWROOM -->
           <div class="mq-page mq-sr-tab" id="mq-page-showroom">
             <button class="mq-help-btn" onclick="mqShowHelp('showroom')"><span class="mq-help-badge">?</span> Need help?</button>
@@ -3820,6 +3896,12 @@ ${W} .mqs2-fhead{position:static}
               <div class="mq-card-title">🖼️ Image library</div>
               <p style="font-size:13px;color:#6b7280;margin-bottom:1rem">Photos every shop can pick from on its Project types page ("🖼️ Choose from library" on cover photos and measuring guide pictures). MidasQuote's built-in photos and the images on the default project types above are always included — add more here (e.g. for new trades or quote types).</p>
               <div id="mq-imglib-admin"><div class="mq-loading">Loading...</div></div>
+            </div>
+            <div class="mq-card" style="margin-bottom:1.5rem">
+              <div class="mq-card-title">🤖 AI assistant usage</div>
+              <p style="font-size:13px;color:#6b7280;margin:0 0 10px">What each shop's AI assistant cost you (chat + pictures, in US dollars), what they've paid for top-ups, and picture credits left.</p>
+              <button class="mq-btn mq-btn-sm" onclick="mqAiAdminUsage(this)">Load usage</button>
+              <div id="mq-ai-admin-out" style="margin-top:10px"></div>
             </div>
             <div class="mq-card" style="margin-bottom:1.5rem">
               <div class="mq-card-title">🧮 Storage check</div>
@@ -23432,6 +23514,626 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   const origMqNav = window.mqNav;
   // Links like "Go to Pricing →" (Nov 2026: the old inline version had a
   // quoting mistake and did nothing).
+  // ══════════════════════════════════════════════════════════════════════
+  // MidasQuote Assistant (Nov 30 2026)
+  // A chat panel that answers questions from the Help guide and can set up
+  // quotes / steps / options (after the owner clicks Create) and make
+  // pictures. The AI itself lives behind the midasquote-ai Worker (keys never
+  // in this file); this side runs the tools against the shop's own data with
+  // the same save calls the dashboard already uses.
+  // ══════════════════════════════════════════════════════════════════════
+  const MQAI = { msgs: [], busy: false, status: null, pending: null, open: false };
+  window._mqAi = MQAI;
+  function mqAiUrl() { return CONFIG.AI_WORKER || ''; }
+  function mqAiKey() { return 'mq-ai-chat-' + (((window._mqShopRecord || {}).id) || 'x'); }
+  function mqAiSaveLocal() {
+    try { localStorage.setItem(mqAiKey(), JSON.stringify({ msgs: MQAI.msgs.slice(-60), t: Date.now() })); } catch (e) {}
+  }
+  function mqAiLoadLocal() {
+    try { const d = JSON.parse(localStorage.getItem(mqAiKey()) || 'null'); if (d && Array.isArray(d.msgs) && Date.now() - (d.t || 0) < 14 * 864e5) MQAI.msgs = d.msgs; } catch (e) {}
+    // A conversation can't end on unanswered tool calls (e.g. the page was closed on a Create card).
+    const last = MQAI.msgs[MQAI.msgs.length - 1];
+    if (last && last.role === 'assistant' && (last.content || []).some(b => b.type === 'tool_use')) {
+      MQAI.msgs.push({ role: 'user', content: last.content.filter(b => b.type === 'tool_use').map(b => ({ type: 'tool_result', tool_use_id: b.id, content: 'Not done — the user left before answering.' })), _hidden: true });
+    }
+  }
+  async function mqAiPost(path, body) {
+    const jwt = await mqMemberJwt();
+    const adminShop = new URLSearchParams(location.search).get('shop');
+    const res = await fetch(mqAiUrl() + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(jwt ? { Authorization: 'Bearer ' + jwt } : {}) },
+      body: JSON.stringify(Object.assign({}, body, adminShop ? { asShop: adminShop } : {})),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (res.status === 401) throw new Error('Your login expired — refresh the page and log in again.');
+    if (!res.ok && !d.error) throw new Error('The assistant is busy — try again in a moment.');
+    return d;
+  }
+
+  // ── Panel ──
+  function mqAiCss() {
+    if (document.getElementById('mq-ai-css')) return;
+    const st = document.createElement('style'); st.id = 'mq-ai-css';
+    st.textContent = `
+#mq-ai-launch{position:fixed;right:20px;bottom:84px;z-index:9997;display:flex;align-items:center;gap:8px;padding:11px 16px;border-radius:999px;border:0;background:linear-gradient(135deg,#111827,#374151);color:#fff;font:600 14px/1 Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(17,24,39,.28);cursor:pointer}
+#mq-ai-launch:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(17,24,39,.34)}
+#mq-ai-launch .mq-ai-spark{color:#e2bf63;font-size:16px}
+#mq-ai-panel{position:fixed;top:0;right:0;bottom:0;width:440px;max-width:100vw;z-index:2147483000;background:#fff;box-shadow:-12px 0 40px rgba(0,0,0,.18);display:flex;flex-direction:column;font:14px/1.5 Inter,system-ui,sans-serif;color:#111827;transform:translateX(105%);transition:transform .22s ease}
+#mq-ai-panel.open{transform:none}
+#mq-ai-panel *{box-sizing:border-box}
+.mq-ai-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #e5e7eb;background:#111827;color:#fff}
+.mq-ai-head b{font-size:15px;flex:1}.mq-ai-head b span{color:#e2bf63}
+.mq-ai-head button{background:transparent;border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:8px;padding:5px 9px;font-size:12px;cursor:pointer}
+.mq-ai-meter{padding:8px 16px;border-bottom:1px solid #f1f2f4;font-size:12px;color:#4b5563;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mq-ai-bar{flex:1;min-width:90px;height:6px;border-radius:6px;background:#eef0f3;overflow:hidden}.mq-ai-bar i{display:block;height:100%;background:#16a34a}
+.mq-ai-body{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:#f8f9fb}
+.mq-ai-m{max-width:92%;padding:10px 13px;border-radius:12px;white-space:normal;word-wrap:break-word}
+.mq-ai-m.u{align-self:flex-end;background:#111827;color:#fff;border-bottom-right-radius:4px}
+.mq-ai-m.a{align-self:flex-start;background:#fff;border:1px solid #e5e7eb;border-bottom-left-radius:4px}
+.mq-ai-m.a p{margin:0 0 8px}.mq-ai-m.a p:last-child{margin:0}.mq-ai-m.a ul,.mq-ai-m.a ol{margin:4px 0 8px;padding-left:20px}.mq-ai-m.a li{margin:2px 0}
+.mq-ai-m.a a{color:#1d4ed8}
+.mq-ai-card{align-self:stretch;background:#fff;border:1.5px solid #e2bf63;border-radius:12px;padding:12px 14px;font-size:13px}
+.mq-ai-card h5{margin:0 0 8px;font-size:14px}
+.mq-ai-card .mq-ai-plan{max-height:340px;overflow:auto;border:1px solid #f1f2f4;border-radius:8px;padding:8px 10px;background:#fcfcfd;margin-bottom:10px}
+.mq-ai-card .mq-ai-plan div{margin:2px 0}
+.mq-ai-card .mq-ai-step{font-weight:700;margin-top:8px!important}
+.mq-ai-card .mq-ai-opt{padding-left:14px;color:#374151}
+.mq-ai-card .mq-ai-warn{color:#b45309;font-size:12px;margin:6px 0}
+.mq-ai-btns{display:flex;gap:8px;flex-wrap:wrap}
+.mq-ai-btn{border:1px solid #d1d5db;background:#fff;border-radius:8px;padding:8px 12px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;color:#111827;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.mq-ai-btn.p{background:#111827;color:#fff;border-color:#111827}.mq-ai-btn.g{background:#16a34a;color:#fff;border-color:#16a34a}
+.mq-ai-btn[disabled]{opacity:.55;cursor:default}
+.mq-ai-done{color:#15803d;font-weight:600}
+.mq-ai-img{display:block;max-width:100%;border-radius:8px;margin:0 0 8px}
+.mq-ai-typing{align-self:flex-start;color:#6b7280;font-size:13px;padding:4px 2px}
+.mq-ai-typing i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#9ca3af;margin-right:3px;animation:mqai 1s infinite}
+.mq-ai-typing i:nth-child(2){animation-delay:.15s}.mq-ai-typing i:nth-child(3){animation-delay:.3s}
+@keyframes mqai{0%,80%,100%{opacity:.3}40%{opacity:1}}
+.mq-ai-sugg{display:flex;flex-direction:column;gap:8px}
+.mq-ai-sugg button{text-align:left;border:1px solid #e5e7eb;background:#fff;border-radius:10px;padding:10px 12px;font:13px Inter,system-ui,sans-serif;cursor:pointer;color:#111827}
+.mq-ai-sugg button:hover{border-color:#e2bf63;background:#fffdf5}
+.mq-ai-foot{border-top:1px solid #e5e7eb;padding:10px 12px;display:flex;gap:8px;align-items:flex-end;background:#fff}
+.mq-ai-foot textarea{flex:1;resize:none;border:1px solid #d1d5db;border-radius:10px;padding:9px 11px;font:14px/1.4 Inter,system-ui,sans-serif;max-height:140px;min-height:42px;outline:none}
+.mq-ai-foot textarea:focus{border-color:#e2bf63;box-shadow:0 0 0 3px rgba(226,191,99,.25)}
+.mq-ai-note{font-size:11px;color:#9ca3af;text-align:center;padding:0 12px 8px;background:#fff}
+@media (max-width:600px){#mq-ai-launch{bottom:78px;right:12px;padding:10px 13px}#mq-ai-launch .mq-ai-lbl{display:none}}`;
+    document.head.appendChild(st);
+  }
+  async function mqAiInit() {
+    if (document.getElementById('mq-ai-launch') || !mqAiUrl() || MQAI.starting) return;
+    MQAI.starting = true;
+    // Only show the button once the assistant Worker is actually live.
+    try { const st = await mqAiPost('/status', {}); if (!st || st.error) { MQAI.starting = false; return; } MQAI.status = st; }
+    catch (e) { MQAI.starting = false; return; }
+    mqAiCss();
+    const b = document.createElement('button');
+    b.id = 'mq-ai-launch'; b.type = 'button';
+    b.innerHTML = '<span class="mq-ai-spark">✦</span><span class="mq-ai-lbl">Ask AI</span>';
+    b.onclick = () => mqAiToggle(true);
+    document.body.appendChild(b);
+    const p = document.createElement('div');
+    p.id = 'mq-ai-panel';
+    p.innerHTML = `<div class="mq-ai-head"><b><span>✦</span> MidasQuote Assistant</b><button type="button" onclick="mqAiNew()">New chat</button><button type="button" onclick="mqAiToggle(false)" aria-label="Close">✕</button></div>
+      <div class="mq-ai-meter" id="mq-ai-meter">Loading…</div>
+      <div class="mq-ai-body" id="mq-ai-body"></div>
+      <div class="mq-ai-foot"><textarea id="mq-ai-in" rows="1" placeholder="Ask a question, or say what to set up…"></textarea><button type="button" class="mq-ai-btn p" id="mq-ai-send" onclick="mqAiSend()">Send</button></div>
+      <div class="mq-ai-note">AI can make mistakes — nothing is saved until you click Create.</div>`;
+    document.body.appendChild(p);
+    const ta = p.querySelector('#mq-ai-in');
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); mqAiSend(); } });
+    ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; });
+    // Back from a Stripe payment tab → refresh credits.
+    window.addEventListener('focus', () => { if (MQAI.open) mqAiRefreshStatus(); });
+    mqAiLoadLocal();
+  }
+  window.mqAiToggle = function(open) {
+    const p = document.getElementById('mq-ai-panel'); if (!p) return;
+    MQAI.open = open;
+    p.classList.toggle('open', open);
+    const l = document.getElementById('mq-ai-launch'); if (l) l.style.display = open ? 'none' : '';
+    if (open) { mqAiRender(); mqAiRefreshStatus(); setTimeout(() => { const t = document.getElementById('mq-ai-in'); t && t.focus(); }, 250); }
+  };
+  window.mqAiNew = function() {
+    if (MQAI.busy) return;
+    MQAI.msgs = []; MQAI.pending = null; mqAiSaveLocal(); mqAiRender();
+  };
+  async function mqAiRefreshStatus() {
+    try { const s = await mqAiPost('/status', {}); if (!s.error) { MQAI.status = s; mqAiMeter(); } else mqAiMeter(s.error); }
+    catch (e) { mqAiMeter(e.message); }
+  }
+  function mqAiMeter(err) {
+    const el = document.getElementById('mq-ai-meter'); if (!el) return;
+    const s = MQAI.status;
+    if (err && !s) { el.textContent = err; return; }
+    if (!s) return;
+    if (s.admin) { el.innerHTML = '<span>Admin — unlimited</span>'; return; }
+    const left = Math.max(0, 100 - s.pctUsed);
+    el.innerHTML = `<span>${s.free ? 'Free AI help' : 'AI help this month'}</span><span class="mq-ai-bar"><i style="width:${left}%;background:${left < 15 ? '#dc2626' : left < 40 ? '#d97706' : '#16a34a'}"></i></span><span>${left}% left${s.extraLeftPct ? ` + ${s.extraLeftPct}% extra` : ''}</span>
+      <span title="Picture credits">🎨 ${s.images} picture${s.images === 1 ? '' : 's'}</span>${s.imagePackUrl ? `<a href="${mqEscHtml(s.imagePackUrl)}" target="_blank" rel="noopener" style="color:#1d4ed8">Buy ${s.imagePackCount} pictures</a>` : ''}`;
+  }
+
+  // ── Rendering ──
+  function mqAiMd(t) {
+    const esc = mqEscHtml(String(t || ''));
+    const inline = s => s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>').replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    const out = []; let list = null;
+    esc.split(/\n/).forEach(line => {
+      const ol = line.match(/^\s*\d+[.)]\s+(.*)/), ul = line.match(/^\s*[-•*]\s+(.*)/);
+      if (ol || ul) {
+        const tag = ol ? 'ol' : 'ul';
+        if (!list || list.tag !== tag) { if (list) out.push(`</${list.tag}>`); out.push(`<${tag}>`); list = { tag }; }
+        out.push(`<li>${inline((ol || ul)[1])}</li>`);
+      } else {
+        if (list) { out.push(`</${list.tag}>`); list = null; }
+        if (line.trim()) out.push(`<p>${inline(line.replace(/^#+\s*/, ''))}</p>`);
+      }
+    });
+    if (list) out.push(`</${list.tag}>`);
+    return out.join('');
+  }
+  function mqAiRender() {
+    const body = document.getElementById('mq-ai-body'); if (!body) return;
+    const html = [];
+    const visible = MQAI.msgs.filter(m => !m._hidden);
+    if (!visible.length) {
+      const sugg = ['How do I get my quote tool on my website?', 'Set up a new quote for me', 'Why is a step showing for the wrong project type?', 'Make me a cover photo for my quote'];
+      html.push(`<div class="mq-ai-m a"><p>Hi! I'm your MidasQuote assistant. Ask me how anything works, or tell me what you'd like set up — for example <em>"Step 1 asks what type of flooring: hardwood $8.50/sq ft, vinyl $5.25, carpet $4"</em> — and I'll build it for you to check.</p></div>
+        <div class="mq-ai-sugg">${sugg.map(s => `<button type="button" onclick="mqAiSend(${mqEscHtml(JSON.stringify(s))})">${mqEscHtml(s)}</button>`).join('')}</div>`);
+    }
+    MQAI.msgs.forEach((m, mi) => {
+      if (m._hidden) return;
+      (m.content || []).forEach(b => {
+        if (b.type === 'text' && b.text && b.text.trim()) html.push(`<div class="mq-ai-m ${m.role === 'user' ? 'u' : 'a'}">${m.role === 'user' ? mqEscHtml(b.text).replace(/\n/g, '<br>') : mqAiMd(b.text)}</div>`);
+        if (b.type === 'tool_use' && m.role === 'assistant') { const c = mqAiCardHtml(b, mi); if (c) html.push(c); }
+      });
+    });
+    if (MQAI.busy) html.push('<div class="mq-ai-typing"><i></i><i></i><i></i> Thinking…</div>');
+    if (MQAI.limit) html.push(mqAiLimitHtml());
+    body.innerHTML = html.join('');
+    body.scrollTop = body.scrollHeight;
+    const send = document.getElementById('mq-ai-send'); if (send) send.disabled = MQAI.busy;
+  }
+  function mqAiLimitHtml() {
+    const s = MQAI.status || {};
+    return `<div class="mq-ai-card"><h5>${s.free ? "You've used your free AI help" : "You've used this month's AI help"}</h5><p style="margin:0 0 10px">${s.free ? 'Want to keep going? Add more for a small one-time fee. Paid plans also get fresh AI help every month.' : 'Your AI help resets on the 1st. Want to keep going now? Add more for a small one-time fee.'}</p>
+      <div class="mq-ai-btns">${s.topupUrl ? `<a class="mq-ai-btn p" href="${mqEscHtml(s.topupUrl)}" target="_blank" rel="noopener">Add more AI help</a>` : ''}<button type="button" class="mq-ai-btn" onclick="mqAiRefreshStatus().then(()=>{const A=window._mqAi;if(A.status&&A.status.canChat){A.limit=false;mqAiRender();}})">I've paid — continue</button></div></div>`;
+  }
+  // Result already sent for this tool call?
+  function mqAiResultOf(id) {
+    for (const m of MQAI.msgs) for (const b of (m.content || [])) if (b.type === 'tool_result' && b.tool_use_id === id) return b;
+    return null;
+  }
+  function mqAiCardHtml(b, mi) {
+    const res = mqAiResultOf(b.id);
+    const ui = (b._ui || {});
+    if (b.name === 'go_to_page') {
+      const label = (b.input && b.input.label) || 'Take me there';
+      return `<div class="mq-ai-btns"><button type="button" class="mq-ai-btn" onclick="mqAiGo(${mqEscHtml(JSON.stringify((b.input || {}).page || ''))})">${mqEscHtml(label)} →</button></div>`;
+    }
+    if (b.name === 'propose_pricing_setup') {
+      const pl = mqAiPlanNorm(b.input || {});
+      const done = res && /^CREATED/.test(String(res.content));
+      const no = res && !done;
+      return `<div class="mq-ai-card"><h5>${done ? '✓ Set up' : '🛠️ Ready to set up'}: ${mqEscHtml(pl.quoteLabel)}</h5>
+        <div class="mq-ai-plan">${mqAiPlanHtml(pl)}</div>
+        ${pl.warn.map(w => `<div class="mq-ai-warn">⚠️ ${mqEscHtml(w)}</div>`).join('')}
+        ${done ? `<div class="mq-ai-done">${mqEscHtml(ui.msg || 'Created.')}</div><div class="mq-ai-btns" style="margin-top:8px"><button type="button" class="mq-ai-btn" onclick="mqAiGo('pricing')">Open Pricing →</button>${pl.newRooms.length ? `<button type="button" class="mq-ai-btn" onclick="mqAiGo('rooms')">Project types →</button>` : ''}</div>`
+          : no ? `<div style="color:#6b7280">${mqEscHtml(ui.msg || 'Not created.')}</div>`
+          : `<div class="mq-ai-btns"><button type="button" class="mq-ai-btn g" ${pl.fatal ? 'disabled' : ''} onclick="mqAiCreate('${b.id}',this)">✓ Create this</button><button type="button" class="mq-ai-btn" onclick="mqAiDecline('${b.id}')">Change something</button></div>`}
+      </div>`;
+    }
+    if (b.name === 'create_image') {
+      const s = MQAI.status || {};
+      const inp = b.input || {};
+      if (ui.url) return `<div class="mq-ai-card"><img class="mq-ai-img" src="${mqEscHtml(ui.url)}" alt=""/><div class="mq-ai-btns"><a class="mq-ai-btn" href="${mqEscHtml(ui.url)}" target="_blank" rel="noopener" download>Download</a><button type="button" class="mq-ai-btn" onclick="mqCopyText(${mqEscHtml(JSON.stringify(ui.url))},this)">Copy link</button>${inp.quote_id && mqQuoteTypesOf(window._mqShopRecord.fields).some(q => q.id === inp.quote_id) ? `<button type="button" class="mq-ai-btn p" onclick="mqAiUseCard('${mqEscHtml(inp.quote_id)}',${mqEscHtml(JSON.stringify(ui.url))},this)">Use as card picture</button>` : ''}</div><div style="font-size:11px;color:#9ca3af;margin-top:6px">AI-made picture — great for cards and posts, but don't show it as your own past work.</div></div>`;
+      if (res) return `<div class="mq-ai-card" style="color:#6b7280">${mqEscHtml(ui.msg || 'No picture made.')}</div>`;
+      const none = !s.admin && !(s.images > 0);
+      return `<div class="mq-ai-card"><h5>🎨 Make this picture?</h5><div style="color:#374151;margin-bottom:10px">${mqEscHtml(String(inp.prompt || '').slice(0, 400))}</div>
+        ${none ? `<p style="margin:0 0 8px">You're out of picture credits.</p><div class="mq-ai-btns">${s.imagePackUrl ? `<a class="mq-ai-btn p" href="${mqEscHtml(s.imagePackUrl)}" target="_blank" rel="noopener">Buy ${s.imagePackCount || 20} pictures</a>` : ''}<button type="button" class="mq-ai-btn" onclick="mqAiRefreshStatus().then(mqAiRender)">I've bought them</button><button type="button" class="mq-ai-btn" onclick="mqAiDecline('${b.id}')">Skip</button></div>`
+          : `<div class="mq-ai-btns"><button type="button" class="mq-ai-btn p" onclick="mqAiMakeImage('${b.id}',this)">Make it${s.admin ? '' : ` (uses 1 of ${s.images})`}</button><button type="button" class="mq-ai-btn" onclick="mqAiDecline('${b.id}')">Change it</button></div>`}
+      </div>`;
+    }
+    return '';
+  }
+  window.mqAiGo = function(page) { if (!page) return; if (window.innerWidth < 900) mqAiToggle(false); try { window.mqGoTo(page); } catch (e) {} };
+
+  // ── Conversation loop ──
+  window.mqAiSend = async function(text) {
+    if (MQAI.busy) return;
+    const ta = document.getElementById('mq-ai-in');
+    const t = String(text != null ? text : (ta ? ta.value : '')).trim();
+    if (!t) return;
+    if (ta) { ta.value = ''; ta.style.height = 'auto'; }
+    const content = (MQAI.pending || []).slice(); MQAI.pending = null;
+    // Typing instead of clicking a card answers that card.
+    const last = MQAI.msgs[MQAI.msgs.length - 1];
+    if (last && last.role === 'assistant') {
+      (last.content || []).filter(b => b.type === 'tool_use' && !mqAiResultOf(b.id) && !content.some(r => r.tool_use_id === b.id)).forEach(b => {
+        content.push({ type: 'tool_result', tool_use_id: b.id, content: b.name === 'propose_pricing_setup' ? 'NOT CREATED — the user replied with changes instead (see their message).' : b.name === 'create_image' ? 'NOT MADE — the user replied instead.' : 'Shown.' });
+        b._ui = Object.assign({}, b._ui, { msg: 'Not created — changes asked for below.' });
+      });
+    }
+    content.push({ type: 'text', text: t.slice(0, 4000) });
+    MQAI.msgs.push({ role: 'user', content });
+    await mqAiTurn();
+  };
+  async function mqAiTurn() {
+    MQAI.busy = true; MQAI.limit = false; mqAiRender();
+    try {
+      for (let guard = 0; guard < 6; guard++) {
+        const f = (window._mqShopRecord || {}).fields || {};
+        const curPage = ((document.querySelector('.mq-page.active, .mq-page[style*="block"]') || {}).id || '').replace('mq-page-', '');
+        const d = await mqAiPost('/chat', { messages: MQAI.msgs.map(m => ({ role: m.role, content: (m.content || []).map(b => { const c = Object.assign({}, b); delete c._ui; return c; }) })), page: curPage, shopName: f['Shop name'] || '' });
+        if (d.status) { MQAI.status = d.status; mqAiMeter(); }
+        if (d.error === 'limit') { MQAI.limit = true; break; }
+        if (d.error) throw new Error(d.error);
+        const msg = { role: 'assistant', content: d.content || [] };
+        MQAI.msgs.push(msg); mqAiSaveLocal(); mqAiRender();
+        const uses = msg.content.filter(b => b.type === 'tool_use');
+        if (!uses.length) break;
+        // Tools that just look things up run straight away; cards wait for the user.
+        const results = [];
+        let waiting = false;
+        for (const b of uses) {
+          if (b.name === 'search_help') results.push({ type: 'tool_result', tool_use_id: b.id, content: mqAiSearchHelp((b.input || {}).query || '') });
+          else if (b.name === 'get_shop_setup') results.push({ type: 'tool_result', tool_use_id: b.id, content: await mqAiShopSetup() });
+          else if (b.name === 'go_to_page') results.push({ type: 'tool_result', tool_use_id: b.id, content: 'Button shown to the user.' });
+          else waiting = true;
+        }
+        if (waiting) {
+          // Keep the instant results until the card is answered.
+          MQAI.pending = results;
+          break;
+        }
+        MQAI.msgs.push({ role: 'user', content: results, _hidden: true });
+      }
+    } catch (e) {
+      MQAI.msgs.push({ role: 'assistant', content: [{ type: 'text', text: '⚠️ ' + (e.message || 'Something went wrong — try again.') }], _local: true });
+    }
+    MQAI.busy = false;
+    // Local error notes aren't part of the real conversation.
+    MQAI.msgs = MQAI.msgs.filter((m, i, a) => !m._local || i === a.length - 1);
+    mqAiSaveLocal(); mqAiRender();
+  }
+  // Answer a waiting card, then let the AI continue.
+  async function mqAiAnswer(id, text) {
+    const content = (MQAI.pending || []).slice();
+    MQAI.pending = null;
+    const last = [...MQAI.msgs].reverse().find(m => m.role === 'assistant');
+    (last ? last.content : []).filter(b => b.type === 'tool_use' && b.id !== id && !content.some(r => r.tool_use_id === b.id) && !mqAiResultOf(b.id)).forEach(b => content.push({ type: 'tool_result', tool_use_id: b.id, content: 'Skipped.' }));
+    content.push({ type: 'tool_result', tool_use_id: id, content: text });
+    MQAI.msgs.push({ role: 'user', content, _hidden: true });
+    mqAiSaveLocal();
+    await mqAiTurn();
+  }
+  function mqAiBlock(id) { for (const m of MQAI.msgs) for (const b of (m.content || [])) if (b.type === 'tool_use' && b.id === id) return b; return null; }
+  window.mqAiDecline = function(id) {
+    const b = mqAiBlock(id); if (!b || mqAiResultOf(id) || MQAI.busy) return;
+    b._ui = { msg: 'Not created.' };
+    const ta = document.getElementById('mq-ai-in');
+    if (ta) { ta.focus(); ta.placeholder = 'What should be different?'; }
+    // Wait for their message — mqAiSend answers the card with it.
+    mqAiRender();
+  };
+  window.mqAiCreate = async function(id, btn) {
+    const b = mqAiBlock(id); if (!b || mqAiResultOf(id) || MQAI.busy) return;
+    if (btn) { btn.disabled = true; btn.textContent = 'Creating…'; }
+    let out;
+    try { out = await mqAiApplyPlan(mqAiPlanNorm(b.input || {})); b._ui = { msg: out.msg }; }
+    catch (e) { b._ui = { msg: 'Could not create it: ' + (e.message || e) }; out = { result: 'FAILED: ' + (e.message || e) }; }
+    await mqAiAnswer(id, out.result);
+  };
+  window.mqAiMakeImage = async function(id, btn) {
+    const b = mqAiBlock(id); if (!b || mqAiResultOf(id) || MQAI.busy) return;
+    if (btn) { btn.disabled = true; btn.textContent = 'Making it… (up to a minute)'; }
+    const inp = b.input || {};
+    let result;
+    try {
+      const d = await mqAiPost('/image', { prompt: inp.prompt, shape: inp.shape || (inp.use === 'social' ? 'square' : 'landscape') });
+      if (d.status) { MQAI.status = d.status; mqAiMeter(); }
+      if (d.error === 'no_credits') { b._ui = { msg: 'Out of picture credits.' }; result = 'NOT MADE — no picture credits left. Tell them they can buy more with the link in the panel.'; }
+      else if (d.error) { b._ui = { msg: d.error }; result = 'NOT MADE — ' + d.error; }
+      else {
+        const bin = atob(d.b64); const arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        const file = new File([arr], 'ai-picture-' + Date.now() + '.png', { type: 'image/png' });
+        const url = await mqUploadImage(file, ((window._mqShopRecord || {}).fields || {})['Shop token'], 'ai-images');
+        b._ui = { url };
+        result = 'MADE. Picture link: ' + url + ' — it is shown to the user with Download / Copy link' + (inp.quote_id ? ' / Use as card picture' : '') + ' buttons.';
+      }
+    } catch (e) { b._ui = { msg: 'Could not make it: ' + e.message }; result = 'FAILED: ' + e.message; }
+    await mqAiAnswer(id, result);
+  };
+  window.mqAiUseCard = async function(qtId, url, btn) {
+    try { if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; } await mqCardSet('qt:' + qtId, { mode: 'image', url }); if (btn) btn.textContent = '✓ Card picture set'; }
+    catch (e) { if (btn) { btn.disabled = false; btn.textContent = 'Use as card picture'; } alert('Could not save: ' + e.message); }
+  };
+
+  // ── Tool: search the Help guide ──
+  let _mqAiHelpIdx = null;
+  function mqAiHelpIndex() {
+    if (_mqAiHelpIdx) return _mqAiHelpIdx;
+    const out = [];
+    Object.keys(MQ_HELP_CONTENT).forEach(k => {
+      const t = MQ_HELP_CONTENT[k]; if (!t || !t.body) return;
+      const box = document.createElement('div'); box.innerHTML = t.body;
+      try { if (typeof mqhCabStrip === 'function') mqhCabStrip(box); } catch (e) {}
+      // Split at headings (h3/h4 and the bold 15px sub-titles).
+      let cur = { topic: t.title || k, page: k, head: 'Overview', text: '' };
+      const push = () => { if (cur.text.trim()) out.push(cur); };
+      const walk = el => {
+        [...el.children].forEach(c => {
+          const isHead = /^H[2-5]$/.test(c.tagName) || (c.tagName === 'DIV' && /font-size:\s*15px/.test(c.getAttribute('style') || '') && /font-weight:\s*(700|800)/.test(c.getAttribute('style') || ''));
+          if (isHead) { push(); cur = { topic: t.title || k, page: k, head: c.textContent.trim(), text: '' }; }
+          else if (c.children.length && !/^(P|LI|UL|OL|TABLE)$/.test(c.tagName) && [...c.children].some(x => /^H[2-5]$/.test(x.tagName) || /font-size:\s*15px/.test(x.getAttribute('style') || ''))) walk(c);
+          else { c.querySelectorAll('li,p,div,br,h5,h6').forEach(x => x.append(' ')); cur.text += ' ' + c.textContent.replace(/\s+/g, ' ').trim(); }
+        });
+      };
+      walk(box); push();
+    });
+    _mqAiHelpIdx = out;
+    return out;
+  }
+  const MQAI_STOP = new Set('a an the and or of to in on for with how do i my is it can what why where when does this that be are you your me we our at as by from if not no yes any some get set up'.split(' '));
+  function mqAiSearchHelp(q) {
+    const words = String(q).toLowerCase().split(/[^a-z0-9%$]+/).filter(w => w.length > 1 && !MQAI_STOP.has(w));
+    if (!words.length) return 'No search words.';
+    const stem = w => w.replace(/(ing|ed|es|s)$/, '');
+    const ws = words.map(stem);
+    const scored = mqAiHelpIndex().map(s => {
+      const hay = (s.head + ' ' + s.text).toLowerCase(), head = (s.topic + ' ' + s.head).toLowerCase();
+      let sc = 0; ws.forEach(w => { if (!w) return; const n = hay.split(w).length - 1; if (n) sc += 1 + Math.min(n, 4) * 0.5; if (head.includes(w)) sc += 3; });
+      return { s, sc };
+    }).filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 5);
+    if (!scored.length) return 'Nothing in the help guide matched "' + q + '".';
+    return scored.map(({ s }) => `[${s.topic} › ${s.head}] (page: ${s.page})\n${s.text.trim().slice(0, 1600)}`).join('\n\n');
+  }
+
+  // ── Tool: this shop's setup ──
+  async function mqAiShopSetup() {
+    const shopRec = window._mqShopRecord; if (!shopRec) return 'Not loaded.';
+    const f = shopRec.fields;
+    const biz = (() => { try { return mqBizOf(f); } catch (e) { return {}; } })();
+    const qts = mqQuoteTypesOf(f);
+    const rooms = (window._mqRooms || mqJsonObj(f['Room types'], [])) || [];
+    let cats = mqJsonObj(f['Custom categories'], []); if (!Array.isArray(cats)) cats = [];
+    const catRooms = mqJsonObj(f['Category rooms'], {}) || {};
+    let li = [];
+    try { li = await atGet(CONFIG.LINE_ITEMS_TABLE, `FIND("${f['Shop token']}", ARRAYJOIN({Shop token (lookup)}))`); } catch (e) {}
+    const howTxt = (r, c) => {
+      if (c.later) return 'priced later';
+      const p = '$' + (r.fields.Rate || 0);
+      const m = { flat: p + ' flat', each: p + ' per ' + (c.unit || 'item'), sqft: p + ' per sq ft (entered)', lft: p + ' per lin ft (entered)', pct: (r.fields.Rate || 0) + '% of cabinets', pct_all: (r.fields.Rate || 0) + '% of everything', pct_cc: (r.fields.Rate || 0) + '% of another step' };
+      if (c.how === 'meas') { let mm = null; qts.forEach(q => (q.measures || []).forEach(x => { if (x.id === c.meas) mm = x; })); return p + ' per unit of ' + (mm ? mm.label : 'a measurement'); }
+      return m[c.how] || (p + ' ' + (c.how || ''));
+    };
+    const stepTxt = (c, roomsOfQt) => {
+      const hidden = Array.isArray(catRooms[c.id]) ? catRooms[c.id] : [];
+      const only = hidden.length ? roomsOfQt.filter(r => !hidden.includes(r.id)).map(r => r.name) : [];
+      const head = `  - Step "${c.name}" (${c.kind === 'meas' ? 'measurement' + (c.rate ? ', $' + c.rate + ' per unit' : ', priced later') : 'pick ' + (c.answer === 'one' ? 'one' : 'any')}${only.length ? '; only for: ' + only.join(', ') : ''})`;
+      const opts = li.filter(r => r.fields.Category === c.id).sort((a, b) => (a.fields['Sort order'] || 0) - (b.fields['Sort order'] || 0))
+        .map(r => { const cc = mqJsonObj(r.fields['Custom pricing'], {}) || {}; return `      • ${r.fields.Name} — ${howTxt(r, cc)}${r.fields.Active === false ? ' (off)' : ''}`; });
+      return [head, ...opts].join('\n');
+    };
+    const lines = [];
+    lines.push(`Shop: ${f['Shop name'] || ''}. Trades ticked: ${(biz.trades || []).join(', ') || 'none'}. Cabinetry: ${biz.cab ? 'yes' : 'no'}. Countertops: ${biz.ct ? 'yes' : 'no'}.`);
+    if (biz.cab) {
+      const cr = rooms.filter(r => r && !r.forQt && !r.forCountertops);
+      lines.push(`\nCABINETS quote (existing_id "") — built-in cabinet pricing (wizard). Project types: ${cr.map(r => r.name).join(', ') || 'none'}. Custom steps:`);
+      cats.filter(c => !c.qt).forEach(c => lines.push(stepTxt(c, cr)));
+    }
+    qts.forEach(q => {
+      const qr = rooms.filter(r => r && r.forQt === q.id);
+      lines.push(`\nQUOTE "${q.name}" (existing_id "${q.id}")${q.on === false ? ' — switched off' : ''}${q.proOnly ? ' — Pro only' : ''}. Project types: ${qr.map(r => r.name).join(', ') || 'none'}. Measurements: ${(q.measures || []).map(m => `${m.label} (${m.type === 'count' ? 'count of ' + (m.unit || 'items') : m.type})`).join(', ') || 'none'}. Steps:`);
+      const mine = cats.filter(c => c.qt === q.id);
+      if (!mine.length) lines.push('  (no steps yet)');
+      mine.forEach(c => lines.push(stepTxt(c, qr)));
+    });
+    return lines.join('\n').slice(0, 14000);
+  }
+
+  // ── Tool: build a plan ──
+  // Turns the AI's plan into exactly what will be saved, with warnings for
+  // anything that can't be done (shown on the card before Create).
+  function mqAiPlanNorm(inp) {
+    const f = ((window._mqShopRecord || {}).fields) || {};
+    const qts = mqQuoteTypesOf(f);
+    const rooms = (window._mqRooms || mqJsonObj(f['Room types'], [])) || [];
+    const warn = []; let fatal = false;
+    const q = inp.quote || {};
+    let qt = null, isNew = false, qtId = '';
+    const nm = s => String(s || '').trim().toLowerCase();
+    if (q.new_name && !qts.some(x => nm(x.name) === nm(q.new_name))) { isNew = true; }
+    else {
+      const want = q.existing_id != null && q.existing_id !== '' ? q.existing_id : (q.new_name ? (qts.find(x => nm(x.name) === nm(q.new_name)) || {}).id : '');
+      if (want) { qt = qts.find(x => x.id === want) || qts.find(x => nm(x.name) === nm(want)); if (!qt) { warn.push("Couldn't find that quote type."); fatal = true; } else qtId = qt.id; }
+    }
+    const cabinets = !isNew && !qtId;
+    if (cabinets && !(mqBizOf(f) || {}).cab) { warn.push('This shop has no Cabinets quote.'); fatal = true; }
+    const quoteLabel = isNew ? `new quote "${String(q.new_name).trim()}"` : cabinets ? 'Cabinets quote' : `"${qt ? qt.name : ''}"`;
+    const existingRooms = isNew ? [] : cabinets ? rooms.filter(r => r && !r.forQt && !r.forCountertops) : rooms.filter(r => r && r.forQt === qtId);
+    let newRooms = (inp.project_types || []).filter(r => r && String(r.name || '').trim()).map(r => ({ name: String(r.name).trim().slice(0, 60), description: String(r.description || '').slice(0, 300), measureText: String(r.how_to_measure || '').slice(0, 2000) }));
+    if (cabinets && newRooms.length) { warn.push('Cabinet project types are added on the Project types page — skipped here.'); newRooms = []; }
+    newRooms = newRooms.filter(r => !existingRooms.some(x => nm(x.name) === nm(r.name)));
+    if (isNew && !newRooms.length) newRooms = [{ name: String(q.new_name).trim().slice(0, 60), description: '', measureText: '' }];
+    const allRooms = [...existingRooms.map(r => ({ id: r.id, name: r.name })), ...newRooms.map((r, i) => ({ tmp: 'new' + i, name: r.name }))];
+    const meas = (inp.measurements || []).filter(m => m && String(m.label || '').trim()).map(m => ({ key: String(m.key || m.label), label: String(m.label).trim().slice(0, 50), type: ['sqft', 'lft', 'count'].includes(m.type) ? m.type : 'sqft', unit: m.type === 'count' ? String(m.count_what || 'items').slice(0, 30) : '' }));
+    if (cabinets && meas.length) { warn.push('The Cabinets quote has no extra measurements — those were skipped.'); meas.length = 0; }
+    const oldMeas = qt ? (qt.measures || []) : [];
+    const HOW = { flat: 'flat', per_item: 'each', per_sqft_entered: 'sqft', per_lft_entered: 'lft', per_measurement: 'meas', percent_of_step: 'pct_cc', priced_later: 'later' };
+    const steps = (inp.steps || []).filter(s => s && String(s.title || '').trim()).map((s, si) => {
+      const st = { key: String(s.key || ('s' + si)), title: String(s.title).trim().slice(0, 80), description: String(s.description || '').slice(0, 200), kind: s.kind === 'measurement' ? 'meas' : 'choices', answer: s.pick === 'one' ? 'one' : 'any', required: s.required != null ? !!s.required : (s.kind === 'measurement' || s.pick === 'one'), onlyFor: [], opts: [] };
+      if (Array.isArray(s.only_for_project_types) && s.only_for_project_types.length) {
+        st.onlyFor = s.only_for_project_types.map(n => allRooms.find(r => nm(r.name) === nm(n))).filter(Boolean);
+        const miss = s.only_for_project_types.filter(n => !allRooms.some(r => nm(r.name) === nm(n)));
+        if (miss.length) warn.push(`Step "${st.title}": no project type called ${miss.map(x => '"' + x + '"').join(', ')} — it will show for all.`);
+        if (st.onlyFor.length >= allRooms.length) st.onlyFor = [];
+      }
+      if (st.kind === 'meas') {
+        if (cabinets) { warn.push(`"${st.title}": measurement steps only work in your own quote types — skipped.`); st.skip = true; }
+        st.mtype = ['sqft', 'lft', 'count'].includes(s.measure_type) ? s.measure_type : 'sqft';
+        st.unit = st.mtype === 'count' ? String(s.count_what || 'items').slice(0, 30) : '';
+        st.rate = Number(s.price_per_unit) > 0 ? Math.round(Number(s.price_per_unit) * 100) / 100 : 0;
+        st.priceName = String(s.name_on_quote || '').trim().slice(0, 60);
+      } else {
+        st.opts = (s.options || []).filter(o => o && String(o.name || '').trim()).map(o => {
+          const how = HOW[o.pricing] || 'flat';
+          const op = { name: String(o.name).trim().slice(0, 60), description: String(o.description || '').slice(0, 200), how, rate: how === 'later' ? 0 : Math.round((Number(o.price) || 0) * 100) / 100, unit: how === 'each' ? String(o.unit || 'items').slice(0, 30) : '', min: Number(o.minimum) > 0 ? Math.round(Number(o.minimum)) : 0 };
+          if (how === 'meas') op.measRef = String(o.measurement || '');
+          if (how === 'pct_cc') op.pctRef = String(o.percent_of_step || '');
+          if (!(op.rate >= 0)) op.rate = 0;
+          return op;
+        });
+        if (!st.opts.length) warn.push(`Step "${st.title}" has no options yet — you can add them on Pricing.`);
+      }
+      return st;
+    }).filter(s => !s.skip);
+    // Resolve measurement / % links now so the card shows problems.
+    steps.forEach(st => st.opts.forEach(op => {
+      if (op.how === 'meas') {
+        const r = op.measRef, rn = nm(r);
+        const pm = meas.find(m => m.key === r || nm(m.label) === rn), om = oldMeas.find(m => m.id === r || nm(m.label) === rn), ms = steps.find(x => x.kind === 'meas' && (x.key === r || nm(x.title) === rn || nm(x.priceName) === rn));
+        op.meas = pm ? { plan: pm.key } : om ? { id: om.id, label: om.label } : ms ? { step: ms.key } : null;
+        if (!op.meas) { warn.push(`"${op.name}": couldn't find the measurement "${r}" — it will be a flat price.`); op.how = 'flat'; }
+        if (cabinets && op.meas) { warn.push(`"${op.name}": the Cabinets quote has no measurements — flat price instead.`); op.how = 'flat'; op.meas = null; }
+      }
+      if (op.how === 'pct_cc') {
+        const r = op.pctRef, rn = nm(r);
+        const ps = steps.find(x => x.key === r || nm(x.title) === rn);
+        let es = null; if (!ps) { let cats = mqJsonObj(f['Custom categories'], []); if (Array.isArray(cats)) es = cats.find(c => (c.qt || '') === qtId && (c.id === r || nm(c.name) === rn)); }
+        op.pct = ps ? { step: ps.key } : es ? { id: es.id } : null;
+        if (!op.pct) { warn.push(`"${op.name}": couldn't find the step "${r}" for its % — it will be a flat price.`); op.how = 'flat'; }
+      }
+    }));
+    if (!steps.length && !newRooms.length && !meas.length && !isNew) { warn.push('Nothing to create.'); fatal = true; }
+    return { isNew, qtId, cabinets, qtName: isNew ? String(q.new_name).trim().slice(0, 40) : (qt ? qt.name : 'Cabinets'), sub: String(q.subtitle || '').slice(0, 80), icon: MQ_QT_ICONS[q.icon] ? q.icon : 'grid', quoteLabel, newRooms, meas, steps, warn, fatal, summary: String(inp.summary || '') };
+  }
+  function mqAiPlanHtml(pl) {
+    const e = mqEscHtml, h = [];
+    const money = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
+    const how = op => op.how === 'later' ? 'priced in a later step' : op.how === 'flat' ? money(op.rate) : op.how === 'each' ? `${money(op.rate)} per ${e(op.unit.replace(/s$/, ''))}` : op.how === 'sqft' ? `${money(op.rate)} / sq ft` : op.how === 'lft' ? `${money(op.rate)} / lin ft` : op.how === 'meas' ? `${money(op.rate)} per ${mUnit(op.meas)}` : op.how === 'pct_cc' ? `+${op.rate}% of "${e(op.pct && op.pct.step ? ((pl.steps.find(x => x.key === op.pct.step) || {}).title || '') : 'another step')}"` : money(op.rate);
+    // "per sq ft of Floor area" / "per stair"
+    function mUnit(m) {
+      if (!m) return 'unit';
+      let mm = m.plan ? pl.meas.find(x => x.key === m.plan) : null, lab = mm ? mm.label : m.label, ty = mm ? mm.type : '', un = mm ? mm.unit : '';
+      if (m.step) { const st = pl.steps.find(x => x.key === m.step) || {}; lab = st.priceName || st.title; ty = st.mtype; un = st.unit; }
+      if (!ty && m.id) { const f = (window._mqShopRecord || {}).fields || {}; mqQuoteTypesOf(f).forEach(q => (q.measures || []).forEach(x => { if (x.id === m.id) { ty = x.type; un = x.unit; } })); }
+      return ty === 'sqft' ? `sq ft of ${e(lab)}` : ty === 'lft' ? `lin ft of ${e(lab)}` : ty === 'count' ? e(String(un || 'item').replace(/s$/, '')) : e(lab || 'unit');
+    }
+    if (pl.isNew) h.push(`<div>New quote type: <b>${e(pl.qtName)}</b>${pl.sub ? ` — ${e(pl.sub)}` : ''}</div>`);
+    if (pl.newRooms.length) h.push(`<div>Project types: ${pl.newRooms.map(r => '<b>' + e(r.name) + '</b>').join(', ')}</div>`);
+    if (pl.meas.length) h.push(`<div>Measurements: ${pl.meas.map(m => `<b>${e(m.label)}</b> (${m.type === 'count' ? e(m.unit) : m.type === 'sqft' ? 'sq ft' : 'lin ft'})`).join(', ')}</div>`);
+    pl.steps.forEach((s, i) => {
+      h.push(`<div class="mq-ai-step">Step ${i + 1}: ${e(s.title)} <span style="font-weight:400;color:#6b7280">· ${s.kind === 'meas' ? 'measurement (' + (s.mtype === 'count' ? e(s.unit) : s.mtype === 'sqft' ? 'sq ft' : 'lin ft') + ')' + (s.rate ? ' · ' + money(s.rate) + ' each' : '') : s.answer === 'one' ? 'pick one' : 'pick any'}${s.onlyFor.length ? ' · only for ' + s.onlyFor.map(r => e(r.name)).join(', ') : ''}</span></div>`);
+      s.opts.forEach(op => h.push(`<div class="mq-ai-opt">• ${e(op.name)} — ${how(op)}${op.min ? ` (min ${money(op.min)})` : ''}</div>`));
+    });
+    return h.join('') || '<div>Nothing to add.</div>';
+  }
+  // ── Create it (same data the Pricing / Project types pages save) ──
+  async function mqAiApplyPlan(pl) {
+    if (pl.fatal) throw new Error(pl.warn.join(' '));
+    const shopRec = window._mqShopRecord; const f = shopRec.fields;
+    const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    let qts = mqQuoteTypesOf(f).map(q => Object.assign({}, q));
+    let qtId = pl.qtId, q = null;
+    if (pl.isNew) {
+      let name = pl.qtName, n = 2;
+      while (qts.some(x => x.name.toLowerCase() === name.toLowerCase())) name = `${pl.qtName} ${n++}`;
+      qtId = rid('qt_');
+      q = { id: qtId, name, on: true, proOnly: false, sub: pl.sub, icon: pl.icon };
+      qts.push(q);
+    } else if (qtId) q = qts.find(x => x.id === qtId);
+    // Measurements (quote-wide, then one per measurement step).
+    const measId = {};
+    if (q) {
+      q.measures = Array.isArray(q.measures) ? q.measures.map(m => Object.assign({}, m)) : [];
+      pl.meas.forEach(m => { const id = rid('m_'); measId['p:' + m.key] = id; q.measures.push({ id, label: m.label, type: m.type, unit: m.unit }); });
+      pl.steps.filter(s => s.kind === 'meas').forEach(s => { const id = rid('m_'); measId['s:' + s.key] = id; q.measures.push({ id, label: s.priceName || s.title, type: s.mtype, unit: s.unit }); });
+    }
+    // Project types.
+    let rooms = window._mqRooms;
+    if (!rooms) { rooms = mqJsonObj(f['Room types'], []); if (!Array.isArray(rooms) || !rooms.length) rooms = defaultRoomTypes(); }
+    rooms = rooms.slice();
+    const roomId = {};
+    pl.newRooms.forEach((r, i) => {
+      const id = rid('qtroom_'); roomId['new' + i] = id;
+      rooms.push({ id, name: r.name, materialAdjPct: 0, upperMaterialAdjPct: 0, installAdjPct: 0, totalAdjPct: 0, description: r.description, active: true, proOnly: false, hideFromPro: false, hideMeasureGuide: !r.measureText && !pl.meas.length && !pl.steps.some(s => s.kind === 'meas'), showRange: true, showLinePrices: false, coverImage: '', measureText: r.measureText, measureImage: '', measureImages: [], forQt: qtId });
+    });
+    const roomsOfQt = pl.cabinets ? rooms.filter(r => r && !r.forQt && !r.forCountertops) : rooms.filter(r => r && r.forQt === qtId);
+    // Steps go after this quote's last existing step (before Details & Selections);
+    // Cabinets steps go after Details & Selections, like a new step on Pricing.
+    let cats = mqJsonObj(f['Custom categories'], []); if (!Array.isArray(cats)) cats = [];
+    cats = cats.slice();
+    const mine = cats.filter(c => (c.qt || '') === (qtId || ''));
+    const anchor = pl.cabinets ? 'specialty' : 'si';
+    let tail = null;
+    { let cur = mine.find(c => (c.after || 'specialty') === anchor); const seen = new Set();
+      while (cur && !seen.has(cur.id)) { seen.add(cur.id); tail = cur; const nx = mine.find(c => c.after === 'cc:' + cur.id); cur = nx; } }
+    const catId = {};
+    pl.steps.forEach(s => { catId[s.key] = rid('cc_'); });
+    const catRooms = mqJsonObj(f['Category rooms'], {}) || {};
+    let prev = tail ? 'cc:' + tail.id : anchor;
+    const newCats = pl.steps.map(s => {
+      const c = { id: catId[s.key], name: s.title, description: s.description, answer: s.kind === 'meas' ? 'any' : s.answer, required: !!s.required, showIf: '', proOnly: false, after: prev };
+      if (qtId) c.qt = qtId;
+      if (s.kind === 'meas') { c.kind = 'meas'; c.meas = measId['s:' + s.key]; if (s.rate > 0) c.rate = s.rate; if (s.priceName) c.priceName = s.priceName; }
+      if (s.onlyFor.length) { const show = s.onlyFor.map(r => r.id || roomId[r.tmp]).filter(Boolean); catRooms[c.id] = roomsOfQt.map(r => r.id).filter(id => !show.includes(id)); }
+      prev = 'cc:' + c.id;
+      return c;
+    });
+    // Options first (if Airtable is busy, nothing half-made shows on the widget).
+    let made = 0, short = 0;
+    for (const s of pl.steps) {
+      let sort = 1;
+      for (const op of s.opts) {
+        const cfg = { how: op.how === 'later' ? 'flat' : op.how, unit: op.unit, min: op.min, showIf: '', proOnly: false };
+        if (op.how === 'later') cfg.later = true;
+        if (op.how === 'meas' && op.meas) cfg.meas = op.meas.id || measId[op.meas.plan ? 'p:' + op.meas.plan : 's:' + op.meas.step];
+        if (op.how === 'pct_cc' && op.pct) cfg.pctCc = op.pct.id || catId[op.pct.step];
+        const rec = await mqPackCreate(CONFIG.LINE_ITEMS_TABLE, { shop: [shopRec.id], Category: catId[s.key], Name: op.name, Description: op.description, Rate: op.rate, Active: true, 'Sort order': sort++, 'Custom pricing': JSON.stringify(cfg) });
+        if (rec && rec.id) made++; else short++;
+      }
+    }
+    const upd = { 'Custom categories': JSON.stringify([...cats, ...newCats]) };
+    if (pl.newRooms.length) upd['Room types'] = JSON.stringify(rooms);
+    if (pl.steps.some(s => s.onlyFor.length)) upd['Category rooms'] = JSON.stringify(catRooms);
+    await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, upd);
+    Object.assign(shopRec.fields, upd);
+    if (q) await mqSaveTabsCfg({ quoteTypes: qts });
+    if (window._mqRooms && pl.newRooms.length) { window._mqRooms = rooms; try { renderRoomsList(); } catch (e) {} }
+    if (window._mqLastFetchTimes) Object.keys(window._mqLastFetchTimes).forEach(k => { window._mqLastFetchTimes[k] = 0; });
+    try { mqRenderQuoteTypes(); } catch (e) {}
+    // Pricing page open? Redraw it with the new steps.
+    try { const pg = document.getElementById('mq-page-pricing'); if (pg && pg.offsetParent) window.mqGoTo('pricing'); } catch (e) {}
+    const bits = [];
+    if (pl.isNew) bits.push(`quote "${q.name}"`);
+    if (pl.newRooms.length) bits.push(`${pl.newRooms.length} project type${pl.newRooms.length === 1 ? '' : 's'}`);
+    if (pl.steps.length) bits.push(`${pl.steps.length} step${pl.steps.length === 1 ? '' : 's'}`);
+    if (made) bits.push(`${made} option${made === 1 ? '' : 's'}`);
+    const msg = `✓ Created ${bits.join(', ')}.${short ? ` ${short} option${short === 1 ? '' : 's'} couldn't be saved (Airtable was busy) — add ${short === 1 ? 'it' : 'them'} on Pricing.` : ''}`;
+    return { msg, result: `CREATED: ${bits.join(', ')}${pl.isNew ? ` (new quote id ${qtId})` : ''}.${short ? ` ${short} options failed to save.` : ''} Tell the user it's done, that prices are on the Pricing page to check, and suggest a next step (e.g. photos in My Products, or how-to-measure in Project types).` };
+  }
+  window.mqAiAdminUsage = async function(btn) {
+    const out = document.getElementById('mq-ai-admin-out'); if (!out) return;
+    if (btn) { btn.disabled = true; btn.textContent = 'Loading…'; }
+    try {
+      const d = await mqAiPost('/admin/usage', {});
+      if (d.error) throw new Error(d.error);
+      const $ = c => '$' + (Number(c || 0) / 100).toFixed(2);
+      const rows = d.rows || [];
+      const sum = k => rows.reduce((n, r) => n + (Number(r[k]) || 0), 0);
+      out.innerHTML = !rows.length ? '<div style="font-size:13px;color:#6b7280">No shop has used the assistant yet.</div>' : `<div style="font-size:12.5px;color:#374151;margin-bottom:6px">${mqEscHtml(d.month)} · monthly allowance ${$(d.allowanceCents)} per shop · this month ${$(sum('monthCents'))} · all time ${$(sum('totalCents'))} · paid to you ${$(sum('paidCents'))}</div>
+        <div style="max-height:360px;overflow:auto;border:1px solid #e5e7eb;border-radius:8px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="background:#f9fafb;text-align:left">${['Shop', 'This month', 'Messages', 'Pictures (month)', 'Pictures left', 'All time', 'Paid'].map(h => `<th style="padding:7px 9px;border-bottom:1px solid #e5e7eb">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${[mqEscHtml(r.shop || ''), $(r.monthCents), r.messages, r.imagesThisMonth, r.imagesLeft, $(r.totalCents), $(r.paidCents)].map(v => `<td style="padding:6px 9px;border-bottom:1px solid #f1f2f4">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    } catch (e) { out.innerHTML = `<div style="color:#b91c1c;font-size:13px">Couldn't load: ${mqEscHtml(e.message || '')} — is the AI Worker set up?</div>`; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Load usage'; }
+  };
+  window.mqAiRender = mqAiRender; window.mqAiRefreshStatus = mqAiRefreshStatus; window.mqAiPlanNorm = mqAiPlanNorm; window.mqAiApplyPlan = mqAiApplyPlan; window.mqAiSearchHelp = mqAiSearchHelp; window.mqAiShopSetup = mqAiShopSetup;
+  (function mqAiWait() {
+    if (document.querySelector('#midasquote-dashboard .mq-top-navigation') && window._mqShopRecord) { try { mqAiInit(); } catch (e) { console.warn('ai', e); } return; }
+    setTimeout(mqAiWait, 800);
+  })();
+
   window.mqGoTo = function(page) {
     const el = document.getElementById('mq-nav-' + page) || [...document.querySelectorAll('.mq-nav-item')].find(n => (n.getAttribute('onclick') || '').includes(`mqNav('${page}'`));
     window.mqNav(page, el || null);
