@@ -23609,12 +23609,12 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     mqAiCss();
     const b = document.createElement('button');
     b.id = 'mq-ai-launch'; b.type = 'button';
-    b.innerHTML = '<span class="mq-ai-spark">✦</span><span class="mq-ai-lbl">Ask AI</span>';
+    b.innerHTML = '<span class="mq-ai-spark">✦</span><span class="mq-ai-lbl">AI Assistant</span>';
     b.onclick = () => mqAiToggle(true);
     document.body.appendChild(b);
     const p = document.createElement('div');
     p.id = 'mq-ai-panel';
-    p.innerHTML = `<div class="mq-ai-head"><b><span>✦</span> MidasQuote Assistant</b><button type="button" onclick="mqAiNew()">New chat</button><button type="button" onclick="mqAiToggle(false)" aria-label="Close">✕</button></div>
+    p.innerHTML = `<div class="mq-ai-head"><b><span>✦</span> MidasQuote AI Assistant</b><button type="button" onclick="mqAiNew()">New chat</button><button type="button" onclick="mqAiToggle(false)" aria-label="Close">✕</button></div>
       <div class="mq-ai-meter" id="mq-ai-meter">Loading…</div>
       <div class="mq-ai-body" id="mq-ai-body"></div>
       <div class="mq-ai-foot"><textarea id="mq-ai-in" rows="1" placeholder="Ask a question, or say what to set up…"></textarea><button type="button" class="mq-ai-btn p" id="mq-ai-send" onclick="mqAiSend()">Send</button></div>
@@ -23626,8 +23626,35 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     // Back from a Stripe payment tab → refresh credits.
     window.addEventListener('focus', () => { if (MQAI.open) mqAiRefreshStatus(); });
     mqAiLoadLocal();
+    setTimeout(mqAiIntro, 2500);
+  }
+  // First time the assistant is available: a one-time bubble beside the button
+  // saying what it can do (remembered per browser).
+  function mqAiIntro() {
+    try { if (localStorage.getItem('mq-ai-intro-seen')) return; } catch (e) { return; }
+    // Wait while the welcome / first-time pop-ups are open.
+    const busy = [...document.querySelectorAll('#mq-welcome-modal, .mq-modal-overlay, [id$="-tips-modal"]')].some(m => m.offsetParent || getComputedStyle(m).display !== 'none' && m.getBoundingClientRect().height > 0);
+    if (busy || MQAI.open) { setTimeout(mqAiIntro, 4000); return; }
+    if (document.getElementById('mq-ai-intro')) return;
+    const d = document.createElement('div');
+    d.id = 'mq-ai-intro';
+    d.innerHTML = `<div style="font-weight:700;font-size:15px;margin-bottom:6px"><span style="color:#e2bf63">✦</span> Meet your AI Assistant</div>
+      <div style="font-size:13.5px;line-height:1.5;color:#374151;margin-bottom:8px">It knows MidasQuote inside out and can:</div>
+      <ul style="margin:0 0 12px;padding-left:18px;font-size:13.5px;line-height:1.55;color:#111827">
+        <li><b>Set up your pricing</b> — just describe your steps and prices</li>
+        <li><b>Answer questions</b> about anything in your dashboard</li>
+        <li><b>Guide you</b> step by step and take you to the right page</li>
+        <li><b>Create pictures</b> for your quote cards and posts</li>
+      </ul>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-a="0" style="border:1px solid #d1d5db;background:#fff;border-radius:8px;padding:7px 12px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer">Got it</button><button type="button" data-a="1" style="border:0;background:#111827;color:#fff;border-radius:8px;padding:7px 12px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer">Try it ✦</button></div>
+      <span style="position:absolute;right:34px;bottom:-8px;width:16px;height:16px;background:#fff;border-right:1.5px solid #e2bf63;border-bottom:1.5px solid #e2bf63;transform:rotate(45deg)"></span>`;
+    d.style.cssText = 'position:fixed;right:20px;bottom:142px;z-index:9998;width:320px;max-width:calc(100vw - 24px);background:#fff;border:1.5px solid #e2bf63;border-radius:14px;padding:14px 16px;box-shadow:0 14px 40px rgba(0,0,0,.18);font-family:Inter,system-ui,sans-serif;color:#111827';
+    const close = (open) => { try { localStorage.setItem('mq-ai-intro-seen', '1'); } catch (e) {} d.remove(); if (open) mqAiToggle(true); };
+    d.querySelectorAll('button').forEach(b => b.onclick = () => close(b.dataset.a === '1'));
+    document.body.appendChild(d);
   }
   window.mqAiToggle = function(open) {
+    const intro = document.getElementById('mq-ai-intro'); if (intro && open) { try { localStorage.setItem('mq-ai-intro-seen', '1'); } catch (e) {} intro.remove(); }
     const p = document.getElementById('mq-ai-panel'); if (!p) return;
     MQAI.open = open;
     p.classList.toggle('open', open);
@@ -23679,7 +23706,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const visible = MQAI.msgs.filter(m => !m._hidden);
     if (!visible.length) {
       const sugg = ['How do I get my quote tool on my website?', 'Set up a new quote for me', 'Why is a step showing for the wrong project type?', 'Make me a cover photo for my quote'];
-      html.push(`<div class="mq-ai-m a"><p>Hi! I'm your MidasQuote assistant. Ask me how anything works, or tell me what you'd like set up — for example <em>"Step 1 asks what type of flooring: hardwood $8.50/sq ft, vinyl $5.25, carpet $4"</em> — and I'll build it for you to check.</p></div>
+      html.push(`<div class="mq-ai-m a"><p>Hi! I'm your MidasQuote AI Assistant. Ask me how anything works, or tell me what you'd like set up — for example <em>"Step 1 asks what type of flooring: hardwood $8.50/sq ft, vinyl $5.25, carpet $4"</em> — and I'll build it for you to check.</p></div>
         <div class="mq-ai-sugg">${sugg.map(s => `<button type="button" onclick="mqAiSend(${mqEscHtml(JSON.stringify(s))})">${mqEscHtml(s)}</button>`).join('')}</div>`);
     }
     MQAI.msgs.forEach((m, mi) => {
