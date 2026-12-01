@@ -23664,7 +23664,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   // First time the assistant is available: a one-time bubble beside the button
   // saying what it can do (remembered per browser).
   function mqAiIntro() {
-    try { if (localStorage.getItem('mq-ai-intro-seen')) return; } catch (e) { return; }
+    try { if (localStorage.getItem('mq-ai-intro-seen-' + (((window._mqShopRecord || {}).id) || 'x'))) return; } catch (e) { return; }
     // Wait while the welcome / first-time pop-ups are open.
     const busy = [...document.querySelectorAll('#mq-welcome-modal, .mq-modal-overlay, [id$="-tips-modal"]')].some(m => m.offsetParent || getComputedStyle(m).display !== 'none' && m.getBoundingClientRect().height > 0);
     if (busy || MQAI.open) { setTimeout(mqAiIntro, 4000); return; }
@@ -23682,12 +23682,12 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-a="0" style="border:1px solid #d1d5db;background:#fff;border-radius:8px;padding:7px 12px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer">Got it</button><button type="button" data-a="1" style="border:0;background:#111827;color:#fff;border-radius:8px;padding:7px 12px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer">Try it ✦</button></div>
       <span style="position:absolute;right:34px;bottom:-8px;width:16px;height:16px;background:#fff;border-right:1.5px solid #e2bf63;border-bottom:1.5px solid #e2bf63;transform:rotate(45deg)"></span>`;
     d.style.cssText = 'position:fixed;right:20px;bottom:142px;z-index:9998;width:320px;max-width:calc(100vw - 24px);background:#fff;border:1.5px solid #e2bf63;border-radius:14px;padding:14px 16px;box-shadow:0 14px 40px rgba(0,0,0,.18);font-family:Inter,system-ui,sans-serif;color:#111827';
-    const close = (open) => { try { localStorage.setItem('mq-ai-intro-seen', '1'); } catch (e) {} d.remove(); if (open) mqAiToggle(true); };
+    const close = (open) => { try { localStorage.setItem('mq-ai-intro-seen-' + (((window._mqShopRecord || {}).id) || 'x'), '1'); } catch (e) {} d.remove(); if (open) mqAiToggle(true); };
     d.querySelectorAll('button').forEach(b => b.onclick = () => close(b.dataset.a === '1'));
     document.body.appendChild(d);
   }
   window.mqAiToggle = function(open) {
-    const intro = document.getElementById('mq-ai-intro'); if (intro && open) { try { localStorage.setItem('mq-ai-intro-seen', '1'); } catch (e) {} intro.remove(); }
+    const intro = document.getElementById('mq-ai-intro'); if (intro && open) { try { localStorage.setItem('mq-ai-intro-seen-' + (((window._mqShopRecord || {}).id) || 'x'), '1'); } catch (e) {} intro.remove(); }
     const p = document.getElementById('mq-ai-panel'); if (!p) return;
     MQAI.open = open;
     p.classList.toggle('open', open);
