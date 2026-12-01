@@ -6080,10 +6080,14 @@
         sec.appendChild(footer);
       }
       if (index === current) {
+        // Last step: no "Done ✓" (Jordan, Dec 1) — Pro prices live and the
+        // Create proposal button already shows once there are numbers.
+        const last = index >= total - 1;
+        if (last && index === 0) { footer.style.display = 'none'; footer.innerHTML = ''; return; }
         footer.style.display = 'flex';
         footer.innerHTML = `
           ${index > 0 ? `<button type="button" class="mq-step-back-btn" onclick="event.stopPropagation();mqStepBack('${prefix}')">← Back</button>` : '<span></span>'}
-          <button type="button" class="mq-step-continue-btn" onclick="event.stopPropagation();mqStepContinue('${prefix}')">${index < total - 1 ? 'Continue →' : 'Done ✓'}</button>`;
+          ${last ? '<span></span>' : `<button type="button" class="mq-step-continue-btn" onclick="event.stopPropagation();mqStepContinue('${prefix}')">Continue →</button>`}`;
       } else if (index < current) {
         footer.style.display = 'flex';
         footer.innerHTML = `<span></span><span class="mq-step-done-badge">✓ Done</span>`;

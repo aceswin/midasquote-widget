@@ -23622,13 +23622,13 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
 .mq-ai-sugg button{text-align:left;border:1px solid #e5e7eb;background:#fff;border-radius:10px;padding:10px 12px;font:13px Inter,system-ui,sans-serif;cursor:pointer;color:#111827}
 .mq-ai-sugg button:hover{border-color:#e2bf63;background:#fffdf5}
 .mq-ai-foot{border-top:1px solid #e5e7eb;padding:10px 12px;display:flex;gap:8px;align-items:flex-end;background:#fff}
-.mq-ai-foot textarea{flex:1;resize:none;border:1px solid #d1d5db;border-radius:10px;padding:9px 11px;font:14px/1.4 Inter,system-ui,sans-serif;max-height:140px;min-height:42px;outline:none}
+.mq-ai-foot textarea{flex:1;resize:none;border:1px solid #d1d5db;border-radius:10px;padding:9px 11px;font:16px/1.4 Inter,system-ui,sans-serif;max-height:140px;min-height:42px;outline:none}
 .mq-ai-foot textarea:focus{border-color:#e2bf63;box-shadow:0 0 0 3px rgba(226,191,99,.25)}
 .mq-ai-ideas{display:none;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid #e5e7eb;background:#fffdf5}
 .mq-ai-ideas button{border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:6px 10px;font:12.5px Inter,system-ui,sans-serif;cursor:pointer;color:#111827}
 .mq-ai-ideas button:hover{border-color:#e2bf63}
 .mq-ai-note{font-size:11px;color:#9ca3af;text-align:center;padding:0 12px 8px;background:#fff}
-@media (max-width:600px){#mq-ai-launch{bottom:78px;right:12px;padding:10px 13px}#mq-ai-launch .mq-ai-lbl{display:none}}`;
+@media (max-width:600px){#mq-ai-launch{bottom:78px;right:12px;padding:10px 14px;gap:6px}#mq-ai-launch .mq-ai-lbl{display:none}#mq-ai-launch::after{content:'AI';font-weight:700;font-size:14px;letter-spacing:.02em}}`;
     document.head.appendChild(st);
   }
   async function mqAiInit() {
@@ -23692,7 +23692,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     MQAI.open = open;
     p.classList.toggle('open', open);
     const l = document.getElementById('mq-ai-launch'); if (l) l.style.display = open ? 'none' : '';
-    if (open) { mqAiRender(); mqAiRefreshStatus(); setTimeout(() => { const t = document.getElementById('mq-ai-in'); t && t.focus(); }, 250); }
+    if (open) { mqAiRender(); mqAiRefreshStatus(); if (!window.matchMedia('(pointer: coarse)').matches) setTimeout(() => { const t = document.getElementById('mq-ai-in'); t && t.focus(); }, 250); }
   };
   window.mqAiNew = function() {
     if (MQAI.busy) return;
@@ -23838,7 +23838,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   async function mqAiTurn() {
     MQAI.busy = true; MQAI.limit = false; mqAiRender();
     try {
-      for (let guard = 0; guard < 6; guard++) {
+      for (let guard = 0; guard < 10; guard++) {
         const f = (window._mqShopRecord || {}).fields || {};
         const curPage = ((document.querySelector('.mq-page.active, .mq-page[style*="block"]') || {}).id || '').replace('mq-page-', '');
         const d = await mqAiPost('/chat', { messages: MQAI.msgs.map(m => ({ role: m.role, content: (m.content || []).map(b => { const c = {}; Object.keys(b).forEach(k => { if (k[0] !== '_') c[k] = b[k]; }); return c; }) })), page: curPage, shopName: f['Shop name'] || '' });
@@ -23854,7 +23854,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         let waiting = false;
         for (const b of uses) {
           if (b.name === 'search_help') results.push({ type: 'tool_result', tool_use_id: b.id, content: mqAiSearchHelp((b.input || {}).query || '') });
-          else if (b.name === 'get_shop_setup') results.push({ type: 'tool_result', tool_use_id: b.id, content: await mqAiShopSetup() });
+          else if (b.name === 'get_shop_setup') results.push({ type: 'tool_result', tool_use_id: b.id, content: await mqAiShopSetup(b.input || {}) });
           else if (b.name === 'go_to_page') results.push({ type: 'tool_result', tool_use_id: b.id, content: 'Button shown to the user.' });
           else { if (MQAI_ACT[b.name]) { try { b._prep = await MQAI_ACT[b.name].prep(b.input || {}); } catch (e) { b._prep = { fatal: 'Could not prepare this: ' + e.message }; } mqAiSaveLocal(); mqAiRender(); } waiting = true; }
         }
@@ -24024,7 +24024,11 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   }
 
   // ── Tool: this shop's setup ──
-  async function mqAiShopSetup() {
+  // focus: 'overview' (every quote in one line each + problems), 'all', 'cabinets',
+  // 'countertops', 'specialty' or a quote id/name for full detail. Shops with
+  // many quote types get the overview by default so nothing gets cut off.
+  async function mqAiShopSetup(inp) {
+    inp = inp || {};
     const shopRec = window._mqShopRecord; if (!shopRec) return 'Not loaded.';
     const f = shopRec.fields;
     const biz = (() => { try { return mqBizOf(f); } catch (e) { return {}; } })();
@@ -24122,7 +24126,17 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       if (cab) { const adj = [['materialAdjPct', 'base materials'], ['upperMaterialAdjPct', 'upper materials'], ['installAdjPct', 'install'], ['totalAdjPct', 'total'], ['islandAdjPct', 'islands']].filter(([k]) => Number(r[k])).map(([k, l]) => `${l} ${Number(r[k]) > 0 ? '+' : ''}${r[k]}%`); if (adj.length) ex.push('adjustments: ' + adj.join(', ')); }
       return `    · ${r.name}: ${ex.join('; ')}${r.description ? ' — "' + String(r.description).slice(0, 80) + '"' : ''}`;
     };
-    if (biz.cab) {
+    const focusRaw = String(inp.focus || '').trim();
+    const focus = focusRaw ? focusRaw.toLowerCase() : (qts.length > 4 ? 'overview' : 'all');
+    const fq = qts.find(q => q.id === focusRaw || q.name.toLowerCase() === focus);
+    const want = k => focus === 'all' || focus === k || (fq && fq.id === k);
+    if (focus === 'overview' || (focus !== 'all' && !want('cabinets') && !want('countertops') && !want('specialty') && !fq)) {
+      lines.push(`\nOVERVIEW (one line per quote). For full detail of one, call get_shop_setup again with focus = its id, or "cabinets", "countertops", "specialty":`);
+      if (biz.cab) lines.push(`  • Cabinets (existing_id "") — ${rooms.filter(r => r && !r.forQt && !r.forCountertops).length} project types, ${li.filter(r => ['material', 'door', 'drawer', 'hinge', 'install', 'zone', 'trim', 'tall_cabinet'].includes(r.fields.Category)).length} built-in price items, ${cats.filter(c => !c.qt).length} custom steps`);
+      if (biz.ct) lines.push(`  • Countertops — ${rooms.filter(r => r && r.forCountertops).length} project types, ${li.filter(r => r.fields.Category === 'countertop').length} materials`);
+      qts.forEach(q => { const mine = cats.filter(c => c.qt === q.id); lines.push(`  • ${q.name} (id "${q.id}")${q.on === false ? ' — OFF' : ''}${q.proOnly ? ' — Pro only' : ''}${q.trade ? ' — trade ' + tradeLabel(q.trade) : ''}: ${rooms.filter(r => r && r.forQt === q.id).length} project types, ${mine.length} steps, ${li.filter(r => mine.some(c => c.id === r.fields.Category)).length} options, ${(q.measures || []).length} measurements`); });
+    }
+    if (biz.cab && want('cabinets')) {
       const cr = rooms.filter(r => r && !r.forQt && !r.forCountertops);
       lines.push(`\nCABINETS quote (existing_id "") — built-in cabinet pricing set up with the pricing wizard (you can read it; changes are made on the Pricing page). Project types: ${cr.map(r => r.name + (r.active === false ? ' (off)' : '')).join(', ') || 'none'}.`);
       lines.push('  Cabinet project types:'); cr.forEach(r => lines.push(roomTxt(r, true)));
@@ -24138,13 +24152,14 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       if (!cc.length) lines.push('  (none)');
       cc.forEach(c => lines.push(stepTxt(c, cr)));
     }
-    if (biz.ct) {
+    if (biz.ct && want('countertops')) {
       const ctr = rooms.filter(r => r && r.forCountertops);
       lines.push(`\nCOUNTERTOPS (built-in pricing, changed on the Pricing page). Countertop project types: ${ctr.map(r => r.name + (r.active === false ? ' (off)' : '')).join(', ') || 'none'}.`);
       ctr.forEach(r => lines.push(roomTxt(r, false)));
       lines.push(biTxt('countertop', 'Countertop materials', ctr) || '  (no countertop materials yet)');
     }
     qts.forEach(q => {
+      if (!want(q.id)) return;
       const qr = rooms.filter(r => r && r.forQt === q.id);
       lines.push(`\nQUOTE "${q.name}" (existing_id "${q.id}")${q.on === false ? ' — switched off' : ''}${q.proOnly ? ' — Pro only' : ''}. Project types: ${qr.map(r => r.name).join(', ') || 'none'}. Measurements: ${(q.measures || []).map(m => `${m.label} (${m.type === 'count' ? 'count of ' + (m.unit || 'items') : m.type})`).join(', ') || 'none'}. Steps:`);
       qr.forEach(r => lines.push(roomTxt(r, false)));
@@ -24156,7 +24171,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     // Specialty items (the "Details & Selections" step).
     let specs = window._mqSpecRecords;
     if (!Array.isArray(specs)) { try { specs = await loadSpecialty(f['Shop token']); window._mqSpecRecords = specs; } catch (e) { specs = []; } }
-    if (specs.length) {
+    if (specs.length && !want('specialty')) lines.push(`\nSPECIALTY ITEMS: ${specs.length} (${specs.filter(x => x.fields.Active).length} on) — call with focus "specialty" for the list.`);
+    else if (specs.length) {
       lines.push(`\nSPECIALTY ITEMS (${specs.length}) — shown together in a "Details & Selections" step, only for the project types each is tagged to (no tags = Cabinets):`);
       specs.slice(0, 80).forEach(sp => {
         const x = sp.fields; const ex = [x.Active ? 'on' : 'SWITCHED OFF'];
@@ -24195,7 +24211,9 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     if (probs.length) lines.push('\nPOSSIBLE PROBLEMS SPOTTED:\n- ' + probs.slice(0, 25).join('\n- '));
     const leadsN = Array.isArray(window._mqLeads) ? window._mqLeads.length : null;
     if (leadsN != null) lines.push(`\nLeads: ${leadsN} total, ${window._mqLeads.filter(r => !r.fields['Customer name'] && !r.fields['Customer email'] && !r.fields['Customer phone']).length} with no contact info.`);
-    return lines.join('\n').slice(0, 30000);
+    let out = lines.join('\n');
+    if (out.length > 30000) out = out.slice(0, 29000) + '\n…(cut here — call get_shop_setup with a narrower focus for the rest)';
+    return out;
   }
 
   // ── Ready-made jobs: more actions with an Approve card ──
