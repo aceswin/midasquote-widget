@@ -23718,16 +23718,22 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const esc = mqEscHtml(String(t || ''));
     const inline = s => s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>').replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    // Numbered lists keep their own numbers (the AI often puts a blank line
+    // between items, which used to restart every item at "1.").
     const out = []; let list = null;
     esc.split(/\n/).forEach(line => {
-      const ol = line.match(/^\s*\d+[.)]\s+(.*)/), ul = line.match(/^\s*[-•*]\s+(.*)/);
+      const ol = line.match(/^\s*(\d+)[.)]\s+(.*)/), ul = line.match(/^\s*[-•*]\s+(.*)/);
       if (ol || ul) {
         const tag = ol ? 'ol' : 'ul';
-        if (!list || list.tag !== tag) { if (list) out.push(`</${list.tag}>`); out.push(`<${tag}>`); list = { tag }; }
-        out.push(`<li>${inline((ol || ul)[1])}</li>`);
+        if (!list || list.tag !== tag) { if (list) out.push(`</${list.tag}>`); out.push(ol ? `<ol start="${Number(ol[1]) || 1}">` : '<ul>'); list = { tag }; }
+        out.push(`<li${ol ? ` value="${Number(ol[1]) || 1}"` : ''}>${inline(ol ? ol[2] : ul[1])}</li>`);
+      } else if (!line.trim()) {
+        // blank line: keep the list open in case the next item continues it
+      } else if (list && /^\s{2,}\S/.test(line)) {
+        out[out.length - 1] = out[out.length - 1].replace(/<\/li>$/, '<br>' + inline(line.trim()) + '</li>');
       } else {
         if (list) { out.push(`</${list.tag}>`); list = null; }
-        if (line.trim()) out.push(`<p>${inline(line.replace(/^#+\s*/, ''))}</p>`);
+        out.push(`<p>${inline(line.replace(/^#+\s*/, ''))}</p>`);
       }
     });
     if (list) out.push(`</${list.tag}>`);
