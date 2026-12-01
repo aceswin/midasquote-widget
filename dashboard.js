@@ -24003,10 +24003,30 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     };
     const lines = [];
     lines.push(`Shop: ${f['Shop name'] || ''}. Trades ticked: ${(biz.trades || []).join(', ') || 'none'}. Cabinetry: ${biz.cab ? 'yes' : 'no'}. Countertops: ${biz.ct ? 'yes' : 'no'}.`);
+    // Built-in cabinet / countertop pricing (read-only for the assistant — changed on the Pricing page).
+    const BI = [['material', 'Box materials'], ['door', 'Door styles'], ['drawer', 'Drawer configurations'], ['drawer_config', 'Drawer configurations'], ['hinge', 'Door hinges'], ['install', 'Installation & removal'], ['zone', 'Travel zones'], ['trim', 'Crown moulding / valance'], ['tall_cabinet', 'Tall cabinets'], ['tax', 'Tax'], ['other', 'Other']];
+    const biTxt = (cat, label) => {
+      const rows = li.filter(r => r.fields.Category === cat);
+      if (!rows.length) return null;
+      const out = rows.sort((a, b) => (Number(a.fields.Rate) || 0) - (Number(b.fields.Rate) || 0)).slice(0, 30).map(r => `      • ${r.fields.Name} — $${Number(r.fields.Rate) || 0}${r.fields.Unit ? ' ' + r.fields.Unit : ''}${r.fields.Active === false ? ' (off)' : ''}`);
+      return `  - ${label} (${rows.length}):\n${out.join('\n')}`;
+    };
     if (biz.cab) {
       const cr = rooms.filter(r => r && !r.forQt && !r.forCountertops);
-      lines.push(`\nCABINETS quote (existing_id "") — built-in cabinet pricing (wizard). Project types: ${cr.map(r => r.name).join(', ') || 'none'}. Custom steps:`);
-      cats.filter(c => !c.qt).forEach(c => lines.push(stepTxt(c, cr)));
+      lines.push(`\nCABINETS quote (existing_id "") — built-in cabinet pricing set up with the pricing wizard (you can read it; changes are made on the Pricing page). Project types: ${cr.map(r => r.name + (r.active === false ? ' (off)' : '')).join(', ') || 'none'}.`);
+      lines.push('  Built-in cabinet pricing:');
+      const seen = new Set(); let any = false;
+      BI.forEach(([c, l]) => { if (seen.has(l) && c === 'drawer_config') return; const t = biTxt(c, l); if (t) { lines.push(t); any = true; seen.add(l); } });
+      if (!any) lines.push('  (no cabinet prices yet — the pricing wizard on Pricing sets them up)');
+      lines.push('  Custom steps:');
+      const cc = cats.filter(c => !c.qt);
+      if (!cc.length) lines.push('  (none)');
+      cc.forEach(c => lines.push(stepTxt(c, cr)));
+    }
+    if (biz.ct) {
+      const ctr = rooms.filter(r => r && r.forCountertops);
+      lines.push(`\nCOUNTERTOPS (built-in pricing, changed on the Pricing page). Countertop project types: ${ctr.map(r => r.name + (r.active === false ? ' (off)' : '')).join(', ') || 'none'}.`);
+      lines.push(biTxt('countertop', 'Countertop materials') || '  (no countertop materials yet)');
     }
     qts.forEach(q => {
       const qr = rooms.filter(r => r && r.forQt === q.id);
