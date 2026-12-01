@@ -321,7 +321,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         ${tip('💡 Tip: Google may ask for a video showing your business is real — e.g. your sign or truck, your tools, and proof you manage the business (like your business documents). Have them ready before you start.')}`],
       ['🔗', 'Add your quote link to your Google profile', 'gbp-link', `
         ${steps([
-          'Copy your quote link from the top of this page.',
+          'Copy your quote link from the top of this page — or the link to the page on your website where your quote tool is.',
           'On your phone or computer, sign in with the Google account that manages your profile, then search Google for your business name. Your profile shows with editing buttons (or go to <a href="https://business.google.com" target="_blank" rel="noopener">business.google.com</a>).',
           'Click <strong>Edit profile</strong>, then find <strong>Bookings</strong> (sometimes called <em>Booking</em> or <em>Appointment links</em>).',
           'Choose <strong>Add link</strong> (or <em>Links to your online booking tools</em>), paste your quote link and click <strong>Save</strong>.',
@@ -3766,7 +3766,7 @@ ${W} .mqs2-fhead{position:static}
             <div class="mq-page-sub" style="max-width:680px">Get found on Google and Google Maps, and let people get a price right from your listing. It's free and takes about 10 minutes once your profile is set up.</div>
             <div class="mq-card" style="margin-bottom:1.25rem">
               <div class="mq-card-title">🔗 Your quote link</div>
-              <p style="font-size:13px;color:#6b7280;margin:0 0 10px">This is the link you'll paste into Google. It opens your quote tool on its own page, so it works even without a website.</p>
+              <p style="font-size:13px;color:#6b7280;margin:0 0 10px">Paste this link into Google — it opens your quote tool on its own page, so it works even without a website. <strong style="color:#374151">Have the quote tool on your website already?</strong> You can use the link to that page instead (e.g. <em>yourwebsite.com/quote</em>), so people land on your own site.</p>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
                 <input id="mq-gbp-link" type="text" readonly value="https://widget.midasquote.com/?shop=${token}&mode=shop" style="flex:1;min-width:240px;max-width:520px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px" onclick="this.select()"/>
                 <button class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqCopyText(document.getElementById('mq-gbp-link').value,this)">Copy</button>
@@ -23802,7 +23802,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     if (b.name === 'create_image') {
       const s = MQAI.status || {};
       const inp = b.input || {};
-      if (ui.url) return `<div class="mq-ai-card"><img class="mq-ai-img" src="${mqEscHtml(ui.url)}" alt=""/><div class="mq-ai-btns"><a class="mq-ai-btn" href="${mqEscHtml(ui.url)}" target="_blank" rel="noopener" download>Download</a><button type="button" class="mq-ai-btn" onclick="mqCopyText(${mqEscHtml(JSON.stringify(ui.url))},this)">Copy link</button>${inp.quote_id && mqQuoteTypesOf(window._mqShopRecord.fields).some(q => q.id === inp.quote_id) ? `<button type="button" class="mq-ai-btn p" onclick="mqAiUseCard('${mqEscHtml(inp.quote_id)}',${mqEscHtml(JSON.stringify(ui.url))},this)">Use as card picture</button>` : ''}</div><div style="font-size:11px;color:#9ca3af;margin-top:6px">AI-made picture — great for cards and posts, but don't show it as your own past work.</div></div>`;
+      if (ui.url) return `<div class="mq-ai-card"><img class="mq-ai-img" src="${mqEscHtml(ui.url)}" alt=""/>${b._refs && b._refs.length ? `<div style="font-size:11.5px;color:#6b7280;margin:-2px 0 8px">Styled like your library guides: ${mqEscHtml(b._refs.join(', '))}</div>` : ''}<div class="mq-ai-btns"><a class="mq-ai-btn" href="${mqEscHtml(ui.url)}" target="_blank" rel="noopener" download>Download</a><button type="button" class="mq-ai-btn" onclick="mqCopyText(${mqEscHtml(JSON.stringify(ui.url))},this)">Copy link</button>${inp.quote_id && mqQuoteTypesOf(window._mqShopRecord.fields).some(q => q.id === inp.quote_id) ? `<button type="button" class="mq-ai-btn p" onclick="mqAiUseCard('${mqEscHtml(inp.quote_id)}',${mqEscHtml(JSON.stringify(ui.url))},this)">Use as card picture</button>` : ''}${inp.use === 'measure' ? mqAiMeasureBtns(inp, ui.url) : ''}</div><div style="font-size:11px;color:#9ca3af;margin-top:6px">AI-made picture — great for cards and posts, but don't show it as your own past work.</div></div>`;
       if (res) return `<div class="mq-ai-card" style="color:#6b7280">${mqEscHtml(ui.msg || 'No picture made.')}</div>`;
       const none = !s.admin && !(s.images > 0);
       return `<div class="mq-ai-card"><h5>🎨 Make this picture?</h5><div style="color:#374151;margin-bottom:10px">${mqEscHtml(String(inp.prompt || '').slice(0, 400))}</div>
@@ -23841,7 +23841,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       for (let guard = 0; guard < 6; guard++) {
         const f = (window._mqShopRecord || {}).fields || {};
         const curPage = ((document.querySelector('.mq-page.active, .mq-page[style*="block"]') || {}).id || '').replace('mq-page-', '');
-        const d = await mqAiPost('/chat', { messages: MQAI.msgs.map(m => ({ role: m.role, content: (m.content || []).map(b => { const c = Object.assign({}, b); delete c._ui; delete c._prep; return c; }) })), page: curPage, shopName: f['Shop name'] || '' });
+        const d = await mqAiPost('/chat', { messages: MQAI.msgs.map(m => ({ role: m.role, content: (m.content || []).map(b => { const c = {}; Object.keys(b).forEach(k => { if (k[0] !== '_') c[k] = b[k]; }); return c; }) })), page: curPage, shopName: f['Shop name'] || '' });
         if (d.status) { MQAI.status = d.status; mqAiMeter(); }
         if (d.error === 'limit') { MQAI.limit = true; break; }
         if (d.error) throw new Error(d.error);
@@ -23909,7 +23909,9 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const inp = b.input || {};
     let result;
     try {
-      const d = await mqAiPost('/image', { prompt: inp.prompt, shape: inp.shape || (inp.use === 'social' ? 'square' : 'landscape') });
+      let refs = [];
+      if (inp.use === 'measure') { try { refs = await mqAiStyleRefs(inp); b._refs = refs.map(r => r.label); } catch (e) {} }
+      const d = await mqAiPost('/image', { prompt: inp.prompt, use: inp.use || 'other', style_refs: refs.map(r => r.url), brand: ((window._mqShopRecord || {}).fields || {})['Brand colour'] || '', shape: inp.shape || (inp.use === 'social' ? 'square' : 'landscape') });
       if (d.status) { MQAI.status = d.status; mqAiMeter(); }
       if (d.error === 'no_credits') { b._ui = { msg: 'Out of picture credits.' }; result = 'NOT MADE — no picture credits left. Tell them they can buy more with the link in the panel.'; }
       else if (d.error) { b._ui = { msg: d.error + (d.detail ? ' (' + d.detail + ')' : '') }; result = 'NOT MADE — ' + d.error + (d.detail ? ' Technical reason (admin): ' + d.detail : ''); }
@@ -23922,6 +23924,50 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       }
     } catch (e) { b._ui = { msg: 'Could not make it: ' + e.message }; result = 'FAILED: ' + e.message; }
     await mqAiAnswer(id, result);
+  };
+  // Pick the 3 how-to-measure pictures from the WHOLE library (built-in guides,
+  // the template project types' guides and every admin-uploaded "Measuring
+  // guide") that best match what's being drawn — they go to the picture model
+  // as a style reference. Always at least one, so the house style carries over.
+  async function mqAiStyleRefs(inp) {
+    const all = (await mqImgLibAll()).filter(x => x.kind === 'measure' && /^https:\/\//.test(x.url));
+    if (!all.length) return [];
+    const stop = new Set('how to measure the a an of for and with your each guide picture image make show arrows arrow measuring measurement measurements length width height ft feet inches'.split(' '));
+    const words = String([inp.style_reference, inp.project_type, inp.prompt].filter(Boolean).join(' ')).toLowerCase().split(/[^a-z]+/).filter(w => w.length > 2 && !stop.has(w)).map(w => w.replace(/(ies)$/, 'y').replace(/s$/, ''));
+    const scored = all.map((x, i) => {
+      const lab = String(x.label || '').toLowerCase() + ' ' + decodeURIComponent(String(x.url).split('/').pop() || '').toLowerCase();
+      let sc = 0; words.forEach(w => { if (lab.includes(w)) sc += (inp.style_reference && String(inp.style_reference).toLowerCase().includes(w)) ? 3 : 1; });
+      return { x, sc, i };
+    }).sort((a, b) => b.sc - a.sc || a.i - b.i);
+    const pick = scored.filter(s => s.sc > 0).slice(0, 3).map(s => s.x);
+    // Fill up with our house-style guides so the look always carries over.
+    const house = ['refacing.jpg', 'countertops.jpg', 'how-to-measure1.jpg'];
+    for (const h of house) { if (pick.length >= 3) break; const g = all.find(x => x.url.endsWith('/' + h)); if (g && !pick.includes(g)) pick.push(g); }
+    return pick.slice(0, 3).map(x => ({ url: x.url, label: x.label || 'Guide' }));
+  }
+  window.mqAiStyleRefs = mqAiStyleRefs;
+  // How-to-measure pictures: one button per matching project type ("Add to Kitchen's guide").
+  function mqAiMeasureBtns(inp, url) {
+    const f = window._mqShopRecord.fields; const rooms = (window._mqRooms || mqJsonObj(f['Room types'], [])) || [];
+    let pick = inp.project_type ? rooms.filter(r => r && mqAiNm(r.name) === mqAiNm(inp.project_type)) : [];
+    if (!pick.length && inp.project_type) pick = rooms.filter(r => r && mqAiNm(r.name).includes(mqAiNm(inp.project_type)));
+    return pick.slice(0, 3).map(r => `<button type="button" class="mq-ai-btn p" onclick="mqAiUseMeasure('${mqEscHtml(r.id)}',${mqEscHtml(JSON.stringify(url))},this)">Add to ${mqEscHtml(r.name)}'s how-to-measure</button>`).join('') || `<button type="button" class="mq-ai-btn" onclick="mqAiGo('rooms')">Open Project types →</button>`;
+  }
+  window.mqAiUseMeasure = async function(rid, url, btn) {
+    try {
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+      const shopRec = window._mqShopRecord, f = shopRec.fields;
+      const rooms = (window._mqRooms || mqJsonObj(f['Room types'], [])).map(r => {
+        if (r.id !== rid) return r;
+        const c = Object.assign({}, r, { hideMeasureGuide: false });
+        if (!String(c.measureImage || '').trim()) c.measureImage = url; else c.measureImages = [...(c.measureImages || []).filter(u => String(u || '').trim()), url];
+        return c;
+      });
+      const upd = { 'Room types': JSON.stringify(rooms) };
+      await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, upd); Object.assign(f, upd);
+      if (window._mqRooms) { window._mqRooms = rooms; try { renderRoomsList(); } catch (e) {} }
+      if (btn) btn.textContent = '✓ Added to the guide';
+    } catch (e) { if (btn) { btn.disabled = false; btn.textContent = 'Try again'; } alert('Could not save: ' + e.message); }
   };
   window.mqAiUseCard = async function(qtId, url, btn) {
     try { if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; } await mqCardSet('qt:' + qtId, { mode: 'image', url }); if (btn) btn.textContent = '✓ Card picture set'; }
