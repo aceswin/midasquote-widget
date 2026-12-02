@@ -3433,14 +3433,15 @@
     };
     // A measurement box only shows once an option that uses it is picked
     // (Jordan, Nov 2026: only Ceiling added -> don't ask for trim length).
-    // Pick-one steps with nothing chosen yet still show their boxes.
+    // Pick-one steps: only the chosen option's measurement — None asks for nothing.
     const usesM = (it, m) => ((it.how === 'meas' && it.meas === m.id) || (it.inst && it.inst.how === 'meas' && it.inst.meas === m.id)) && mqCcRoomOk(it, room);
     const wantsM = (c, m) => {
       if (c.answer === 'one') {
         const sel = document.getElementById(`mq-${p}-cc-${c.id}`);
         const v = sel ? sel.value : '';
         const picked = v && c.items.find(it => it.id === v);
-        return picked ? usesM(picked, m) : c.items.some(it => usesM(it, m));
+        // "None" (or nothing picked yet) asks for nothing (Jordan, Dec 1).
+        return picked ? usesM(picked, m) : false;
       }
       return c.items.some(it => usesM(it, m) && mqCcItemOn(p, c, it, room, 0) && mqCcPickedRaw(p, c, it));
     };
