@@ -7304,6 +7304,7 @@ window.mqphGoToWizard = function() {
                 <option value="any">Any — they add whatever they want (like specialty items)</option>
                 <option value="one">One — they choose a single option (like door styles)</option>
               </select>
+              <div id="mqcc-cat-eachhint" style="display:none;margin-top:8px;padding:9px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:12.5px;color:#92400e;line-height:1.45"></div>
             </div>
             <div class="mqph-field" id="mqcc-cat-opts-wrap" style="display:none"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px"><label style="margin:0">Options</label><span id="mqcc-madd-bar" style="display:none;align-items:center;gap:10px"><a href="#" onclick="event.preventDefault();mqccMaddHelp()" style="font-size:12.5px;font-weight:600;color:#2563eb;text-decoration:none">What's this?</a><button type="button" class="mqph-btn mqph-btn-sm" onclick="mqccMaddOpen()">📏 New measurement</button></span></div>
               <div id="mqcc-madd-help" style="display:none;margin:0 0 12px"></div>
@@ -7822,6 +7823,7 @@ window.mqphGoToWizard = function() {
   };
   function mqccRowsRender() {
     mqccMaddSync();
+    setTimeout(mqccEachHint, 0);
     const box = document.getElementById('mqcc-cat-opts'); if (!box) return;
     const rows = window._mqccRows || (window._mqccRows = []);
     if (!rows.length) rows.push({ name: '', rate: '', how: 'flat' });
@@ -7852,7 +7854,7 @@ window.mqphGoToWizard = function() {
     mqccClose('mqcc-cat-overlay');
     mqccOpenItem(cid, r.id);
   };
-  window.mqccRowSet = function(i, k, v) { const r = (window._mqccRows || [])[i]; if (!r) return; r[k] = v; if (k === 'how') mqccRowsRender(); mqccDraftCatPreview(); };
+  window.mqccRowSet = function(i, k, v) { const r = (window._mqccRows || [])[i]; if (!r) return; r[k] = v; if (k === 'how') mqccRowsRender(); mqccDraftCatPreview(); mqccEachHint(); };
   window.mqccRowAdd = function() { (window._mqccRows = window._mqccRows || []).push({ name: '', rate: '', how: 'flat' }); mqccRowsRender(); const ins = document.querySelectorAll('#mqcc-cat-opts .mqcc-orow input[type=text]'); if (ins.length) ins[ins.length - 1].focus(); };
   window.mqccRowDel = function(i) { const g = (window._mqccRows || []).splice(i, 1)[0]; if (g && g.id) (window._mqccRowsGone = window._mqccRowsGone || []).push(g); mqccRowsRender(); mqccDraftCatPreview(); };
   function mqccRowsFilled() { return (window._mqccRows || []).filter(r => String(r.name || '').trim()); }
@@ -7931,7 +7933,22 @@ window.mqphGoToWizard = function() {
       ${rate > 0 ? `<div style="margin-top:12px;font-size:12.5px;color:#15803d;font-weight:600">e.g. ${sampleN} ${mqccEsc(u)} × ${mqccMoney(rate)} = ${mqccMoney(sampleN * rate)}</div>` : ''}
     </div>`;
   }
+  // Dec 1 (Jordan: "3 small then 2 medium just carried the 3 over"): with
+  // "One", customers get ONE option and ONE "How many?". If options are priced
+  // per item, say how to let them mix sizes.
+  function mqccEachHint() {
+    const h = document.getElementById('mqcc-cat-eachhint'); if (!h) return;
+    const kind = (document.getElementById('mqcc-cat-kind') || {}).value;
+    const one = (document.getElementById('mqcc-cat-answer') || {}).value === 'one';
+    const rows = (window._mqccRows || []).filter(r => String(r.name || '').trim());
+    const each = rows.filter(r => r.how === 'each');
+    const show = kind !== 'meas' && one && each.length >= 2;
+    h.style.display = show ? 'block' : 'none';
+    if (show) h.innerHTML = `💡 With <b>One</b>, customers pick a single option and enter one "How many?" (e.g. 4 Medium windows). Want them to <b>mix</b> — like 3 Small + 2 Medium? Choose <b>Any</b> instead: each option then gets its own count. <a href="#" onclick="event.preventDefault();const s=document.getElementById('mqcc-cat-answer');s.value='any';mqccCatAnswerChanged();" style="color:#92400e;font-weight:700">Switch to Any</a>`;
+  }
+  window.mqccEachHint = mqccEachHint;
   window.mqccCatAnswerChanged = function() {
+    mqccEachHint();
     if (document.getElementById('mqcc-cat-kind').value === 'meas') return;
     const one = document.getElementById('mqcc-cat-answer').value === 'one';
     document.getElementById('mqcc-cat-required-txt').textContent = one
