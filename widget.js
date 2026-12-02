@@ -3815,7 +3815,9 @@
       // steps) use isn't asked for. Only measurements no option uses at all
       // stay on the plain Measurements screen.
       const usedSomewhere = cats.some(c => (c.items || []).some(it => (it.how === 'meas' && it.meas === m.id) || (it.inst && it.inst.how === 'meas' && it.inst.meas === m.id)));
-      const on = box ? wantsM(hit.c, m) : !usedSomewhere;
+      // Dec 1 (Jordan): a measurement no option prices from isn't asked for at
+      // all (it used to sit on the plain Measurements screen).
+      const on = box ? wantsM(hit.c, m) : false;
       f.style.display = on ? '' : 'none';
       if (box && on) used.add(box);
     });
