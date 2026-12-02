@@ -23555,15 +23555,12 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   function mqAiUrl() { return CONFIG.AI_WORKER || ''; }
   function mqAiKey() { return 'mq-ai-chat-' + (((window._mqShopRecord || {}).id) || 'x'); }
   function mqAiSaveLocal() {
-    try { localStorage.setItem(mqAiKey(), JSON.stringify({ msgs: MQAI.msgs.slice(-60), t: Date.now() })); } catch (e) {}
+    try { localStorage.setItem(mqAiKey(), JSON.stringify({ msgs: MQAI.msgs.slice(-60), pending: MQAI.pending || null, t: Date.now() })); } catch (e) {}
   }
   function mqAiLoadLocal() {
-    try { const d = JSON.parse(localStorage.getItem(mqAiKey()) || 'null'); if (d && Array.isArray(d.msgs) && Date.now() - (d.t || 0) < 14 * 864e5) MQAI.msgs = d.msgs; } catch (e) {}
-    // A conversation can't end on unanswered tool calls (e.g. the page was closed on a Create card).
-    const last = MQAI.msgs[MQAI.msgs.length - 1];
-    if (last && last.role === 'assistant' && (last.content || []).some(b => b.type === 'tool_use')) {
-      MQAI.msgs.push({ role: 'user', content: last.content.filter(b => b.type === 'tool_use').map(b => ({ type: 'tool_result', tool_use_id: b.id, content: 'Not done — the user left before answering.' })), _hidden: true });
-    }
+    try { const d = JSON.parse(localStorage.getItem(mqAiKey()) || 'null'); if (d && Array.isArray(d.msgs) && Date.now() - (d.t || 0) < 14 * 864e5) { MQAI.msgs = d.msgs; MQAI.pending = Array.isArray(d.pending) ? d.pending : null; } } catch (e) {}
+    // Cards still waiting when the page was closed stay clickable; typing a
+    // message instead answers them (mqAiSend).
   }
   async function mqAiPost(path, body) {
     const jwt = await mqMemberJwt();
@@ -23766,8 +23763,9 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       <div class="mq-ai-btns">${s.topupUrl ? `<a class="mq-ai-btn p" href="${mqEscHtml(s.topupUrl)}" target="_blank" rel="noopener">Add more AI help</a>` : ''}<button type="button" class="mq-ai-btn" onclick="mqAiRefreshStatus().then(()=>{const A=window._mqAi;if(A.status&&A.status.canChat){A.limit=false;mqAiRender();}})">I've paid — continue</button></div></div>`;
   }
   // Result already sent for this tool call?
-  function mqAiResultOf(id) {
+  function mqAiResultOf(id, msgsOnly) {
     for (const m of MQAI.msgs) for (const b of (m.content || [])) if (b.type === 'tool_result' && b.tool_use_id === id) return b;
+    if (!msgsOnly) for (const b of (MQAI.pending || [])) if (b.tool_use_id === id) return b;
     return null;
   }
   function mqAiCardHtml(b, mi) {
@@ -23874,12 +23872,16 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     mqAiSaveLocal(); mqAiRender();
   }
   // Answer a waiting card, then let the AI continue.
+  // Several cards in one reply (e.g. two price changes): each waits for its own
+  // click. Answers are held until every card is answered, then all go back
+  // to the AI together (Dec 1 — the 2nd card used to be marked "Skipped").
   async function mqAiAnswer(id, text) {
-    const content = (MQAI.pending || []).slice();
-    MQAI.pending = null;
-    const last = [...MQAI.msgs].reverse().find(m => m.role === 'assistant');
-    (last ? last.content : []).filter(b => b.type === 'tool_use' && b.id !== id && !content.some(r => r.tool_use_id === b.id) && !mqAiResultOf(b.id)).forEach(b => content.push({ type: 'tool_result', tool_use_id: b.id, content: 'Skipped.' }));
+    const content = (MQAI.pending || []).filter(r => r.tool_use_id !== id);
     content.push({ type: 'tool_result', tool_use_id: id, content: text });
+    const last = [...MQAI.msgs].reverse().find(m => m.role === 'assistant');
+    const open = (last ? last.content : []).filter(b => b.type === 'tool_use' && !content.some(r => r.tool_use_id === b.id) && !mqAiResultOf(b.id, true));
+    if (open.length) { MQAI.pending = content; mqAiSaveLocal(); mqAiRender(); return; }
+    MQAI.pending = null;
     MQAI.msgs.push({ role: 'user', content, _hidden: true });
     mqAiSaveLocal();
     await mqAiTurn();
