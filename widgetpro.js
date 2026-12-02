@@ -10961,11 +10961,12 @@
     // already-parsed — and falls back to a single lump-sum line rather than
     // a blank, broken-looking editor if the field is missing or malformed.
     function mqParseSavedLineItems(raw, fallbackLabel, fallbackAmt) {
-      if (Array.isArray(raw)) return raw.map(l => ({ label: l.label || '', cost: parseFloat(l.cost) || 0 }));
+      const keep = l => (l && l.head) ? { head: true, label: l.label || '', cost: 0 } : { label: l.label || '', cost: parseFloat(l.cost) || 0 };
+      if (Array.isArray(raw)) return raw.map(keep);
       if (typeof raw === 'string' && raw.trim()) {
         try {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed.map(l => ({ label: l.label || '', cost: parseFloat(l.cost) || 0 }));
+          if (Array.isArray(parsed)) return parsed.map(keep);
         } catch(e) { console.error('Could not parse this proposal\'s saved line items — falling back to one line', e); }
       }
       return [{ label: fallbackLabel || 'Amount', cost: parseFloat(fallbackAmt) || 0 }];
@@ -11151,16 +11152,13 @@
         <div id="mq-prop-photos" style="border-top:1px solid #e5e7eb;padding-top:12px;margin-bottom:14px">${mqPropPhotosHtml(state)}</div>
 
         <div style="border-top:1px solid #e5e7eb;padding-top:12px;margin-bottom:8px">
-          <div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:8px">Line items — edit prices before generating</div>
-          <div>
-            ${state.lines.map((l, i) => `
-              <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
-                <input type="text" value="${(l.label||'').replace(/"/g,'&quot;')}" oninput="mqProposalLineChanged(${i},'label',this.value)" style="flex:1;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:13px"/>
-                <input type="number" value="${l.cost}" oninput="mqProposalLineChanged(${i},'cost',this.value); mqUpdateProposalSummary()" style="width:90px;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:13px"/>
-                <button onclick="mqRemoveProposalLine(${i})" style="background:none;border:none;color:#dc2626;font-size:16px;cursor:pointer;padding:0 4px">✕</button>
-              </div>`).join('')}
+          <div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:2px">Line items — edit prices before generating</div>
+          <div style="font-size:11.5px;color:#6b7280;margin-bottom:8px">Drag <strong>⠿</strong> or use the arrows to reorder. Add headers to split the list into sections.</div>
+          <div id="mq-prop-lines">${mqPropLinesHtml(state, f)}</div>
+          <div style="display:flex;gap:16px;flex-wrap:wrap">
+            <button onclick="mqAddProposalLine()" style="font-size:12px;color:#2563eb;background:none;border:none;cursor:pointer;font-weight:600;padding:4px 0">+ Add a line</button>
+            <button onclick="mqAddProposalHeader()" style="font-size:12px;color:#2563eb;background:none;border:none;cursor:pointer;font-weight:600;padding:4px 0">+ Add a header</button>
           </div>
-          <button onclick="mqAddProposalLine()" style="font-size:12px;color:#2563eb;background:none;border:none;cursor:pointer;font-weight:600;padding:4px 0">+ Add a line</button>
         </div>
 
         <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;cursor:pointer;margin-bottom:14px">
@@ -11222,13 +11220,96 @@
       if (totalEl) totalEl.textContent = total.toFixed(2);
       if (depositEl) depositEl.textContent = depositAmt.toFixed(2);
     };
+    // Line rows (Dec 2026): items and section headers, reorderable. Only
+    // this list re-renders on a move/add/remove, so the rest of the form
+    // (and the scroll position) stays put.
+    function mqPropTplSec() {
+      const st = window._mqProposalState || {};
+      const t = (window._mqProposalTemplates || []).find(x => x.id === st.templateId) || (window._mqProposalTemplates || [])[0];
+      try { return mqPropSec(mqLhParse(t && t.fields['Letterhead settings'])); } catch (e) { return mqPropSec(); }
+    }
+    function mqPropLinesHtml(state) {
+      const sec = mqPropTplSec();
+      const n = state.lines.length;
+      const arrow = (i, d, dis) => `<button type="button" onclick="mqMoveProposalLine(${i},${d})" ${dis ? 'disabled' : ''} title="Move ${d < 0 ? 'up' : 'down'}" style="display:block;background:none;border:none;padding:0 3px;height:15px;line-height:15px;font-size:10px;color:${dis ? '#d1d5db' : '#6b7280'};cursor:${dis ? 'default' : 'pointer'}">${d < 0 ? '▲' : '▼'}</button>`;
+      return state.lines.map((l, i) => `
+        <div class="mq-prop-line" data-i="${i}" style="display:flex;gap:6px;align-items:center;margin-bottom:6px${l.head ? ';margin-top:10px' : ''}">
+          <span class="mq-prop-grip" onpointerdown="mqPropDragStart(event,${i})" title="Drag to reorder" style="width:18px;flex-shrink:0;text-align:center;color:#6b7280;font-size:16px;cursor:grab;user-select:none;touch-action:none">⠿</span>
+          ${l.head
+            ? `<input type="text" value="${(l.label||'').replace(/"/g,'&quot;')}" oninput="mqProposalLineChanged(${i},'label',this.value)" placeholder="Header, e.g. Materials" style="flex:1;min-width:0;padding:7px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.03em;background:${sec.bg};color:${sec.tx}"/>`
+            : `<input type="text" value="${(l.label||'').replace(/"/g,'&quot;')}" oninput="mqProposalLineChanged(${i},'label',this.value)" style="flex:1;min-width:0;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:13px"/>
+          <input type="number" value="${l.cost}" oninput="mqProposalLineChanged(${i},'cost',this.value); mqUpdateProposalSummary()" style="width:84px;flex-shrink:0;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:13px"/>`}
+          <span style="display:flex;flex-direction:column;flex-shrink:0">${arrow(i, -1, i === 0)}${arrow(i, 1, i === n - 1)}</span>
+          <button onclick="mqRemoveProposalLine(${i})" title="${l.head ? 'Remove this header' : 'Remove this line'}" style="background:none;border:none;color:#dc2626;font-size:16px;cursor:pointer;padding:0 2px;flex-shrink:0">✕</button>
+        </div>`).join('');
+    }
+    function mqPropLinesRefresh(focusIdx) {
+      const box = document.getElementById('mq-prop-lines');
+      if (!box) { mqRenderProposalModalBody(); return; }
+      box.innerHTML = mqPropLinesHtml(window._mqProposalState);
+      if (focusIdx != null) {
+        const inp = box.querySelector(`.mq-prop-line[data-i="${focusIdx}"] input`);
+        if (inp && !(window.matchMedia && matchMedia('(pointer:coarse)').matches)) inp.focus();
+      }
+      mqUpdateProposalSummary();
+    }
     window.mqRemoveProposalLine = function(i) {
       window._mqProposalState.lines.splice(i, 1);
-      mqRenderProposalModalBody();
+      mqPropLinesRefresh();
     };
     window.mqAddProposalLine = function() {
       window._mqProposalState.lines.push({ label: '', cost: 0 });
-      mqRenderProposalModalBody();
+      mqPropLinesRefresh(window._mqProposalState.lines.length - 1);
+    };
+    window.mqAddProposalHeader = function() {
+      window._mqProposalState.lines.push({ head: true, label: '', cost: 0 });
+      mqPropLinesRefresh(window._mqProposalState.lines.length - 1);
+    };
+    window.mqMoveProposalLine = function(i, d) {
+      const L = window._mqProposalState.lines, j = i + d;
+      if (j < 0 || j >= L.length) return;
+      [L[i], L[j]] = [L[j], L[i]];
+      mqPropLinesRefresh();
+    };
+    // Pointer drag (mouse + finger): the row follows the pointer; the others
+    // slide out of its way; dropping saves the new order.
+    window.mqPropDragStart = function(ev, from) {
+      const box = document.getElementById('mq-prop-lines');
+      const row = ev.target.closest('.mq-prop-line');
+      if (!box || !row) return;
+      ev.preventDefault();
+      const rows = [...box.querySelectorAll('.mq-prop-line')];
+      const rects = rows.map(r => r.getBoundingClientRect());
+      const startY = ev.clientY, h = rects[from].height + 6;
+      let to = from;
+      row.style.position = 'relative'; row.style.zIndex = '5'; row.style.background = '#fff';
+      row.style.boxShadow = '0 4px 14px rgba(0,0,0,0.15)'; row.style.borderRadius = '6px';
+      rows.forEach(r => { if (r !== row) r.style.transition = 'transform 0.12s'; });
+      const move = e => {
+        const dy = e.clientY - startY;
+        row.style.transform = `translateY(${dy}px)`;
+        const mid = rects[from].top + rects[from].height / 2 + dy;
+        to = from;
+        rects.forEach((rc, k) => {
+          if (k < from && mid < rc.top + rc.height / 2) to = Math.min(to, k);
+          if (k > from && mid > rc.top + rc.height / 2) to = Math.max(to, k);
+        });
+        rows.forEach((r, k) => {
+          if (k === from) return;
+          r.style.transform = (from < to && k > from && k <= to) ? `translateY(${-h}px)` : (to < from && k >= to && k < from) ? `translateY(${h}px)` : '';
+        });
+      };
+      const up = () => {
+        document.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerup', up);
+        document.removeEventListener('pointercancel', up);
+        const L = window._mqProposalState.lines;
+        if (to !== from) { const [x] = L.splice(from, 1); L.splice(to, 0, x); }
+        mqPropLinesRefresh();
+      };
+      document.addEventListener('pointermove', move);
+      document.addEventListener('pointerup', up);
+      document.addEventListener('pointercancel', up);
     };
 
     function mqEscapeHtml(s) {
@@ -11236,14 +11317,53 @@
         .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
 
-    function mqBuildProposalItemsHtml(lines, showPrices, accent, radius) {
+    // Section headers (Dec 2026, from a flooring quote Jordan liked): a line
+    // saved as { head: true, label } is a coloured header row that splits the
+    // list into sections ("FLOORING LABOUR", "MATERIALS"…). Headers have no
+    // price and never count toward the totals. If the template says so, each
+    // headed section ends with its own subtotal row. Colours come from the
+    // template's letterhead settings (secBg / secText / secSub) — no new
+    // Airtable field. Keep IDENTICAL to mqPropSecRows in dashboard.js.
+    function mqPropSec(lh) {
+      lh = lh || {};
+      return { bg: lh.secBg || '#e8edf5', tx: lh.secText || '#111827', sub: lh.secSub !== false };
+    }
+    function mqPropSecRows(lines, showPrices, sec) {
+      const out = []; let cur = null, sum = 0, cnt = 0, n = 0;
+      const close = () => { if (cur != null && sec.sub && showPrices && cnt) out.push({ t: 's', label: cur + ' subtotal', cost: sum }); };
+      (lines || []).forEach(l => {
+        if (l && l.head) {
+          const lab = String(l.label || '').trim();
+          if (!lab) return;
+          close(); cur = lab; sum = 0; cnt = 0; n = 0;
+          out.push({ t: 'h', label: lab });
+          return;
+        }
+        out.push({ t: 'i', l, n: n++ });
+        sum += parseFloat(l.cost) || 0; cnt++;
+      });
+      close();
+      return out;
+    }
+    const MQ_SEC_PRINT = '-webkit-print-color-adjust:exact;print-color-adjust:exact;';
+
+    function mqBuildProposalItemsHtml(lines, showPrices, accent, radius, sec) {
+      sec = sec || mqPropSec();
       const R = Math.max(0, Math.min(40, radius == null || radius === '' || isNaN(+radius) ? 10 : +radius));
-      const rows = (lines||[]).map((l, i) => showPrices ? `
+      const cs = showPrices ? 2 : 1;
+      const rows = mqPropSecRows(lines, showPrices, sec).map(r => {
+        if (r.t === 'h') return `
+        <tr style="break-after:avoid;page-break-after:avoid"><td colspan="${cs}" style="${MQ_SEC_PRINT}background:${sec.bg};color:${sec.tx};padding:10px 14px;font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;border-bottom:1px solid #e5e7eb">${mqEscapeHtml(r.label)}</td></tr>`;
+        if (r.t === 's') return `
+        <tr><td style="padding:11px 14px;border-bottom:1px solid #e5e7eb;font-weight:800">${mqEscapeHtml(r.label)}</td><td style="padding:11px 14px;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap;font-weight:800">${CUR()}${r.cost.toFixed(2)}</td></tr>`;
+        const l = r.l, i = r.n;
+        return showPrices ? `
         <tr style="background:${i%2===0?'#ffffff':'#fafafa'}">
           <td style="padding:12px 14px;border-bottom:1px solid #eee">${mqEscapeHtml(l.label)}</td>
           <td style="padding:12px 14px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap;font-weight:600">${CUR()}${(parseFloat(l.cost)||0).toFixed(2)}</td>
         </tr>` : `
-        <tr style="background:${i%2===0?'#ffffff':'#fafafa'}"><td style="padding:12px 14px;border-bottom:1px solid #eee">${mqEscapeHtml(l.label)}</td></tr>`).join('');
+        <tr style="background:${i%2===0?'#ffffff':'#fafafa'}"><td style="padding:12px 14px;border-bottom:1px solid #eee">${mqEscapeHtml(l.label)}</td></tr>`;
+      }).join('');
       return `<div style="margin:12px 0;border-radius:${R}px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.08)"><table style="width:100%;border-collapse:collapse;margin:0">
         <thead><tr style="background:${accent}">
           <th style="text-align:left;font-size:12px;color:#fff;text-transform:uppercase;letter-spacing:0.04em;padding:12px 14px;font-weight:700">Item</th>
@@ -11253,27 +11373,39 @@
       </table></div>`;
     }
 
+    // Header + subtotal rows for the two box-less lists below.
+    function mqPropSecPlainRow(r, sec) {
+      if (r.t === 'h') return `
+        <div class="mq-keep" style="${MQ_SEC_PRINT}background:${sec.bg};color:${sec.tx};padding:8px 10px;margin-top:12px;font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;break-after:avoid;page-break-after:avoid">${mqEscapeHtml(r.label)}</div>`;
+      return `
+        <div class="mq-keep" style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #d1d5db;font-weight:800">
+          <span>${mqEscapeHtml(r.label)}</span><span>${CUR()}${r.cost.toFixed(2)}</span>
+        </div>`;
+    }
+
     // Same list, no box — no colored header, no shading, no shadow. Item
     // name in bold, price plain, same font as the rest of the body. For
     // shops whose existing paper proposal already has its own look and
     // just needs the numbers, not another visual style layered on top.
-    function mqBuildProposalItemsPlainHtml(lines, showPrices) {
-      const rows = (lines||[]).map(l => showPrices ? `
+    function mqBuildProposalItemsPlainHtml(lines, showPrices, sec) {
+      sec = sec || mqPropSec();
+      const rows = mqPropSecRows(lines, showPrices, sec).map(r => r.t !== 'i' ? mqPropSecPlainRow(r, sec) : showPrices ? `
         <div class="mq-keep" style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #e5e7eb">
-          <strong>${mqEscapeHtml(l.label)}</strong><span>${CUR()}${(parseFloat(l.cost)||0).toFixed(2)}</span>
+          <strong>${mqEscapeHtml(r.l.label)}</strong><span>${CUR()}${(parseFloat(r.l.cost)||0).toFixed(2)}</span>
         </div>` : `
-        <div class="mq-keep" style="padding:6px 0;border-bottom:1px solid #e5e7eb"><strong>${mqEscapeHtml(l.label)}</strong></div>`).join('');
+        <div class="mq-keep" style="padding:6px 0;border-bottom:1px solid #e5e7eb"><strong>${mqEscapeHtml(r.l.label)}</strong></div>`).join('');
       return `<div style="margin:12px 0">${rows}</div>`;
     }
 
     // Same as above but regular weight, not bold — for shops who'd rather
     // the item name read the same as everything else in the body.
-    function mqBuildProposalItemsPlainLightHtml(lines, showPrices) {
-      const rows = (lines||[]).map(l => showPrices ? `
+    function mqBuildProposalItemsPlainLightHtml(lines, showPrices, sec) {
+      sec = sec || mqPropSec();
+      const rows = mqPropSecRows(lines, showPrices, sec).map(r => r.t !== 'i' ? mqPropSecPlainRow(r, sec) : showPrices ? `
         <div class="mq-keep" style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #e5e7eb">
-          <span>${mqEscapeHtml(l.label)}</span><span>${CUR()}${(parseFloat(l.cost)||0).toFixed(2)}</span>
+          <span>${mqEscapeHtml(r.l.label)}</span><span>${CUR()}${(parseFloat(r.l.cost)||0).toFixed(2)}</span>
         </div>` : `
-        <div class="mq-keep" style="padding:6px 0;border-bottom:1px solid #e5e7eb"><span>${mqEscapeHtml(l.label)}</span></div>`).join('');
+        <div class="mq-keep" style="padding:6px 0;border-bottom:1px solid #e5e7eb"><span>${mqEscapeHtml(r.l.label)}</span></div>`).join('');
       return `<div style="margin:12px 0">${rows}</div>`;
     }
 
@@ -11645,9 +11777,11 @@
 
       const accent = f['Accent colour'] || '#1a3a6b';
       const dateStr = new Date().toLocaleDateString();
-      const itemsHtml = mqBuildProposalItemsHtml(state.lines, state.showPrices, accent, (() => { try { return mqLhParse(f['Letterhead settings']).itemsRadius; } catch (e) { return 10; } })());
-      const itemsPlainHtml = mqBuildProposalItemsPlainHtml(state.lines, state.showPrices);
-      const itemsPlainLightHtml = mqBuildProposalItemsPlainLightHtml(state.lines, state.showPrices);
+      const lhSec = (() => { try { return mqLhParse(f['Letterhead settings']); } catch (e) { return {}; } })();
+      const sec = mqPropSec(lhSec);
+      const itemsHtml = mqBuildProposalItemsHtml(state.lines, state.showPrices, accent, lhSec.itemsRadius == null ? 10 : lhSec.itemsRadius, sec);
+      const itemsPlainHtml = mqBuildProposalItemsPlainHtml(state.lines, state.showPrices, sec);
+      const itemsPlainLightHtml = mqBuildProposalItemsPlainLightHtml(state.lines, state.showPrices, sec);
       const itemsHeaderHtml = mqBuildItemsHeaderHtml(state.showPrices, accent);
       const signatureHtml = mqBuildSignatureLineHtml();
       const hrHtml = mqBuildHrHtml();
