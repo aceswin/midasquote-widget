@@ -23978,8 +23978,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     if (!s) return;
     if (s.admin) { el.innerHTML = '<span>Admin — unlimited</span>'; return; }
     const left = Math.max(0, 100 - s.pctUsed);
-    el.innerHTML = `<span>${s.free ? 'Free AI help' : 'AI help this month'}</span><span class="mq-ai-bar"><i style="width:${left}%;background:${left < 15 ? '#dc2626' : left < 40 ? '#d97706' : '#16a34a'}"></i></span><span>${left}% left${s.extraLeftPct ? ` + ${s.extraLeftPct}% extra` : ''}</span>
-      <span title="Picture credits">🎨 ${s.images} picture${s.images === 1 ? '' : 's'}</span>${s.imagePackUrl ? `<a href="${mqEscHtml(s.imagePackUrl)}" target="_blank" rel="noopener" style="color:#1d4ed8">Buy ${s.imagePackCount} pictures</a>` : ''}`;
+    el.innerHTML = `<span>${s.free ? 'Free AI help' : 'AI help this month'}</span><span class="mq-ai-bar"><i style="width:${left}%;background:${left < 15 ? '#dc2626' : left < 40 ? '#d97706' : '#16a34a'}"></i></span><span>${left}% left${s.extraLeftPct ? ` + ${s.extraLeftPct > 100 ? (s.extraLeftPct / 100).toFixed(1) + '× top-up' : s.extraLeftPct + '% extra'}` : ''}</span>
+      <span title="Picture credits">🎨 ${s.images} picture${s.images === 1 ? '' : 's'}</span>${s.imagePackUrl ? `<a href="${mqEscHtml(s.imagePackUrl)}" target="_blank" rel="noopener" style="color:#1d4ed8">Buy ${s.imagePackCount}</a>` : ''}${s.imageBigUrl ? `<a href="${mqEscHtml(s.imageBigUrl)}" target="_blank" rel="noopener" style="color:#1d4ed8;font-weight:700">Buy ${s.imageBigCount} (best value)</a>` : ''}`;
   }
 
   // ── Rendering ──
@@ -24032,7 +24032,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   function mqAiLimitHtml() {
     const s = MQAI.status || {};
     return `<div class="mq-ai-card"><h5>${s.free ? "You've used your free AI help" : "You've used this month's AI help"}</h5><p style="margin:0 0 10px">${s.free ? 'Want to keep going? Add more for a small one-time fee. Paid plans also get fresh AI help every month.' : 'Your AI help resets on the 1st. Want to keep going now? Add more for a small one-time fee.'}</p>
-      <div class="mq-ai-btns">${s.topupUrl ? `<a class="mq-ai-btn p" href="${mqEscHtml(s.topupUrl)}" target="_blank" rel="noopener">Add more AI help</a>` : ''}<button type="button" class="mq-ai-btn" onclick="mqAiRefreshStatus().then(()=>{const A=window._mqAi;if(A.status&&A.status.canChat){A.limit=false;mqAiRender();}})">I've paid — continue</button></div></div>`;
+      <div class="mq-ai-btns">${s.topupUrl ? `<a class="mq-ai-btn${s.topupBigUrl ? '' : ' p'}" href="${mqEscHtml(s.topupUrl)}" target="_blank" rel="noopener">${s.topupBigUrl ? 'Add more AI help — $5' : 'Add more AI help'}</a>` : ''}${s.topupBigUrl ? `<a class="mq-ai-btn p" href="${mqEscHtml(s.topupBigUrl)}" target="_blank" rel="noopener">⭐ Best value — $20 (4.5× more)</a>` : ''}<button type="button" class="mq-ai-btn" onclick="mqAiRefreshStatus().then(()=>{const A=window._mqAi;if(A.status&&A.status.canChat){A.limit=false;mqAiRender();}})">I've paid — continue</button></div></div>`;
   }
   // Result already sent for this tool call?
   function mqAiResultOf(id, msgsOnly) {
@@ -24076,7 +24076,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       if (res) return `<div class="mq-ai-card" style="color:#6b7280">${mqEscHtml(ui.msg || 'No picture made.')}</div>`;
       const none = !s.admin && !(s.images > 0);
       return `<div class="mq-ai-card"><h5>🎨 Make this picture?</h5><div style="color:#374151;margin-bottom:10px">${mqEscHtml(String(inp.prompt || '').slice(0, 400))}</div>
-        ${none ? `<p style="margin:0 0 8px">You're out of picture credits.</p><div class="mq-ai-btns">${s.imagePackUrl ? `<a class="mq-ai-btn p" href="${mqEscHtml(s.imagePackUrl)}" target="_blank" rel="noopener">Buy ${s.imagePackCount || 20} pictures</a>` : ''}<button type="button" class="mq-ai-btn" onclick="mqAiRefreshStatus().then(mqAiRender)">I've bought them</button><button type="button" class="mq-ai-btn" onclick="mqAiDecline('${b.id}', true)">Skip</button></div>`
+        ${none ? `<p style="margin:0 0 8px">You're out of picture credits.</p><div class="mq-ai-btns">${s.imagePackUrl ? `<a class="mq-ai-btn${s.imageBigUrl ? '' : ' p'}" href="${mqEscHtml(s.imagePackUrl)}" target="_blank" rel="noopener">Buy ${s.imagePackCount || 20} pictures${s.imageBigUrl ? ' — $5' : ''}</a>` : ''}${s.imageBigUrl ? `<a class="mq-ai-btn p" href="${mqEscHtml(s.imageBigUrl)}" target="_blank" rel="noopener">⭐ Best value — ${s.imageBigCount || 90} pictures for $20</a>` : ''}<button type="button" class="mq-ai-btn" onclick="mqAiRefreshStatus().then(mqAiRender)">I've bought them</button><button type="button" class="mq-ai-btn" onclick="mqAiDecline('${b.id}', true)">Skip</button></div>`
           : `<div class="mq-ai-btns"><button type="button" class="mq-ai-btn p" onclick="mqAiMakeImage('${b.id}',this)">Make it${s.admin ? '' : ` (uses 1 of ${s.images})`}</button><button type="button" class="mq-ai-btn" onclick="mqAiDecline('${b.id}')">Change it</button></div>`}
       </div>`;
     }
