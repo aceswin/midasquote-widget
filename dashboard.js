@@ -3756,11 +3756,12 @@ ${W} .mqs2-fhead{position:static}
             <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:1rem 1.25rem;margin-bottom:1.5rem;font-size:13px;color:#92400e;line-height:1.7">
               <strong>💡 How to add a photo:</strong><br>
               <strong>Option 1 —</strong> Click <em>"📤 Upload a photo"</em> on any item below and choose a photo straight from your device — easiest option, hosted permanently for you.<br>
-              <strong>Option 2 —</strong> Click <em>"📷 Choose from library"</em> to pick from our curated <span data-mq-gen="">cabinet &amp; countertop </span>photo collection.<br>
+              <strong>Option 2 —</strong> Click <em>"📷 Choose from library"</em> to pick from our curated <span data-mq-gen="">cabinet &amp; countertop </span>photo collection, or from <strong>⭐ Your photos</strong> (every photo you've added before).<br>
               <strong>Option 3 —</strong> Already have a photo hosted somewhere reliable? Paste its direct image link instead — just avoid social media links, since those expire and will eventually break.
             </div>
             <div id="mq-products-msg"></div>
             <div id="mq-prod-fbar"></div>
+            <div id="mq-mylib"></div>
             <div id="mq-products-content"><div class="mq-loading">Loading your products...</div></div>
           </div>
 
@@ -5921,6 +5922,9 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     if (!res.ok || !data.success) {
       throw new Error(data.error || 'Upload failed');
     }
+    // Your library (Dec 2026): every photo a shop uploads is remembered so
+    // it can be reused later from My Products.
+    if (category !== 'logos') { try { window.mqMyLibAdd && window.mqMyLibAdd(data.url, (file && file.name) || ''); } catch (e) {} }
     return data.url;
   }
 
@@ -12160,6 +12164,8 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     document.getElementById('mq-photo-picker').style.display = 'flex';
     mqPickerCrumb('');
 
+    window._mqPickerCat = cat;
+    mqPickerTabs('lib');
     const ctx = mqPickerCustomQt(cat);
     if (ctx) {
       // Option in one of your own steps → picture folders.
@@ -12173,6 +12179,37 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     const photos = await fetchPhotoFolder(cat);
     mqPickerRenderPhotos(photos);
   };
+  // "⭐ Your photos" / "MidasQuote library" switch above the picker (Dec 2026).
+  function mqPickerTabs(on) {
+    let t = document.getElementById('mq-picker-tabs');
+    const grid = document.getElementById('mq-picker-grid'); if (!grid) return;
+    if (!t) { t = document.createElement('div'); t.id = 'mq-picker-tabs'; t.style.cssText = 'display:flex;gap:6px;padding:.75rem 1.25rem 0;flex-wrap:wrap'; const row = grid.parentNode; row.parentNode.insertBefore(t, row.parentNode.children[1]); }
+    if (window.mqMyLibLocked && window.mqMyLibLocked()) { t.style.display = 'none'; return; }
+    t.style.display = 'flex';
+    const b = (k, l) => `<button type="button" onclick="mqPickerTab('${k}')" style="border:1px solid ${on === k ? '#111827' : '#d1d5db'};background:${on === k ? '#111827' : '#fff'};color:${on === k ? '#fff' : '#374151'};border-radius:8px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer">${l}</button>`;
+    t.innerHTML = b('mine', '⭐ Your photos') + b('lib', 'MidasQuote library');
+  }
+  window.mqPickerTab = async function (k) {
+    mqPickerTabs(k);
+    const grid = document.getElementById('mq-picker-grid');
+    if (k === 'mine') {
+      mqPickerCrumb('');
+      grid.innerHTML = mqPickerNote('Loading your photos...');
+      const list = await window.mqMyLibList();
+      if (!list.length) { grid.innerHTML = mqPickerNote('No photos of your own yet.<br>Photos you upload anywhere in your dashboard show up here so you can reuse them.'); return; }
+      return mqPickerRenderPhotos(list.map(x => ({ url: x.u, label: x.n || 'Your photo' })));
+    }
+    const cat = window._mqPickerCat, ctx = mqPickerCustomQt(cat);
+    if (ctx) {
+      const folders = await mqQtLibFolders();
+      const want = [mqSlug(ctx.qtName), mqSlug(ctx.stepName)].filter(Boolean);
+      const hit = (folders || []).find(f => want.includes(mqSlug(f.folder)));
+      return hit ? mqPickerOpenFolder(hit, ctx) : mqPickerShowFolders(ctx);
+    }
+    mqPickerCrumb('');
+    mqPickerRenderPhotos(await fetchPhotoFolder(cat));
+  };
+
   function mqPickerRenderPhotos(photos) {
     const grid = document.getElementById('mq-picker-grid');
 
@@ -12202,6 +12239,147 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
       card.onmouseout = () => { card.style.borderColor = '#e5e7eb'; };
     });
   };
+
+  // ── Your library (Dec 2026, Jordan) ─────────────────────────────────
+  // Every photo a shop has added, so it can be reused on other items.
+  // Two sources: (1) photos uploaded since this shipped, remembered in the
+  // shop's own row "MQSTUDIO:__imglib" in the Proposal templates table
+  // (Body {lib:[{u,n,t}], x:[removed urls]} — no "v", so Design Studio's
+  // My templates ignores it, and Pro skips every MQSTUDIO: row); (2) every
+  // photo already used anywhere in the shop (item photos, option photos,
+  // project type covers / how-to-measure pictures, card pictures), so older
+  // uploads show too. MidasQuote's own library pictures aren't listed.
+  // Free (Demo) shops: locked, like every other new-photo action there.
+  const MQ_MYLIB_NAME = 'MQSTUDIO:__imglib';
+  let _mqMyLib = null, _mqMyLibP = null, _mqMyLibQ = Promise.resolve();
+  window.mqMyLibLocked = () => (window._mqShopRecord?.fields?.['Plan'] || '') === 'Demo';
+  function mqMyLibLoad(force) {
+    if (_mqMyLibP && !force) return _mqMyLibP;
+    const tok = String((window._mqShopRecord?.fields || {})['Shop token'] || '').replace(/"/g, '');
+    _mqMyLibP = atGet(CONFIG.PROPOSAL_TEMPLATES_TABLE, `AND(FIND("${tok}", ARRAYJOIN({Shop token (lookup)})), {Template name} = "${MQ_MYLIB_NAME}")`)
+      .then(rows => {
+        const r = (rows || [])[0]; let b = {};
+        try { b = JSON.parse((r && r.fields['Body']) || '{}') || {}; } catch (e) { b = {}; }
+        _mqMyLib = { id: r ? r.id : null, lib: Array.isArray(b.lib) ? b.lib : [], x: Array.isArray(b.x) ? b.x : [] };
+        return _mqMyLib;
+      })
+      .catch(e => { console.warn('Your library could not load', e); _mqMyLib = _mqMyLib || { id: null, lib: [], x: [] }; return _mqMyLib; });
+    return _mqMyLibP;
+  }
+  function mqMyLibSave() {
+    _mqMyLibQ = _mqMyLibQ.then(async () => {
+      const L = _mqMyLib; if (!L) return;
+      // Stay well under Airtable's 100,000-character limit: oldest go first.
+      let body = JSON.stringify({ lib: L.lib, x: L.x });
+      while (body.length > 90000 && L.lib.length) { L.lib.shift(); body = JSON.stringify({ lib: L.lib, x: L.x }); }
+      while (body.length > 90000 && L.x.length) { L.x.shift(); body = JSON.stringify({ lib: L.lib, x: L.x }); }
+      const shopRec = window._mqShopRecord; if (!shopRec) return;
+      try {
+        if (L.id) await atUpdate(CONFIG.PROPOSAL_TEMPLATES_TABLE, L.id, { 'Body': body });
+        else { const rec = await atCreate(CONFIG.PROPOSAL_TEMPLATES_TABLE, { 'Shop': [shopRec.id], 'Template name': MQ_MYLIB_NAME, 'Body': body }); if (rec && rec.id) L.id = rec.id; }
+      } catch (e) { console.warn('Your library could not save', e); }
+    });
+    return _mqMyLibQ;
+  }
+  const mqMyLibNorm = u => String(u || '').trim();
+  window.mqMyLibAdd = async function (url, name) {
+    url = mqMyLibNorm(url); if (!/^https?:\/\//i.test(url)) return;
+    await mqMyLibLoad();
+    const L = _mqMyLib;
+    L.x = L.x.filter(u => u !== url);
+    if (!L.lib.some(e => e.u === url)) L.lib.push({ u: url, n: String(name || '').replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim().slice(0, 60), t: Date.now() });
+    await mqMyLibSave();
+    if (document.getElementById('mq-mylib-grid')) mqMyLibRender();
+  };
+  // Photos already used in the shop (older uploads, pasted links).
+  function mqMyLibUsed() {
+    const f = (window._mqShopRecord || {}).fields || {}, out = [];
+    const isOurs = u => /github\.io|githubusercontent\.com|youtube\.com|youtu\.be|vimeo\.com|loom\.com|img\.youtube/i.test(u);
+    const add = (u, n) => { u = mqMyLibNorm(u); if (/^https?:\/\/\S+$/i.test(u) && !isOurs(u) && !/\.(mp4|mov|webm)(\?|$)/i.test(u)) out.push({ u, n: n || '' }); };
+    const walk = (v, n) => { if (typeof v === 'string') add(v, n); else if (Array.isArray(v)) v.forEach(x => walk(x, n)); else if (v && typeof v === 'object') Object.values(v).forEach(x => walk(x, n)); };
+    const J = k => { try { return JSON.parse(f[k] || 'null'); } catch (e) { return null; } };
+    const photos = J('Photos') || {};
+    const keyName = k => { const m = String(k).match(/^li_(?:cc_[a-z0-9]+|trim_[a-z]+|tall_cabinet|[a-z]+)_(.+?)(?:_v[a-z0-9]+)?$/i); if (!m) return ''; const t = m[1].replace(/_+/g, ' ').trim(); return t ? t[0].toUpperCase() + t.slice(1) : ''; };
+    Object.entries(photos).forEach(([k, u]) => { if (!/^__/.test(k)) walk(u, keyName(k)); });
+    (window._mqLineItems || []).forEach(r => { try { const c = JSON.parse((r.fields || {})['Custom pricing'] || '{}'); if (c && c.ph) walk(c.ph, (r.fields || {})['Name'] || ''); } catch (e) {} });
+    (J('Room types') || []).forEach(r => { if (!r) return; add(r.coverImage, r.name); add(r.image, r.name); add(r.measureImage, r.name); walk(r.measureImages || [], r.name); });
+    const tabs = J('Hidden widget tabs') || {};
+    (tabs.quoteTypes || []).forEach(q => { if (q && q.card && q.card.url) add(q.card.url, q.name); });
+    Object.values(tabs.builtinCards || {}).forEach(c => { if (c && c.url) add(c.url, ''); });
+    return out;
+  }
+  window.mqMyLibList = async function () {
+    await mqMyLibLoad();
+    // MidasQuote's own picture library (Project types → Choose from library)
+    // isn't "yours", so photos picked from it aren't listed.
+    if (!window._mqMyLibOurs) { try { window._mqMyLibOurs = new Set((await mqImgLibAll()).map(x => x.url)); } catch (e) { window._mqMyLibOurs = new Set(); } }
+    const L = _mqMyLib, gone = new Set(L.x), seen = new Set(), out = [];
+    [...L.lib].reverse().concat(mqMyLibUsed().filter(e => !window._mqMyLibOurs.has(e.u))).forEach(e => { if (!e.u || gone.has(e.u) || seen.has(e.u)) return; seen.add(e.u); out.push(e); });
+    return out;
+  };
+  window.mqMyLibRemove = async function (url) {
+    if (!confirm('Remove this photo from Your library?\n\nItems already using it keep it. It just won\'t be listed here to reuse.')) return;
+    await mqMyLibLoad();
+    const L = _mqMyLib;
+    L.lib = L.lib.filter(e => e.u !== url);
+    if (!L.x.includes(url)) L.x.push(url);
+    await mqMyLibSave();
+    mqMyLibRender();
+  };
+  window.mqMyLibToggle = function () {
+    const open = localStorage.getItem('mq-mylib-open') !== '1';
+    try { localStorage.setItem('mq-mylib-open', open ? '1' : '0'); } catch (e) {}
+    mqMyLibRender();
+  };
+  window.mqMyLibUpload = async function (input) {
+    const files = [...(input.files || [])]; input.value = '';
+    if (!files.length) return;
+    const st = document.getElementById('mq-mylib-st');
+    const tok = (window._mqShopRecord?.fields || {})['Shop token'];
+    let ok = 0;
+    for (let i = 0; i < files.length; i++) {
+      if (st) st.textContent = `Uploading ${i + 1} of ${files.length}…`;
+      try { await mqUploadImage(files[i], tok, 'library'); ok++; } catch (e) { console.warn(e); }
+    }
+    if (st) st.textContent = ok === files.length ? `✓ Added ${ok} photo${ok === 1 ? '' : 's'}` : `Added ${ok} of ${files.length}. Try the others again.`;
+    mqMyLibRender();
+  };
+  window.mqMyLibCopy = function (url, btn) {
+    try { navigator.clipboard.writeText(url); if (btn) { const t = btn.textContent; btn.textContent = '✓ Copied'; setTimeout(() => { btn.textContent = t; }, 1200); } } catch (e) {}
+  };
+  async function mqMyLibRender() {
+    const box = document.getElementById('mq-mylib'); if (!box) return;
+    const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    const open = localStorage.getItem('mq-mylib-open') === '1';
+    const locked = window.mqMyLibLocked();
+    const list = locked ? [] : await window.mqMyLibList();
+    const head = `<div onclick="mqMyLibToggle()" style="display:flex;align-items:center;gap:10px;cursor:pointer">
+        <div style="font-size:15px;font-weight:700;color:#111827">⭐ Your library</div>
+        <span style="font-size:12px;color:#6b7280">${locked ? '🔒 Paid plans' : `${list.length} photo${list.length === 1 ? '' : 's'}`}</span>
+        <span style="margin-left:auto;font-size:12px;color:#6b7280;transform:rotate(${open ? 90 : 0}deg);transition:transform .15s">▶</span>
+      </div>`;
+    let body = '';
+    if (open) {
+      if (locked) body = `<div style="margin-top:10px;font-size:13px;color:#374151;line-height:1.6;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px 14px">🔒 <strong>Your library is part of paid plans.</strong> Upgrade to see every photo you've added and reuse it on any item. Photos already on your items stay as they are.</div>`;
+      else body = `<div style="margin-top:6px;font-size:12.5px;color:#6b7280;line-height:1.5">Every photo you've added is kept here. To reuse one, click <strong>📷 Choose from library</strong> on any item below, then <strong>⭐ Your photos</strong>.</div>
+        <div style="display:flex;align-items:center;gap:10px;margin:10px 0 4px;flex-wrap:wrap">
+          <label class="mq-btn mq-btn-sm" style="cursor:pointer;font-size:12px">📤 Add photos<input type="file" accept="image/*" multiple style="display:none" onchange="mqMyLibUpload(this)"/></label>
+          <span id="mq-mylib-st" style="font-size:12px;color:#6b7280"></span>
+        </div>
+        <div id="mq-mylib-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;max-height:330px;overflow-y:auto;padding:4px 2px">
+          ${list.length ? list.map(e => `<div style="border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;background:#fff">
+            <img src="${esc(e.u)}" loading="lazy" onclick="mqMyLibZoom(this)" style="width:100%;height:84px;object-fit:cover;display:block;cursor:zoom-in;background:#f3f4f6" onerror="this.parentElement.style.display='none'"/>
+            <div style="padding:4px 6px;font-size:11px;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(e.n)}">${esc(e.n) || '&nbsp;'}</div>
+            <div style="display:flex;border-top:1px solid #f1f2f4">
+              <button type="button" onclick="mqMyLibCopy('${esc(e.u)}',this)" style="flex:1;border:0;background:none;font-size:11px;color:#2563eb;padding:4px;cursor:pointer">Copy link</button>
+              <button type="button" onclick="mqMyLibRemove('${esc(e.u)}')" title="Remove from Your library" style="border:0;border-left:1px solid #f1f2f4;background:none;font-size:12px;color:#dc2626;padding:4px 8px;cursor:pointer">✕</button>
+            </div></div>`).join('') : `<div style="grid-column:1/-1;font-size:13px;color:#9ca3af;padding:14px 0">No photos yet. Upload one on any item below (or use 📤 Add photos) and it'll be kept here.</div>`}
+        </div>`;
+    }
+    box.innerHTML = `<div class="mq-card" data-mq-autosave="1" style="padding:14px 16px;margin-bottom:14px">${head}${body}</div>`;
+  }
+  window.mqMyLibRender = mqMyLibRender;
+  window.mqMyLibZoom = function (img) { const all = [...document.querySelectorAll('#mq-mylib-grid img')].map(i => i.src); mqZoomOpen(all, Math.max(0, all.indexOf(img.src))); };
 
   window.mqClosePhotoPicker = function() {
     const m = document.getElementById('mq-photo-picker');
@@ -12925,6 +13103,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     window._mqProdFObsStart = () => { const c = document.getElementById('mq-products-content'); if (c && !c._mqPfObs) { c._mqPfObs = true; mo.observe(c, { childList: true, subtree: true }); } };
   })();
   async function initProductsTab(shopRecord, lineItemsData) {
+    try { mqMyLibRender(); } catch (e) {}
     window._mqProdLineItems = lineItemsData || [];
     const token = shopRecord.fields['Shop token'] || '';
     const showroomUrl = `https://widget.midasquote.com/showroom.html?shop=${token}`;
