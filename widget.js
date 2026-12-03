@@ -816,6 +816,11 @@
     #midasquote-widget .mq-room-card-img img{position:absolute;inset:0;z-index:1}
     #midasquote-widget .mq-room-card-ph{display:flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:16px;color:#fff;background:var(--mq-room-on,#111827);background:linear-gradient(150deg,color-mix(in srgb,var(--mq-room-on,#111827) 70%,#fff) 0%,var(--mq-room-on,#111827) 60%);box-shadow:0 8px 16px -6px color-mix(in srgb,var(--mq-room-on,#111827) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
     #midasquote-widget .mq-room-card-check{z-index:2}
+    /* Phones (Safari): a <button> doesn't always stretch its children, so
+       the photo area shrank to the icon's width. Pin every part to full width. */
+    #midasquote-widget .mq-room-card{width:100%;min-width:0;box-sizing:border-box;align-items:stretch;-webkit-appearance:none;appearance:none}
+    #midasquote-widget .mq-room-card > .mq-room-card-img,#midasquote-widget .mq-room-card > .mq-room-card-name{width:100%;box-sizing:border-box;align-self:stretch;flex:0 0 auto}
+    #midasquote-widget .mq-room-card-img img{width:100%!important;height:100%!important;max-width:none!important}
     #midasquote-widget .mq-room-card-name{display:block;padding:9px 11px 11px;font-size:15px;font-weight:700;color:#111827;line-height:1.25}
     #midasquote-widget .mq-room-card-check{position:absolute;top:7px;right:7px;width:24px;height:24px;border-radius:50%;background:var(--mq-room-on,#111827);color:#fff;font-size:14px;font-weight:800;display:none;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.25)}
     #midasquote-widget .mq-room-card.on{border:2.5px solid var(--mq-room-on,#111827);box-shadow:0 6px 16px rgba(17,24,39,.14)}
