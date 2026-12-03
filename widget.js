@@ -812,10 +812,10 @@
     #midasquote-widget .mq-room-card-img{position:relative;display:block;height:96px;background:#f3f4f6}
     #midasquote-widget .mq-room-card-img img{width:100%;height:100%;object-fit:cover;display:block}
     #midasquote-widget .mq-room-card-img{display:flex!important;align-items:center;justify-content:center}
-    #midasquote-widget .mq-room-cards-noimg .mq-room-card-img{position:absolute;inset:0;height:auto;background:none}
-    #midasquote-widget .mq-room-cards-noimg .mq-room-card-img > svg{display:none}
-    #midasquote-widget .mq-room-cards-noimg .mq-room-card{position:relative;min-height:58px;justify-content:center}
-    #midasquote-widget .mq-room-cards-noimg .mq-room-card-name{padding:12px 38px 12px 14px}
+    #midasquote-widget .mq-room-card-img{background:color-mix(in srgb,var(--mq-room-on,#111827) 9%,#fff)}
+    #midasquote-widget .mq-room-card-img img{position:absolute;inset:0;z-index:1}
+    #midasquote-widget .mq-room-card-ph{display:flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:16px;color:#fff;background:var(--mq-room-on,#111827);background:linear-gradient(150deg,color-mix(in srgb,var(--mq-room-on,#111827) 70%,#fff) 0%,var(--mq-room-on,#111827) 60%);box-shadow:0 8px 16px -6px color-mix(in srgb,var(--mq-room-on,#111827) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+    #midasquote-widget .mq-room-card-check{z-index:2}
     #midasquote-widget .mq-room-card-name{display:block;padding:9px 11px 11px;font-size:15px;font-weight:700;color:#111827;line-height:1.25}
     #midasquote-widget .mq-room-card-check{position:absolute;top:7px;right:7px;width:24px;height:24px;border-radius:50%;background:var(--mq-room-on,#111827);color:#fff;font-size:14px;font-weight:800;display:none;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.25)}
     #midasquote-widget .mq-room-card.on{border:2.5px solid var(--mq-room-on,#111827);box-shadow:0 6px 16px rgba(17,24,39,.14)}
@@ -4058,12 +4058,13 @@
     list = list || [];
     if (list.length < 2 || list.length > 9) return '';
     const imgs = list.map(r => (window.mqRoomCover ? window.mqRoomCover(r) : '') || '');
-    // No photos at all (e.g. a brand-new quote type): plain name cards.
-    const noImg = !imgs.some(Boolean);
-    const ph = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>';
-    return `<div class="mq-room-cards mq-room-cards-${list.length}${noImg ? ' mq-room-cards-noimg' : ''}" id="mq-${prefix}-room-cards" role="radiogroup" aria-label="Project type">${list.map((r, i) => {
+    // No photo: the quote type's own icon on a soft brand-colour tile holds
+    // the space (Jordan, Dec 2026), so every card keeps the same shape.
+    const q = (typeof mqQtOfPrefix === 'function') ? mqQtOfPrefix(prefix) : null;
+    const ph = `<span class="mq-room-card-ph">${mqQtIconSvg(q && q.icon ? q.icon : 'grid', 34)}</span>`;
+    return `<div class="mq-room-cards mq-room-cards-${list.length}" id="mq-${prefix}-room-cards" role="radiogroup" aria-label="Project type">${list.map((r, i) => {
       const img = imgs[i];
-      return `<button type="button" class="mq-room-card" role="radio" aria-checked="false" data-rid="${mqCcAttr(r.id)}" onclick="mqRoomCardPick('${prefix}','${mqCcAttr(r.id)}')"><span class="mq-room-card-img">${img ? `<img src="${mqCcAttr(img)}" alt="" loading="lazy" onerror="this.remove()"/>` : ph}<span class="mq-room-card-check" aria-hidden="true">✓</span></span><span class="mq-room-card-name">${mqCcEsc(r.name)}</span></button>`;
+      return `<button type="button" class="mq-room-card" role="radio" aria-checked="false" data-rid="${mqCcAttr(r.id)}" onclick="mqRoomCardPick('${prefix}','${mqCcAttr(r.id)}')"><span class="mq-room-card-img">${img ? `<img src="${mqCcAttr(img)}" alt="" loading="lazy" onerror="this.remove()"/>` : ''}${ph}<span class="mq-room-card-check" aria-hidden="true">✓</span></span><span class="mq-room-card-name">${mqCcEsc(r.name)}</span></button>`;
     }).join('')}</div>`;
   }
   window.mqRoomCardPick = function(prefix, id) {
@@ -4087,10 +4088,8 @@
         const r = (window._mqRoomTypes || []).find(x => x.id === b.dataset.rid);
         const u = r ? window.mqRoomCover(r) : '';
         const holder = b.querySelector('.mq-room-card-img');
-        if (u && holder && !holder.querySelector('img')) { const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.onerror = () => im.remove(); im.src = u; const ph = holder.querySelector('svg'); if (ph) ph.remove(); holder.insertBefore(im, holder.firstChild); }
-        if (u || (holder && holder.querySelector('img'))) any = true;
+        if (u && holder && !holder.querySelector('img')) { const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.onerror = () => im.remove(); im.src = u; holder.insertBefore(im, holder.firstChild); }
       });
-      box.classList.toggle('mq-room-cards-noimg', !any);
     }
     box.querySelectorAll('.mq-room-card').forEach(b => { const on = b.dataset.rid === sel.value; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
     box.classList.toggle('mq-room-need', sel.classList.contains('mq-room-need'));
