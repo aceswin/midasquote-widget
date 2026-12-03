@@ -12560,14 +12560,24 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
         <div style="font-size:11px;color:#9ca3af;margin-bottom:4px">Photo URL (optional)</div>
         <input type="text" id="mq-photo-${key}" value="${savedUrl}" placeholder="https://your-site.com/photo.jpg"
           style="font-size:12px;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px;width:100%;margin-bottom:6px"/>
-        <button class="mq-btn mq-btn-sm" style="width:100%;font-size:11px;margin-bottom:4px" onclick="mqPreviewPhoto('${key}')">Preview photo</button>
+        <button class="mq-btn mq-btn-sm" style="width:100%;font-size:11px;margin-bottom:4px" onclick="mqPreviewPhotoBtn('${key}')">Preview photo</button>
         <button class="mq-btn mq-btn-sm" style="width:100%;font-size:11px;color:#6b7280" onclick="mqOpenPhotoPicker('${key}','${key in PHOTO_LIBRARY ? (PHOTO_LIBRARY[key].label||'').toLowerCase() : 'specialty'}')">📷 Choose from library</button>
       </div>`;
   }
 
+  // Dec 2026 (Jordan: "preview photo doesn't work"): it only redrew the small
+  // thumbnail, which usually already showed the same photo, so nothing seemed
+  // to happen. Now it refreshes the thumbnail AND opens the photo full size.
+  window.mqPreviewPhotoBtn = function(key) {
+    const input = [...document.querySelectorAll('[id="mq-photo-' + key + '"]')].find(x => x.offsetParent) || el('mq-photo-' + key);
+    const url = input ? String(input.value || '').trim() : '';
+    window.mqPreviewPhoto(key);
+    if (!url) { if (typeof showMsg === 'function') showMsg('mq-products-msg', 'No photo yet — upload one, pick from the library, or paste a link first.', 'error'); return; }
+    mqZoomOpen([url], 0);
+  };
   window.mqPreviewPhoto = function(key) {
-    const input = el('mq-photo-' + key);
-    const preview = el('mq-photo-preview-' + key);
+    const input = [...document.querySelectorAll('[id="mq-photo-' + key + '"]')].find(x => x.offsetParent) || el('mq-photo-' + key);
+    const preview = [...document.querySelectorAll('[id="mq-photo-preview-' + key + '"]')].find(x => x.offsetParent) || el('mq-photo-preview-' + key);
     if (!input || !preview) return;
     const url = input.value.trim();
     if (!url) {
@@ -19394,7 +19404,7 @@ ${mqIsFreePlanShop() ? mqShowroomLockNoteHTML(true) : `      <label class="mq-bt
       <input type="text" id="mq-photo-${key}" value="${savedUrl}" placeholder="https://your-site.com/photo.jpg"
         style="font-size:12px;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px;width:100%;margin-bottom:6px"
         oninput="mqMarkProductsDirty()" onblur="${autosaveJs}"/>
-      <button class="mq-btn mq-btn-sm" style="width:100%;font-size:11px;margin-bottom:4px" onclick="mqPreviewPhoto('${key}')">Preview photo</button>
+      <button class="mq-btn mq-btn-sm" style="width:100%;font-size:11px;margin-bottom:4px" onclick="mqPreviewPhotoBtn('${key}')">Preview photo</button>
       <button class="mq-btn mq-btn-sm" style="width:100%;font-size:11px;color:#6b7280" onclick="mqOpenPhotoPicker('${key}','${cat||'specialty'}')">📷 Choose from library</button>`}
     </div>`;
   }
