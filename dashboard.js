@@ -12597,6 +12597,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
 
   window.mqMarkProductsDirty = function() {
     if (window.mqtMarkDirty) window.mqtMarkDirty(true);
+    { const pg = document.getElementById('mq-page-products'); if (pg && pg.classList.contains('active') && window.mqProdAutosaveSoon) window.mqProdAutosaveSoon(); }
     document.querySelectorAll('.mq-products-save-btn').forEach(btn => {
       btn.textContent = '💾 Save changes';
       btn.style.background = '#16a34a';
@@ -12937,7 +12938,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
       if (arrow) arrow.style.transform = 'rotate(-90deg)';
     }
     if (window.mqMarkProductsDirty) window.mqMarkProductsDirty();
-    showMsg('mq-products-msg', `✓ Applied to all ${variantInputs.length} variants — click "Save changes" to keep it.`);
+    showMsg('mq-products-msg', `✓ Applied to all ${variantInputs.length} variants — saving…`);
   };
 
   // Same pure view filter, for the Templates admin page.
@@ -12987,15 +12988,28 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
 
   // One save at a time (the first save after the Nov 2026 change moves every
   // option photo onto its option, which takes a little while).
-  let mqProdSaveBusy = false, mqProdSaveAgain = false;
-  window.mqSaveProducts = async function() {
-    if (mqProdSaveBusy) { mqProdSaveAgain = true; return; }
+  // Dec 2026 (Jordan: "if I don't hit save it doesn't keep the images"):
+  // every change on My Products now saves by itself a moment later
+  // (mqMarkProductsDirty schedules it), saves queue one after another, and
+  // leaving the page first finishes any save still waiting or running. If a
+  // save fails, leaving asks Save / Leave without saving / Stay.
+  let mqProdSaveBusy = false, mqProdSaveAgain = false, mqProdSaveT = null;
+  window._mqProdSaveP = Promise.resolve(); window._mqProdSaveOk = true;
+  window.mqProdSavePending = () => !!mqProdSaveT || mqProdSaveBusy || mqProdSaveAgain;
+  window.mqSaveProducts = function() {
+    if (mqProdSaveT) { clearTimeout(mqProdSaveT); mqProdSaveT = null; }
+    if (mqProdSaveBusy) { mqProdSaveAgain = true; return window._mqProdSaveP; }
     mqProdSaveBusy = true;
-    try { await mqSaveProductsRun(); }
-    finally {
-      mqProdSaveBusy = false;
-      if (mqProdSaveAgain) { mqProdSaveAgain = false; window.mqSaveProducts(); }
-    }
+    window._mqProdSaveP = (async () => {
+      try {
+        do { mqProdSaveAgain = false; window._mqProdSaveOk = false; await mqSaveProductsRun(); } while (mqProdSaveAgain);
+      } finally { mqProdSaveBusy = false; }
+    })();
+    return window._mqProdSaveP;
+  };
+  window.mqProdAutosaveSoon = function() {
+    if (mqProdSaveT) clearTimeout(mqProdSaveT);
+    mqProdSaveT = setTimeout(() => { mqProdSaveT = null; window.mqSaveProducts(); }, 900);
   };
   async function mqSaveProductsRun() {
     const shopRec = window._mqShopRecord;
@@ -13108,6 +13122,8 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
         setTimeout(() => { btn.textContent = 'Save changes'; }, 2000);
       });
       showMsg('mq-products-msg', '✓ Photos saved!');
+      window._mqProdSaveOk = true;
+      if (window.mqtMarkDirty && !window.mqProdSavePending()) window.mqtMarkDirty(false);
     } catch(e) { console.warn('mqSaveProducts', e); showMsg('mq-products-msg', 'Error saving — please try again. (' + String((e && e.message) || e).slice(0, 160) + ')', 'error'); }
   }
 
@@ -25487,7 +25503,10 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   }
   document.addEventListener('input', mqMarkDirty, true);
   document.addEventListener('change', mqMarkDirty, true);
-  window.addEventListener('beforeunload', e => { if (MQ_DIRTY.size) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => {
+    if (window.mqProdSavePending && window.mqProdSavePending()) { try { window.mqSaveProducts(); } catch (x) {} e.preventDefault(); e.returnValue = ''; return; }
+    if (MQ_DIRTY.size) { e.preventDefault(); e.returnValue = ''; }
+  });
   const MQ_PAGE_NAMES = { shop: 'Business info', rooms: 'Project types', products: 'My Products', templates: 'Templates' };
   function mqAskLeave(page) {
     return new Promise(res => {
@@ -25515,6 +25534,11 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   window.mqNav = async function(page, navEl) {
     const curEl = document.querySelector('#midasquote-dashboard .mq-page.active');
     const cur = curEl && curEl.id ? curEl.id.replace('mq-page-', '') : '';
+    if (cur === 'products' && cur !== page && window.mqProdSavePending && window.mqProdSavePending()) {
+      showMsg('mq-products-msg', 'Saving your photos…');
+      try { await window.mqSaveProducts(); await window._mqProdSaveP; } catch (e) {}
+      if (window._mqProdSaveOk) MQ_DIRTY.delete('products'); else MQ_DIRTY.add('products');
+    }
     if (cur && cur !== page && MQ_DIRTY.has(cur)) {
       const ans = await mqAskLeave(cur);
       if (ans === 'stay') return;
