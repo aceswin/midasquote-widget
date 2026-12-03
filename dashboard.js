@@ -24294,13 +24294,35 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       return { s, sc };
     }).filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 5);
     if (!scored.length) return 'Nothing in the help guide matched "' + q + '".';
-    return scored.map(({ s }) => `[${s.topic} › ${s.head}] (page: ${s.page})\n${s.text.trim().slice(0, 1600)}`).join('\n\n');
+    // Guide entries can be long (Islands) — keep them whole; help-guide sections stay short.
+    return scored.map(({ s }) => `[${s.topic} › ${s.head}] (page: ${s.page})\n${s.text.trim().slice(0, s.topic === 'Guide' ? 6000 : 1600)}`).join('\n\n').slice(0, 24000);
   }
 
   // ── Tool: this shop's setup ──
   // focus: 'overview' (every quote in one line each + problems), 'all', 'cabinets',
   // 'countertops', 'specialty' or a quote id/name for full detail. Shops with
   // many quote types get the overview by default so nothing gets cut off.
+  // Islands, as the widget prices them (widget.js calcCabinet), for the AI.
+  function mqAiIslandTxt(li, rooms) {
+    const f = (window._mqShopRecord || {}).fields || {};
+    let styles = [], inst = {};
+    try { styles = JSON.parse(f['Island panel styles'] || '[]') || []; } catch (e) { styles = []; }
+    try { inst = JSON.parse(f['Island panel install rates'] || '{}') || {}; } catch (e) { inst = {}; }
+    const cr = (rooms || []).filter(r => r && !r.forQt && !r.forCountertops);
+    const on = cr.filter(r => r.showIslandButton);
+    const doors = (li || []).filter(r => r.fields.Category === 'door');
+    const out = ['  ISLANDS:'];
+    out.push(`    "+ Add island" button is ON for: ${on.length ? on.map(r => r.name + (r.islandAllowDoubleRow ? ' (double-row allowed)' : ' (single-row only)') + (Number(r.islandMaterialAdjPct) ? ` islands ${r.islandMaterialAdjPct > 0 ? '+' : ''}${r.islandMaterialAdjPct}%` : '')).join(', ') : 'no project types (turn it on in Project types → a cabinet project type → ④ Cabinet questions)'}.`);
+    if (!styles.length) out.push('    Island panel styles: NONE set up yet → every island gets $0 for finished end panels (box + install still price). Set up in Pricing → 🏝️ Island panel pricing.');
+    styles.forEach(s => {
+      const tagged = doors.filter(d => d.fields['Island panel style'] === s.id).map(d => d.fields.Name);
+      out.push(`    Style "${s.name}" (compared to door "${s.refDoorName || '?'}"): ${s.offersFlat === false ? 'no flat panels' : `flat 24" panel ${CUR()}${s.panelFlatQuote ?? 0} = ${s.panelPct ?? 0}% of the door rate per lin ft`}; ${s.offersDecorative ? `decorative 24" panel ${s.decorativeFlatQuote != null ? CUR() + s.decorativeFlatQuote : '?'} = ${s.decorativePct ?? '?'}%${s.decorativeRatioMode === 'copy' ? ' (copied from another style)' : ''}` : 'no decorative panels'}. Doors tagged: ${tagged.length ? tagged.join(', ') : 'none'}.`);
+    });
+    const untagged = doors.filter(d => !d.fields['Island panel style'] || !styles.some(s => s.id === d.fields['Island panel style'])).map(d => d.fields.Name);
+    if (styles.length && untagged.length) out.push(`    Doors NOT tagged to any style (islands with these doors get $0 panels): ${untagged.join(', ')}.`);
+    out.push(`    Panel install (shop-wide, per 24" panel, supply + install quotes only): flat ${CUR()}${parseFloat(inst.flat) || 0}, decorative ${CUR()}${parseFloat(inst.decorative) || 0}.`);
+    return out.join('\n');
+  }
   async function mqAiShopSetup(inp) {
     inp = inp || {};
     const shopRec = window._mqShopRecord; if (!shopRec) return 'Not loaded.';
@@ -24397,7 +24419,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       ex.push(String(r.coverImage || '').trim() ? 'has cover photo' : 'NO cover photo');
       const pics = [r.measureImage, ...(r.measureImages || [])].filter(u => String(u || '').trim()).length;
       ex.push(r.hideMeasureGuide ? 'how-to-measure hidden' : `how-to-measure: ${String(r.measureText || '').trim() ? 'own text' : (cab || r.forCountertops ? 'standard MidasQuote text' : 'no text')}, ${pics} picture${pics === 1 ? '' : 's'}`);
-      if (cab) { const adj = [['materialAdjPct', 'base materials'], ['upperMaterialAdjPct', 'upper materials'], ['installAdjPct', 'install'], ['totalAdjPct', 'total'], ['islandAdjPct', 'islands']].filter(([k]) => Number(r[k])).map(([k, l]) => `${l} ${Number(r[k]) > 0 ? '+' : ''}${r[k]}%`); if (adj.length) ex.push('adjustments: ' + adj.join(', ')); }
+      if (cab) { const adj = [['materialAdjPct', 'base materials'], ['upperMaterialAdjPct', 'upper materials'], ['installAdjPct', 'install'], ['totalAdjPct', 'total'], ['islandMaterialAdjPct', 'islands']].filter(([k]) => Number(r[k])).map(([k, l]) => `${l} ${Number(r[k]) > 0 ? '+' : ''}${r[k]}%`); if (adj.length) ex.push('adjustments: ' + adj.join(', ')); ex.push(r.showIslandButton ? `"+ Add island" button ON${r.islandAllowDoubleRow ? ' (double-row allowed)' : ' (single-row only)'}` : 'island button OFF'); }
       return `    · ${r.name}: ${ex.join('; ')}${r.description ? ' — "' + String(r.description).slice(0, 80) + '"' : ''}`;
     };
     const focusRaw = String(inp.focus || '').trim();
@@ -24406,7 +24428,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const want = k => focus === 'all' || focus === k || (fq && fq.id === k);
     if (focus === 'overview' || (focus !== 'all' && !want('cabinets') && !want('countertops') && !want('specialty') && !fq)) {
       lines.push(`\nOVERVIEW (one line per quote). For full detail of one, call get_shop_setup again with focus = its id, or "cabinets", "countertops", "specialty":`);
-      if (biz.cab) lines.push(`  • Cabinets (existing_id "") — ${rooms.filter(r => r && !r.forQt && !r.forCountertops).length} project types, ${li.filter(r => ['material', 'door', 'drawer', 'hinge', 'install', 'zone', 'trim', 'tall_cabinet'].includes(r.fields.Category)).length} built-in price items, ${cats.filter(c => !c.qt).length} custom steps`);
+      if (biz.cab) lines.push(`  • Cabinets (existing_id "") — ${rooms.filter(r => r && !r.forQt && !r.forCountertops).length} project types, ${li.filter(r => ['material', 'door', 'drawer', 'hinge', 'install', 'zone', 'trim', 'tall_cabinet'].includes(r.fields.Category)).length} built-in price items, ${cats.filter(c => !c.qt).length} custom steps. For cabinet prices, islands, drawers, install etc. call get_shop_setup with focus "cabinets".`);
       if (biz.ct) lines.push(`  • Countertops — ${rooms.filter(r => r && r.forCountertops).length} project types, ${li.filter(r => r.fields.Category === 'countertop').length} materials`);
       qts.forEach(q => { const mine = cats.filter(c => c.qt === q.id); lines.push(`  • ${q.name} (id "${q.id}")${q.on === false ? ' — OFF' : ''}${q.proOnly ? ' — Pro only' : ''}${q.trade ? ' — trade ' + tradeLabel(q.trade) : ''}: ${rooms.filter(r => r && r.forQt === q.id).length} project types, ${mine.length} steps, ${li.filter(r => mine.some(c => c.id === r.fields.Category)).length} options, ${(q.measures || []).length} measurements`); });
     }
@@ -24420,6 +24442,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const pf = (window._mqPricingRecord || {}).fields || {};
       const pr = Object.entries(pf).filter(([k, v]) => typeof v === 'number' && v !== 0 && !/^(Shop|Sort)/.test(k)).map(([k, v]) => `${k}: ${v}`);
       if (pr.length) lines.push('  Other pricing settings (tax, travel zones, islands…): ' + pr.slice(0, 40).join('; '));
+      lines.push(mqAiIslandTxt(li, rooms));
       if (!any) lines.push('  (no cabinet prices yet — the pricing wizard on Pricing sets them up)');
       lines.push('  Custom steps:');
       const cc = cats.filter(c => !c.qt);
