@@ -9208,8 +9208,22 @@ window.mqphGoToWizard = function() {
     return mqccPvItems(c.id).flatMap(it => res.get(it.id) || []).map(r => ({ ...r, cost: Math.round(r.cost) }));
   }
   function mqccPvMoney(n) { return (n < 0 ? '−' : '') + CUR() + Math.abs(Math.round(n)).toLocaleString('en-US'); }
+  // Dec 2026 (Jordan): typing a new name in the option / step box made the
+  // photo vanish from the preview — it was looked up by the name being
+  // typed. An existing option keeps its saved photo (found by its record and
+  // its saved name); the rename carries it over when you save.
+  function mqccPvPhotoOf(cid, it) {
+    const rec = it && it.id && (lineItems || []).find(x => x.id === it.id);
+    if (rec) {
+      let cfg = {}; try { cfg = JSON.parse(rec.fields['Custom pricing'] || '{}') || {}; } catch (e) {}
+      if (cfg.ph && cfg.ph['']) return cfg.ph[''];
+      const u = mqccPvPhoto(rec.fields['Category'] || cid, rec.fields['Name'] || '');
+      if (u) return u;
+    }
+    return mqccPvPhoto(cid, it ? it.name : '');
+  }
   function mqccPvThumb(cid, it, size) {
-    const url = mqccPvPhoto(cid, it.name);
+    const url = mqccPvPhotoOf(cid, it);
     return url
       ? `<img src="${mqccEsc(url)}" alt="" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:6px;border:1px solid #e5e7eb;flex-shrink:0;background:#f3f4f6" onerror="this.replaceWith(Object.assign(document.createElement('div'),{textContent:'✨',style:'width:${size}px;height:${size}px;border-radius:6px;background:#f3f4f6;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid #e5e7eb'}))"/>`
       : `<div style="width:${size}px;height:${size}px;border-radius:6px;background:#f3f4f6;border:1px solid #e5e7eb;display:flex;align-items:center;justify-content:center;font-size:${Math.round(size / 3)}px;flex-shrink:0">${it.id === 'none' ? '🚫' : '✨'}</div>`;
