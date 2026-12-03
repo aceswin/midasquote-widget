@@ -9403,14 +9403,33 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     const lab = `${small || 'font-size:12.5px;color:#4b5563'};display:inline-flex;align-items:center;gap:6px;cursor:pointer`;
     return `<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #e5e7eb">
       <div style="font-size:12.5px;font-weight:700;color:#374151;margin-bottom:2px">Section headers</div>
-      <div style="font-size:11.5px;color:#6b7280;margin-bottom:8px;line-height:1.4">In MidasQuote Pro, tap <strong>+ Add a header</strong> on a proposal to split the list into sections (like <em>Labour</em> and <em>Materials</em>). Pick how they look here.</div>
+      <div style="font-size:11.5px;color:#6b7280;margin-bottom:8px;line-height:1.4">Headers split your item list into sections, like <em>Labour</em> and <em>Materials</em>. You add them on each proposal in <strong>MidasQuote Pro</strong> (tap <strong>+ Add a header</strong>). Here you just pick how they look.</div>
+      <div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;margin-bottom:10px">
+        <div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px">👀 This is how headers will look on your proposal</div>
+        <div id="mq-pb-secs-${id}" style="font-size:12.5px;color:#111827;border:1px solid #eef0f3;border-radius:6px;overflow:hidden">
+          <div data-s="h" style="background:${sec.bg};color:${sec.tx};padding:7px 10px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;font-size:11.5px">Materials</div>
+          <div style="display:flex;justify-content:space-between;padding:6px 10px;border-bottom:1px solid #f1f2f4"><span>Floor vinyl</span><span>${CUR()}1,104.00</span></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 10px;border-bottom:1px solid #f1f2f4"><span>Stair vinyl</span><span>${CUR()}648.00</span></div>
+          <div data-s="s" style="display:${sec.sub ? 'flex' : 'none'};justify-content:space-between;padding:6px 10px;font-weight:800"><span>Materials subtotal</span><span>${CUR()}1,752.00</span></div>
+        </div>
+        <div style="font-size:11px;color:#9ca3af;margin-top:6px">Example only. If you don't add any headers in Pro, your list shows just like before.</div>
+      </div>
       <div style="display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap">
-        <label style="${lab}">Header colour <input type="color" value="${sec.bg}" onclick="event.stopPropagation()" onchange="mqLhSet('${id}','secBg',this.value,true)" style="${sw}"/></label>
-        <label style="${lab}">Text colour <input type="color" value="${sec.tx}" onclick="event.stopPropagation()" onchange="mqLhSet('${id}','secText',this.value,true)" style="${sw}"/></label>
-        <label style="${lab}"><input type="checkbox" ${sec.sub ? 'checked' : ''} onchange="mqLhSet('${id}','secSub',this.checked,true)"/> Subtotal under each section</label>
+        <label style="${lab}">Header colour <input type="color" value="${sec.bg}" onclick="event.stopPropagation()" oninput="mqPbSecLive('${id}','bg',this.value)" onchange="mqLhSet('${id}','secBg',this.value,true)" style="${sw}"/></label>
+        <label style="${lab}">Text colour <input type="color" value="${sec.tx}" onclick="event.stopPropagation()" oninput="mqPbSecLive('${id}','tx',this.value)" onchange="mqLhSet('${id}','secText',this.value,true)" style="${sw}"/></label>
+        <label style="${lab}"><input type="checkbox" ${sec.sub ? 'checked' : ''} onchange="mqPbSecLive('${id}','sub',this.checked);mqLhSet('${id}','secSub',this.checked,true)"/> Subtotal under each section</label>
       </div>
     </div>`;
   }
+  // Updates the little example while a colour is being picked.
+  window.mqPbSecLive = function (id, k, v) {
+    const box = document.getElementById('mq-pb-secs-' + id);
+    if (!box) return;
+    const h = box.querySelector('[data-s="h"]'), sub = box.querySelector('[data-s="s"]');
+    if (k === 'bg' && h) h.style.background = v;
+    if (k === 'tx' && h) h.style.color = v;
+    if (k === 'sub' && sub) sub.style.display = v ? 'flex' : 'none';
+  };
   window.mqPbAccentSave = function (id, v) { window.mqPbAccentLive(id, v); mqSaveProposalField(id, 'Accent colour', v); };
   const MQ_PB_ITEMS = { items: 'Coloured list', items_plain: 'Plain list', items_plain_light: 'Light list (names not bold)' };
   const MQ_PB_TOTALS = { totals_box: 'Coloured box with deposit', totals_plain: 'Plain lines' };
