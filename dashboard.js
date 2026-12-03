@@ -5924,7 +5924,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     }
     // Your library (Dec 2026): every photo a shop uploads is remembered so
     // it can be reused later from My Products.
-    if (category !== 'logos') { try { window.mqMyLibAdd && window.mqMyLibAdd(data.url, (file && file.name) || ''); } catch (e) {} }
+    if (category !== 'logos' && category !== 'ai-chat') { try { window.mqMyLibAdd && window.mqMyLibAdd(data.url, (file && file.name) || ''); } catch (e) {} }
     return data.url;
   }
 
@@ -24042,6 +24042,14 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
 .mq-ai-sugg button{text-align:left;border:1px solid #e5e7eb;background:#fff;border-radius:10px;padding:10px 12px;font:13px Inter,system-ui,sans-serif;cursor:pointer;color:#111827}
 .mq-ai-sugg button:hover{border-color:#e2bf63;background:#fffdf5}
 .mq-ai-foot{border-top:1px solid #e5e7eb;padding:10px 12px;display:flex;gap:8px;align-items:flex-end;background:#fff}
+.mq-ai-clip{flex-shrink:0;width:40px;height:42px;display:flex;align-items:center;justify-content:center;border:1px solid #d1d5db;border-radius:10px;cursor:pointer;font-size:18px;background:#fff}
+.mq-ai-clip:hover{border-color:#e2bf63;background:#fffbeb}
+.mq-ai-att{display:flex;gap:8px;flex-wrap:wrap;padding:8px 12px 0;border-top:1px solid #e5e7eb;background:#fff}
+.mq-ai-att .t{position:relative;width:58px;height:58px;border-radius:8px;overflow:hidden;border:1px solid #e5e7eb;background:#f3f4f6;display:flex;align-items:center;justify-content:center;font-size:11px;color:#6b7280}
+.mq-ai-att .t img{width:100%;height:100%;object-fit:cover}
+.mq-ai-att .t button{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;border:0;background:rgba(17,24,39,.75);color:#fff;font-size:11px;line-height:18px;padding:0;cursor:pointer}
+.mq-ai-m.u .mq-ai-uimg{display:block;max-width:220px;max-height:180px;border-radius:8px;margin:4px 0;cursor:zoom-in}
+#mq-ai-panel.mq-ai-drop{outline:3px dashed #e2bf63;outline-offset:-6px}
 .mq-ai-foot textarea{flex:1;resize:none;border:1px solid #d1d5db;border-radius:10px;padding:9px 11px;font:16px/1.4 Inter,system-ui,sans-serif;max-height:140px;min-height:42px;outline:none}
 .mq-ai-foot textarea:focus{border-color:#e2bf63;box-shadow:0 0 0 3px rgba(226,191,99,.25)}
 .mq-ai-ideas{display:none;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid #e5e7eb;background:#fffdf5}
@@ -24069,12 +24077,18 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       <div class="mq-ai-meter" id="mq-ai-meter">Loading…</div>
       <div class="mq-ai-body" id="mq-ai-body"></div>
       <div id="mq-ai-ideas" class="mq-ai-ideas"></div>
-      <div class="mq-ai-foot"><textarea id="mq-ai-in" rows="1" placeholder="Ask a question, or say what to set up…"></textarea><button type="button" class="mq-ai-btn p" id="mq-ai-send" onclick="mqAiSend()">Send</button></div>
+      <div id="mq-ai-att" class="mq-ai-att" style="display:none"></div>
+      <div class="mq-ai-foot"><label class="mq-ai-clip" title="Attach a screenshot or photo (or paste one with Ctrl+V)">📎<input type="file" accept="image/*" multiple style="display:none" onchange="mqAiAttachFiles(this.files);this.value=''"/></label><textarea id="mq-ai-in" rows="1" placeholder="Ask a question, or paste a screenshot…"></textarea><button type="button" class="mq-ai-btn p" id="mq-ai-send" onclick="mqAiSend()">Send</button></div>
       <div class="mq-ai-note">AI can make mistakes — nothing is saved until you click Create.</div>`;
     document.body.appendChild(p);
     const ta = p.querySelector('#mq-ai-in');
     ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); mqAiSend(); } });
     ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; });
+    // Screenshots / photos: paste into the box, or drag onto the panel (Dec 2026).
+    ta.addEventListener('paste', e => { const fs = [...((e.clipboardData && e.clipboardData.files) || [])].filter(f => /^image\//.test(f.type)); if (fs.length) { e.preventDefault(); mqAiAttachFiles(fs); } });
+    p.addEventListener('dragover', e => { if ([...(e.dataTransfer.items || [])].some(i => i.kind === 'file')) { e.preventDefault(); p.classList.add('mq-ai-drop'); } });
+    p.addEventListener('dragleave', e => { if (e.target === p) p.classList.remove('mq-ai-drop'); });
+    p.addEventListener('drop', e => { p.classList.remove('mq-ai-drop'); const fs = [...(e.dataTransfer.files || [])].filter(f => /^image\//.test(f.type)); if (fs.length) { e.preventDefault(); mqAiAttachFiles(fs); } });
     // Back from a Stripe payment tab → refresh credits.
     window.addEventListener('focus', () => { if (MQAI.open) mqAiRefreshStatus(); });
     mqAiLoadLocal();
@@ -24164,12 +24178,14 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const html = [];
     const visible = MQAI.msgs.filter(m => !m._hidden);
     if (!visible.length) {
-      html.push(`<div class="mq-ai-m a"><p>Hi! I'm your MidasQuote AI Assistant. Ask me how anything works, or tell me what you'd like done — for example <em>"Step 1 asks what type of flooring: hardwood $8.50/sq ft, vinyl $5.25, carpet $4"</em> — and I'll set it up for you to check.</p><p>Or pick a job:</p></div>
+      html.push(`<div class="mq-ai-m a"><p>Hi! I'm your MidasQuote AI Assistant. Ask me how anything works, or tell me what you'd like done — for example <em>"Step 1 asks what type of flooring: hardwood $8.50/sq ft, vinyl $5.25, carpet $4"</em> — and I'll set it up for you to check.</p><p style="font-size:13px;color:#6b7280">📸 Easier to show me? Send a screenshot: on Windows press <strong>Windows + Shift + S</strong>, drag over the part of the screen, then click in the message box and press <strong>Ctrl + V</strong> (Mac: <strong>Cmd + Ctrl + Shift + 4</strong>, then <strong>Cmd + V</strong>). Or tap 📎 to send a photo.</p><p>Or pick a job:</p></div>
         <div class="mq-ai-sugg">${mqAiJobs().slice(0, 6).map(j => `<button type="button" onclick="mqAiSend(${mqEscHtml(JSON.stringify(j[2]))})">${mqEscHtml(j[1])}</button>`).join('')}</div>`);
     }
     MQAI.msgs.forEach((m, mi) => {
       if (m._hidden) return;
       (m.content || []).forEach(b => {
+        if (b.type === 'image' && m.role === 'user' && b.source && b.source.url) { html.push(`<div class="mq-ai-m u"><img class="mq-ai-uimg" src="${mqEscHtml(b.source.url)}" alt="" onclick="window.open(this.src,'_blank')"/></div>`); return; }
+        if (b.type === 'text' && b._att) return;
         if (b.type === 'text' && b.text && b.text.trim()) html.push(`<div class="mq-ai-m ${m.role === 'user' ? 'u' : 'a'}">${m.role === 'user' ? mqEscHtml(b.text).replace(/\n/g, '<br>') : mqAiMd(b.text)}</div>`);
         if (b.type === 'tool_use' && m.role === 'assistant') { let c = ''; try { c = mqAiCardHtml(b, mi); } catch (e) { console.warn('AI card', e); c = `<div class="mq-ai-card" style="color:#6b7280">⚠️ This card couldn't be shown. Type "try again" and I'll redo it.</div>`; } if (c) html.push(c); }
       });
@@ -24178,7 +24194,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     if (MQAI.limit) html.push(mqAiLimitHtml());
     body.innerHTML = html.join('');
     body.scrollTop = body.scrollHeight;
-    const send = document.getElementById('mq-ai-send'); if (send) send.disabled = MQAI.busy;
+    const send = document.getElementById('mq-ai-send'); if (send) send.disabled = MQAI.busy || (MQAI.att || []).some(x => !x.url && !x.err);
   }
   function mqAiLimitHtml() {
     const s = MQAI.status || {};
@@ -24226,7 +24242,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       if (ui.url) return `<div class="mq-ai-card"><img class="mq-ai-img" src="${mqEscHtml(ui.url)}" alt=""/>${b._refs && b._refs.length ? `<div style="font-size:11.5px;color:#6b7280;margin:-2px 0 8px">Styled like your library guides: ${mqEscHtml(b._refs.join(', '))}</div>` : ''}<div class="mq-ai-btns"><a class="mq-ai-btn" href="${mqEscHtml(ui.url)}" target="_blank" rel="noopener" download>Download</a><button type="button" class="mq-ai-btn" onclick="mqCopyText(${mqEscHtml(JSON.stringify(ui.url))},this)">Copy link</button>${inp.quote_id && mqQuoteTypesOf(window._mqShopRecord.fields).some(q => q.id === inp.quote_id) ? `<button type="button" class="mq-ai-btn p" onclick="mqAiUseCard('${mqEscHtml(inp.quote_id)}',${mqEscHtml(JSON.stringify(ui.url))},this)">Use as card picture</button>` : ''}${inp.use === 'measure' ? mqAiMeasureBtns(inp, ui.url) : ''}</div><div style="font-size:11px;color:#9ca3af;margin-top:6px">AI-made picture — great for cards and posts, but don't show it as your own past work.</div></div>`;
       if (res) return `<div class="mq-ai-card" style="color:#6b7280">${mqEscHtml(ui.msg || 'No picture made.')}</div>`;
       const none = !s.admin && !(s.images > 0);
-      return `<div class="mq-ai-card"><h5>🎨 Make this picture?</h5><div style="color:#374151;margin-bottom:10px">${mqEscHtml(String(inp.prompt || '').slice(0, 400))}</div>
+      const srcOk = /^https:\/\//.test(String(inp.source_image || ''));
+      return `<div class="mq-ai-card"><h5>🎨 ${srcOk ? 'Make a new version of your picture?' : 'Make this picture?'}</h5>${srcOk ? `<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><img src="${mqEscHtml(inp.source_image)}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid #e5e7eb"/><span style="font-size:12px;color:#6b7280">Starts from this picture. Your original stays as it is.</span></div>` : ''}<div style="color:#374151;margin-bottom:10px">${mqEscHtml(String(inp.prompt || '').slice(0, 400))}</div>
         ${none ? `<p style="margin:0 0 8px">You're out of picture credits.</p><div class="mq-ai-btns">${s.imagePackUrl ? `<a class="mq-ai-btn${s.imageBigUrl ? '' : ' p'}" href="${mqEscHtml(s.imagePackUrl)}" target="_blank" rel="noopener">Buy ${s.imagePackCount || 20} pictures${s.imageBigUrl ? ' — $5' : ''}</a>` : ''}${s.imageBigUrl ? `<a class="mq-ai-btn p" href="${mqEscHtml(s.imageBigUrl)}" target="_blank" rel="noopener">⭐ Best value — ${s.imageBigCount || 90} pictures for $20</a>` : ''}<button type="button" class="mq-ai-btn" onclick="mqAiRefreshStatus().then(mqAiRender)">I've bought them</button><button type="button" class="mq-ai-btn" onclick="mqAiDecline('${b.id}', true)">Skip</button></div>`
           : `<div class="mq-ai-btns"><button type="button" class="mq-ai-btn p" onclick="mqAiMakeImage('${b.id}',this)">Make it${s.admin ? '' : ` (uses 1 of ${s.images})`}</button><button type="button" class="mq-ai-btn" onclick="mqAiDecline('${b.id}')">Change it</button></div>`}
       </div>`;
@@ -24236,12 +24253,42 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   window.mqAiGo = function(page) { if (!page) return; if (window.innerWidth < 900) mqAiToggle(false); try { window.mqGoTo(page); } catch (e) {} };
 
   // ── Conversation loop ──
+  // ── Pictures sent to the assistant (Dec 2026) ──
+  // Uploaded to the image worker (not kept in Your library) and sent by link,
+  // so the chat history stays small.
+  function mqAiAttRender() {
+    const box = document.getElementById('mq-ai-att'); if (!box) return;
+    const a = MQAI.att || [];
+    box.style.display = a.length ? 'flex' : 'none';
+    box.innerHTML = a.map((x, i) => `<div class="t">${x.url ? `<img src="${mqEscHtml(x.url)}" alt=""/>` : (x.err ? '⚠️' : '…')}<button type="button" title="Remove" onclick="mqAiAttDel(${i})">✕</button></div>`).join('');
+    const send = document.getElementById('mq-ai-send'); if (send) send.disabled = MQAI.busy || a.some(x => !x.url && !x.err);
+  }
+  window.mqAiAttDel = function (i) { (MQAI.att || []).splice(i, 1); mqAiAttRender(); };
+  window.mqAiAttachFiles = async function (files) {
+    const list = [...(files || [])].filter(f => /^image\//.test(f.type)).slice(0, 4);
+    if (!list.length) return;
+    MQAI.att = MQAI.att || [];
+    if (MQAI.att.length + list.length > 4) { alert('You can send up to 4 pictures at a time.'); }
+    const tok = ((window._mqShopRecord || {}).fields || {})['Shop token'];
+    for (const f of list.slice(0, Math.max(0, 4 - MQAI.att.length))) {
+      const it = { name: f.name }; MQAI.att.push(it); mqAiAttRender();
+      try { it.url = await mqUploadImage(f, tok, 'ai-chat'); } catch (e) { it.err = true; }
+      mqAiAttRender();
+    }
+    MQAI.att = MQAI.att.filter(x => !x.err || x.url);
+    mqAiAttRender();
+    const ta = document.getElementById('mq-ai-in'); if (ta && !(window.matchMedia && matchMedia('(pointer:coarse)').matches)) ta.focus();
+  };
   window.mqAiSend = async function(text) {
     if (MQAI.busy) return;
     const ta = document.getElementById('mq-ai-in');
-    const t = String(text != null ? text : (ta ? ta.value : '')).trim();
+    const pics = text != null ? [] : (MQAI.att || []).filter(x => x.url);
+    if (text == null && (MQAI.att || []).some(x => !x.url && !x.err)) return; // still uploading
+    let t = String(text != null ? text : (ta ? ta.value : '')).trim();
+    if (!t && pics.length) t = pics.length === 1 ? 'Here is a picture.' : 'Here are some pictures.';
     if (!t) return;
     if (ta) { ta.value = ''; ta.style.height = 'auto'; }
+    if (pics.length) { MQAI.att = []; mqAiAttRender(); }
     const ideas = document.getElementById('mq-ai-ideas'); if (ideas) ideas.style.display = 'none';
     const content = (MQAI.pending || []).slice(); MQAI.pending = null;
     // Typing instead of clicking a card answers that card.
@@ -24252,6 +24299,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         b._ui = Object.assign({}, b._ui, { msg: 'Not created — changes asked for below.' });
       });
     }
+    pics.forEach(x => { content.push({ type: 'image', source: { type: 'url', url: x.url } }); content.push({ type: 'text', text: '[Picture the user attached: ' + x.url + ']', _att: true }); });
     content.push({ type: 'text', text: t.slice(0, 4000) });
     MQAI.msgs.push({ role: 'user', content });
     await mqAiTurn();
@@ -24350,7 +24398,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     try {
       let refs = [];
       if (inp.use === 'measure') { try { refs = await mqAiStyleRefs(inp); b._refs = refs.map(r => r.label); } catch (e) {} }
-      const d = await mqAiPost('/image', { prompt: inp.prompt, use: inp.use || 'other', style_refs: refs.map(r => r.url), brand: ((window._mqShopRecord || {}).fields || {})['Brand colour'] || '', shape: inp.shape || (inp.use === 'social' ? 'square' : 'landscape') });
+      const d = await mqAiPost('/image', { prompt: inp.prompt, use: inp.use || 'other', style_refs: refs.map(r => r.url), source_image: inp.source_image || '', brand: ((window._mqShopRecord || {}).fields || {})['Brand colour'] || '', shape: inp.shape || (inp.use === 'social' ? 'square' : 'landscape') });
       if (d.status) { MQAI.status = d.status; mqAiMeter(); }
       if (d.error === 'no_credits') { b._ui = { msg: 'Out of picture credits.' }; result = 'NOT MADE — no picture credits left. Tell them they can buy more with the link in the panel.'; }
       else if (d.error) { b._ui = { msg: d.error + (d.detail ? ' (' + d.detail + ')' : '') }; result = 'NOT MADE — ' + d.error + (d.detail ? ' Technical reason (admin): ' + d.detail : ''); }
