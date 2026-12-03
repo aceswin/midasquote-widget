@@ -8513,6 +8513,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
   }
   window.mqRoomsKeepEdits = mqRoomsKeepEdits;
   function renderRoomsList() {
+    try { mqPtOrphanCheck(); } catch (e) {}
     try { mqRoomsKeepEdits(); } catch (e) { console.warn('keep project type edits', e); }
     const rooms = window._mqRooms || [];
     const isDemo = (window._mqShopRecord?.fields?.['Plan']||'') === 'Demo';
@@ -8689,13 +8690,157 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     renderRoomsList();
   };
 
-  window.mqRemoveRoom = function(idx) {
+  // ── Deleting a project type takes its steps with it (Dec 2026, Jordan) ──
+  // Steps (and options) that only showed for the deleted project type are
+  // deleted when the project type is saved as deleted. Steps other project
+  // types also use are listed unticked, so the owner can choose. Steps left
+  // showing for NO project type (from earlier deletes) are found too.
+  function mqPtGroupRooms(qt, rooms) {
+    return (rooms || window._mqRooms || []).filter(r => r && r.id && (qt ? r.forQt === qt : (!r.forQt && !r.forCountertops)));
+  }
+  function mqPtStepRooms(c, rooms) {
+    const cr = mqJsonObj((window._mqShopRecord || {}).fields['Category rooms'], {}) || {};
+    const hid = Array.isArray(cr[c.id]) ? cr[c.id] : [];
+    return mqPtGroupRooms(c.qt || '', rooms).filter(r => !hid.includes(r.id));
+  }
+  function mqPtOptRooms(r, stepRooms) {
+    let vr = []; try { vr = JSON.parse(r.fields['Visible rooms'] || '[]') || []; } catch (e) { vr = []; }
+    return Array.isArray(vr) && vr.length ? stepRooms.filter(x => vr.includes(x.id)) : stepRooms;
+  }
+  function mqPtCats() { const c = mqJsonObj((window._mqShopRecord || {}).fields['Custom categories'], []); return Array.isArray(c) ? c : []; }
+  // A modal with ticked/unticked rows; resolves to the ticked items or null.
+  function mqPtPickModal(title, intro, items, okLabel) {
+    return new Promise(res => {
+      const esc = x => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const ov = document.createElement('div');
+      ov.id = 'mq-pt-del-modal';
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,system-ui,sans-serif';
+      ov.innerHTML = `<div style="background:#fff;border-radius:12px;max-width:560px;width:100%;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25)">
+        <div style="padding:16px 20px;border-bottom:1px solid #e5e7eb;font-size:16px;font-weight:700;color:#111827">${esc(title)}</div>
+        <div style="padding:14px 20px;overflow-y:auto;font-size:13.5px;color:#374151;line-height:1.55">
+          <p style="margin:0 0 10px">${intro}</p>
+          ${items.map((it, i) => `<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;margin-bottom:6px;cursor:pointer">
+            <input type="checkbox" data-i="${i}" ${it.checked ? 'checked' : ''} style="margin-top:3px;width:16px;height:16px;flex-shrink:0;accent-color:#dc2626"/>
+            <span><strong>${esc(it.label)}</strong>${it.note ? `<br><span style="font-size:12px;color:#6b7280">${esc(it.note)}</span>` : ''}</span></label>`).join('')}
+          <p style="margin:10px 0 0;font-size:12px;color:#9ca3af">Ticked ones are deleted for good. Want them back later? Use ↺ Restore from starter pack on Pricing.</p>
+        </div>
+        <div style="padding:12px 20px;border-top:1px solid #e5e7eb;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+          <button type="button" data-a="no" class="mq-btn mq-btn-sm">Cancel</button>
+          <button type="button" data-a="ok" class="mq-btn mq-btn-sm" style="background:#dc2626!important;border-color:#dc2626!important;color:#fff!important">${esc(okLabel)}</button>
+        </div></div>`;
+      document.body.appendChild(ov);
+      ov.addEventListener('click', e => {
+        const a = e.target.getAttribute && e.target.getAttribute('data-a');
+        if (!a) return;
+        const picked = a === 'ok' ? [...ov.querySelectorAll('input[data-i]')].filter(x => x.checked).map(x => items[+x.dataset.i]) : null;
+        ov.remove(); res(picked);
+      });
+    });
+  }
+  // Deletes the chosen steps / options (same path as the AI's delete).
+  async function mqPtDeleteThings(things) {
+    if (!things || !things.length) return 0;
+    const A = window._mqAiActs && window._mqAiActs.propose_steps_change;
+    if (!A) return 0;
+    const li = await mqAiLineItems().catch(() => window._mqLineItems || []);
+    const byQt = {};
+    const stepIds = new Set(things.filter(t => t.kind === 'step').map(t => t.id));
+    things.forEach(t => {
+      const g = (byQt[t.qt || ''] = byQt[t.qt || ''] || []);
+      if (t.kind === 'step') { const c = mqPtCats().find(x => x.id === t.id); if (c) g.push({ t: 'delstep', id: c.id, opts: li.filter(r => r.fields.Category === c.id).map(r => r.id), kind: c.kind, meas: c.meas }); }
+      else if (!stepIds.has(t.step)) g.push({ t: 'delli', id: t.id });
+    });
+    let n = 0; _mqPtLi = null;
+    for (const qid of Object.keys(byQt)) { if (!byQt[qid].length) continue; await A.apply({ qid, ops: byQt[qid], rows: [] }); n += byQt[qid].length; }
+    if (window._mqLastFetchTimes) Object.keys(window._mqLastFetchTimes).forEach(k => { window._mqLastFetchTimes[k] = 0; });
+    return n;
+  }
+  window.mqRemoveRoom = async function(idx) {
     if (!window._mqRooms) return;
     const room = window._mqRooms[idx];
     const name = (room && room.name) ? room.name : 'this project type';
-    if (!confirm(`Are you sure you want to delete "${name}"? This won't take effect until you click Save.`)) return;
+    let items = [];
+    if (room && !room.forCountertops) {
+      try {
+        const qt = room.forQt || '';
+        const li = await mqAiLineItems().catch(() => window._mqLineItems || []);
+        const nm = rs => rs.map(r => r.name).join(', ');
+        mqPtCats().filter(c => (c.qt || '') === qt).forEach(c => {
+          const sr = mqPtStepRooms(c);
+          if (!sr.some(r => r.id === room.id)) return;
+          const others = sr.filter(r => r.id !== room.id);
+          items.push({ kind: 'step', id: c.id, qt, label: `Step: ${c.name || 'Untitled'}`, note: others.length ? `Also shows for ${nm(others)} — leave unticked to keep it for them.` : `Only shows for ${name}.`, checked: !others.length });
+          if (!others.length) return;
+          li.filter(r => r.fields.Category === c.id).forEach(r => {
+            const orr = mqPtOptRooms(r, sr);
+            if (orr.length === 1 && orr[0].id === room.id) items.push({ kind: 'opt', id: r.id, step: c.id, qt, label: `Option: ${r.fields.Name || 'Untitled'} (in ${c.name})`, note: `Only shows for ${name}.`, checked: true });
+          });
+        });
+      } catch (e) { console.warn(e); items = []; }
+    }
+    if (!items.length) {
+      if (!confirm(`Are you sure you want to delete "${name}"? This won't take effect until you click Save.`)) return;
+    } else {
+      const picked = await mqPtPickModal(`Delete "${name}"?`, `These pricing steps are used by <strong>${String(name).replace(/</g, '&lt;')}</strong>. Ticked ones are deleted along with it when you click <strong>Save</strong>.`, items, 'Delete project type');
+      if (!picked) return;
+      (window._mqPtDelQ = window._mqPtDelQ || []).push({ roomId: room.id, things: picked });
+    }
     window._mqRooms.splice(idx, 1);
     renderRoomsList();
+  };
+  // After Save: delete what was ticked for project types that are really gone.
+  async function mqPtAfterSave(rooms) {
+    const q = window._mqPtDelQ || []; window._mqPtDelQ = [];
+    const ids = new Set((rooms || []).map(r => r.id));
+    const things = [];
+    q.forEach(x => { if (ids.has(x.roomId)) return; x.things.forEach(t => { if (!things.some(y => y.id === t.id)) things.push(t); }); });
+    if (!things.length) return;
+    try { const n = await mqPtDeleteThings(things); showMsg('mq-rooms-msg', `✓ Deleted ${n} step${n === 1 ? '' : 's'}/option${n === 1 ? '' : 's'} that went with it.`); } catch (e) { showMsg('mq-rooms-msg', 'Project type saved, but its steps could not all be deleted: ' + e.message, 'error'); }
+    mqPtOrphanCheck();
+  }
+  // Steps / options that show for NO project type anymore (left from earlier deletes).
+  let _mqPtLi = null;
+  async function mqPtOrphans() {
+    const rooms = window._mqRooms || [];
+    if (!_mqPtLi || Date.now() - _mqPtLi.t > 60000) _mqPtLi = { t: Date.now(), li: await mqAiLineItems().catch(() => window._mqLineItems || []) };
+    const li = _mqPtLi.li;
+    const out = [];
+    const offered = new Set(mqQuoteTypesOf(window._mqShopRecord.fields).map(q => q.id));
+    mqPtCats().forEach(c => {
+      const qt = c.qt || '';
+      if (qt && !offered.has(qt)) return;
+      if (!mqPtGroupRooms(qt, rooms).length) return; // a quote with no project types at all: leave it alone
+      const sr = mqPtStepRooms(c, rooms);
+      if (!sr.length) { out.push({ kind: 'step', id: c.id, qt, label: `Step: ${c.name || 'Untitled'}`, note: 'Doesn\'t show for any of your project types.', checked: true }); return; }
+      li.filter(r => r.fields.Category === c.id).forEach(r => {
+        let vr = []; try { vr = JSON.parse(r.fields['Visible rooms'] || '[]') || []; } catch (e) { vr = []; }
+        if (Array.isArray(vr) && vr.length && !vr.some(id => rooms.some(x => x.id === id))) out.push({ kind: 'opt', id: r.id, step: c.id, qt, label: `Option: ${r.fields.Name || 'Untitled'} (in ${c.name})`, note: 'Only set to show for a project type that was deleted.', checked: true });
+      });
+    });
+    return out;
+  }
+  let _mqPtOrphanT = null;
+  function mqPtOrphanCheck() {
+    clearTimeout(_mqPtOrphanT);
+    _mqPtOrphanT = setTimeout(async () => {
+      const page = document.getElementById('mq-page-rooms'); if (!page) return;
+      let list = [];
+      try { list = await mqPtOrphans(); } catch (e) { list = []; }
+      let bar = document.getElementById('mq-pt-orphans');
+      if (!list.length) { if (bar) bar.remove(); return; }
+      if (!bar) { bar = document.createElement('div'); bar.id = 'mq-pt-orphans'; const sub = page.querySelector('.mq-page-sub'); (sub && sub.parentNode === page ? sub : page.firstElementChild).after(bar); }
+      bar.style.cssText = 'background:#fff7ed;border:1px solid #fdba74;border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:13px;color:#9a3412;display:flex;align-items:center;gap:12px;flex-wrap:wrap';
+      bar.innerHTML = `<span style="flex:1;min-width:220px">🧹 <strong>${list.length} pricing step${list.length === 1 ? '' : 's'}/option${list.length === 1 ? '' : 's'}</strong> ${list.length === 1 ? 'belongs' : 'belong'} to project types you deleted and won't show anywhere.</span><button type="button" class="mq-btn mq-btn-sm" onclick="mqPtOrphanClean()">Review &amp; delete</button>`;
+    }, 600);
+  }
+  window.mqPtOrphanClean = async function () {
+    const list = await mqPtOrphans();
+    if (!list.length) { mqPtOrphanCheck(); return; }
+    const picked = await mqPtPickModal('Delete leftover pricing steps?', 'These belonged to project types that were deleted, so customers never see them. Delete the ticked ones?', list, 'Delete ticked');
+    if (!picked || !picked.length) return;
+    const n = await mqPtDeleteThings(picked);
+    showMsg('mq-rooms-msg', `✓ Deleted ${n}.`);
+    mqPtOrphanCheck();
   };
 
   window.mqAddRoomMeasureImage = function(idx) {
@@ -8759,6 +8904,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
       window._mqRooms = rooms;
       await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, { 'Room types': JSON.stringify(rooms) });
       shopRec.fields['Room types'] = JSON.stringify(rooms);
+      if ((window._mqPtDelQ || []).length) mqPtAfterSave(rooms); else mqPtOrphanCheck();
 
       // renderRoomsList() rebuilds the whole list's innerHTML (needed so the
       // little "adjustment active" checkboxes and the Active-toggle's
