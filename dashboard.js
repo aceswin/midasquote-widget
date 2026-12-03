@@ -24903,6 +24903,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   const mqAiNm = s => String(s || '').trim().toLowerCase();
   const mqAiRow = (k, a, b) => `<div class="mq-ai-opt">• ${mqEscHtml(k)}: ${a === undefined ? '' : `<span style="color:#9ca3af;text-decoration:line-through">${mqEscHtml(String(a === '' ? '(blank)' : a))}</span> → `}<b>${mqEscHtml(String(b === '' ? '(blank)' : b))}</b></div>`;
   const mqAiYes = v => v ? 'yes' : 'no';
+  const mqAiMoney = v => { const n = Number(v || 0); return CUR() + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
   function mqAiRowsHtml(p) { return (p.rows || []).map(r => mqAiRow(r[0], r[1], r[2])).join('') + (p.warn || []).map(w => `<div class="mq-ai-warn">⚠️ ${mqEscHtml(w)}</div>`).join('') + (p.fatal ? `<div class="mq-ai-warn">⚠️ ${mqEscHtml(p.fatal)}</div>` : ''); }
   function mqAiBtn(p, label) { return p.fatal || !(p.rows || []).length ? '' : label || `✓ Save ${p.rows.length} change${p.rows.length === 1 ? '' : 's'}`; }
   // Option photos / hidden / best-seller marks are stored by step id + option name.
@@ -24974,13 +24975,26 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         const all = (window._mqRooms || mqJsonObj(f['Room types'], [])) || [];
         const pool = inp.countertops ? all.filter(r => r && r.forCountertops) : mqAiRoomsOf(Q.id);
         const rows = [], warn = [];
+        // % adjustments + island settings (Dec 2026: cabinets & countertops too).
+        const kind = inp.countertops ? 'ct' : (Q.cab ? 'cab' : 'qt');
+        const ADJ = kind === 'cab' ? [['base_materials', 'materialAdjPct', 'Base materials %'], ['upper_materials', 'upperMaterialAdjPct', 'Upper materials %'], ['islands', 'islandMaterialAdjPct', 'Islands %'], ['install', 'installAdjPct', 'Install %'], ['total', 'totalAdjPct', 'Total %']]
+          : [['materials', 'materialAdjPct', 'Materials %'], ['install', 'installAdjPct', 'Install %'], ['total', 'totalAdjPct', 'Total %']];
+        const adjCh = (r, ch, rws) => {
+          const a = inp.adjust || {};
+          ADJ.forEach(([k, fld, lab]) => { const v = a[k] != null ? a[k] : (k === 'base_materials' ? a.materials : undefined); if (v == null || isNaN(+v)) return; const nv = Math.max(-90, Math.min(300, Math.round(+v * 100) / 100)); if (nv !== Number(r[fld] || 0)) { ch[fld] = nv; rws.push([lab, (Number(r[fld] || 0) > 0 ? '+' : '') + Number(r[fld] || 0) + '%', (nv > 0 ? '+' : '') + nv + '%']); } });
+          if (kind === 'cab') {
+            if (inp.island_button != null && !!inp.island_button !== !!r.showIslandButton) { ch.showIslandButton = !!inp.island_button; rws.push(['"+ Add island" button', mqAiYes(r.showIslandButton), mqAiYes(ch.showIslandButton)]); }
+            if (inp.island_double_row != null && !!inp.island_double_row !== !!r.islandAllowDoubleRow) { ch.islandAllowDoubleRow = !!inp.island_double_row; rws.push(['Double-row islands', mqAiYes(r.islandAllowDoubleRow), mqAiYes(ch.islandAllowDoubleRow)]); }
+          }
+        };
         if (inp.add) {
-          if (Q.cab || inp.countertops) return { fatal: 'Cabinet and countertop project types are added on the Project types page.' };
           const name = String(inp.name || '').trim().slice(0, 60);
           if (!name) return { fatal: 'The new project type needs a name.' };
           if (pool.some(r => mqAiNm(r.name) === mqAiNm(name))) return { fatal: `"${name}" already exists.` };
           rows.push(['New project type', undefined, name]); if (inp.description) rows.push(['Description', undefined, inp.description]);
-          return { add: true, qid: Q.id, name, description: String(inp.description || '').slice(0, 300), rows, quote: Q.name };
+          const ch = {}; adjCh({}, ch, rows);
+          if (kind !== 'qt') warn.push('It starts with every ' + (kind === 'ct' ? 'countertop' : 'cabinet') + ' section showing. Add a cover photo and how-to-measure on Project types.');
+          return { add: true, kind, qid: Q.id, name, description: String(inp.description || '').slice(0, 300), ch, rows, warn, quote: kind === 'ct' ? 'Countertops' : Q.name };
         }
         const r = pool.find(x => mqAiNm(x.name) === mqAiNm(inp.project_type)) || pool.find(x => mqAiNm(x.name).includes(mqAiNm(inp.project_type)));
         if (!r) return { fatal: `No project type called "${inp.project_type}" in ${inp.countertops ? 'Countertops' : Q.name}.` };
@@ -24994,19 +25008,105 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         if (inp.show_range != null && !!inp.show_range !== (r.showRange !== false)) { ch.showRange = !!inp.show_range; rows.push(['Show a price range', mqAiYes(r.showRange !== false), mqAiYes(ch.showRange)]); }
         if (inp.show_item_prices != null && !!inp.show_item_prices !== !!r.showLinePrices) { ch.showLinePrices = !!inp.show_item_prices; rows.push(['Show item prices in the breakdown', mqAiYes(r.showLinePrices), mqAiYes(ch.showLinePrices)]); }
         if (inp.pro_only != null && !!inp.pro_only !== !!r.proOnly) { ch.proOnly = !!inp.pro_only; rows.push(['Pro only', mqAiYes(r.proOnly), mqAiYes(ch.proOnly)]); }
+        adjCh(r, ch, rows);
         return { rid: r.id, ch, rows, warn };
       },
       html: p => mqAiRowsHtml(p), btn: p => mqAiBtn(p),
       async apply(p) {
         const shopRec = window._mqShopRecord, f = shopRec.fields;
         let rooms = (window._mqRooms || mqJsonObj(f['Room types'], [])).slice();
-        if (p.add) rooms.push({ id: 'qtroom_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: p.name, materialAdjPct: 0, upperMaterialAdjPct: 0, installAdjPct: 0, totalAdjPct: 0, description: p.description, active: true, proOnly: false, hideFromPro: false, hideMeasureGuide: false, showRange: true, showLinePrices: false, coverImage: '', measureText: '', measureImage: '', measureImages: [], forQt: p.qid });
+        if (p.add) {
+          const pre = p.kind === 'qt' ? 'qtroom_' : (p.kind === 'ct' ? 'ctroom_' : 'room_');
+          const nr = Object.assign({ id: pre + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: p.name, materialAdjPct: 0, upperMaterialAdjPct: 0, islandMaterialAdjPct: 0, installAdjPct: 0, totalAdjPct: 0, description: p.description, active: true, proOnly: false, hideFromPro: false, hideMeasureGuide: false, showRange: true, showLinePrices: false, coverImage: '', measureText: '', measureImage: '', measureImages: [] }, p.ch || {});
+          if (p.kind === 'qt') nr.forQt = p.qid; else if (p.kind === 'ct') nr.forCountertops = true;
+          rooms.push(nr);
+        }
         else rooms = rooms.map(r => r.id === p.rid ? Object.assign({}, r, p.ch) : r);
         const upd = { 'Room types': JSON.stringify(rooms) };
         await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, upd); Object.assign(f, upd);
         if (window._mqRooms) { window._mqRooms = rooms; try { renderRoomsList(); } catch (e) {} }
         mqAiAfterChange();
         return { msg: p.add ? `✓ Added "${p.name}".` : '✓ Project type updated.', result: 'DONE: ' + p.rows.map(r => r[0] + ' → ' + r[2]).join('; ') };
+      },
+    },
+
+    // Built-in cabinet & countertop pricing (Dec 2026, Jordan). Same records
+    // the Pricing page edits: Rate (+ Install rate for trim / countertops).
+    propose_cabinet_pricing: {
+      title: '🗄️ Cabinet & countertop pricing',
+      async prep(inp) {
+        const SEC = { material: 'Box materials', door: 'Door styles', hinge: 'Hinges', drawer: 'Drawer boxes', install: 'Installation & removal', tall_cabinet: 'Tall cabinets', trim: 'Crown & valance', countertop: 'Countertop materials' };
+        const sec = inp.section; if (!SEC[sec]) return { fatal: 'Pick a section: box materials, doors, hinges, drawers, install, tall cabinets, crown/valance or countertops.' };
+        const li = await mqAiLineItems();
+        const all = li.filter(r => r.fields.Category === sec);
+        const PAIR = sec === 'material' ? /\s*—\s*(uppers|bases)\s*$/i : sec === 'drawer' ? /\s*—\s*(some drawers|mostly drawers)\s*$/i : null;
+        const base = n => PAIR ? String(n || '').replace(PAIR, '').trim() : String(n || '').trim();
+        const partOf = n => { const m = PAIR && String(n || '').match(PAIR); return m ? (/upper/i.test(m[1]) ? 'uppers' : /base/i.test(m[1]) ? 'bases' : /some/i.test(m[1]) ? 'some' : 'mostly') : ''; };
+        const r2 = v => inp.round === 'dollar' ? Math.round(v) : Math.round(v * 100) / 100;
+        const rows = [], warn = [], ups = [], creates = [];
+        const shopId = window._mqShopRecord.id;
+        if (inp.change === 'add') {
+          const n = inp.new_item || {}; const name = String(n.name || '').trim().slice(0, 80);
+          if (!name) return { fatal: 'The new item needs a name.' };
+          if (all.some(r => mqAiNm(base(r.fields.Name)) === mqAiNm(name))) return { fatal: `"${name}" already exists in ${SEC[sec]}.` };
+          const num = (v, lab) => { if (v == null || isNaN(+v) || +v < 0) throw new Error(`Give the ${lab}.`); return r2(+v); };
+          const sort = all.length + 1;
+          const mk = (f) => creates.push(Object.assign({ shop: [shopId], Category: sec, Active: true, 'Sort order': sort + creates.length }, f));
+          try {
+            if (sec === 'material') { const u = num(n.rate, 'uppers price per lin ft'), b = num(n.rate_bases, 'bases price per lin ft'); mk({ Name: `${name} — uppers`, Rate: u, Unit: 'per lin ft — uppers', Description: 'Box material rate uppers' }); mk({ Name: `${name} — bases`, Rate: b, Unit: 'per lin ft — bases', Description: 'Box material rate bases' }); rows.push([name + ' — uppers', undefined, mqAiMoney(u) + '/lin ft'], [name + ' — bases', undefined, mqAiMoney(b) + '/lin ft']); }
+            else if (sec === 'door' || sec === 'hinge') { const v = num(n.rate, 'upcharge per lin ft'); mk({ Name: name, Rate: v, Unit: 'per lin ft upcharge', Description: sec === 'door' ? 'Door style upcharge' : 'Hinge upcharge' }); rows.push([name, undefined, '+' + mqAiMoney(v) + '/lin ft over the baseline']); if (sec === 'door') warn.push('New doors aren’t tagged to an island panel style yet — if you offer islands, tag it on Pricing → 🏝️ Island panel pricing.'); }
+            else if (sec === 'drawer') { const a = num(n.rate, '"some drawers" upcharge per lin ft'), b = num(n.rate_mostly, '"mostly drawers" upcharge per lin ft'); if (b <= a) warn.push('"Mostly drawers" is usually higher than "some drawers".'); mk({ Name: `${name} — some drawers`, Rate: a, Unit: 'per lin ft upcharge', Description: 'Some drawers rate (1 drawer per cabinet)' }); mk({ Name: `${name} — mostly drawers`, Rate: b, Unit: 'per lin ft upcharge', Description: 'Mostly drawers rate (averaged 1-drawer + bank)' }); rows.push([name + ' — some drawers', undefined, '+' + mqAiMoney(a) + '/lin ft'], [name + ' — mostly drawers', undefined, '+' + mqAiMoney(b) + '/lin ft']); }
+            else if (sec === 'tall_cabinet') { const v = num(n.rate, 'base price'); mk({ Name: name, Rate: v, Unit: 'each', Description: String(n.description || '').slice(0, 300) }); rows.push([name, undefined, mqAiMoney(v) + ' base price each']); }
+            else if (sec === 'trim') { const v = num(n.rate, 'supply price per lin ft'), iv = num(n.install_rate == null ? 0 : n.install_rate, 'install price'); const tt = n.trim_type === 'valance' ? 'valance' : 'crown'; mk({ Name: name, Rate: v, 'Install rate': iv, 'Trim type': tt, Unit: 'per lin ft', Description: String(n.description || '').slice(0, 300) }); rows.push([name + (tt === 'valance' ? ' (valance)' : ' (crown)'), undefined, `${mqAiMoney(v)} supply + ${mqAiMoney(iv)} install /lin ft`]); }
+            else if (sec === 'countertop') { const u = n.unit === 'lft' ? 'lft' : 'sqft'; const v = num(n.rate, 'supply price'), iv = num(n.install_rate == null ? 0 : n.install_rate, 'install price'); const f = { Name: name, Rate: v, 'Install rate': iv, Unit: `${u}|${u}`, Description: 'type:material' + (n.description ? ' ' + String(n.description).slice(0, 250) : '') }; if (+n.min > 0) f['Minimum price'] = r2(+n.min); if (+n.install_min > 0) f['Install minimum price'] = r2(+n.install_min); mk(f); rows.push([name, undefined, `${mqAiMoney(v)} supply + ${mqAiMoney(iv)} install per ${u === 'lft' ? 'lin ft' : 'sq ft'}${f['Minimum price'] ? ` · min ${mqAiMoney(f['Minimum price'])}` : ''}`]); warn.push('Backsplash, cutouts and edge options can be added to it on Pricing.'); }
+            else return { fatal: 'Install rates come as a set — change them instead of adding one.' };
+          } catch (e) { return { fatal: e.message }; }
+          return { sec, creates, ups: [], rows, warn, label: SEC[sec] };
+        }
+        const v = +inp.value; if (isNaN(v)) return { fatal: 'Give the % or $ amount.' };
+        const want = (inp.items || []).map(mqAiNm).filter(Boolean);
+        const pick = all.filter(r => !want.length || want.some(w => mqAiNm(base(r.fields.Name)) === w || mqAiNm(r.fields.Name) === w) || (want.length && want.some(w => mqAiNm(base(r.fields.Name)).includes(w))));
+        if (!pick.length) return { fatal: `Couldn't find ${want.length ? (inp.items || []).join(', ') : 'any items'} in ${SEC[sec]}.` };
+        const part = inp.part && inp.part !== 'both' ? inp.part : '';
+        const sides = (sec === 'trim' || sec === 'countertop') ? (inp.side === 'install' ? ['Install rate'] : inp.side === 'supply' ? ['Rate'] : ['Rate', 'Install rate']) : ['Rate'];
+        if (inp.change === 'set' && pick.length > 1 && !(PAIR && !part && new Set(pick.map(r => base(r.fields.Name))).size === 1 && false)) {
+          if (new Set(pick.map(r => base(r.fields.Name))).size > 1) return { fatal: 'Set one item at a time (name it) — or use percent / amount for several.' };
+        }
+        pick.forEach(r => {
+          if (part && partOf(r.fields.Name) && partOf(r.fields.Name) !== part) return;
+          const isBase = !!r.fields['Is baseline'];
+          sides.forEach(fld => {
+            const old = Number(r.fields[fld] || 0);
+            if (sec === 'hinge' && isBase) { if (inp.change !== 'percent') warn.push(`"${r.fields.Name}" is the ⭐ baseline hinge — it stays $0.`); return; }
+            if ((sec === 'door' || sec === 'drawer') && isBase && old === 0 && inp.change !== 'set') { warn.push(`"${r.fields.Name}" is the ⭐ baseline (no upcharge) — left at $0.`); return; }
+            let nv = inp.change === 'percent' ? old * (1 + v / 100) : inp.change === 'amount' ? old + v : v;
+            if (nv < 0) { warn.push(`${r.fields.Name}: would go below $0 — set to $0.`); nv = 0; }
+            nv = r2(nv);
+            if (nv === old) return;
+            ups.push({ id: r.id, fld, nv });
+            rows.push([r.fields.Name + (sides.length > 1 || fld !== 'Rate' ? (fld === 'Rate' ? ' (supply)' : ' (install)') : ''), mqAiMoney(old), mqAiMoney(nv)]);
+          });
+        });
+        if (!ups.length) return { fatal: warn.length ? warn.join(' ') : 'Nothing would change.' };
+        if (sec === 'door' || sec === 'material') {
+          const after = id => { const u = ups.find(x => x.id === id && x.fld === 'Rate'); const r = all.find(x => x.id === id); return u ? u.nv : Number(r.fields.Rate || 0); };
+          const bl = all.filter(r => r.fields['Is baseline']);
+          bl.forEach(b => { const cheaper = all.filter(r => !r.fields['Is baseline'] && r.fields.Active !== false && (!PAIR || partOf(r.fields.Name) === partOf(b.fields.Name)) && after(r.id) < after(b.id)); if (cheaper.length) warn.push(`${cheaper.map(r => r.fields.Name).join(', ')} would cost less than your ⭐ baseline "${b.fields.Name}" — Pricing makes the cheapest the baseline when you next save there.`); });
+        }
+        return { sec, creates: [], ups, rows, warn, label: SEC[sec] };
+      },
+      html: p => mqAiRowsHtml(p), btn: p => mqAiBtn(p),
+      async apply(p) {
+        const li = await mqAiLineItems();
+        let n = 0;
+        for (const u of p.ups) {
+          await atUpdate(CONFIG.LINE_ITEMS_TABLE, u.id, { [u.fld]: u.nv });
+          const r = li.find(x => x.id === u.id); if (r) r.fields[u.fld] = u.nv; n++;
+        }
+        for (const f of p.creates) { const rec = await mqPackCreate(CONFIG.LINE_ITEMS_TABLE, f); if (rec && rec.id) { li.push({ id: rec.id, fields: f }); n++; } }
+        if (window._mqLastFetchTimes) { window._mqLastFetchTimes['pricing'] = 0; window._mqLastFetchTimes['products'] = 0; }
+        mqAiAfterChange();
+        return { msg: `✓ ${p.label} updated.`, result: 'DONE: ' + p.rows.map(r => r[0] + ' → ' + r[2]).join('; ') };
       },
     },
 
