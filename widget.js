@@ -801,6 +801,27 @@
     const boxBgStop2 = mqLightenHex(boxBg, 0.3);
     const s = document.createElement('style');
     s.textContent = `
+      #midasquote-widget{--mq-room-on:${bcLine}}
+    #midasquote-widget .mq-room-req{margin-top:8px;font-size:13px;font-weight:600;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:8px 10px}
+    #midasquote-widget select.mq-room-need{border-color:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.15)!important}
+    #midasquote-widget select.mq-room-sel-cards{display:none!important}
+    #midasquote-widget .mq-room-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 6px}
+    #midasquote-widget .mq-room-cards-2,#midasquote-widget .mq-room-cards-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #midasquote-widget .mq-room-card{display:flex;flex-direction:column;padding:0;background:#fff;border:1.5px solid #e5e7eb;border-radius:12px;overflow:hidden;cursor:pointer;font-family:inherit;text-align:left;box-shadow:0 1px 2px rgba(17,24,39,.05);transition:border-color .15s,box-shadow .15s,transform .15s}
+    @media (hover:hover){#midasquote-widget .mq-room-card:hover{border-color:#9ca3af;transform:translateY(-1px);box-shadow:0 4px 12px rgba(17,24,39,.1)}}
+    #midasquote-widget .mq-room-card-img{position:relative;display:block;height:96px;background:#f3f4f6}
+    #midasquote-widget .mq-room-card-img img{width:100%;height:100%;object-fit:cover;display:block}
+    #midasquote-widget .mq-room-card-img{display:flex!important;align-items:center;justify-content:center}
+    #midasquote-widget .mq-room-cards-noimg .mq-room-card-img{position:absolute;inset:0;height:auto;background:none}
+    #midasquote-widget .mq-room-cards-noimg .mq-room-card-img > svg{display:none}
+    #midasquote-widget .mq-room-cards-noimg .mq-room-card{position:relative;min-height:58px;justify-content:center}
+    #midasquote-widget .mq-room-cards-noimg .mq-room-card-name{padding:12px 38px 12px 14px}
+    #midasquote-widget .mq-room-card-name{display:block;padding:9px 11px 11px;font-size:15px;font-weight:700;color:#111827;line-height:1.25}
+    #midasquote-widget .mq-room-card-check{position:absolute;top:7px;right:7px;width:24px;height:24px;border-radius:50%;background:var(--mq-room-on,#111827);color:#fff;font-size:14px;font-weight:800;display:none;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+    #midasquote-widget .mq-room-card.on{border:2.5px solid var(--mq-room-on,#111827);box-shadow:0 6px 16px rgba(17,24,39,.14)}
+    #midasquote-widget .mq-room-card.on .mq-room-card-check{display:flex}
+    #midasquote-widget .mq-room-cards.mq-room-need .mq-room-card{border-color:#fca5a5}
+    @media (max-width:600px){#midasquote-widget .mq-room-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#midasquote-widget .mq-room-card-img{height:82px}#midasquote-widget .mq-room-card-name{font-size:14px;padding:8px 10px 10px}}
       #midasquote-widget *{box-sizing:border-box;margin:0;padding:0}
       #midasquote-widget{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:900px;margin:20px auto;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,0.18),0 4px 16px rgba(0,0,0,0.10)}
       @media (max-width:600px){
@@ -3023,7 +3044,7 @@
             <span class="mq-step-badge" style="width:26px;height:26px;font-size:14px">1</span>
             ${data.shop['Project type title'] || 'Start here — choose your project type'}
           </label>
-          <select id="mq-${prefix}-room" onfocus="window._mqPrevRoomId=window._mqPrevRoomId||{};window._mqPrevRoomId['${prefix}']=this.value" onchange="mqCommitCurrentConfig('${prefix}');mqTogVanityNote('${prefix}');mqTogDwOption('${prefix}');mqRefreshRoomVisibility('${prefix}');mqShowRoomDescription('${prefix}');mqRefreshMeasureGuide('${prefix}');mqRefreshAllPickerVisibility('${prefix}');mqOnProjectTypeChange('${prefix}')" style="font-size:15px;font-weight:600;padding:10px 12px">${mqRoomPh((roomTypes||[]).filter(r=>!r.proOnly && !r.forCountertops && !r.forQt))}${(roomTypes||[]).filter(r=>!r.proOnly && !r.forCountertops && !r.forQt).map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}</select><div class="mq-room-req" id="mq-${prefix}-room-req" style="display:none">Please choose your project type to continue.</div>
+          <select id="mq-${prefix}-room" onfocus="window._mqPrevRoomId=window._mqPrevRoomId||{};window._mqPrevRoomId['${prefix}']=this.value" onchange="mqCommitCurrentConfig('${prefix}');mqTogVanityNote('${prefix}');mqTogDwOption('${prefix}');mqRefreshRoomVisibility('${prefix}');mqShowRoomDescription('${prefix}');mqRefreshMeasureGuide('${prefix}');mqRefreshAllPickerVisibility('${prefix}');mqOnProjectTypeChange('${prefix}')" style="font-size:15px;font-weight:600;padding:10px 12px">${mqRoomPh((roomTypes||[]).filter(r=>!r.proOnly && !r.forCountertops && !r.forQt))}${(roomTypes||[]).filter(r=>!r.proOnly && !r.forCountertops && !r.forQt).map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}</select><div class="mq-room-req" id="mq-${prefix}-room-req" style="display:none">Please choose your project type to continue.</div>${mqRoomCards(`${prefix}`, (roomTypes||[]).filter(r=>!r.proOnly && !r.forCountertops && !r.forQt))}
           <p class="mq-hint mq-focal-box-label" style="display:block;margin-top:8px;font-weight:500">${data.shop['Project type hint'] || 'After calculating your first quote, you can continue adding other project types.'}</p>
           <p class="mq-hint mq-focal-box-label" id="mq-${prefix}-room-vanity-note" style="display:none;margin-top:8px"></p>
           <div id="mq-${prefix}-room-desc" style="display:none;margin-top:8px;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;font-size:13px;color:#92400e;line-height:1.5"></div>
@@ -3270,8 +3291,6 @@
     #midasquote-widget .mq-cc-si{font:inherit;font-size:12px;font-weight:600;padding:5px 8px;border:1.5px solid #d1d5db;border-radius:6px;background:#fff;color:#111;margin-top:6px;max-width:100%}
     #midasquote-widget .mq-cc-mnext{margin-top:12px;font-size:13.5px;font-weight:600;color:#1e40af;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:9px 12px;line-height:1.45}
     #midasquote-widget .mq-cc-req{margin-top:10px;font-size:13px;font-weight:600;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:8px 10px}
-    #midasquote-widget .mq-room-req{margin-top:8px;font-size:13px;font-weight:600;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:8px 10px}
-    #midasquote-widget select.mq-room-need{border-color:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.15)!important}
     #midasquote-widget .mq-cc-group-desc{font-size:12px;color:#6b7280;margin:-2px 0 8px;line-height:1.4}
   </style>`;
   function mqCcEsc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -4031,6 +4050,52 @@
   // ("Please choose one…") instead of silently getting the first.
   function mqRoomPh(list) { return (list || []).length > 1 ? '<option value="" disabled selected>Please choose one…</option>' : ''; }
   window.mqRoomPh = mqRoomPh;
+  // Project type CARDS (Dec 2026, Jordan): with 2–9 project types they're
+  // shown as picture cards instead of the dropdown, nothing picked until
+  // the customer taps one. The <select> stays (hidden) and is still what
+  // every price / step / save reads — a card just sets it.
+  function mqRoomCards(prefix, list) {
+    list = list || [];
+    if (list.length < 2 || list.length > 9) return '';
+    const imgs = list.map(r => (window.mqRoomCover ? window.mqRoomCover(r) : '') || '');
+    // No photos at all (e.g. a brand-new quote type): plain name cards.
+    const noImg = !imgs.some(Boolean);
+    const ph = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>';
+    return `<div class="mq-room-cards mq-room-cards-${list.length}${noImg ? ' mq-room-cards-noimg' : ''}" id="mq-${prefix}-room-cards" role="radiogroup" aria-label="Project type">${list.map((r, i) => {
+      const img = imgs[i];
+      return `<button type="button" class="mq-room-card" role="radio" aria-checked="false" data-rid="${mqCcAttr(r.id)}" onclick="mqRoomCardPick('${prefix}','${mqCcAttr(r.id)}')"><span class="mq-room-card-img">${img ? `<img src="${mqCcAttr(img)}" alt="" loading="lazy" onerror="this.remove()"/>` : ph}<span class="mq-room-card-check" aria-hidden="true">✓</span></span><span class="mq-room-card-name">${mqCcEsc(r.name)}</span></button>`;
+    }).join('')}</div>`;
+  }
+  window.mqRoomCardPick = function(prefix, id) {
+    const sel = document.getElementById(`mq-${prefix}-room`);
+    if (!sel || sel.value === id) { mqRoomCardsSync(prefix); return; }
+    try { window._mqPrevRoomId = window._mqPrevRoomId || {}; window._mqPrevRoomId[prefix] = sel.value; } catch (e) {}
+    sel.value = id;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    mqRoomCardsSync(prefix);
+  };
+  function mqRoomCardsSync(prefix) {
+    const box = document.getElementById(`mq-${prefix}-room-cards`);
+    const sel = document.getElementById(`mq-${prefix}-room`);
+    if (!box || !sel) return;
+    sel.classList.add('mq-room-sel-cards');
+    // Photos: filled in here (the cover-photo rules load after the first draw).
+    if (window.mqRoomCover && !box.dataset.imgs) {
+      box.dataset.imgs = '1';
+      let any = false;
+      box.querySelectorAll('.mq-room-card').forEach(b => {
+        const r = (window._mqRoomTypes || []).find(x => x.id === b.dataset.rid);
+        const u = r ? window.mqRoomCover(r) : '';
+        const holder = b.querySelector('.mq-room-card-img');
+        if (u && holder && !holder.querySelector('img')) { const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.onerror = () => im.remove(); im.src = u; const ph = holder.querySelector('svg'); if (ph) ph.remove(); holder.insertBefore(im, holder.firstChild); }
+        if (u || (holder && holder.querySelector('img'))) any = true;
+      });
+      box.classList.toggle('mq-room-cards-noimg', !any);
+    }
+    box.querySelectorAll('.mq-room-card').forEach(b => { const on = b.dataset.rid === sel.value; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+    box.classList.toggle('mq-room-need', sel.classList.contains('mq-room-need'));
+  }
+  window.mqRoomCardsSync = mqRoomCardsSync;
   // true = a project type is chosen (or there's nothing to choose).
   window.mqRoomCheck = function(p, show) {
     const sel = document.getElementById(`mq-${p}-room`);
@@ -4041,6 +4106,7 @@
       const req = document.getElementById(`mq-${p}-room-req`);
       if (req) req.style.display = 'block';
       sel.classList.add('mq-room-need');
+      try { mqRoomCardsSync(p); const cb = document.getElementById(`mq-${p}-room-cards`); if (cb && window.mqScrollWithOffset) { window.mqScrollWithOffset(cb, 120); } } catch (e) {}
       try { sel.focus({ preventScroll: true }); } catch (e) {}
       if (window.mqScrollWithOffset) window.mqScrollWithOffset(sel, 120);
     }
@@ -4050,6 +4116,7 @@
     const t = e.target;
     if (!t || !/^mq-.+-room$/.test(t.id || '') || !t.value) return;
     t.classList.remove('mq-room-need');
+    try { mqRoomCardsSync(t.id.replace(/^mq-/, '').replace(/-room$/, '')); } catch (e) {}
     const req = document.getElementById(t.id + '-req'); if (req) req.style.display = 'none';
   }, true);
 
@@ -4493,7 +4560,7 @@
               <span class="mq-step-badge" style="width:26px;height:26px;font-size:14px">1</span>
               ${single ? mqCcEsc(q.name) : (shop['Project type title'] || 'Start here — choose your project type')}
             </label>
-            <select id="mq-${p}-room" onfocus="window._mqPrevRoomId=window._mqPrevRoomId||{};window._mqPrevRoomId['${p}']=this.value" onchange="mqCommitCurrentConfig('${p}');mqRefreshRoomVisibility('${p}');mqShowRoomDescription('${p}');mqRefreshMeasureGuide('${p}');mqRefreshAllPickerVisibility('${p}');mqOnProjectTypeChange('${p}')" style="font-size:15px;font-weight:600;padding:10px 12px${single ? ';display:none' : ''}">${mqRoomPh(rooms)}${rooms.map(r => `<option value="${mqCcAttr(r.id)}">${mqCcEsc(r.name)}</option>`).join('')}</select><div class="mq-room-req" id="mq-${p}-room-req" style="display:none">Please choose your project type to continue.</div>
+            <select id="mq-${p}-room" onfocus="window._mqPrevRoomId=window._mqPrevRoomId||{};window._mqPrevRoomId['${p}']=this.value" onchange="mqCommitCurrentConfig('${p}');mqRefreshRoomVisibility('${p}');mqShowRoomDescription('${p}');mqRefreshMeasureGuide('${p}');mqRefreshAllPickerVisibility('${p}');mqOnProjectTypeChange('${p}')" style="font-size:15px;font-weight:600;padding:10px 12px${single ? ';display:none' : ''}">${mqRoomPh(rooms)}${rooms.map(r => `<option value="${mqCcAttr(r.id)}">${mqCcEsc(r.name)}</option>`).join('')}</select><div class="mq-room-req" id="mq-${p}-room-req" style="display:none">Please choose your project type to continue.</div>${mqRoomCards(`${p}`, rooms)}
             ${single
               ? (q.sub ? `<p class="mq-hint mq-focal-box-label" style="display:block;margin-top:2px;font-weight:500">${mqCcEsc(q.sub)}</p>` : '')
               : `<p class="mq-hint mq-focal-box-label" style="display:block;margin-top:8px;font-weight:500">${shop['Project type hint'] || 'After calculating your first quote, you can continue adding other project types.'}</p>`}
@@ -4793,7 +4860,7 @@
               <span class="mq-step-badge" style="width:26px;height:26px;font-size:14px">1</span>
               ${shop['Project type title'] || 'Start here — choose your project type'}
             </label>
-            <select id="mq-ct-room" onfocus="window._mqPrevRoomId=window._mqPrevRoomId||{};window._mqPrevRoomId['ct']=this.value" onchange="mqCommitCurrentConfig('ct');mqTogVanityNote('ct');mqTogDwOption('ct');mqRefreshRoomVisibility('ct');mqShowRoomDescription('ct');mqRefreshMeasureGuide('ct');mqRefreshAllPickerVisibility('ct');mqOnProjectTypeChange('ct')" style="font-size:15px;font-weight:600;padding:10px 12px">${mqRoomPh((roomTypes||[]).filter(r=>r.forCountertops))}${(roomTypes||[]).filter(r=>r.forCountertops).map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}</select><div class="mq-room-req" id="mq-ct-room-req" style="display:none">Please choose your project type to continue.</div>
+            <select id="mq-ct-room" onfocus="window._mqPrevRoomId=window._mqPrevRoomId||{};window._mqPrevRoomId['ct']=this.value" onchange="mqCommitCurrentConfig('ct');mqTogVanityNote('ct');mqTogDwOption('ct');mqRefreshRoomVisibility('ct');mqShowRoomDescription('ct');mqRefreshMeasureGuide('ct');mqRefreshAllPickerVisibility('ct');mqOnProjectTypeChange('ct')" style="font-size:15px;font-weight:600;padding:10px 12px">${mqRoomPh((roomTypes||[]).filter(r=>r.forCountertops))}${(roomTypes||[]).filter(r=>r.forCountertops).map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}</select><div class="mq-room-req" id="mq-ct-room-req" style="display:none">Please choose your project type to continue.</div>${mqRoomCards(`ct`, (roomTypes||[]).filter(r=>r.forCountertops))}
             <p class="mq-hint mq-focal-box-label" style="display:block;margin-top:8px;font-weight:500">${shop['Project type hint'] || 'After calculating your first quote, you can continue adding other project types.'}</p>
             <div id="mq-ct-room-desc" style="display:none;margin-top:8px;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;font-size:13px;color:#92400e;line-height:1.5"></div>
           </div>
@@ -5845,7 +5912,11 @@
     return null;
   }
 
+  window.mqRoomCover = function(room) { return room ? ((((window._mqIsDemoPlan ? (room.packCover||'') : ((room.coverImage||'').trim() || room.packCover||''))).trim() || MQ_DEFAULT_COVER_IMAGES[mqDefaultImageKey(room)] || '')) : ''; };
+  const mqRoomCover = window.mqRoomCover;
+  setTimeout(() => { try { document.querySelectorAll('[id$="-room-cards"]').forEach(b => window.mqRoomCardsSync && window.mqRoomCardsSync(b.id.slice(3, -11))); } catch (e) {} }, 0);
   window.mqShowRoomDescription=(prefix)=>{
+      try { mqRoomCardsSync(prefix); } catch (e) {}
       const descEl = document.getElementById(`mq-${prefix}-room-desc`);
       if (!descEl) return;
       const roomId = gv(`mq-${prefix}-room`);
@@ -5855,7 +5926,7 @@
       // still saved on the room — always the standard library image instead.
       // Starter-pack photos (packCover / packMeasure, Nov 2026) count as
       // MidasQuote defaults: they show on the free plan too.
-      const coverImg = room ? (((window._mqIsDemoPlan ? (room.packCover||'') : ((room.coverImage||'').trim() || room.packCover||''))).trim() || MQ_DEFAULT_COVER_IMAGES[mqDefaultImageKey(room)] || '') : '';
+      const coverImg = (room && !document.getElementById(`mq-${prefix}-room-cards`)) ? mqRoomCover(room) : '';
       if (!desc && !coverImg) { descEl.style.display = 'none'; return; }
       descEl.innerHTML = ''; // clear previous content before rebuilding
       if (coverImg) {
