@@ -7652,7 +7652,8 @@ window.mqphGoToWizard = function() {
     const c = mqccEditCat ? mqccCats().find(x => x.id === mqccEditCat) : null;
     mqccCatQtFill(c);
     mqccCatRoomsFill();
-    (window._mqccRows || []).forEach(r => { if (/^meas:/.test(r.how)) r.how = 'flat'; });
+    // Measurements, steps and the cabinet % belong to one quote: moving the step resets them.
+    (window._mqccRows || []).forEach(r => { if (/^(meas:|pctcc:)/.test(r.how) || r.how === 'pct') r.how = 'flat'; });
     mqccCatKindSync();
     mqccDraftCatPreview();
   };
@@ -7677,11 +7678,11 @@ window.mqphGoToWizard = function() {
   }
   // An existing option as a step-box row. Pricing the simple rows can't show
   // (%, another option's number, cabinet lin ft…) is read-only here.
-  const MQCC_ROW_SIMPLE = ['flat', 'each', 'sqft', 'lft', 'meas'];
+  const MQCC_ROW_SIMPLE = ['flat', 'each', 'sqft', 'lft', 'meas', 'pct', 'pct_all', 'pct_cc'];
   function mqccRowFromItem(r) {
     const cfg = mqccCfg(r);
     const how0 = MQCC_HOW[cfg.how] ? cfg.how : 'flat';
-    const how = cfg.later ? 'later' : (how0 === 'meas' ? 'meas:' + (cfg.meas || '') : how0);
+    const how = cfg.later ? 'later' : (how0 === 'meas' ? 'meas:' + (cfg.meas || '') : how0 === 'pct_cc' ? 'pctcc:' + (cfg.pctCc || '') : how0);
     const rate = Number(r.fields['Rate']) || 0;
     return { id: r.id, name: r.fields['Name'] || '', rate: cfg.later ? '' : String(rate), how, unit: cfg.unit || '',
       locked: !MQCC_ROW_SIMPLE.includes(how0), lockedText: mqccPriceText(r), off: r.fields['Active'] === false,
@@ -7755,6 +7756,10 @@ window.mqphGoToWizard = function() {
     const qt = (document.getElementById('mqcc-cat-qt') || {}).value || '';
     const out = [['flat', 'flat price'], ['later', 'no price — a later step prices it'], ['each', 'per item'], ['sqft', 'per sq ft (they enter it)'], ['lft', 'per lin ft (they enter it)']];
     if (qt) mqccMeasOf(qt).forEach(m => out.push(['meas:' + m.id, `per ${mqccMeasUnit(m).replace(/s$/, '')} of ${m.label}`]));
+    // Dec 2026 (Jordan): the percentage ways too, same as the full option editor.
+    if (!qt) { out.push(['pct', '% of the cabinet estimate']); out.push(['pct_all', '% of cabinets + extras']); }
+    else out.push(['pct_all', '% of everything else in this quote']);
+    mqccCats().filter(x => x.id !== mqccEditCat && (x.qt || '') === qt && x.kind !== 'meas').forEach(x => out.push(['pctcc:' + x.id, `% of “${x.name || 'Untitled'}”`]));
     return out;
   }
 
@@ -7895,11 +7900,13 @@ window.mqphGoToWizard = function() {
     box.innerHTML = rows.map((r, i) => {
       const hows = hows0.map(([v, l]) => [v, v === 'each' && r.unit && r.unit !== 'each' ? 'per ' + r.unit.replace(/s$/, '') : l]);
       if (/^meas:/.test(r.how) && !hows.some(h => h[0] === r.how)) hows.push([r.how, 'per unit of a removed measurement']);
+      if (/^pctcc:/.test(r.how) && !hows.some(h => h[0] === r.how)) hows.push([r.how, '% of a removed step']);
+      const isPct = /^(pct|pct_all|pctcc:)/.test(r.how);
       const more = r.id ? `<a href="#" onclick="event.preventDefault();mqccRowFull(${i})" style="font-size:11.5px;font-weight:600;color:#2563eb;text-decoration:none;white-space:nowrap">Photos &amp; more →</a>` : '';
       const tags = r.id && r.extras && r.extras.length ? `<span style="font-size:11.5px;color:#6b7280">${r.extras.map(mqccEsc).join(' · ')}</span>` : '';
       const priceCell = r.locked
         ? `<div style="grid-column:span 2;font-size:12.5px;color:#374151;padding:0 4px">${r.lockedText}</div>`
-        : `<div class="mqcc-money" style="${r.how === 'later' ? 'visibility:hidden' : ''}"><span>$</span><input type="number" min="0" step="0.01" placeholder="0.00" value="${mqccEsc(r.rate)}" oninput="mqccRowSet(${i},'rate',this.value)"/></div>
+        : `<div class="mqcc-money" style="${r.how === 'later' ? 'visibility:hidden' : ''}"><span>${isPct ? '%' : '$'}</span><input type="number" min="0" step="0.01" placeholder="${isPct ? '10' : '0.00'}" value="${mqccEsc(r.rate)}" oninput="mqccRowSet(${i},'rate',this.value)"/></div>
         <select onchange="mqccRowSet(${i},'how',this.value)">${hows.map(([v, l]) => `<option value="${v}" ${r.how === v ? 'selected' : ''}>${mqccEsc(l)}</option>`).join('')}</select>`;
       return `<div class="mqcc-orow" style="${r.off ? 'opacity:.6' : ''}">
         <input type="text" maxlength="60" placeholder="Option name" value="${mqccEsc(r.name)}" oninput="mqccRowSet(${i},'name',this.value)"/>
@@ -8140,7 +8147,10 @@ window.mqphGoToWizard = function() {
             if (r.how === 'later') { cfg.how = 'flat'; cfg.later = true; delete cfg.meas; fields.Rate = 0; }
             else {
               delete cfg.later;
-              if (/^meas:/.test(r.how)) { cfg.how = 'meas'; cfg.meas = r.how.slice(5); } else { cfg.how = r.how; delete cfg.meas; }
+              delete cfg.pctCc;
+              if (/^meas:/.test(r.how)) { cfg.how = 'meas'; cfg.meas = r.how.slice(5); }
+              else if (/^pctcc:/.test(r.how)) { cfg.how = 'pct_cc'; cfg.pctCc = r.how.slice(6); delete cfg.meas; }
+              else { cfg.how = r.how; delete cfg.meas; }
               fields.Rate = Math.round((parseFloat(r.rate) || 0) * 100) / 100;
             }
             cfg.unit = cfg.how === 'each' ? (r.unit || cfg.unit || 'each') : '';
@@ -8157,9 +8167,10 @@ window.mqphGoToWizard = function() {
         const have = mqccItems(id);
         let sort = have.length ? Math.max(...have.map(x => x.fields['Sort order'] || 0)) + 1 : 1;
         for (const r of mqccRowsFilled().filter(x => !x.id)) {
-          const how = /^meas:/.test(r.how) ? 'meas' : (['each', 'sqft', 'lft'].includes(r.how) ? r.how : 'flat');
+          const how = /^meas:/.test(r.how) ? 'meas' : /^pctcc:/.test(r.how) ? 'pct_cc' : (['each', 'sqft', 'lft', 'pct', 'pct_all'].includes(r.how) ? r.how : 'flat');
           const cfg = { how, unit: how === 'each' ? 'each' : '', min: 0, showIf: '', proOnly: mqccF().pro === 'pro' };
           if (how === 'meas') cfg.meas = r.how.slice(5);
+          if (how === 'pct_cc') cfg.pctCc = r.how.slice(6);
           if (r.how === 'later') cfg.later = true;
           const fields = { Name: String(r.name).trim().slice(0, 60), Description: '', Rate: r.how === 'later' ? 0 : Math.round((parseFloat(r.rate) || 0) * 100) / 100, 'Custom pricing': JSON.stringify(cfg) };
           const rec = await atCreate(LINE_ITEMS_TABLE, { shop: [shopRecord._recordId], Category: id, Active: true, 'Sort order': sort, ...fields });
@@ -9445,9 +9456,10 @@ window.mqphGoToWizard = function() {
     let items = mqccEditCat ? mqccPvItems(mqccEditCat) : [];
     const pvById = {}; items.forEach(x => { pvById[x.id] = x; });
     if (mqccRowsFilled().length || (mqccEditCat && (window._mqccRowsGone || []).length)) items = mqccRowsFilled().filter(r => !r.off).map((r, i) => {
-      const how = /^meas:/.test(r.how) ? 'meas' : (['sqft', 'lft', 'each'].includes(r.how) ? 'each' : 'flat');
-      if (r.id && pvById[r.id]) return r.locked ? Object.assign({}, pvById[r.id], { name: String(r.name).trim() }) : Object.assign({}, pvById[r.id], { name: String(r.name).trim(), rate: r.how === 'later' ? 0 : (parseFloat(r.rate) || 0), how, meas: how === 'meas' ? r.how.slice(5) : '', unit: r.how === 'sqft' ? 'sq ft' : (r.how === 'lft' ? 'lin ft' : (r.how === 'each' ? (r.unit || 'each') : '')) });
-      return { id: '__r' + i, name: String(r.name).trim(), desc: '', rate: r.how === 'later' ? 0 : (parseFloat(r.rate) || 0), how, unit: r.how === 'sqft' ? 'sq ft' : (r.how === 'lft' ? 'lin ft' : (r.how === 'each' ? 'each' : '')), meas: how === 'meas' ? r.how.slice(5) : '', min: 0, showIf: '', proOnly: false, src: '', pctCc: '', tie: null, groupName: '', groupOrder: 0 };
+      const how = /^meas:/.test(r.how) ? 'meas' : /^pctcc:/.test(r.how) ? 'pct_cc' : ['pct', 'pct_all'].includes(r.how) ? r.how : (['sqft', 'lft', 'each'].includes(r.how) ? 'each' : 'flat');
+      const pctCc = /^pctcc:/.test(r.how) ? r.how.slice(6) : '';
+      if (r.id && pvById[r.id]) return r.locked ? Object.assign({}, pvById[r.id], { name: String(r.name).trim() }) : Object.assign({}, pvById[r.id], { name: String(r.name).trim(), rate: r.how === 'later' ? 0 : (parseFloat(r.rate) || 0), how, pctCc, meas: how === 'meas' ? r.how.slice(5) : '', unit: r.how === 'sqft' ? 'sq ft' : (r.how === 'lft' ? 'lin ft' : (r.how === 'each' ? (r.unit || 'each') : '')) });
+      return { id: '__r' + i, name: String(r.name).trim(), desc: '', rate: r.how === 'later' ? 0 : (parseFloat(r.rate) || 0), how, unit: r.how === 'sqft' ? 'sq ft' : (r.how === 'lft' ? 'lin ft' : (r.how === 'each' ? 'each' : '')), meas: how === 'meas' ? r.how.slice(5) : '', min: 0, showIf: '', proOnly: false, src: '', pctCc, tie: null, groupName: '', groupOrder: 0 };
     });
     const sample = !items.length;
     if (sample) items = ['Option 1', 'Option 2', 'Option 3'].map((n, i) => ({ id: '__s' + i, name: n, desc: '', rate: 0, how: i === 1 ? 'each' : 'flat', unit: i === 1 ? 'units' : '', min: 0, showIf: '', proOnly: false, src: '', pctCc: '', tie: null, groupName: '', groupOrder: 0 }));
