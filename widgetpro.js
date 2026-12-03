@@ -2652,7 +2652,7 @@
             <span style="background:#0f2a52;color:#fbbf24;border-radius:50%;width:26px;height:26px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700">1</span>
             ${data.shop['Project type title'] || 'Start here — choose your project type'}
           </label>
-          <select id="mq-${prefix}-room" onfocus="window._mqPrevRoomId=window._mqPrevRoomId||{};window._mqPrevRoomId['${prefix}']=this.value" onchange="mqCommitCurrentConfig('${prefix}');mqTogVanityNote('${prefix}');mqTogDwOption('${prefix}');mqRefreshRoomVisibility('${prefix}');mqShowRoomDescription('${prefix}');mqRefreshMeasureGuide('${prefix}');mqRefreshAllPickerVisibility('${prefix}');mqOnProjectTypeChange('${prefix}')" style="font-size:15px;font-weight:600;padding:10px 12px">${(roomTypes||[]).filter(r=>!r.hideFromPro && !r.forCountertops && !r.forQt).map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}</select>
+          <select id="mq-${prefix}-room" onfocus="window._mqPrevRoomId=window._mqPrevRoomId||{};window._mqPrevRoomId['${prefix}']=this.value" onchange="mqCommitCurrentConfig('${prefix}');mqTogVanityNote('${prefix}');mqTogDwOption('${prefix}');mqRefreshRoomVisibility('${prefix}');mqShowRoomDescription('${prefix}');mqRefreshMeasureGuide('${prefix}');mqRefreshAllPickerVisibility('${prefix}');mqOnProjectTypeChange('${prefix}')" style="font-size:15px;font-weight:600;padding:10px 12px">${mqRoomPh((roomTypes||[]).filter(r=>!r.hideFromPro && !r.forCountertops && !r.forQt))}${(roomTypes||[]).filter(r=>!r.hideFromPro && !r.forCountertops && !r.forQt).map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}</select><div class="mq-room-req" id="mq-${prefix}-room-req" style="display:none">Please choose your project type to continue.</div>
           <p style="display:block;margin-top:8px;font-weight:500;color:#0f2a52;font-size:13px">${data.shop['Project type hint'] || 'Your quote updates live as you go. Switch project type any time to add another one to the same quote.'}</p>
           <p class="mq-hint" id="mq-${prefix}-room-vanity-note" style="display:none;color:#0f2a52;font-weight:600;margin-top:8px"></p>
           <div id="mq-${prefix}-room-desc" style="display:none;margin-top:8px;padding:10px 12px;background:#fff;border:1px solid #0f2a52;border-radius:6px;font-size:13px;color:#1f2937;line-height:1.5"></div>
@@ -2917,7 +2917,10 @@
     #midasquote-widget .mq-cc-var-n{margin-left:5px;font-size:10px;font-weight:800;color:#1d4ed8}
     #midasquote-widget .mq-cc-var.on .mq-cc-var-n{color:#fbbf24}
     #midasquote-widget .mq-cc-si{font:inherit;font-size:12px;font-weight:600;padding:5px 8px;border:1.5px solid #d1d5db;border-radius:6px;background:#fff;color:#111;margin-top:6px;max-width:100%}
+    #midasquote-widget .mq-cc-mnext{margin-top:12px;font-size:13.5px;font-weight:600;color:#1e40af;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:9px 12px;line-height:1.45}
     #midasquote-widget .mq-cc-req{margin-top:10px;font-size:13px;font-weight:600;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:8px 10px}
+    #midasquote-widget .mq-room-req{margin-top:8px;font-size:13px;font-weight:600;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:8px 10px}
+    #midasquote-widget select.mq-room-need{border-color:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.15)!important}
     #midasquote-widget .mq-cc-group-desc{font-size:12px;color:#6b7280;margin:-2px 0 8px;line-height:1.4}
   </style>`;
   function mqCcEsc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -3449,6 +3452,7 @@
       return c.items.some(it => usesM(it, m) && mqCcItemOn(p, c, it, room, 0) && mqCcPickedRaw(p, c, it));
     };
     const used = new Set();
+    const nextLbl = {};
     let measChanged = false;
     ms.forEach(m => {
       const f = document.getElementById(`mq-${p}-measf-${m.id}`);
@@ -3471,7 +3475,19 @@
       // all (it used to sit on the plain Measurements screen).
       const on = box ? wantsM(hit.c, m) : false;
       f.style.display = on ? '' : 'none';
-      if (box && on) used.add(box);
+      if (box && on) { used.add(box); (nextLbl[hit.c.id] = nextLbl[hit.c.id] || []).push(m.label || 'measurement'); }
+    });
+    // Dec 2026 (Jordan): when a pick means measurements come next, say so in
+    // the step itself — "📏 Next, we'll ask for: Door area".
+    cats.forEach(c => {
+      const body = document.getElementById(`mq-${p}-cc-${c.id}-body`); if (!body) return;
+      let n = document.getElementById(`mq-${p}-ccmn-${c.id}`);
+      const L = nextLbl[c.id];
+      if (!L || !L.length) { if (n) n.style.display = 'none'; return; }
+      if (!n) { n = document.createElement('div'); n.id = `mq-${p}-ccmn-${c.id}`; n.className = 'mq-cc-mnext'; body.appendChild(n); }
+      const txt = `📏 Next, we'll ask for your measurement${L.length > 1 ? 's' : ''}: ${L.join(', ')}.`;
+      if (n.textContent !== txt) n.textContent = txt;
+      n.style.display = '';
     });
     // Keep each one glued right after its step, and shown only when it has boxes.
     document.querySelectorAll(`[id^="mq-${p}-measat-"][id$="-sec"]`).forEach(b => {
@@ -3659,6 +3675,32 @@
     const want = mqCcProjectSi(p);
     if (sel.value !== want) sel.value = want;
   }
+
+  // Dec 2026 (Jordan): with 2+ project types the customer has to pick one
+  // ("Please choose one…") instead of silently getting the first.
+  function mqRoomPh(list) { return (list || []).length > 1 ? '<option value="" disabled selected>Please choose one…</option>' : ''; }
+  window.mqRoomPh = mqRoomPh;
+  // true = a project type is chosen (or there's nothing to choose).
+  window.mqRoomCheck = function(p, show) {
+    const sel = document.getElementById(`mq-${p}-room`);
+    if (!sel || sel.value || !sel.querySelector('option[value=""]')) return true;
+    const wrap = sel.offsetParent || (sel.closest && sel.closest('.mq-sec'));
+    if (!wrap) return true; // not on screen for this quote
+    if (show !== false) {
+      const req = document.getElementById(`mq-${p}-room-req`);
+      if (req) req.style.display = 'block';
+      sel.classList.add('mq-room-need');
+      try { sel.focus({ preventScroll: true }); } catch (e) {}
+      if (window.mqScrollWithOffset) window.mqScrollWithOffset(sel, 120);
+    }
+    return false;
+  };
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (!t || !/^mq-.+-room$/.test(t.id || '') || !t.value) return;
+    t.classList.remove('mq-room-need');
+    const req = document.getElementById(t.id + '-req'); if (req) req.style.display = 'none';
+  }, true);
 
   // "Customers must answer" steps: Continue / Calculate stop on the first
   // unanswered one that's showing and say why.
@@ -4097,7 +4139,7 @@
               <span class="mq-step-badge" style="width:26px;height:26px;font-size:14px">1</span>
               ${single ? mqCcEsc(q.name) : (shop['Project type title'] || 'Start here — choose your project type')}
             </label>
-            <select id="mq-${p}-room" onfocus="window._mqPrevRoomId=window._mqPrevRoomId||{};window._mqPrevRoomId['${p}']=this.value" onchange="mqCommitCurrentConfig('${p}');mqRefreshRoomVisibility('${p}');mqShowRoomDescription('${p}');mqRefreshMeasureGuide('${p}');mqRefreshAllPickerVisibility('${p}');mqOnProjectTypeChange('${p}')" style="font-size:15px;font-weight:600;padding:10px 12px${single ? ';display:none' : ''}">${rooms.map(r => `<option value="${mqCcAttr(r.id)}">${mqCcEsc(r.name)}</option>`).join('')}</select>
+            <select id="mq-${p}-room" onfocus="window._mqPrevRoomId=window._mqPrevRoomId||{};window._mqPrevRoomId['${p}']=this.value" onchange="mqCommitCurrentConfig('${p}');mqRefreshRoomVisibility('${p}');mqShowRoomDescription('${p}');mqRefreshMeasureGuide('${p}');mqRefreshAllPickerVisibility('${p}');mqOnProjectTypeChange('${p}')" style="font-size:15px;font-weight:600;padding:10px 12px${single ? ';display:none' : ''}">${mqRoomPh(rooms)}${rooms.map(r => `<option value="${mqCcAttr(r.id)}">${mqCcEsc(r.name)}</option>`).join('')}</select><div class="mq-room-req" id="mq-${p}-room-req" style="display:none">Please choose your project type to continue.</div>
             ${single
               ? (q.sub ? `<p class="mq-hint mq-focal-box-label" style="display:block;margin-top:2px;font-weight:500">${mqCcEsc(q.sub)}</p>` : '')
               : `<p class="mq-hint mq-focal-box-label" style="display:block;margin-top:8px;font-weight:500">${shop['Project type hint'] || 'After calculating your first quote, you can continue adding other project types.'}</p>`}
@@ -4419,7 +4461,7 @@
               <span class="mq-step-badge" style="width:26px;height:26px;font-size:14px">1</span>
               ${shop['Project type title'] || 'Start here — choose your project type'}
             </label>
-            <select id="mq-ct-room" onfocus="window._mqPrevRoomId=window._mqPrevRoomId||{};window._mqPrevRoomId['ct']=this.value" onchange="mqCommitCurrentConfig('ct');mqTogVanityNote('ct');mqTogDwOption('ct');mqRefreshRoomVisibility('ct');mqShowRoomDescription('ct');mqRefreshMeasureGuide('ct');mqRefreshAllPickerVisibility('ct');mqOnProjectTypeChange('ct')" style="font-size:15px;font-weight:600;padding:10px 12px">${(roomTypes||[]).filter(r=>r.forCountertops).map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}</select>
+            <select id="mq-ct-room" onfocus="window._mqPrevRoomId=window._mqPrevRoomId||{};window._mqPrevRoomId['ct']=this.value" onchange="mqCommitCurrentConfig('ct');mqTogVanityNote('ct');mqTogDwOption('ct');mqRefreshRoomVisibility('ct');mqShowRoomDescription('ct');mqRefreshMeasureGuide('ct');mqRefreshAllPickerVisibility('ct');mqOnProjectTypeChange('ct')" style="font-size:15px;font-weight:600;padding:10px 12px">${mqRoomPh((roomTypes||[]).filter(r=>r.forCountertops))}${(roomTypes||[]).filter(r=>r.forCountertops).map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}</select><div class="mq-room-req" id="mq-ct-room-req" style="display:none">Please choose your project type to continue.</div>
             <p class="mq-hint mq-focal-box-label" style="display:block;margin-top:8px;font-weight:500">${shop['Project type hint'] || 'Your quote updates live as you go. Switch project type any time to add another one to the same quote.'}</p>
             <div id="mq-ct-room-desc" style="display:none;margin-top:8px;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;font-size:13px;color:#92400e;line-height:1.5"></div>
           </div>
@@ -6169,6 +6211,7 @@
       const sections = mqGetVisibleSections(prefix);
       // A custom pricing step the shop marked "must answer" stops here until answered.
       if (window.mqCcBlockContinue && window.mqCcBlockContinue(prefix, sections[_mqStepIndex[prefix] || 0])) return;
+      { const cur = sections[_mqStepIndex[prefix] || 0], rs = document.getElementById(`mq-${prefix}-room`); if (cur && rs && cur.contains(rs) && window.mqRoomCheck && !window.mqRoomCheck(prefix)) return; }
       const wasLast = (_mqStepIndex[prefix] || 0) >= sections.length - 1;
       _mqStepIndex[prefix] = Math.min((_mqStepIndex[prefix] || 0) + 1, sections.length - 1);
       window.mqUpdateStepFocus(prefix);
@@ -8602,6 +8645,7 @@
     };
 
     window.mqCalcCabinets=()=>{
+      if (window.mqRoomCheck && !window.mqRoomCheck('c')) return;
       if (window.mqCcCheckRequired && !window.mqCcCheckRequired('c')) return;
       if (!mqValidateInstallQty('c')) return;
       if (!mqValidateNotEmpty('c', calcCabinet('c'))) return;
@@ -8635,6 +8679,7 @@
 
     // Calculate on one of the shop's own quote types — same flow as Cabinets.
     window.mqCalcQt=(prefix)=>{
+      if (window.mqRoomCheck && !window.mqRoomCheck(prefix)) return;
       if (window.mqCcCheckRequired && !window.mqCcCheckRequired(prefix)) return;
       if (!mqValidateInstallQty(prefix)) return;
       const dry = calcQt(prefix);
@@ -8666,6 +8711,7 @@
     };
 
     window.mqCalcCountertops=()=>{
+      if (window.mqRoomCheck && !window.mqRoomCheck('ct')) return;
       const hasSurfaces=Object.keys(surfs['ct']).filter(id=>document.getElementById('mqsc-'+id)).length>0;
       if(!hasSurfaces){alert('Please add at least one surface.');return;}
       if (!mqValidateNotEmpty('ct', calcCountertop('ct'))) return;
@@ -8693,6 +8739,7 @@
     };
 
     window.mqCalcBoth=()=>{
+      if (window.mqRoomCheck && !window.mqRoomCheck('b')) return;
       if (window.mqCcCheckRequired && !window.mqCcCheckRequired('b')) return;
       if (!mqValidateInstallQty('b')) return;
       const dryCab=calcCabinet('b'), dryCt=calcCountertop('b');

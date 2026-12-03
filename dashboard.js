@@ -12536,10 +12536,17 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     if (_pickerOnSelect) {
       _pickerOnSelect(url);
     } else {
-      const input = el('mq-photo-' + _pickerTargetKey);
+      // Dec 2026 (Jordan: library picks "didn't stick"): picking only filled
+      // the box — nothing marked the page changed or saved it, so leaving
+      // the page lost the photo. Now it saves straight away, the same as
+      // an upload (the card's own autosave: My Products or Templates).
+      const all = [...document.querySelectorAll('[id="mq-photo-' + _pickerTargetKey + '"]')];
+      const input = all.find(x => x.offsetParent) || all[0];
       if (input) {
-        input.value = url;
+        all.forEach(x => { x.value = url; });
         mqPreviewPhoto(_pickerTargetKey);
+        if (window.mqMarkProductsDirty) window.mqMarkProductsDirty();
+        try { if (typeof input.onblur === 'function') input.onblur(); else if (window.mqSaveProducts) window.mqSaveProducts(); } catch (e) { console.warn('photo autosave', e); }
       }
     }
     mqClosePhotoPicker();
@@ -24273,6 +24280,13 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     box.innerHTML = a.map((x, i) => `<div class="t">${x.url ? `<img src="${mqEscHtml(x.url)}" alt=""/>` : (x.err ? '⚠️' : '…')}<button type="button" title="Remove" onclick="mqAiAttDel(${i})">✕</button></div>`).join('');
     const send = document.getElementById('mq-ai-send'); if (send) send.disabled = MQAI.busy || a.some(x => !x.url && !x.err);
   }
+  function mqAiFileToB64(blob) {
+    return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const m = String(r.result || '').match(/^data:([^;]+);base64,(.*)$/); m ? res({ type: m[1], b64: m[2] }) : rej(new Error('read')); }; r.onerror = () => rej(new Error('read')); r.readAsDataURL(blob); });
+  }
+  async function mqAiPicB64(url) {
+    const have = (window._mqAiPicData || {})[url]; if (have) return have;
+    try { const r = await fetch(url, { mode: 'cors' }); if (!r.ok) return null; const b = await r.blob(); if (!/^image\//.test(b.type) || b.size > 15e6) return null; return await mqAiFileToB64(b); } catch (e) { return null; }
+  }
   window.mqAiAttDel = function (i) { (MQAI.att || []).splice(i, 1); mqAiAttRender(); };
   window.mqAiAttachFiles = async function (files) {
     const list = [...(files || [])].filter(f => /^image\//.test(f.type)).slice(0, 4);
@@ -24282,7 +24296,14 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const tok = ((window._mqShopRecord || {}).fields || {})['Shop token'];
     for (const f of list.slice(0, Math.max(0, 4 - MQAI.att.length))) {
       const it = { name: f.name }; MQAI.att.push(it); mqAiAttRender();
-      try { it.url = await mqUploadImage(f, tok, 'ai-chat'); } catch (e) { it.err = true; }
+      try {
+        // Keep the picture's data in memory too: "improve my photo" sends it
+        // straight from here (the AI worker can't always download our own
+        // picture links — Jordan, Dec 2026).
+        const small = await mqResizeImageFile(f, 1600, 0.9).catch(() => f);
+        it.url = await mqUploadImage(small, tok, 'ai-chat');
+        try { (window._mqAiPicData = window._mqAiPicData || {})[it.url] = await mqAiFileToB64(small); } catch (e) {}
+      } catch (e) { it.err = true; }
       mqAiAttRender();
     }
     MQAI.att = MQAI.att.filter(x => !x.err || x.url);
@@ -24408,7 +24429,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     try {
       let refs = [];
       if (inp.use === 'measure') { try { refs = await mqAiStyleRefs(inp); b._refs = refs.map(r => r.label); } catch (e) {} }
-      const d = await mqAiPost('/image', { prompt: inp.prompt, use: inp.use || 'other', style_refs: refs.map(r => r.url), source_image: inp.source_image || '', brand: ((window._mqShopRecord || {}).fields || {})['Brand colour'] || '', shape: inp.shape || (inp.use === 'social' ? 'square' : 'landscape') });
+      const srcPic = inp.source_image ? await mqAiPicB64(inp.source_image) : null;
+      const d = await mqAiPost('/image', { prompt: inp.prompt, use: inp.use || 'other', style_refs: refs.map(r => r.url), source_image: inp.source_image || '', source_b64: srcPic ? srcPic.b64 : '', source_type: srcPic ? srcPic.type : '', brand: ((window._mqShopRecord || {}).fields || {})['Brand colour'] || '', shape: inp.shape || (inp.use === 'social' ? 'square' : 'landscape') });
       if (d.status) { MQAI.status = d.status; mqAiMeter(); }
       if (d.error === 'no_credits') { b._ui = { msg: 'Out of picture credits.' }; result = 'NOT MADE — no picture credits left. Tell them they can buy more with the link in the panel.'; }
       else if (d.error) { b._ui = { msg: d.error + (d.detail ? ' (' + d.detail + ')' : '') }; result = 'NOT MADE — ' + d.error + (d.detail ? ' Technical reason (admin): ' + d.detail : ''); }
