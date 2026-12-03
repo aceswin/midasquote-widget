@@ -23837,11 +23837,16 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   async function mqAiPost(path, body) {
     const jwt = await mqMemberJwt();
     const adminShop = new URLSearchParams(location.search).get('shop');
+    // Never wait forever (Dec 2026): 3 minutes, then say so.
+    const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const tm = ac ? setTimeout(() => ac.abort(), 180000) : null;
     const res = await fetch(mqAiUrl() + path, {
+      signal: ac ? ac.signal : undefined,
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(jwt ? { Authorization: 'Bearer ' + jwt } : {}) },
       body: JSON.stringify(Object.assign({}, body, adminShop ? { asShop: adminShop } : {})),
-    });
+    }).catch(e => { if (tm) clearTimeout(tm); throw new Error(e && e.name === 'AbortError' ? 'That took too long — please try again (big jobs work best in smaller parts).' : 'Couldn\'t reach the assistant — check your internet and try again.'); });
+    if (tm) clearTimeout(tm);
     const d = await res.json().catch(() => ({}));
     if (res.status === 401) throw new Error('Your login expired — refresh the page and log in again.');
     if (!res.ok && !d.error) throw new Error('The assistant is busy — try again in a moment.');
@@ -24020,7 +24025,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       if (m._hidden) return;
       (m.content || []).forEach(b => {
         if (b.type === 'text' && b.text && b.text.trim()) html.push(`<div class="mq-ai-m ${m.role === 'user' ? 'u' : 'a'}">${m.role === 'user' ? mqEscHtml(b.text).replace(/\n/g, '<br>') : mqAiMd(b.text)}</div>`);
-        if (b.type === 'tool_use' && m.role === 'assistant') { const c = mqAiCardHtml(b, mi); if (c) html.push(c); }
+        if (b.type === 'tool_use' && m.role === 'assistant') { let c = ''; try { c = mqAiCardHtml(b, mi); } catch (e) { console.warn('AI card', e); c = `<div class="mq-ai-card" style="color:#6b7280">⚠️ This card couldn't be shown. Type "try again" and I'll redo it.</div>`; } if (c) html.push(c); }
       });
     });
     if (MQAI.busy) html.push('<div class="mq-ai-typing"><i></i><i></i><i></i> Thinking…</div>');
@@ -24115,7 +24120,21 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         if (d.status) { MQAI.status = d.status; mqAiMeter(); }
         if (d.error === 'limit') { MQAI.limit = true; break; }
         if (d.error) throw new Error(d.error);
-        const msg = { role: 'assistant', content: d.content || [] };
+        const msg = { role: 'assistant', content: (d.content || []).filter(b => b && (b.type === 'tool_use' || (b.type === 'text' && String(b.text || '').trim()))) };
+        // Dec 2026: a reply too long to finish (e.g. a big setup card) comes
+        // back cut — ask the AI to do it again in smaller parts.
+        if (d.cut) {
+          if (!msg.content.length) msg.content = [{ type: 'text', text: 'That one is big — I\'ll split it into smaller parts.' }];
+          MQAI.msgs.push(msg);
+          MQAI.msgs.push({ role: 'user', _hidden: true, content: [{ type: 'text', text: 'SYSTEM NOTE: your last reply was cut off because it was too long, so its card was lost. Do the same thing again in smaller parts: one card per quote type or project type, with fewer steps/options per card. Keep text short.' }] });
+          mqAiSaveLocal(); mqAiRender();
+          continue;
+        }
+        if (!msg.content.length) {
+          // Empty answer — never leave the person with silence.
+          MQAI.msgs.push({ role: 'assistant', content: [{ type: 'text', text: '⚠️ I didn\'t get an answer back that time. Please send your message again (or tap New chat if it keeps happening).' }], _local: true });
+          break;
+        }
         MQAI.msgs.push(msg); mqAiSaveLocal(); mqAiRender();
         const uses = msg.content.filter(b => b.type === 'tool_use');
         if (!uses.length) break;
