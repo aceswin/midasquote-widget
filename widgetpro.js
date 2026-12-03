@@ -10955,6 +10955,32 @@
     homeBtn.onclick = () => window.mqOpenHomeScreenModal();
     document.body.appendChild(homeBtn);
 
+    // Floating ↻ Refresh (Dec 2026, Jordan): bottom-right, so a new quote is
+    // one tap away without scrolling back up. Shows once the top ↻ button
+    // has scrolled out of view, and sits above the price bar when that's
+    // pinned to the bottom of the screen.
+    const fRef = document.createElement('button');
+    fRef.id = 'mq-pro-refresh-float'; fRef.type = 'button';
+    fRef.textContent = '↻'; fRef.title = 'Refresh — start a new quote'; fRef.setAttribute('aria-label', 'Refresh and start a new quote');
+    fRef.style.cssText = 'position:fixed;right:24px;bottom:24px;z-index:9997;width:48px;height:48px;border-radius:50%;border:1.5px solid rgba(251,191,36,.7);background:#1a1a1a;color:#fbbf24;font-size:24px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.28);display:none;align-items:center;justify-content:center;font-family:inherit;padding:0 0 2px;transition:transform .15s,bottom .2s';
+    fRef.onclick = () => window.mqProRefresh();
+    fRef.onmouseover = () => { fRef.style.transform = 'scale(1.06)'; }; fRef.onmouseout = () => { fRef.style.transform = ''; };
+    document.body.appendChild(fRef);
+    const fRefPlace = () => {
+      const top = document.getElementById('mq-pro-refresh-btn');
+      const tr = top && top.getBoundingClientRect();
+      const topVisible = !!(tr && tr.width && tr.bottom > 0 && tr.top < window.innerHeight);
+      fRef.style.display = topVisible ? 'none' : 'flex';
+      let b = 24;
+      const st = document.getElementById('mq-sticky-bar');
+      if (st && st.offsetParent !== null && getComputedStyle(st).position === 'fixed') { const r = st.getBoundingClientRect(); if (r.height && r.top < window.innerHeight && r.bottom >= window.innerHeight - 2) b = Math.round(window.innerHeight - r.top + 12); }
+      fRef.style.bottom = b + 'px';
+    };
+    window.addEventListener('scroll', fRefPlace, { passive: true, capture: true });
+    window.addEventListener('resize', fRefPlace);
+    setInterval(fRefPlace, 1000);
+    fRefPlace();
+
     window.mqOpenHomeScreenModal = function() {
       let modal = document.getElementById('mq-homescreen-modal');
       if (!modal) {
