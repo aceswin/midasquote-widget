@@ -563,7 +563,8 @@
         #midasquote-widget .mq-hint{font-size:15px}
         #midasquote-widget .mq-sec-title{font-size:14px}
         #midasquote-widget .mq-header{padding:0.85rem 0.6rem;gap:8px;flex-wrap:wrap}
-        #midasquote-widget .mq-header-actions{flex:1 1 100%;justify-content:flex-start;margin-top:4px}
+        #midasquote-widget .mq-header-actions{flex:1 1 100%;justify-content:flex-start;margin-top:4px;flex-wrap:wrap}
+        #midasquote-widget .mq-header-actions > a,#midasquote-widget .mq-header-actions > button{flex:1 1 auto;justify-content:center;padding:7px 10px!important;font-size:12.5px!important}
         #midasquote-widget .mq-tab-bar{padding:8px 0.5rem;gap:5px}
         #midasquote-widget .mq-tab{padding:9px 6px;font-size:12.5px}
         #midasquote-widget .mq-tab.mq-tab-lone{width:calc(50% - 2.5px)}
@@ -4468,6 +4469,7 @@
         <div class="mq-header-actions">
           ${shop['Show showroom'] !== 'Hide' && shop['Shop token'] ? `<a href="${showroomHref}" target="_blank" style="font-size:13px;font-weight:600;color:#fff;text-decoration:none;background:#0f2a52;border-radius:8px;padding:7px 14px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px;transition:opacity 0.15s;box-shadow:0 8px 24px rgba(0,0,0,0.30),0 2px 6px rgba(0,0,0,0.15)" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">🖼️ See our showroom</a>` : ''}
           <button onclick="mqOpenProposalsList()" style="font-size:13px;font-weight:600;color:#fff;border:none;background:#0f2a52;border-radius:8px;padding:7px 14px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit;transition:opacity 0.15s;box-shadow:0 8px 24px rgba(0,0,0,0.30),0 2px 6px rgba(0,0,0,0.15)" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">📄 My Proposals</button>
+          <button id="mq-pro-leads-btn" onclick="mqOpenLeadsList()" style="font-size:13px;font-weight:600;color:#fff;border:none;background:#0f2a52;border-radius:8px;padding:7px 14px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit;transition:opacity 0.15s;box-shadow:0 8px 24px rgba(0,0,0,0.30),0 2px 6px rgba(0,0,0,0.15)" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">📥 Customer quotes</button>
         </div>
       </div>
       <div class="mq-powered-by" style="margin-top:10px;padding-top:0;border-top:none;margin-bottom:6px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Powered by <a href="https://www.midasquote.com" target="_blank" rel="noopener">MidasQuote</a></div>
@@ -7248,6 +7250,7 @@
       const sticky = document.getElementById('mq-sticky-bar');
       if (sticky) sticky.classList.remove('show');
       window._mqReopenedFrom = null;
+      window._mqFromLead = null;
     };
     // ===================== end quote cart =====================
 
@@ -7313,6 +7316,57 @@
       if (left >= 0) { window._mqQuoteCart.splice(left, 1); if (sel) mqRestoreFormState(p, item.formSnapshot); }
       return true;
     }
+    // Clears Pro and loads saved answers (a proposal's or a website lead's).
+    // Answers how many sections couldn't be brought back.
+    // A customer's website quote can number its quote types (q0, q1…) and
+    // specialty items differently from Pro (Pro also lists its Pro-only ones),
+    // so each section is moved onto Pro's own numbering by id first.
+    function mqRqRemap(it, specIds) {
+      let np = it.prefix;
+      if (/^q\d+$/.test(String(it.prefix || ''))) {
+        if (!it.qt) return it;
+        const q = (window._mqQuoteTypes || []).find(x => x.id === it.qt);
+        if (!q) return null;
+        np = q.prefix;
+      }
+      const snap = it.formSnapshot || {};
+      const proSpecs = (typeof specs !== 'undefined' && Array.isArray(specs)) ? specs : [];
+      const ids = Array.isArray(specIds) && specIds.length ? specIds : null;
+      const mapIdx = i => { if (!ids) return i; const id = ids[i]; const j = proSpecs.findIndex(x => x.id === id); return j; };
+      const fields = {};
+      Object.keys(snap.fields || {}).forEach(k => {
+        let nk = k;
+        const sm = k.match(new RegExp('^mq-spec-mode-' + it.prefix + '-(\\d+)$'));
+        if (sm) { const j = mapIdx(+sm[1]); if (j < 0) return; nk = 'mq-spec-mode-' + np + '-' + j; }
+        else if (k.startsWith('mq-' + it.prefix + '-')) nk = 'mq-' + np + '-' + k.slice(('mq-' + it.prefix + '-').length);
+        fields[nk] = snap.fields[k];
+      });
+      const reArr = (arr, empty) => {
+        if (!ids) return Array.isArray(arr) ? arr : [];
+        const out = proSpecs.map(() => empty());
+        (arr || []).forEach((v, i) => { const j = mapIdx(i); if (j >= 0) out[j] = v; });
+        return out;
+      };
+      return Object.assign({}, it, { prefix: np, formSnapshot: Object.assign({}, snap, {
+        fields,
+        specQty: reArr(snap.specQty, () => 0),
+        installQty: reArr(snap.installQty, () => 0),
+        specVariant: reArr(snap.specVariant, () => 0),
+      }) });
+    }
+    async function mqRqLoad(data) {
+      window._mqQuoteCart = [];
+      window.mqResetEntireQuote();
+      const all = [...(data.cart || []), ...(data.active ? [data.active] : [])].filter(it => it && it.formSnapshot);
+      const items = data.from === 'widget' ? all.map(it => mqRqRemap(it, data.specIds)) : all;
+      const lost = items.filter(it => !it).length;
+      let skipped = 0;
+      for (const it of items) { if (!it) continue; if (!(await mqRqOpen(it))) skipped++; }
+      await mqRqWait(150);
+      try { if (window.mqProLiveRefresh) window.mqProLiveRefresh(); } catch(e) {}
+      return skipped + lost;
+    }
+    window.mqRqLoad = mqRqLoad;
     window.mqReopenProposalQuote = async function(id) {
       const p = (window._mqSavedProposals || []).find(x => x.id === id);
       const data = p && mqRqParse(p.fields['Quote inputs']);
@@ -7320,20 +7374,163 @@
       const busy = (window._mqQuoteCart || []).length || window._mqLivePreview;
       if (busy && !confirm('Reopening this quote replaces the quote you have open right now. Continue?')) return;
       if (window.mqCloseProposalsList) mqCloseProposalsList();
-      window._mqQuoteCart = [];
-      window.mqResetEntireQuote();
-      const items = [...(data.cart || []), ...(data.active ? [data.active] : [])].filter(it => it && it.formSnapshot);
-      let skipped = 0;
-      for (const it of items) { if (!(await mqRqOpen(it))) skipped++; }
-      await mqRqWait(150);
-      const ap = window._mqActiveTabPrefix;
-      try { if (window.mqProLiveRefresh) window.mqProLiveRefresh(); } catch(e) {}
+      const skipped = await mqRqLoad(data);
       window._mqReopenedFrom = { id, fields: p.fields };
       const who = mqRqEsc(p.fields['Customer name'] || 'this customer');
       mqRqToast(`<strong>↩ Reopened ${who}'s quote.</strong> Tweak anything, then <strong>📄 Create proposal</strong> to update their proposal.${skipped ? `<br><span style="color:#fca5a5">${skipped} section${skipped > 1 ? 's' : ''} couldn't come back — that quote type or project type no longer exists.</span>` : ''}`);
       document.getElementById('midasquote-widget')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
     // ===================== end reopen =====================
+
+    // ===================== Open a customer's quote (Dec 2026) =====================
+    // Website leads now carry every answer the customer gave ("Quote inputs").
+    // 📥 Customer quotes lists the shop's website leads; picking one loads the
+    // customer's quote into Pro (re-priced at today's prices) with their name
+    // and phone ready for the proposal. Making the proposal marks the lead
+    // "Proposal sent" on the dashboard.
+    // The shop token is public (it's in the widget embed code), so these calls
+    // also need the shop's private Pro key, which only the shop's own Pro link
+    // (and the dashboard's "Open in Pro" button) carries. Remembered on this
+    // device once seen.
+    const MQ_PRO_K_STORE = 'mq_pro_k_' + shopToken;
+    const mqProKey = () => {
+      let k = '';
+      try { k = new URLSearchParams(window.location.search).get('k') || ''; } catch(e) {}
+      try { if (k) localStorage.setItem(MQ_PRO_K_STORE, k); else k = localStorage.getItem(MQ_PRO_K_STORE) || ''; } catch(e) {}
+      return k;
+    };
+    mqProKey();
+    function mqLeadsModal() {
+      let modal = document.getElementById('mq-leads-list-modal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'mq-leads-list-modal';
+        modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000010;display:flex;align-items:center;justify-content:center;padding:1rem;overflow-y:auto';
+        modal.addEventListener('click', e => { if (e.target === modal) window.mqCloseLeadsList(); });
+        document.body.appendChild(modal);
+      }
+      return modal;
+    }
+    window.mqCloseLeadsList = function() { const m = document.getElementById('mq-leads-list-modal'); if (m) m.style.display = 'none'; };
+    const mqLeadMoney = v => CUR() + Math.round(v || 0).toLocaleString('en-US');
+    const mqLeadWhat = f => {
+      const parts = String(f['Lead ID'] || '').split(' — ');
+      const fromId = parts.length >= 3 ? parts[parts.length - 2] : '';
+      return f['Quote type'] || fromId || '';
+    };
+    window.mqOpenLeadsList = async function() {
+      const modal = mqLeadsModal();
+      modal.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:520px;width:100%;padding:1.5rem;max-height:85vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,0.3);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <div style="font-size:18px;font-weight:800;color:#111">📥 Customer quotes</div>
+          <button onclick="mqCloseLeadsList()" style="background:none;border:none;font-size:24px;color:#9ca3af;cursor:pointer;line-height:1">&times;</button>
+        </div>
+        <div style="font-size:13px;color:#6b7280;line-height:1.5;margin-bottom:12px">Quotes customers made on your website. Tap one to open it here, change anything, then make a proposal.</div>
+        <input type="text" id="mq-leads-search" oninput="mqRenderLeadsListBody(this.value)" placeholder="🔍 Search by name, email or phone" style="width:100%;padding:9px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;margin-bottom:12px;box-sizing:border-box;font-family:inherit"/>
+        <div id="mq-leads-list-body"><div style="text-align:center;padding:2rem;color:#6b7280">Loading…</div></div>
+      </div>`;
+      modal.style.display = 'flex';
+      const k = mqProKey();
+      const body = () => document.getElementById('mq-leads-list-body');
+      if (!k) {
+        window._mqProLeads = null;
+        body().innerHTML = `<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:14px;font-size:14px;color:#92400e;line-height:1.55">
+          <strong>One quick step to see your customers' quotes here.</strong><br/>To keep your customers' details private, this needs your private MidasQuote Pro link.<br/><br/>
+          1. Open your <strong>dashboard</strong> → <strong>Leads &amp; quotes</strong>.<br/>2. Click <strong>📥 Open in Pro</strong> on any customer.<br/><br/>
+          <span style="color:#78350f">Using Pro as an app on your phone? Open it from your dashboard's <strong>Embed code → MidasQuote Pro</strong> link once and add it to your home screen again.</span></div>`;
+        return;
+      }
+      try {
+        const res = await fetch(`${CONFIG.PROXY_WORKER}/pro-leads?shop=${encodeURIComponent(shopToken)}&k=${encodeURIComponent(k)}`, { cache: 'no-store' });
+        const j = await res.json().catch(() => ({}));
+        if (res.status === 403) {
+          try { localStorage.removeItem(MQ_PRO_K_STORE); } catch(e) {}
+          body().innerHTML = `<div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:10px;padding:14px;font-size:14px;color:#991b1b;line-height:1.55">This Pro link is out of date. Open MidasQuote Pro again from your dashboard (<strong>Leads &amp; quotes → 📥 Open in Pro</strong>) and try again.</div>`;
+          return;
+        }
+        if (!res.ok) throw new Error(j.error || ('HTTP ' + res.status));
+        window._mqProLeads = j.leads || [];
+      } catch(e) {
+        console.error('Failed to load customer quotes', e);
+        body().innerHTML = `<div style="text-align:center;padding:1.5rem;color:#b91c1c;font-size:14px">Couldn't load your customer quotes. Check your connection and try again.</div>`;
+        return;
+      }
+      window.mqRenderLeadsListBody('');
+    };
+    window.mqRenderLeadsListBody = function(term) {
+      const body = document.getElementById('mq-leads-list-body');
+      if (!body) return;
+      const all = window._mqProLeads || [];
+      // One visit can save several leads (each one holds everything up to that
+      // point), so only the newest per visit is shown.
+      const seen = new Set();
+      const list = all.filter(r => { const sid = r.fields['Session ID']; if (!sid) return true; if (seen.has(sid)) return false; seen.add(sid); return true; });
+      const t = String(term || '').trim().toLowerCase();
+      const shown = t ? list.filter(r => ['Customer name', 'Customer email', 'Customer phone'].some(k => String(r.fields[k] || '').toLowerCase().includes(t))) : list;
+      if (!list.length) { body.innerHTML = `<div style="text-align:center;padding:1.5rem;color:#6b7280;font-size:14px">No website quotes yet. When customers use the quote tool on your website, they'll show up here.</div>`; return; }
+      if (!shown.length) { body.innerHTML = `<div style="text-align:center;padding:1.5rem;color:#6b7280;font-size:14px">Nobody matches "${mqRqEsc(term)}".</div>`; return; }
+      body.innerHTML = shown.map(r => {
+        const f = r.fields, lo = f['Estimate low'], hi = f['Estimate high'];
+        const est = lo ? (lo === hi || !hi ? mqLeadMoney(lo) : mqLeadMoney(lo) + ' – ' + mqLeadMoney(hi)) : '';
+        const sent = f['Status'] === 'Proposal sent';
+        const contact = [f['Customer phone'], f['Customer email']].filter(Boolean).map(mqRqEsc).join(' · ');
+        const inner = `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
+            <div style="font-weight:700;font-size:15px;color:#111">${mqRqEsc(f['Customer name'] || 'No name given')}</div>
+            <div style="font-size:12px;color:#9ca3af;white-space:nowrap">${new Date(r.createdTime).toLocaleDateString()}</div>
+          </div>
+          ${contact ? `<div style="font-size:12.5px;color:#6b7280;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${contact}</div>` : ''}
+          <div style="font-size:13px;color:#374151;margin-top:4px">${mqRqEsc(mqLeadWhat(f))}${est ? ` · <strong>${est}</strong>` : ''}${sent ? ' · <span style="color:#7c3aed;font-weight:700">📄 Proposal sent</span>' : ''}</div>`;
+        return r.hasInputs
+          ? `<button type="button" onclick="mqOpenLeadQuote('${r.id}')" style="display:block;width:100%;text-align:left;background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;margin-bottom:10px;cursor:pointer;font-family:inherit" onmouseover="this.style.borderColor='#0f2a52'" onmouseout="this.style.borderColor='#e5e7eb'">${inner}<div style="margin-top:8px;font-size:13px;font-weight:700;color:#0f2a52">📥 Open this quote →</div></button>`
+          : `<div style="border:1px dashed #e5e7eb;border-radius:10px;padding:12px 14px;margin-bottom:10px;opacity:0.7">${inner}<div style="margin-top:6px;font-size:12px;color:#9ca3af">Made before quotes were saved with leads, so it can't be opened here.</div></div>`;
+      }).join('');
+    };
+    window.mqOpenLeadQuote = async function(id) {
+      const k = mqProKey();
+      if (!k) { window.mqOpenLeadsList(); return; }
+      const busy = (window._mqQuoteCart || []).length || window._mqLivePreview;
+      if (busy && !confirm("Opening this customer's quote replaces the quote you have open right now. Continue?")) return;
+      let lead = null;
+      try {
+        const res = await fetch(`${CONFIG.PROXY_WORKER}/pro-leads?shop=${encodeURIComponent(shopToken)}&k=${encodeURIComponent(k)}&id=${encodeURIComponent(id)}`, { cache: 'no-store' });
+        const j = await res.json().catch(() => ({}));
+        if (res.status === 403) { try { localStorage.removeItem(MQ_PRO_K_STORE); } catch(e) {} window.mqOpenLeadsList(); return; }
+        lead = j.lead || null;
+      } catch(e) { console.error('Failed to load the customer quote', e); }
+      const data = lead && mqRqParse(lead.fields['Quote inputs']);
+      if (!data) { alert(lead ? "This customer's quote was made before quotes were saved with leads, so it can't be opened here." : "Couldn't load this customer's quote. Check your connection and try again."); return; }
+      window.mqCloseLeadsList();
+      if (window.mqCloseProposalsList) mqCloseProposalsList();
+      const skipped = await mqRqLoad(data);
+      const f = lead.fields;
+      window._mqReopenedFrom = null;
+      window._mqFromLead = { id: lead.id, name: f['Customer name'] || '', phone: f['Customer phone'] || '', email: f['Customer email'] || '' };
+      const who = mqRqEsc(f['Customer name'] || 'your customer');
+      mqRqToast(`<strong>📥 Opened ${who}'s quote from your website.</strong> Change anything you need, then <strong>📄 Create proposal</strong>.${skipped ? `<br><span style="color:#fca5a5">${skipped} part${skipped > 1 ? 's' : ''} couldn't be opened (that quote or project type isn't in Pro anymore).</span>` : ''}`);
+      document.getElementById('midasquote-widget')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    // After a proposal is made from a customer's quote: mark their lead.
+    window.mqMarkLeadProposal = function() {
+      const fl = window._mqFromLead, k = mqProKey();
+      if (!fl || !fl.id || !k) return;
+      fetch(`${CONFIG.PROXY_WORKER}/pro-lead-status`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shopToken, k, leadId: fl.id, status: 'Proposal sent' }) }).catch(() => {});
+    };
+    // Dashboard → Leads & quotes → "📥 Open in Pro" opens pro.html?…&lead=<id>.
+    (function() {
+      let leadId = '';
+      try { leadId = new URLSearchParams(window.location.search).get('lead') || ''; } catch(e) {}
+      if (!/^rec[A-Za-z0-9]{14}$/.test(leadId) || window._mqLeadUrlDone) return;
+      window._mqLeadUrlDone = true;
+      let tries = 0;
+      const go = () => {
+        if (document.querySelector('#midasquote-widget .mq-tab') && window.mqResetEntireQuote) {
+          try { const u = new URL(window.location.href); u.searchParams.delete('lead'); history.replaceState(null, '', u.toString()); } catch(e) {}
+          window.mqOpenLeadQuote(leadId);
+        } else if (++tries < 60) setTimeout(go, 250);
+      };
+      setTimeout(go, 400);
+    })();
+    // ===================== end customer quotes =====================
 
     window.mqOnProjectTypeChange = function(prefix) {
       // mqCommitCurrentConfig already ran for this switch — it's the FIRST
@@ -11188,6 +11385,18 @@
         note.innerHTML = `↩ This replaces <strong>${window.mqRqEsc(f['Customer name'] || 'the')}</strong>'s saved proposal with your updated quote. <a href="#" style="color:#1d4ed8;font-weight:600" onclick="event.preventDefault();window._mqProposalState.editingProposalId=null;this.parentNode.remove();const t=document.querySelector('#mq-proposal-modal > div > div > div');if(t)t.textContent='📄 Create Proposal'">Save as a new proposal instead</a>`;
         const bodyEl = document.getElementById('mq-proposal-modal-body');
         if (bodyEl) bodyEl.before(note);
+      } else if (window._mqFromLead) {
+        // Opened from a customer's website quote: their name and phone are ready.
+        const fl = window._mqFromLead, st = window._mqProposalState;
+        if (!st.customerName) st.customerName = fl.name || '';
+        if (!st.customerPhone) st.customerPhone = fl.phone || '';
+        document.getElementById('mq-rq-note')?.remove();
+        const note = document.createElement('div');
+        note.id = 'mq-rq-note';
+        note.style.cssText = 'background:#f5f3ff;border:1px solid #ddd6fe;color:#4c1d95;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;margin:-4px 0 14px';
+        note.innerHTML = `📥 Made from <strong>${window.mqRqEsc(fl.name || 'your customer')}</strong>'s website quote. Once you create it, their lead shows <strong>📄 Proposal sent</strong> on your dashboard.`;
+        const bodyEl = document.getElementById('mq-proposal-modal-body');
+        if (bodyEl) bodyEl.before(note);
       }
       mqRenderProposalModalBody();
     };
@@ -12037,6 +12246,7 @@
       // Proposals" doesn't end up with both the before and after version.
       // If the new save failed, the old copy is deliberately left alone —
       // better a stale duplicate than losing the only saved copy entirely.
+      if (!saveFailed && window._mqFromLead && window.mqMarkLeadProposal) window.mqMarkLeadProposal();
       if (!saveFailed && state.editingProposalId) {
         try {
           await fetchWithRetry(`${CONFIG.PROXY_WORKER}/delete-proposal`, {

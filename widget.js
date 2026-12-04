@@ -588,6 +588,7 @@
     mqPostLead({
       shopToken, name: lead.name, email: lead.email, phone: lead.phone,
       quoteType, roomType: roomType||'', sessionId: _mqSessionId, low, high, lines, requestId,
+      quoteInputs: (() => { try { const q = window.mqBuildQuoteInputs ? JSON.stringify(window.mqBuildQuoteInputs()) : ''; return q.length <= 95000 ? q : ''; } catch(e) { return ''; } })(),
     }).then(result => {
       if (result.ok) return;
       console.error('Lead save failed', result.error);
@@ -7424,6 +7425,26 @@
       if (window.mqCcSync) window.mqCcSync(prefix);
       window._mqCcRestoring = false;
     }
+    // Dec 2026: every answer the customer gave, saved with their lead, so the
+    // shop can open it in MidasQuote Pro (📥 Open a customer's quote), tweak it
+    // and turn it into a proposal. Same format Pro saves with its proposals.
+    const MQ_QI_TAB = p => p === 'b' ? 'both' : (p === 'ct' ? 'countertops' : (p === 'c' ? 'cabinets' : p));
+    window.mqBuildQuoteInputs = function() {
+      const p = window._mqActiveTabPrefix;
+      // Pro can list Pro-only quote types and specialty items the widget
+      // leaves out, so its q0/q1… prefixes and specialty item order can
+      // differ: each section carries its quote type's id, and the specialty
+      // item ids are saved in order, so Pro can line everything back up.
+      const qtOf = pp => { const q = (window._mqQuoteTypes || []).find(x => x.prefix === pp); return q ? q.id : ''; };
+      const cart = (window._mqQuoteCart || []).map(e => ({ prefix: e.prefix, qt: qtOf(e.prefix), roomId: e.roomId, label: e.label, formSnapshot: e.formSnapshot }));
+      let active = null;
+      try {
+        if (p) active = { prefix: p, qt: qtOf(p), tab: MQ_QI_TAB(p), roomId: (document.getElementById(`mq-${p}-room`) || {}).value ?? null, formSnapshot: mqSnapshotFormState(p) };
+      } catch(e) { console.warn('quote inputs', e); }
+      let specIds = [];
+      try { specIds = (typeof specs !== 'undefined' && Array.isArray(specs)) ? specs.map(x => x.id) : []; } catch(e) {}
+      return { v: 1, at: new Date().toISOString(), from: 'widget', specIds, cart, active };
+    };
     // ===================== end snapshot / restore =====================
 
     // ===================== Multi-project-type quote cart =====================

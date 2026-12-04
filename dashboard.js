@@ -462,7 +462,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         <p>Every quote a customer runs through your widget shows up here automatically — their contact info (if they gave it), the project type, and the estimate they saw.</p>
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">Statuses</div>
-          <p style="margin:0">New / Contacted / Booked / Lost are just for your own tracking — customers never see these. Use the dropdown at the top to filter the list down to one status at a time.</p>
+          <p style="margin:0">New / Contacted / Proposal sent / Booked / Lost are just for your own tracking — customers never see these. Use the dropdown at the top to filter the list down to one status at a time.</p>
+        </div>
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">📥 Turn a customer's quote into a proposal</div>
+          <p style="margin:0">Click <strong>📥 Open in Pro</strong> on a lead. MidasQuote Pro opens with everything the customer picked and measured, priced at today's prices, and their name and phone ready for the proposal. Change anything you need (real measurements, a different door, extra items, headers), then click <strong>📄 Create proposal</strong>. The lead changes to <strong>Proposal sent</strong> by itself.<br><span style='color:#6b7280'>Leads from before December 2026 don't have the customer's answers saved, so they don't get the button.</span></p>
         </div>
         <p style="margin-top:1.1rem">A customer can run the widget multiple times without giving their name — you'll still see those as separate quote attempts, just grouped together and numbered ("Estimate 1 of 2", etc.) so you can tell they're the same visitor.</p>
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
@@ -844,6 +848,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         <div class="mq-cab-only" style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">Add the extras that would overcomplicate the customer widget</div>
           <p style="margin:0">Things like finished ends can overcomplicate the ballpark for customers, so add them as Specialty Items and set them to be hidden from the customer-facing widget instead — you still have that detail covered, without adding extra steps for the customer.</p>
+        </div>
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">📥 Customer quotes</div>
+          <p style="margin:0">Tap <strong>📥 Customer quotes</strong> at the top of Pro to see the quotes customers made on your website. Tap one and it opens in Pro with all their answers, so you can fix anything, add your extras and make a proposal in a couple of minutes. Their lead then shows <strong>Proposal sent</strong> on your dashboard.<br><span style='color:#6b7280'>To keep your customers' details private, this only works from your own Pro link. If Pro asks for it, open Pro once from <strong>Leads &amp; quotes → 📥 Open in Pro</strong> (or your Embed code tab), and add it to your home screen again if you use it as an app.</span></p>
         </div>
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">See the real numbers behind every quote</div>
@@ -2068,6 +2076,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       #midasquote-dashboard .mq-badge-green{background:#dcfce7;color:#166534}
       #midasquote-dashboard .mq-badge-blue{background:#dbeafe;color:#1e40af}
       #midasquote-dashboard .mq-badge-yellow{background:#fef9c3;color:#854d0e}
+      #midasquote-dashboard .mq-badge-purple{background:#ede9fe;color:#5b21b6}
       #midasquote-dashboard .mq-badge-red{background:#fee2e2;color:#991b1b}
       #midasquote-dashboard .mq-badge-grey{background:#f3f4f6;color:#6b7280}
       #midasquote-dashboard .mq-embed-box{background:#1a1a1a;border-radius:8px;padding:1rem;font-family:monospace;font-size:12px;color:#a3e635;line-height:1.6;position:relative;margin-top:1rem;word-break:break-all}
@@ -2847,6 +2856,26 @@ ${W} .mqs2-fhead{position:static}
   }
   window.mqtInit = mqtInit;
 
+  // Dec 2026 — private "Pro key" (Shops table). MidasQuote Pro needs it, on
+  // top of the public shop token, to list the shop's website leads
+  // (📥 Customer quotes). Made once per shop, automatically; only ever sent out
+  // inside the shop's own Pro link. If the field isn't in Airtable yet, Pro
+  // just works as before.
+  async function mqEnsureProKey(rec) {
+    if (!rec || !rec.fields || rec.fields['Pro key']) return;
+    const a = new Uint8Array(18); crypto.getRandomValues(a);
+    const key = Array.from(a, b => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 56]).join('');
+    try { await atUpdate(CONFIG.SHOPS_TABLE, rec.id, { 'Pro key': key }); rec.fields['Pro key'] = key; }
+    catch (e) { console.warn('Pro key not saved (add a "Pro key" text field to the Shops table):', e); }
+  }
+  function mqProKParam() {
+    const k = (window._mqShopRecord && window._mqShopRecord.fields && window._mqShopRecord.fields['Pro key']) || '';
+    return k ? '&k=' + encodeURIComponent(k) : '';
+  }
+  window.mqOpenLeadInPro = function(id) {
+    const f = (window._mqShopRecord && window._mqShopRecord.fields) || {};
+    window.open('https://widget.midasquote.com/pro.html?shop=' + encodeURIComponent(f['Shop token'] || '') + mqProKParam() + '&lead=' + encodeURIComponent(id), '_blank');
+  };
   function buildHTML(shop) {
     const token = shop['Shop token'] || '';
     const embedCode = '&lt;div id="midasquote-widget"&gt;&lt;/div&gt;\n&lt;script src="https://widget.midasquote.com/widget.js?shop=' + token + '"&gt;&lt;/script&gt;';
@@ -2958,6 +2987,7 @@ ${W} .mqs2-fhead{position:static}
                 <option value="">All leads</option>
                 <option value="New">New</option>
                 <option value="Contacted">Contacted</option>
+                <option value="Proposal sent">Proposal sent</option>
                 <option value="Booked">Booked</option>
                 <option value="Lost">Lost</option>
               </select>
@@ -3650,10 +3680,10 @@ ${W} .mqs2-fhead{position:static}
                 <div class="mq-card">
                   <div class="mq-card-title">⚡ Your MidasQuote Pro link</div>
                   <p style="font-size:13px;color:#6b7280;margin-bottom:1rem">This one's just for you — or anyone you want to bring in, like a contractor you always work with. It shows the exact real numbers behind every quote, right alongside the same ballpark range your customers see. Not for sharing with customers.</p>
-                  <div class="mq-embed-box">https://widget.midasquote.com/pro.html?shop=${token}
+                  <div class="mq-embed-box">https://widget.midasquote.com/pro.html?shop=${token}${mqProKParam()}
                     <div style="position:absolute;top:8px;right:8px;display:flex;gap:6px">
-                      <button onclick="window.open('https://widget.midasquote.com/pro.html?shop=${token}','_blank')" style="background:#374151;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;font-family:inherit">Open ↗</button>
-                      <button class="mq-copy-btn" style="position:static" onclick="mqCopyText('https://widget.midasquote.com/pro.html?shop=${token}',this)">Copy</button>
+                      <button onclick="window.open('https://widget.midasquote.com/pro.html?shop=${token}${mqProKParam()}','_blank')" style="background:#374151;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;font-family:inherit">Open ↗</button>
+                      <button class="mq-copy-btn" style="position:static" onclick="mqCopyText('https://widget.midasquote.com/pro.html?shop=${token}${mqProKParam()}',this)">Copy</button>
                     </div>
                   </div>
                 </div>
@@ -3681,8 +3711,8 @@ ${W} .mqs2-fhead{position:static}
                 <h2 class="mqp-h2">Your quoting tool, with the real numbers.</h2>
                 <p class="mqp-lead">The same estimator your customers use, built for the shop. It shows the exact price behind every line, updates as you type, and turns any quote into a proposal in one click.</p>
                 <div class="mqp-actions">
-                  <a class="mqp-btn mqp-btn-gold" href="https://widget.midasquote.com/pro.html?shop=${token}" target="_blank" rel="noopener">Open MidasQuote Pro ↗</a>
-                  <button type="button" class="mqp-btn mqp-btn-ghost" onclick="mqCopyText('https://widget.midasquote.com/pro.html?shop=${token}',this)">Copy link</button>
+                  <a class="mqp-btn mqp-btn-gold" href="https://widget.midasquote.com/pro.html?shop=${token}${mqProKParam()}" target="_blank" rel="noopener">Open MidasQuote Pro ↗</a>
+                  <button type="button" class="mqp-btn mqp-btn-ghost" onclick="mqCopyText('https://widget.midasquote.com/pro.html?shop=${token}${mqProKParam()}',this)">Copy link</button>
                 </div>
                 <div class="mqp-meta">
                   <span>Real totals on every line</span><span>Live as you type</span><span>Proposals in one click</span><span>Email yourself a copy</span>
@@ -9219,7 +9249,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
 
     const rows = (limit ? leads.slice(0, limit) : leads).map(r => {
       const f = r.fields;
-      const statusColors = { New: 'blue', Contacted: 'yellow', Booked: 'green', Lost: 'red' };
+      const statusColors = { New: 'blue', Contacted: 'yellow', 'Proposal sent': 'purple', Booked: 'green', Lost: 'red' };
       const color = statusColors[f['Status']] || 'grey';
       const badgeText = sessionBadgeByLeadId[r.id];
       const sessionBadge = badgeText
@@ -9240,11 +9270,12 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
           <select onchange="mqUpdateLeadStatus('${r.id}', this.value)" style="font-size:11px;padding:3px 6px;border:1px solid #e5e7eb;border-radius:6px;font-family:inherit">
             <option ${f['Status']==='New'?'selected':''}>New</option>
             <option ${f['Status']==='Contacted'?'selected':''}>Contacted</option>
+            <option ${f['Status']==='Proposal sent'?'selected':''}>Proposal sent</option>
             <option ${f['Status']==='Booked'?'selected':''}>Booked</option>
             <option ${f['Status']==='Lost'?'selected':''}>Lost</option>
           </select>
         </td>
-        <td><button class="mq-btn mq-btn-danger mq-btn-sm" onclick="mqDeleteLead('${r.id}')">Delete</button></td>
+        <td style="white-space:nowrap">${f['Quote inputs'] ? `<button class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqOpenLeadInPro('${r.id}')" title="Open this customer's quote in MidasQuote Pro — change anything, then make a proposal" style="margin-right:6px">📥 Open in Pro</button>` : ''}<button class="mq-btn mq-btn-danger mq-btn-sm" onclick="mqDeleteLead('${r.id}')">Delete</button></td>
       </tr>`;
     }).join('');
     const th = (field, label) => `<th onclick="mqSortLeads('${field}')" style="cursor:pointer;user-select:none;white-space:nowrap">${label}${sortArrow(field)}</th>`;
@@ -24002,6 +24033,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const ht = savedHeadlines.headerText || {}; _mqHeaderText = { eyebrow: String(ht.eyebrow || ''), headline: String(ht.headline || ''), para: String(ht.para || '') };
       const tt = Array.isArray(savedHeadlines.trustText) ? savedHeadlines.trustText : []; _mqTrustText = [0, 1, 2, 3].map(i => String(tt[i] || ''));
     } catch(e) {}
+    try { await mqEnsureProKey(shopRecord); } catch (e) {}
     container.innerHTML = buildHTML(shopRecord.fields);
     try { mqtRefresh(); } catch (e) {}
     mqInitStickyTopbar();
@@ -25437,8 +25469,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       title: '📋 Lead status',
       async prep(inp) {
         if (!Array.isArray(window._mqLeads)) { try { window._mqLeads = await loadLeads(window._mqShopRecord.fields['Shop token']); } catch (e) { window._mqLeads = []; } }
-        const to = ['New', 'Contacted', 'Booked', 'Lost'].find(s => mqAiNm(s) === mqAiNm(inp.new_status));
-        if (!to) return { fatal: 'Status must be New, Contacted, Booked or Lost.' };
+        const to = ['New', 'Contacted', 'Proposal sent', 'Booked', 'Lost'].find(s => mqAiNm(s) === mqAiNm(inp.new_status));
+        if (!to) return { fatal: 'Status must be New, Contacted, Proposal sent, Booked or Lost.' };
         const old = Number(inp.older_than_days) > 0 ? Date.now() - Number(inp.older_than_days) * 864e5 : null;
         const names = (inp.names || []).map(mqAiNm).filter(Boolean);
         const list = window._mqLeads.filter(r => (r.fields.Status || 'New') !== to
