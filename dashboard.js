@@ -12273,11 +12273,26 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     if (!c && grid) { c = document.createElement('div'); c.id = 'mq-picker-crumb'; c.style.cssText = 'padding:.75rem 1.25rem 0;font-size:13px;color:#374151;display:flex;align-items:center;gap:10px;flex-wrap:wrap'; const row = grid.parentNode; row.parentNode.insertBefore(c, row); }
     if (c) { c.innerHTML = html || ''; c.style.display = html ? 'flex' : 'none'; }
   }
+  // Dec 2026 (Jordan): every MidasQuote picture folder is browsable from
+  // ANY item — doors, box materials, specialty, countertops… plus the
+  // quote-type folders — not only the one that matches the item.
+  const MQ_LIB_LABELS = { materials: 'Box materials', doors: 'Door styles', drawers: 'Drawers', hinges: 'Hinges', countertops: 'Countertops', specialty: 'Specialty items', crown: 'Crown moulding', valance: 'Valance', tallcabinets: 'Tall cabinets' };
+  async function mqLibAllFolders() {
+    const paths = await mqGhTree(); if (!paths) return null;
+    const enc = p => `${GH_BASE}/${p.split('/').map(encodeURIComponent).join('/')}`;
+    const out = [];
+    [...new Set(Object.values(CAT_TO_FOLDER))].forEach(f => {
+      const files = paths.filter(p => p.startsWith(f + '/') && !p.slice(f.length + 1).includes('/')).sort((a, b) => a.localeCompare(b));
+      if (files.length) out.push({ path: f, folder: f, label: MQ_LIB_LABELS[f] || mqGhLabel(f), count: files.length, cover: enc(files[0]), builtin: true });
+    });
+    ((await mqQtLibFolders()) || []).forEach(q => out.push(Object.assign({}, q, { path: MQ_QT_LIB_ROOT + '/' + q.folder })));
+    return out;
+  }
   async function mqPickerShowFolders(ctx) {
     const grid = document.getElementById('mq-picker-grid');
     mqPickerCrumb(`<strong style="color:#111">📁 Picture folders</strong><span style="color:#9ca3af">Click a folder to open it</span>`);
     grid.innerHTML = mqPickerNote('Loading folders...');
-    const folders = await mqQtLibFolders();
+    const folders = await mqLibAllFolders();
     if (!folders) { grid.innerHTML = mqPickerNote('Couldn\'t load the picture folders right now.<br>Try again in a minute, or paste your own photo URL instead.'); return; }
     if (!folders.length) { grid.innerHTML = mqPickerNote('No picture folders yet.<br>No worries — just paste your own photo URL instead.'); return; }
     const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -12298,8 +12313,29 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     mqPickerCrumb(`<a href="#" id="mq-picker-back" style="color:#2563eb;font-weight:700;text-decoration:none">← All folders</a><span style="color:#9ca3af">/</span><strong style="color:#111">📁 ${String(f.label).replace(/</g, '&lt;')}</strong>`);
     const back = document.getElementById('mq-picker-back'); if (back) back.onclick = e => { e.preventDefault(); mqPickerShowFolders(ctx); };
     grid.innerHTML = mqPickerNote('Loading photos...');
-    const photos = await mqGhFolderPhotos(MQ_QT_LIB_ROOT + '/' + f.folder) || [];
-    mqPickerRenderPhotos(photos);
+    const path = f.path || (MQ_QT_LIB_ROOT + '/' + f.folder);
+    let photos = await mqGhFolderPhotos(path);
+    if ((!photos || !photos.length) && f.builtin) photos = await fetchPhotoFolder(f.folder);
+    mqPickerRenderPhotos(photos || []);
+  }
+  // Where the MidasQuote library opens: the item's own folder (with
+  // "← All folders" to browse the rest), else the folder list.
+  async function mqPickerStartLib(cat) {
+    const ctx = mqPickerCustomQt(cat);
+    const folders = await mqLibAllFolders();
+    if (ctx) {
+      const want = [mqSlug(ctx.qtName), mqSlug(ctx.stepName)].filter(Boolean);
+      const hit = (folders || []).find(f => !f.builtin && want.includes(mqSlug(f.folder)));
+      return hit ? mqPickerOpenFolder(hit, ctx) : mqPickerShowFolders(ctx);
+    }
+    const own = CAT_TO_FOLDER[cat];
+    if (folders) {
+      const hit = own && folders.find(f => f.builtin && f.folder === own);
+      return hit ? mqPickerOpenFolder(hit, null) : mqPickerShowFolders(null);
+    }
+    // GitHub list unavailable: the old single-folder view.
+    mqPickerCrumb('');
+    mqPickerRenderPhotos(await fetchPhotoFolder(cat));
   }
   window.mqOpenPhotoPicker = async function(key, cat, onSelect) {
     injectPhotoPicker();
@@ -12312,18 +12348,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
 
     window._mqPickerCat = cat;
     mqPickerTabs('lib');
-    const ctx = mqPickerCustomQt(cat);
-    if (ctx) {
-      // Option in one of your own steps → picture folders.
-      const folders = await mqQtLibFolders();
-      const want = [mqSlug(ctx.qtName), mqSlug(ctx.stepName)].filter(Boolean);
-      const hit = (folders || []).find(f => want.includes(mqSlug(f.folder)));
-      if (hit) return mqPickerOpenFolder(hit, ctx);
-      return mqPickerShowFolders(ctx);
-    }
-
-    const photos = await fetchPhotoFolder(cat);
-    mqPickerRenderPhotos(photos);
+    return mqPickerStartLib(cat);
   };
   // "⭐ Your photos" / "MidasQuote library" switch above the picker (Dec 2026).
   function mqPickerTabs(on) {
@@ -12345,15 +12370,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
       if (!list.length) { grid.innerHTML = mqPickerNote('No photos of your own yet.<br>Photos you upload anywhere in your dashboard show up here so you can reuse them.'); return; }
       return mqPickerRenderPhotos(list.map(x => ({ url: x.u, label: x.n || 'Your photo' })));
     }
-    const cat = window._mqPickerCat, ctx = mqPickerCustomQt(cat);
-    if (ctx) {
-      const folders = await mqQtLibFolders();
-      const want = [mqSlug(ctx.qtName), mqSlug(ctx.stepName)].filter(Boolean);
-      const hit = (folders || []).find(f => want.includes(mqSlug(f.folder)));
-      return hit ? mqPickerOpenFolder(hit, ctx) : mqPickerShowFolders(ctx);
-    }
-    mqPickerCrumb('');
-    mqPickerRenderPhotos(await fetchPhotoFolder(cat));
+    return mqPickerStartLib(window._mqPickerCat);
   };
 
   function mqPickerRenderPhotos(photos) {
