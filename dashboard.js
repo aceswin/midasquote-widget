@@ -14579,17 +14579,36 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
   function mqEmbedPrevApplyHdr() {
     const fr = document.getElementById('mq-embed-preview-frame');
     const d = fr && fr.contentDocument; if (!d) return;
-    const h = d.querySelector('#midasquote-widget .mq-header'); if (!h) return;
-    const hc = mqHdrCfg(); const f = (window._mqShopRecord || {}).fields || {};
-    const showSr = f['Show showroom'] !== 'Hide';
-    const set = (sel, hide) => h.querySelectorAll(sel).forEach(x => { x.style.setProperty('display', hide ? 'none' : '', hide ? 'important' : ''); if (!hide) x.style.removeProperty('display'); });
-    set('.mq-logo-real, .mq-logo', hc.logo === false);
-    set('.mq-shop-name', hc.name === false);
-    set('.mq-shop-sub', hc.contact === false);
-    set(':scope > a[href]', !showSr);
-    const allOff = hc.logo === false && hc.name === false && hc.contact === false && !showSr;
-    if (allOff) h.style.setProperty('display', 'none', 'important'); else h.style.removeProperty('display');
-    h.classList.remove('mq-hdr-off');
+    const f = (window._mqShopRecord || {}).fields || {};
+    const hc = mqHdrCfg();
+    const showSr = f['Show showroom'] !== 'Hide' && !!f['Shop token'];
+    // Dec 4: the preview widget only draws what was ON when it loaded (hidden
+    // parts carry .mq-hdr-x, which beats an inline style, and an off showroom
+    // button isn't drawn at all) — so turning something back ON never showed.
+    // Toggle the widget's own class instead, and draw the button if missing.
+    d.querySelectorAll('#midasquote-widget .mq-header').forEach(h => {
+      const cls = (sel, hide) => h.querySelectorAll(sel).forEach(x => { x.classList.toggle('mq-hdr-x', hide); x.style.removeProperty('display'); });
+      cls('.mq-hdr-logo', hc.logo === false);
+      cls('.mq-shop-name', hc.name === false);
+      cls('.mq-shop-sub', hc.contact === false);
+      let a = h.querySelector(':scope > a[href]');
+      if (!a && showSr) {
+        let ss = {}; try { ss = JSON.parse(f['Showroom category settings'] || '{}') || {}; } catch (e) { ss = {}; }
+        const own = ss.buttonTarget === 'own_page' && typeof ss.buttonUrl === 'string' ? ss.buttonUrl.trim() : '';
+        const bc = f['Brand colour'] || '#1a1a1a';
+        let ink = '#ffffff'; try { ink = fr.contentWindow.mqBrandInk(bc); } catch (e) {}
+        a = d.createElement('a');
+        a.href = own || `https://widget.midasquote.com/showroom.html?shop=${encodeURIComponent(f['Shop token'])}`;
+        a.target = '_blank';
+        a.style.cssText = `font-size:13px;font-weight:600;color:${ink};text-decoration:none;background:${bc};border-radius:8px;padding:7px 14px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,0.30),0 2px 6px rgba(0,0,0,0.15);margin-left:auto`;
+        a.textContent = '🖼️ See our showroom';
+        h.appendChild(a);
+      }
+      if (a) { if (showSr) a.style.setProperty('display', 'flex'); else a.style.setProperty('display', 'none', 'important'); }
+      const allOff = hc.logo === false && hc.name === false && hc.contact === false && !showSr;
+      h.classList.toggle('mq-hdr-off', allOff);
+      h.style.removeProperty('display');
+    });
   }
   window.mqEmbedPrevApplyHdr = mqEmbedPrevApplyHdr;
   function mqEmbedPrevWidget(code) {
