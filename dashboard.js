@@ -14676,6 +14676,18 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     ] },
   ];
   const MQ_BIZ_FIXED_GROUP = 'interior';
+  // Dec 2026 (Jordan): admin picks where a business type is listed — its
+  // group on Business info ("Listed under") and its spot in that group.
+  function mqTradeGroupOpts(sel) {
+    const gs = (MQ_INDUSTRIES[0] || { groups: [] }).groups;
+    return gs.map(g => `<option value="${g.id}"${sel === g.id ? ' selected' : ''}>${g.label}</option>`).join('') + `<option value=""${!sel || !gs.some(g => g.id === sel) ? ' selected' : ''}>More trades</option>`;
+  }
+  function mqTradePlace(list) {
+    const fixed = list.filter(t => !(t.pos > 0)), placed = list.filter(t => t.pos > 0).sort((a, b) => a.pos - b.pos);
+    const out = fixed.slice();
+    placed.forEach(t => out.splice(Math.min(out.length, t.pos - 1), 0, t));
+    return out;
+  }
   const MQ_TRADE_DEFAULTS = [
     // Kitchens & interiors (Cabinetry + Countertops are added first)
     { id: 'closets', label: 'Closets & storage', icon: 'closet', qtName: 'Closets', group: 'interior' },
@@ -14954,8 +14966,8 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     // picked group's trades in an even grid on the right.
     const ind = mqIndustryOf(biz);
     const all = mqBizTradeList(biz.trades);
-    const groups = ind.groups.map(g => ({ id: g.id, label: g.label, list: all.filter(t => (t.builtIn ? MQ_BIZ_FIXED_GROUP : t.group) === g.id) }));
-    const more = all.filter(t => t.id !== 'other' && !groups.some(g => g.list.includes(t)));
+    const groups = ind.groups.map(g => ({ id: g.id, label: g.label, list: mqTradePlace(all.filter(t => (t.builtIn ? MQ_BIZ_FIXED_GROUP : t.group) === g.id)) }));
+    const more = mqTradePlace(all.filter(t => t.id !== 'other' && !groups.some(g => g.list.includes(t))));
     if (more.length) groups.push({ id: 'more', label: 'More trades', list: more });
     const otherT = all.find(t => t.id === 'other');
     if (otherT) groups.push({ id: 'other', label: 'Something else', list: [otherT] });
@@ -15680,6 +15692,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
         ${isEdit ? `<div style="border-top:1px dashed #e5e7eb;margin-top:10px;padding-top:10px;display:grid;gap:8px">
           <label style="font-size:12px;font-weight:600;color:#374151">Name shops see<br><input id="mq-trade-e-label" maxlength="40" value="${esc(t.label)}" style="${inp};width:100%;max-width:320px;margin-top:3px"/></label>
           ${t.id === 'other' ? '' : `<label style="font-size:12px;font-weight:600;color:#374151">Quote name it makes <span style="font-weight:400;color:#6b7280">${mqTradeHasPack(t) ? '— not used while there\'s a starter pack (shops get the pack\'s quotes, with their own names)' : '— only used until you save a starter pack'}</span><br><input id="mq-trade-e-qt" maxlength="40" value="${esc(t.qtName || '')}" style="${inp};width:100%;max-width:320px;margin-top:3px"/></label>`}
+          ${t.id === 'other' ? '' : `<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end"><label style="font-size:12px;font-weight:600;color:#374151">Listed under (on Business info)<br><select id="mq-trade-e-group" style="${inp};width:auto!important;min-width:220px;margin-top:3px">${mqTradeGroupOpts(t.group)}</select></label><label style="font-size:12px;font-weight:600;color:#374151">Position in that list <span style="font-weight:400;color:#6b7280">(1 = first, blank = where it is)</span><br><input id="mq-trade-e-pos" type="number" min="1" max="40" value="${t.pos > 0 ? t.pos : ''}" style="${inp};width:90px!important;margin-top:3px"/></label></div>`}
           <div style="font-size:12px;font-weight:600;color:#374151">Icon</div>
           ${iconRow(t.icon, `document.querySelectorAll('#mq-trade-e-icons button').forEach(b=>{b.style.background='#fff';b.style.color='#374151'});this.style.background='#1a1a1a';this.style.color='#fff';window._mqTradeIcon=this.dataset.icon`).replace('<div ', '<div id="mq-trade-e-icons" ')}
           <div><button type="button" class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqTradeSaveEdit('${t.id}')">Save</button></div>
@@ -15716,6 +15729,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
         <div style="font-size:13px;font-weight:700;color:#111">+ Add a business type</div>
         <input id="mq-trade-new-label" maxlength="40" placeholder="Name shops see (e.g. Drywall)" style="${inp}"/>
         <input id="mq-trade-new-qt" maxlength="40" placeholder="Quote name it makes (e.g. Drywall) — blank = same" style="${inp}"/>
+        <label style="font-size:12px;font-weight:600;color:#374151">Listed under <select id="mq-trade-new-group" style="${inp};width:auto!important;min-width:200px;margin-left:6px">${mqTradeGroupOpts('interior')}</select></label>
         ${iconRow(window._mqTradeNewIcon || 'grid', `window._mqTradeNewIcon=this.dataset.icon;document.querySelectorAll('#mq-trade-new-icons button').forEach(b=>{const on=b===this;b.style.background=on?'#1a1a1a':'#fff';b.style.color=on?'#fff':'#374151'})`).replace('<div ', '<div id="mq-trade-new-icons" ')}
         <div><button type="button" class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqTradeAdd()">Add business type</button></div>
       </div>
@@ -15831,6 +15845,8 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     const change = { label };
     const qtIn = el('mq-trade-e-qt'); if (qtIn) change.qtName = qtIn.value.trim() || label;
     if (window._mqTradeIcon) change.icon = window._mqTradeIcon;
+    const gSel = el('mq-trade-e-group'); if (gSel) change.group = gSel.value || null;
+    const pIn = el('mq-trade-e-pos'); if (pIn) { const n = parseInt(pIn.value, 10); change.pos = n > 0 ? Math.min(40, n) : null; }
     window._mqTradeEditing = '';
     await mqTradeSet(id, change, `"${label}" saved.`);
   };
@@ -15839,6 +15855,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     if (!label) { el('mq-trade-new-label')?.focus(); return; }
     if (mqTradeEntries().some(t => t.label.toLowerCase() === label.toLowerCase())) { showMsg('mq-templates-msg', `"${label}" is already there.`, 'error'); return; }
     const t = { id: 'tr_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), label, qtName: (el('mq-trade-new-qt')?.value || '').trim() || label, icon: window._mqTradeNewIcon || 'grid' };
+    const ng = el('mq-trade-new-group'); if (ng && ng.value) t.group = ng.value;
     try { await mqSaveTradeCatalog([...(window._mqTradeCatalog || []), t]); window._mqTradeNewIcon = ''; window._mqTradeEditing = t.id; showMsg('mq-templates-msg', `✓ "${label}" added — shops can tick it now. Give it a starter pack below if you like.`); mqTradeAdminRender(); } catch(e) { mqTradeErr(e); }
   };
   window.mqTradeDelete = async function(id) {
