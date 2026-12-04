@@ -3923,7 +3923,7 @@ ${W} .mqs2-fhead{position:static}
             </div>
             <div class="mq-card" style="margin-bottom:1.5rem">
               <div class="mq-card-title">🏷️ Default project type descriptions</div>
-              <p style="font-size:13px;color:#6b7280;margin-bottom:1rem">These are the name and description every brand-new shop gets automatically for Refacing, Repainting, and Restaining — the note customers see on the widget when they pick that project type. Editing here only affects shops seeded from now on; it doesn't retroactively change any shop's existing project types.</p>
+              <p style="font-size:13px;color:#6b7280;margin-bottom:1rem">These are the name and description every brand-new shop gets automatically for Refacing, Repainting, and Restaining — the note customers see on the widget when they pick that project type. <strong>Untick "Give this project type to new shops"</strong> and new shops won't get it (or its specialty items) at all. Changes here only affect shops that sign up from now on; shops you already have keep theirs.</p>
               <div id="mq-master-rooms-content"><div class="mq-loading">Loading...</div></div>
             </div>
             <div class="mq-card" style="margin-bottom:1.5rem">
@@ -6140,13 +6140,18 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     return masterRooms;
   }
 
+  window.mqRenderMasterRoomDefs = () => renderMasterRoomDefs();
   async function renderMasterRoomDefs() {
     const masterRooms = await ensureMasterTemplateRoomDefs();
     window._mqMasterRooms = masterRooms;
     const content = document.getElementById('mq-master-rooms-content');
     if (!content) return;
     content.innerHTML = masterRooms.map((r, idx) => `
-      <div style="border:1px solid #e5e7eb;border-radius:8px;padding:10px;margin-bottom:8px">
+      <div style="border:1px solid ${r.off ? '#fca5a5' : '#e5e7eb'};border-radius:8px;padding:10px;margin-bottom:8px;${r.off ? 'background:#fef2f2' : ''}">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:${r.off ? '#b91c1c' : '#065f46'};margin-bottom:8px;cursor:pointer">
+          <input type="checkbox" id="mq-master-room-on-${idx}" ${r.off ? '' : 'checked'} onchange="mqSaveMasterRoomDefs().then(() => window.mqRenderMasterRoomDefs())" style="width:18px;height:18px"/>
+          ${r.off ? '🚫 New shops do NOT get this project type (or its specialty items)' : '✅ Give this project type to new shops'}
+        </label>
         <input type="text" value="${(r.name||'').replace(/"/g,'&quot;')}" id="mq-master-room-name-${idx}" placeholder="Project type name" style="font-size:13px;font-weight:600;padding:7px 10px;border:1px solid #d1d5db;border-radius:6px;width:100%;margin-bottom:6px"/>
         <textarea id="mq-master-room-desc-${idx}" placeholder="Description shown to customers on the widget for this project type" rows="3" style="width:100%;font-size:12px;padding:7px 10px;border:1px solid #d1d5db;border-radius:6px;font-family:inherit;resize:vertical;margin-bottom:8px">${(r.description||'').replace(/</g,'&lt;')}</textarea>
         <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:10px">
@@ -6230,6 +6235,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
       coverImage: (el(`mq-master-room-cover-${idx}`)?.value || '').trim(),
       measureText: (el(`mq-master-room-measure-text-${idx}`)?.value || '').trim(),
       measureImage: (el(`mq-master-room-measure-img-${idx}`)?.value || '').trim(),
+      off: el(`mq-master-room-on-${idx}`) ? !el(`mq-master-room-on-${idx}`).checked : !!r.off,
     }));
     try {
       await atUpdate(CONFIG.SHOPS_TABLE, masterShop.id, { 'Room types': JSON.stringify(updated) });
@@ -6242,6 +6248,14 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     }
   };
 
+  // Default project types the admin switched off ("Give to new shops" unticked
+  // on Templates). Only loaded while a brand-new shop is being set up.
+  async function mqLoadTplOff() {
+    const defs = await ensureMasterTemplateRoomDefs();
+    const off = new Set((defs || []).filter(r => r && r.off).map(r => r.id));
+    window._mqTplOff = off.size ? off : null;
+    return off;
+  }
   async function ensureProjectTypeTemplates(shopRecord) {
     if (shopRecord.fields['Templates seeded']) return; // already done for this shop
 
@@ -6252,9 +6266,19 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     // their dropdown. Pulled from the editable master template room defs,
     // not hardcoded, so editing them on the admin Templates page actually
     // changes what new shops get.
-    const templateRoomList = await ensureMasterTemplateRoomDefs();
-    const currentRooms = window._mqRooms || defaultRoomTypes();
+    const templateRoomListAll = await ensureMasterTemplateRoomDefs();
+    const tplOff = new Set(templateRoomListAll.filter(r => r && r.off).map(r => r.id));
+    const templateRoomList = templateRoomListAll.filter(r => !tplOff.has(r.id));
+    let currentRooms = window._mqRooms || defaultRoomTypes();
     let roomsChanged = false;
+    if (tplOff.size) {
+      // Switched off on Templates: a new shop doesn't get them. Only drops
+      // ones still exactly as they came (never something the shop changed).
+      const dflt = {}; Object.values(DEFAULT_TEMPLATE_ROOM_DEFS).concat(templateRoomListAll).forEach(d => { (dflt[d.id] = dflt[d.id] || []).push(d.description || ''); });
+      const kept = currentRooms.filter(r => !(r && tplOff.has(r.id) && (dflt[r.id] || []).includes(r.description || '')));
+      // Always write the list once so the widget never falls back to its own built-in defaults.
+      if (kept.length !== currentRooms.length || !shopRecord.fields['Room types']) { currentRooms = kept; roomsChanged = true; }
+    }
     templateRoomList.forEach(roomDef => {
       if (!currentRooms.find(r => r.id === roomDef.id)) {
         currentRooms.push(roomDef);
@@ -6295,7 +6319,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     // touch it — exactly the mismatch that prompted adding Hinges to
     // LINKED_CABINET_CATS in the first place. Included here now so a
     // brand-new shop starts fully consistent across all four from day one.
-    const NON_WIZARD_ROOM_IDS = ['refacing', 'repainting', 'restaining'];
+    const NON_WIZARD_ROOM_IDS = ['refacing', 'repainting', 'restaining'].filter(id => !tplOff.has(id));
     const NON_WIZARD_HIDDEN_CATS = ['material', 'door', 'drawer', 'hinge', 'trim_crown', 'trim_valance', 'tall_cabinet'];
     const categoryRooms = window._mqCategoryRooms || {};
     let categoryRoomsChanged = false;
@@ -6314,7 +6338,12 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
       } catch(e) { console.warn('Failed to seed default hidden categories for Refacing/Repainting/Restaining:', e); }
     }
 
-    const masterItems = await ensureMasterTemplateItems();
+    const masterItems = (await ensureMasterTemplateItems()).filter(m => {
+      if (!tplOff.size) return true;
+      let vr = []; try { vr = JSON.parse(m.fields['Visible rooms'] || '[]') || []; } catch (e) { vr = []; }
+      // Skip items that only belong to switched-off project types.
+      return !(Array.isArray(vr) && vr.length && vr.every(id => tplOff.has(id)));
+    });
 
     // Master items can have their own reference photos (uploaded on the
     // Templates page) — those need to carry over to this shop's copies too,
@@ -7921,7 +7950,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
       { id:'refacing',   name:'Refacing',    materialAdjPct:0, installAdjPct:0, totalAdjPct:0,  description:'Love your layout, just not the look? Refacing gives your cabinets a whole new personality — new doors, drawer fronts, crown, and valance — without the cost or mess of a full remodel.', active:true, coverImage:'https://aceswin.github.io/midasquote-widget/cover-images/refacing.jpg', measureText:"[tip]**Skip the math** — tap the [calc] next to the field and enter each section's width and length in whatever unit is easiest (feet, inches, or mm). We'll convert and total the square footage for you automatically, no matter how many sections you have.[/tip]\n\n**Measure in sections:** Break your cabinets into individual runs — it's much easier to get an accurate total this way than trying to measure everything at once.\n\n**Not sure?** Just use your best guess — this is a ballpark estimate!", measureImage:'https://aceswin.github.io/midasquote-widget/measure-guides/refacing.jpg' },
       { id:'repainting', name:'Repainting',  materialAdjPct:0, installAdjPct:0, totalAdjPct:0,  description:'Sometimes all it takes is a fresh coat. Give your existing cabinets new color and new life, without replacing a thing.', active:true, coverImage:'https://aceswin.github.io/midasquote-widget/cover-images/repainting.jpg', measureText:"[tip]**Skip the math** — tap the [calc] next to the field and enter each section's width and length in whatever unit is easiest (feet, inches, or mm). We'll convert and total the square footage for you automatically, no matter how many sections you have.[/tip]\n\n**Measure in sections:** Break your cabinets into individual runs — it's much easier to get an accurate total this way than trying to measure everything at once.\n\n**Not sure?** Just use your best guess — this is a ballpark estimate!", measureImage:'https://aceswin.github.io/midasquote-widget/measure-guides/repainting.jpg' },
       { id:'restaining', name:'Restaining',  materialAdjPct:0, installAdjPct:0, totalAdjPct:0,  description:'Bring back the natural beauty of your cabinets. A fresh stain can restore that warm, rich look you fell in love with in the first place.', active:true, coverImage:'https://aceswin.github.io/midasquote-widget/cover-images/restaining.jpg', measureText:"[tip]**Skip the math** — tap the [calc] next to the field and enter each section's width and length in whatever unit is easiest (feet, inches, or mm). We'll convert and total the square footage for you automatically, no matter how many sections you have.[/tip]\n\n**Measure in sections:** Break your cabinets into individual runs — it's much easier to get an accurate total this way than trying to measure everything at once.\n\n**Not sure?** Just use your best guess — this is a ballpark estimate!", measureImage:'https://aceswin.github.io/midasquote-widget/measure-guides/restaining.jpg' },
-    ];
+    ].filter(r => !(window._mqTplOff && window._mqTplOff.has(r.id)));
   }
 
   // Same idea as defaultRoomTypes() above, but for the standalone
@@ -23984,6 +24013,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     window._mqPricingRecord = pricingRecord;
     if (pricingRecord) populatePricing(pricingRecord);
     populateShop(shopRecord);
+    if (!shopRecord.fields['Templates seeded']) { try { await mqLoadTplOff(); } catch (e) {} }
     populateRooms(shopRecord);
     await ensureProjectTypeTemplates(shopRecord);
 
