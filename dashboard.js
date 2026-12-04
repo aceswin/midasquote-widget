@@ -15307,9 +15307,11 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
   const mqRoomIdsOf = v => { const a = mqJsonObj(v, []); return Array.isArray(a) ? a : []; };
 
   // Admin: snapshot one of this shop's quote types into a trade's pack.
-  async function mqTradeSnapshot(qtId) {
-    const shopRec = window._mqShopRecord;
-    try { await mqCtItemsLoad(true); } catch(e) {}
+  // srcRec (Dec 2026): snapshot a quote from ANOTHER shop (admin only — e.g.
+  // a quote Jordan perfected in a customer's shop becomes a starter pack).
+  async function mqTradeSnapshot(qtId, srcRec) {
+    const shopRec = srcRec || window._mqShopRecord;
+    if (!srcRec) { try { await mqCtItemsLoad(true); } catch(e) {} }
     const f = shopRec.fields;
     const q = mqQuoteTypesOf(f).find(x => x.id === qtId);
     if (!q) throw new Error('no quote type');
@@ -15328,7 +15330,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     const subset = field => { const m = mqJsonObj(f[field], {}); const o = {}; Object.keys(m).forEach(k => { if (keyOk(k)) o[k] = m[k]; }); return o; };
     const sub2 = field => { const m = mqJsonObj(f[field], {}); const o = {}; Object.keys(m).forEach(k => { if (catIds.has(k)) o[k] = m[k]; }); return o; };
     return {
-      qt: { name: (q.packEdit && q.packName) || q.name, measGuide: !!q.measGuide, sub: q.sub || '', icon: q.icon || 'grid', countertops: !!q.countertops || mqQtHasCountertops(qtId), measures: Array.isArray(q.measures) ? q.measures : [] },
+      qt: { name: (q.packEdit && q.packName) || q.name, measGuide: !!q.measGuide, sub: q.sub || '', icon: q.icon || 'grid', countertops: !!q.countertops || (!srcRec && mqQtHasCountertops(qtId)), measures: Array.isArray(q.measures) ? q.measures : [] },
       rooms, cats, items, specs,
       catRooms: sub2('Category rooms'), pickerLabels: sub2('Category picker labels'),
       photos: subset('Photos'), hidden: subset('Hidden'), featured: subset('Featured items'),
@@ -15699,7 +15701,12 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
               return `<div style="font-size:12px;color:#6b7280;line-height:1.5;margin-bottom:8px">${has ? `Shops that tick ${esc(t.label)} get ${pq.length > 1 ? 'all of these quotes' : 'this quote'} with one click. To change ${pq.length > 1 ? 'them' : 'it'}, open in your shop, edit, and save back. Shops that already used it keep their copy.` : `Build a quote in your own shop (Business info → quote types, then its project types, Pricing steps and Specialty items), then add it here. A pack can hold several quotes (e.g. Interior + Exterior painting). Shops that tick ${esc(t.label)} get them all with one click.`}</div>
                 ${has ? `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">${pq.map((q, k) => `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;background:#fbf3df;color:#8a6510;border-radius:8px;padding:4px 6px 4px 11px">${esc(q.name)}<button type="button" onclick="mqTradePackDropQuote('${t.id}',${k})" title="Take out of the pack" style="border:0;background:#fff;color:#8a6510;border-radius:8px;width:18px;height:18px;line-height:18px;padding:0;cursor:pointer;font-size:12px">×</button></span>`).join('')}</div>
                   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqTradeOpenPack('${t.id}')">✏️ Open in my shop to edit</button><button type="button" class="mq-btn mq-btn-danger mq-btn-sm" onclick="mqTradeRemovePack('${t.id}')">Remove pack</button></div>` : ''}
-                ${others.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span style="font-size:12px;color:#374151">${has ? 'Add a quote to this pack:' : 'Add from:'}</span><select id="mq-trade-e-src" style="${inp};width:auto!important;min-width:200px;max-width:320px!important">${others.map(q => `<option value="${q.id}">${esc(q.name)}</option>`).join('')}</select><button type="button" class="mq-btn ${has ? '' : 'mq-btn-primary '}mq-btn-sm" onclick="mqTradePackAddQuote('${t.id}')">${has ? '+ Add to pack' : 'Save as starter pack'}</button></div>${has ? '<div style="font-size:11px;color:#9ca3af;margin-top:4px">A quote with the same name as one already in the pack replaces it.</div>' : ''}` : (has ? '' : '<div style="font-size:12px;color:#b45309">Add a quote type in this shop first (Business info → Quote types).</div>')}`;
+                ${others.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span style="font-size:12px;color:#374151">${has ? 'Add a quote to this pack:' : 'Add from:'}</span><select id="mq-trade-e-src" style="${inp};width:auto!important;min-width:200px;max-width:320px!important">${others.map(q => `<option value="${q.id}">${esc(q.name)}</option>`).join('')}</select><button type="button" class="mq-btn ${has ? '' : 'mq-btn-primary '}mq-btn-sm" onclick="mqTradePackAddQuote('${t.id}')">${has ? '+ Add to pack' : 'Save as starter pack'}</button></div>${has ? '<div style="font-size:11px;color:#9ca3af;margin-top:4px">A quote with the same name as one already in the pack replaces it.</div>' : ''}` : (has ? '' : '<div style="font-size:12px;color:#b45309">Add a quote type in this shop first (Business info → Quote types).</div>')}
+                <div style="margin-top:10px;padding-top:10px;border-top:1px dashed #e5e7eb">
+                  <div style="font-size:12px;font-weight:700;color:#374151;margin-bottom:4px">📥 Copy a quote from another shop</div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="mq-trade-x-shop-${t.id}" placeholder="Shop name, e.g. DR Sales" style="${inp};width:auto!important;min-width:200px" onkeydown="if(event.key==='Enter'){event.preventDefault();mqTradeFindShop('${t.id}')}"/><button type="button" class="mq-btn mq-btn-sm" onclick="mqTradeFindShop('${t.id}')">Find its quotes</button></div>
+                  <div id="mq-trade-x-out-${t.id}" style="margin-top:6px"></div>
+                </div>`;
             })()}
           </div>`}
         </div>` : ''}
@@ -15843,8 +15850,8 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     const packRec = await mqLibSave('pack', t.id, { quotes }, t.packRec);
     await mqTradeUpsert(t.id, { pack: null, packRec, packSum: mqPackSum(quotes), packFrom: null, packAt: new Date().toISOString().slice(0, 10) });
   }
-  async function mqTradeSnapPriced(qtId) {
-    const snap = await mqTradeSnapshot(qtId);
+  async function mqTradeSnapPriced(qtId, srcRec) {
+    const snap = await mqTradeSnapshot(qtId, srcRec);
     if (!(snap.cats.length || snap.specs.length || snap.qt.countertops)) throw Object.assign(new Error('empty'), { qtName: snap.qt.name });
     if (!snap.rooms.some(r => r && r.active !== false)) throw Object.assign(new Error('norooms'), { qtName: snap.qt.name });
     return snap;
@@ -15875,6 +15882,44 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
       showMsg('mq-templates-msg', `✓ "${snap.qt.name}" ${k >= 0 ? 'updated in' : 'added to'} ${t.label}'s starter pack (${quotes.length} quote${quotes.length === 1 ? '' : 's'}).`);
       mqTradeAdminRender();
     } catch(e) { mqTradePackErr(e); }
+  };
+  // ── Copy a quote from another shop into a pack (Dec 2026, Jordan) ──
+  // Admin only (the proxy lets admin shops read every shop). Everything the
+  // pack needs comes from that shop: project types, steps, options (with
+  // their photos), measurements, specialty items, photo/hidden/featured keys.
+  window.mqTradeFindShop = async function(id) {
+    const out = el('mq-trade-x-out-' + id); const q = (el('mq-trade-x-shop-' + id) || {}).value || '';
+    if (!out) return;
+    if (!q.trim()) { out.innerHTML = '<span style="font-size:12px;color:#b45309">Type the shop’s name first.</span>'; return; }
+    out.innerHTML = '<span style="font-size:12px;color:#6b7280">Looking…</span>';
+    try {
+      const esc2 = v => String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+      const shops = await atGet(CONFIG.SHOPS_TABLE, `FIND(LOWER("${esc2(q.trim())}"), LOWER({Shop name}))`);
+      const opts = [];
+      (shops || []).filter(r => r.id !== window._mqShopRecord.id).slice(0, 8).forEach(r => mqQuoteTypesOf(r.fields).filter(x => !x.packEdit).forEach(x => opts.push({ rec: r, qtId: x.id, label: `${r.fields['Shop name'] || 'Shop'} — ${x.name}` })));
+      window._mqTradeExt = window._mqTradeExt || {}; window._mqTradeExt[id] = opts;
+      if (!(shops || []).length) { out.innerHTML = '<span style="font-size:12px;color:#b45309">No shop found with that name.</span>'; return; }
+      if (!opts.length) { out.innerHTML = '<span style="font-size:12px;color:#b45309">That shop has no quote types of its own (only Cabinets / Countertops).</span>'; return; }
+      const e = s2 => String(s2).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      out.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="mq-trade-x-src-${id}" style="padding:6px 8px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;max-width:360px">${opts.map((o, i) => `<option value="${i}">${e(o.label)}</option>`).join('')}</select><button type="button" class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqTradePackAddExt('${id}')">+ Copy into this pack</button></div><div style="font-size:11px;color:#9ca3af;margin-top:4px">Copies it as it is in that shop right now — their shop isn’t changed. Same name as a quote already in the pack replaces it.</div>`;
+    } catch (e) { out.innerHTML = `<span style="font-size:12px;color:#b91c1c">Couldn’t look that up: ${String(e.message || e).replace(/</g, '&lt;')}</span>`; }
+  };
+  window.mqTradePackAddExt = async function(id) {
+    const t = mqTradeEntries().find(x => x.id === id);
+    const sel = el('mq-trade-x-src-' + id), o = sel && ((window._mqTradeExt || {})[id] || [])[+sel.value];
+    if (!t || !o) return;
+    showMsg('mq-templates-msg', 'Copying into the starter pack…');
+    try {
+      const snap = await mqTradeSnapPriced(o.qtId, o.rec);
+      const quotes = mqPackQuotes(await mqTradePackLoad(t));
+      const k = quotes.findIndex(q => String(q.qt.name || '').toLowerCase() === String(snap.qt.name || '').toLowerCase());
+      if (k >= 0 && !confirm(`The pack already has "${quotes[k].qt.name}". Replace it with the copy from ${o.rec.fields['Shop name'] || 'that shop'}?`)) { showMsg('mq-templates-msg', ''); return; }
+      if (k >= 0) quotes[k] = snap; else quotes.push(snap);
+      await mqTradePackWrite(t, quotes);
+      const sum = mqPackSum([snap]);
+      showMsg('mq-templates-msg', `✓ "${snap.qt.name}" copied from ${o.rec.fields['Shop name'] || 'that shop'} into ${t.label}'s starter pack — ${mqTradePackSummary(sum)}.`);
+      mqTradeAdminRender();
+    } catch (e) { mqTradePackErr(e); }
   };
   window.mqTradePackDropQuote = async function(id, k) {
     const t = mqTradeEntries().find(x => x.id === id);
