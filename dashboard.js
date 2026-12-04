@@ -9267,7 +9267,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
         <td>${f['Estimate low'] ? (f['Estimate low'] === f['Estimate high'] ? fmt(f['Estimate low']) : fmt(f['Estimate low']) + ' – ' + fmt(f['Estimate high'])) : '—'}</td>
         <td><span class="mq-badge mq-badge-${color}">${f['Status'] || 'New'}</span></td>
         <td>
-          <select onchange="mqUpdateLeadStatus('${r.id}', this.value)" style="font-size:11px;padding:3px 6px;border:1px solid #e5e7eb;border-radius:6px;font-family:inherit">
+          <select onchange="mqUpdateLeadStatus('${r.id}', this.value)" style="font-size:11px;padding:3px 6px;border:1px solid #e5e7eb;border-radius:6px;font-family:inherit;min-width:124px">
             <option ${f['Status']==='New'?'selected':''}>New</option>
             <option ${f['Status']==='Contacted'?'selected':''}>Contacted</option>
             <option ${f['Status']==='Proposal sent'?'selected':''}>Proposal sent</option>
@@ -9275,7 +9275,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
             <option ${f['Status']==='Lost'?'selected':''}>Lost</option>
           </select>
         </td>
-        <td style="white-space:nowrap">${f['Quote inputs'] ? `<button class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqOpenLeadInPro('${r.id}')" title="Open this customer's quote in MidasQuote Pro — change anything, then make a proposal" style="margin-right:6px">📥 Open in Pro</button>` : ''}<button class="mq-btn mq-btn-danger mq-btn-sm" onclick="mqDeleteLead('${r.id}')">Delete</button></td>
+        <td style="width:1%"><div style="display:flex;flex-direction:column;align-items:stretch;gap:6px">${f['Quote inputs'] ? `<button class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqOpenLeadInPro('${r.id}')" title="Open this customer's quote in MidasQuote Pro — change anything, then make a proposal" style="white-space:nowrap;padding:5px 10px!important;font-size:12px!important;justify-content:center">📥 Open in Pro</button>` : ''}<button class="mq-btn mq-btn-danger mq-btn-sm" onclick="mqDeleteLead('${r.id}')" style="white-space:nowrap;justify-content:center">Delete</button></div></td>
       </tr>`;
     }).join('');
     const th = (field, label) => `<th onclick="mqSortLeads('${field}')" style="cursor:pointer;user-select:none;white-space:nowrap">${label}${sortArrow(field)}</th>`;
