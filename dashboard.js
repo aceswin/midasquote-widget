@@ -6259,6 +6259,18 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
   async function ensureProjectTypeTemplates(shopRecord) {
     if (shopRecord.fields['Templates seeded']) return; // already done for this shop
 
+    // Brand-new shops start on the Focused widget (Jordan, Dec 3 2026). Only a
+    // shop that has never picked a layout and was created in the last 14 days;
+    // every existing shop keeps whatever it has (blank = Classic).
+    try {
+      const made = Date.parse(shopRecord.createdTime || '') || 0;
+      if (!String(shopRecord.fields['Widget layout'] || '').trim() && made && Date.now() - made < 14 * 864e5) {
+        await atUpdate(CONFIG.SHOPS_TABLE, shopRecord.id, { 'Widget layout': 'Focused' });
+        shopRecord.fields['Widget layout'] = 'Focused';
+        try { mqRenderWidgetLayoutUI('Focused'); } catch (e) {}
+      }
+    } catch (e) { console.warn('Could not set the Focused layout for a new shop:', e); }
+
     // Make sure Refacing/Repainting/Restaining actually exist in the room
     // list too — not just their specialty items — otherwise a shop that
     // already customized their rooms before this feature existed would end
@@ -14579,7 +14591,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
   };
 
   // Widget layout — 'Widget layout' on the Shops table (single line text):
-  // "Classic" (or blank = default) or "Focused". widget.js reads it at load,
+  // "Classic" (or blank) or "Focused". New shops are set to Focused when they're first set up (ensureProjectTypeTemplates). widget.js reads it at load,
   // so the embed code and standalone link never need to change. widgetpro.js
   // deliberately ignores it (Pro always stays Classic).
   function mqRenderWidgetLayoutUI(value) {
