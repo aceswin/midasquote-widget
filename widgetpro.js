@@ -3238,13 +3238,15 @@
   function mqCcSectionsHTML(p) {
     const cats = mqCcCatsFor(p);
     if (!cats.length) return '';
-    return MQ_CC_CSS + cats.map(cat => {
+    return MQ_CC_CSS + mqCtLooseMeasHTML(p, cats) + cats.map(cat => {
       const key = `${p}-cc-${cat.id}`;
       let body;
       if (cat.kind === 'meas') {
         // Nov 28 (Jordan): optional picture (e.g. how to measure) above the box; tap to zoom.
         const mimg = cat.img ? `<img class="mq-cc-mimg" src="${mqCcEsc(cat.img)}" alt="" loading="lazy" onerror="this.style.display='none'" onclick="window.mqPhotoLightbox && window.mqPhotoLightbox(this.src, ${mqCcEsc(JSON.stringify(cat.name))})" style="display:block;width:100%;max-width:420px;max-height:280px;object-fit:contain;border-radius:10px;border:1px solid #e5e7eb;background:#f9fafb;margin:0 0 14px;cursor:zoom-in"/>` : '';
-        body = `${mimg}<div class="mq-grid3 mq-cc-measstep" id="mq-${p}-ccm-${cat.id}"></div>`;
+        // A countertop step's box is built right in (no Measurements screen to move it from).
+        const ctm = cat.qt === 'ct' ? (window._mqCtMeasures || []).find(m => m.id === cat.meas) : null;
+        body = `${mimg}<div class="mq-grid3 mq-cc-measstep" id="mq-${p}-ccm-${cat.id}">${ctm ? mqMeasFieldHTML(p, ctm) : ''}</div>${ctm ? '<div class="mq-meas-calchint" style="font-size:13px;color:#2563eb;font-weight:600;margin:12px 0 0;line-height:1.45">🧮 Tap the calculator to add multiple sections and convert mm, inches or feet.</div>' : ''}`;
       } else if (cat.answer === 'one') {
         const opts = cat.items.map(it => ({
           value: it.id, label: it.name, photoUrl: it.photoUrl, featured: it.featured, icon: '✨', price: it.rate,
@@ -3425,6 +3427,9 @@
       group.forEach(c => {
         const node = document.getElementById(`mq-${p}-cc-${c.id}-sec`);
         if (!node) return;
+        // Countertop measurements (if any) go just before the first countertop step.
+        const cm = c.qt === 'ct' && !placed.has('__ctmeas') ? document.getElementById(`mq-${p}-ctmeas-sec`) : null;
+        if (cm) { placed.add('__ctmeas'); if (ref.nextElementSibling !== cm) ref.parentNode.insertBefore(cm, ref.nextSibling); ref = cm; }
         if (ref.nextElementSibling !== node) ref.parentNode.insertBefore(node, ref.nextSibling);
         ref = node;
         // Its own Measurements step (if it has one) stays glued right after it.
@@ -3900,7 +3905,7 @@
       case 'ct_sqft': return `${q} sq ft of countertop`;
       case 'ct_lf': return `${q} lin ft of countertop`;
       case 'opt': { const hit = mqCcFind(it.src); if (hit && hit.it.how === 'meas') return mqCcQtyLabel(hit.it, qty); return `${q}${hit && hit.it.unit ? ' ' + hit.it.unit : ''}`; }
-      case 'meas': { const m = (window._mqQuoteTypes || []).reduce((f, qq) => f || (qq.measures || []).find(x => x.id === it.meas), null); return `${q}${m ? ' ' + m.unit : ''}`; }
+      case 'meas': { const m = [...(window._mqQuoteTypes || []), { measures: window._mqCtMeasures || [] }].reduce((f, qq) => f || (qq.measures || []).find(x => x.id === it.meas), null); return `${q}${m ? ' ' + m.unit : ''}`; }
       default: return '';
     }
   }
@@ -3957,7 +3962,7 @@
         const own = mqCcInstOwn(it.inst);
         const iq = perUnit ? qty : own ? mqCcNum(`mq-${p}-ccsiq-${mqCcSiKey(cat, it)}`) : ih === 'meas' ? mqCcNum(`mq-${p}-meas-${it.inst.meas}`) : 1;
         const c = (own || ih === 'meas') && !(iq > 0) ? 0 : finish(it.inst.min, it.inst.price * iq) * ia;
-        const word = own ? (ih === 'sqft' ? 'sq ft' : ih === 'lft' ? 'lin ft' : (it.inst.unit || 'units')) : ih === 'meas' ? (((window._mqQuoteTypes || []).reduce((f, qq) => f || (qq.measures || []).find(x => x.id === it.inst.meas), null)) || {}).unit || '' : '';
+        const word = own ? (ih === 'sqft' ? 'sq ft' : ih === 'lft' ? 'lin ft' : (it.inst.unit || 'units')) : ih === 'meas' ? (([...(window._mqQuoteTypes || []), { measures: window._mqCtMeasures || [] }].reduce((f, qq) => f || (qq.measures || []).find(x => x.id === it.inst.meas), null)) || {}).unit || '' : '';
         if (c) lines.push({ label: perUnit ? `${it.name} (${mqCcQtyLabel(it, iq)}) — Install` : (own || ih === 'meas') ? `${it.name} (${mqCcQtyText(iq)}${word ? ' ' + word : ''}) — Install` : `${it.name} — Install`, cost: c });
       }
       if (!lines.length) return;
@@ -4121,6 +4126,24 @@
     }));
   }
   function mqQtMeasFind(p, measId) { const q = mqQtOfPrefix(p); return q && (q.measures || []).find(m => m.id === measId) || null; }
+  // Countertop measurements that no measurement step holds (options price
+  // from them): one "Measurements" step, placed with the countertop steps.
+  function mqCtLooseMeasHTML(p, cats) {
+    if (p !== 'ct' && p !== 'b') return '';
+    const ctCats = cats.filter(c => c.qt === 'ct');
+    const used = new Set(); ctCats.forEach(c => c.items.forEach(it => { if (it.how === 'meas' && it.meas) used.add(it.meas); }));
+    const loose = (window._mqCtMeasures || []).filter(m => used.has(m.id) && !ctCats.some(c => c.kind === 'meas' && c.meas === m.id));
+    if (!loose.length) return '';
+    const key = `${p}-ctmeas`;
+    return `<div class="mq-sec" id="mq-${key}-sec" data-mq-ctmeas="1" onclick="mqOpenIfClosed('${key}')">${collapsibleHeader(key, 'Countertop measurements')}<div style="font-size:13px;color:#4b5563;margin-bottom:10px;line-height:1.5">📐 Enter these measurements — your countertop estimate uses them.</div><div id="mq-${key}-body" style="display:none"><div class="mq-grid3">${loose.map(m => mqMeasFieldHTML(p, m)).join('')}</div><div class="mq-meas-calchint" style="font-size:13px;color:#2563eb;font-weight:600;margin:12px 0 0;line-height:1.45">🧮 Tap the calculator to add multiple sections and convert mm, inches or feet.</div></div></div>`;
+  }
+  // One measurement box (label, number, calculator) — same look as a quote
+  // type's Measurements screen.
+  function mqMeasFieldHTML(p, m) {
+    return `<div class="mq-field" id="mq-${p}-measf-${m.id}"><label class="mq-label" style="display:block;margin-bottom:8px">${mqCcEsc(m.label)}${m.label.toLowerCase().includes(m.unit.toLowerCase()) ? '' : ` (${mqCcEsc(m.unit)})`}</label>
+      <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><div style="position:relative;display:inline-block"><input type="number" class="mq-linft-input" id="mq-${p}-meas-${m.id}" value="0" min="0" step="any" onclick="this.select()" oninput="window.mqCcSync && window.mqCcSync('${p}')" style="text-align:center;width:130px;padding-right:${m.type === 'count' ? '8' : '40'}px"/>${m.type === 'count' ? '' : `<span style="position:absolute;right:6px;top:50%;transform:translateY(-50%);color:#9ca3af;font-size:13px;font-weight:600;pointer-events:none">${m.type === 'sqft' ? 'sq ft' : 'ft'}</span>`}</div>${m.type === 'count' ? (mqUnitEntry(m.unit) ? calcBtn(`mq-${p}-meas-${m.id}`, mqUnitEntry(m.unit), m.label) : '') : calcBtn(`mq-${p}-meas-${m.id}`, m.type === 'sqft' ? 'sqft' : 'linear', m.label)}</div>
+    </div>`;
+  }
   function mqQtMeasHTML(q) {
     const p = q.prefix, ms = q.measures || [];
     if (!ms.length) return '';
@@ -4150,6 +4173,8 @@
     let cfg = null;
     try { cfg = shop['Hidden widget tabs'] ? JSON.parse(shop['Hidden widget tabs']) : null; } catch(e) { cfg = null; }
     const list = (cfg && Array.isArray(cfg.quoteTypes)) ? cfg.quoteTypes : [];
+    // Dec 5 (Jordan): the Countertops quote's own measurements.
+    window._mqCtMeasures = mqQtMeasClean(cfg && cfg.ctQuote && cfg.ctQuote.measures);
     const cats = window._mqCustomCats || [];
     return list
       .filter(q => q && /^qt_[a-z0-9]+$/i.test(String(q.id || '')) && String(q.name || '').trim() && q.on !== false && (allowPro || !q.proOnly))
