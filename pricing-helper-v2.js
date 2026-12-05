@@ -7245,7 +7245,11 @@ window.mqphGoToWizard = function() {
             return `<div data-mqcc-group="${k}" style="border:1.5px solid ${bd}55;border-left:5px solid ${bd};background:${bg};border-radius:8px;padding:12px 14px 10px;margin:14px 0">${bhead}<div class="mqcc-qt-body" style="${shut ? 'display:none;' : ''}margin-top:6px">${mqccMeasNote(k)}${body}${list.length ? footBtn : ''}</div></div>`;
           }
           // Cabinets group shows (with its button) even when empty, for shops that do cabinets.
-          if (!list.length && !(k === '' && mqccIsCab() && !mqccFActive())) return '';
+          // Dec 5 (Jordan): filtering to Cabinets hid the empty Cabinets group
+          // (and its "+ New step"), so a shop with no cabinet steps yet could
+          // never add one while filtered. It now shows whenever the filter
+          // includes Cabinets.
+          if (!list.length && !(k === '' && mqccIsCab() && (!mqccFActive() || mqccFKey() === ''))) return '';
           return `<div data-mqcc-group="${k}">` + head + (list.length ? list.map(c => blockOf(c, cats.indexOf(c))).join('') + footBtn : `<div style="font-size:12px;color:#6b7280;margin:4px 0 8px">No cabinet steps yet — click <strong>+ New step</strong> to add one (it shows on your Cabinets and Cabinets + countertops tabs).</div>`) + `</div>`;
         }).join('')
       : cats.filter(mqccFStepOk).map(c => blockOf(c, cats.indexOf(c))).join('') + (cats.length ? `<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="mqph-btn mqph-btn-primary mqph-btn-sm mqcc-ns-foot" data-g="__flat" onclick="mqccOpenCat(null)">+ New step</button></div>` : '');
@@ -7295,7 +7299,24 @@ window.mqphGoToWizard = function() {
           </div>
           <span style="display:inline-flex;gap:8px;flex-wrap:wrap"><span id="mqcc-steplib-btn">${mqccStepLibBtn()}</span>${qtsAll.length || cats.some(c => c.qt) ? '' : `<button class="mqph-btn mqph-btn-primary mqph-btn-sm mqcc-ns-top" data-g="__flat" onclick="mqccOpenCat(null)">+ New step</button>`}</span>
         </div>
-        ${catBlocks}
+        ${catBlocks.replace(/\s/g, '') ? catBlocks : (() => {
+          // Dec 5 (Jordan: "I can't use custom steps in the Cabinets quote?!"):
+          // the Pricing filter was on Countertops (or something with no steps),
+          // which hid every step AND every "+ New step" button with no hint.
+          const fk = mqccFKey();
+          if (!(qtsAll.length || cats.some(c => c.qt)) && !mqccFActive() && fk !== 'ct') return '';
+          const cabOk = !mqphComputeTabScope().countertopsOnly;
+          const why = fk === 'ct' ? "Your Pricing filter is set to <b>Countertops</b>, which has no custom steps — so they're hidden here."
+            : mqccFActive() ? "Nothing matches your Pricing filter, so your steps are hidden here."
+            : "You haven't made any custom steps yet.";
+          return `<div style="border:1px dashed #cbd5e1;border-radius:12px;padding:16px;background:#f8fafc;font-size:13px;color:#374151;line-height:1.55;margin-top:6px">
+            <div style="margin-bottom:10px">${why}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              ${mqccFActive() || fk === 'ct' ? `<button class="mqph-btn mqph-btn-secondary mqph-btn-sm" onclick="mqccSetFilter('room','');mqccSetFilter('pro','all');mqccSetFilter('qt','all')">👀 Show all my steps</button>` : ''}
+              ${cabOk ? `<button class="mqph-btn mqph-btn-primary mqph-btn-sm" onclick="${fk === 'ct' ? "mqccSetFilter('qt','cab');" : ''}window._mqccNewCatQt='';mqccOpenCat(null)">+ New step in Cabinets</button>` : ''}
+            </div>
+          </div>`;
+        })()}
         <div id="mqcc-msg" class="mqph-msg" style="margin-top:10px"></div>
       </div>
 
