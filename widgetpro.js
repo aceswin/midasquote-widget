@@ -256,7 +256,12 @@
 
     const lineItemRecords = payload.lineItems || [];
     const sorted = lineItemRecords.filter(r=>r.fields).sort((a,b)=>(a.fields['Sort order']||0)-(b.fields['Sort order']||0));
-    const byCategory = cat => sorted.filter(r=>r.fields['Category']===cat).map(r=>r.fields);
+    // Dec 4: the on/off switch on Pricing (Active) now hides an item from the
+    // customer — it used to be ignored for doors, materials, hinges, drawers,
+    // crown/valance and countertop materials. A ⭐ baseline item always stays
+    // (every other price is worked out from it).
+    const MQ_ONOFF_CATS = ['material','door','hinge','drawer','countertop','trim','tall_cabinet'];
+    const byCategory = cat => sorted.filter(r=>r.fields['Category']===cat && !(MQ_ONOFF_CATS.includes(cat) && r.fields['Active']===false && !r.fields['Is baseline'])).map(r=>r.fields);
 
     const rawMaterials = byCategory('material');
     const matSeen = new Set();
