@@ -6647,8 +6647,11 @@ window.mqphGoToWizard = function() {
   // 'Hidden widget tabs'.ctQuote.measures (same shape as a quote type's).
   function mqccCfgQ(cfgAll, qt) {
     if (qt === 'ct') { if (!cfgAll.ctQuote || typeof cfgAll.ctQuote !== 'object') cfgAll.ctQuote = { id: 'ct' }; return cfgAll.ctQuote; }
+    // Cabinets ('') too — 'Hidden widget tabs'.cabQuote.measures.
+    if (!qt) { if (!cfgAll.cabQuote || typeof cfgAll.cabQuote !== 'object') cfgAll.cabQuote = { id: '' }; return cfgAll.cabQuote; }
     return (cfgAll.quoteTypes || []).find(x => x && x.id === qt);
   }
+  function mqccCabQ() { let c = {}; try { c = JSON.parse(mqccShopFields()['Hidden widget tabs'] || '{}') || {}; } catch (e) { c = {}; } return (c.cabQuote && typeof c.cabQuote === 'object') ? c.cabQuote : { id: '', measures: [] }; }
   function mqccCtQ() { let c = {}; try { c = JSON.parse(mqccShopFields()['Hidden widget tabs'] || '{}') || {}; } catch (e) { c = {}; } return (c.ctQuote && typeof c.ctQuote === 'object') ? c.ctQuote : { id: 'ct', measures: [] }; }
   const MQCC_PLACES = [
     ['measuring', 'After “How to measure”'], ['si', 'After “Supply + install”'], ['selections', 'After cabinet materials & doors'],
@@ -6765,7 +6768,6 @@ window.mqphGoToWizard = function() {
   function mqccCatMeasBox() {
     const box = document.getElementById('mqcc-cat-measbox'); if (!box) return;
     const qt = (document.getElementById('mqcc-cat-qt') || {}).value || '';
-    if (!!!(qt)) { box.style.display = 'none'; return; }
     const ms = mqccMeasOf(qt);
     const nmEl = document.getElementById('mqcc-cat-name');
     const hot = MQCC_NUMQ.test((nmEl || {}).value || '');
@@ -6799,7 +6801,6 @@ window.mqphGoToWizard = function() {
     const type = (document.getElementById('mqcc-cat-meastype') || {}).value || 'sqft';
     const unit = type === 'count' ? String((document.getElementById('mqcc-cat-measunit') || {}).value || '').trim() : '';
     const msg = t => { const m = document.getElementById('mqcc-cat-measmsg'); if (m) m.innerHTML = t; };
-    if (!qt) return;
     if (!label) { msg('<span style="color:#b91c1c">Give it a name first, e.g. Door area.</span>'); return; }
     if (type === 'count' && !unit) { msg('<span style="color:#b91c1c">Say what\'s counted, e.g. doors.</span>'); return; }
     const f = mqccShopFields();
@@ -6832,9 +6833,9 @@ window.mqphGoToWizard = function() {
     const chip = m => `<span style="display:inline-flex;align-items:center;gap:5px;background:#f3f4f6;border-radius:6px;padding:3px 8px;font-weight:600;color:#111827">${mqccEsc(m.label)} <span style="font-weight:400;color:#6b7280">${mqccEsc(mqccMeasUnit(m))}</span></span>`;
     return box(`<span style="color:#0d9488;display:inline-flex">${ruler}</span><span style="color:#6b7280">Measurements you can price with:</span><span style="display:inline-flex;flex-wrap:wrap;gap:6px">${ms.map(chip).join('')}</span>${go('Edit')}`, '#e5e7eb');
   }
-  function mqccMeasOf(qtId) { const q = qtId === 'ct' ? mqccCtQ() : mqccQts().find(x => x.id === qtId); return (q && Array.isArray(q.measures)) ? q.measures.filter(m => m && m.id && m.label) : []; }
+  function mqccMeasOf(qtId) { const q = qtId === 'ct' ? mqccCtQ() : !qtId ? mqccCabQ() : mqccQts().find(x => x.id === qtId); return (q && Array.isArray(q.measures)) ? q.measures.filter(m => m && m.id && m.label) : []; }
   function mqccMeasUnit(m) { return !m ? 'unit' : (m.type === 'sqft' ? 'sq ft' : (m.type === 'lft' ? 'lin ft' : (m.unit || 'units'))); }
-  function mqccMeasFind(measId) { for (const q of [...mqccQts(), mqccCtQ()]) { const m = (q.measures || []).find(x => x && x.id === measId); if (m) return m; } return null; }
+  function mqccMeasFind(measId) { for (const q of [...mqccQts(), mqccCtQ(), mqccCabQ()]) { const m = (q.measures || []).find(x => x && x.id === measId); if (m) return m; } return null; }
   function mqccSrcUnit(srcId) {
     const r = lineItems.find(x => x.id === srcId);
     if (!r) return 'unit';
@@ -7795,10 +7796,9 @@ window.mqphGoToWizard = function() {
     const qt = (document.getElementById('mqcc-cat-qt') || {}).value || '';
     const editing = !!mqccEditCat;
     let kind = document.getElementById('mqcc-cat-kind').value;
-    if (!!!(qt) && kind === 'meas' && !editing) kind = document.getElementById('mqcc-cat-kind').value = 'choices';
     const meas = kind === 'meas';
     const show = (id, on) => { const e = document.getElementById(id); if (e) e.style.setProperty('display', on ? '' : 'none', 'important'); };
-    show('mqcc-cat-kind-wrap', !!(qt)); // Cabinets: choices only
+    show('mqcc-cat-kind-wrap', true); // Dec 5: every quote (Cabinets & Countertops too)
     { const n = document.getElementById('mqcc-cat-rooms-ctnote'); if (n) n.style.display = qt === 'ct' ? '' : 'none'; }
     document.querySelectorAll('.mqcc-kind').forEach(b => b.classList.toggle('on', b.dataset.kind === kind));
     show('mqcc-cat-measf', meas);
@@ -7844,7 +7844,7 @@ window.mqphGoToWizard = function() {
     const qt = (document.getElementById('mqcc-cat-qt') || {}).value || '';
     const out = [['flat', 'flat price'], ['later', 'no price — a later step prices it'], ['each', 'per item'], ['sqft', 'per sq ft (they enter it)'], ['lft', 'per lin ft (they enter it)']];
     if (qt === 'ct') out.push(['ct_sqft', 'per sq ft of their countertops'], ['ct_lf', 'per lin ft of their countertops']);
-    if (!!(qt)) mqccMeasOf(qt).forEach(m => out.push(['meas:' + m.id, `per ${mqccMeasUnit(m).replace(/s$/, '')} of ${m.label}`]));
+    mqccMeasOf(qt).forEach(m => out.push(['meas:' + m.id, `per ${mqccMeasUnit(m).replace(/s$/, '')} of ${m.label}`]));
     // Dec 2026 (Jordan): the percentage ways too, same as the full option editor.
     if (!qt) { out.push(['pct', '% of the cabinet estimate']); out.push(['pct_all', '% of cabinets + extras']); }
     else out.push(['pct_all', '% of everything else in this quote']);
@@ -7857,9 +7857,8 @@ window.mqphGoToWizard = function() {
   // it shows there too; the option rows' price menus pick it up instantly.
   function mqccMaddSync() {
     const qt = (document.getElementById('mqcc-cat-qt') || {}).value || '';
-    const bar = document.getElementById('mqcc-madd-bar'); if (bar) bar.style.display = !!(qt) ? 'inline-flex' : 'none';
-    if (!!!(qt)) { ['mqcc-madd', 'mqcc-madd-help', 'mqcc-madd-ok', 'mqcc-medit'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = 'none'; }); }
-    const eb = document.getElementById('mqcc-medit-btn'); if (eb) eb.style.display = !!(qt) && mqccMeasOf(qt).length ? '' : 'none';
+    const bar = document.getElementById('mqcc-madd-bar'); if (bar) bar.style.display = 'inline-flex';
+    const eb = document.getElementById('mqcc-medit-btn'); if (eb) eb.style.display = mqccMeasOf(qt).length ? '' : 'none';
   }
   // Dec 1 (Jordan): edit the quote's existing measurements right here in the
   // step box (rename, sq ft / lin ft / count, what's counted, delete unused) —
@@ -7959,7 +7958,7 @@ window.mqphGoToWizard = function() {
   };
   window.mqccMaddClose = function() { const b = document.getElementById('mqcc-madd'); if (b) b.style.display = 'none'; };
   window.mqccMaddSave = async function() {
-    const qt = (document.getElementById('mqcc-cat-qt') || {}).value || ''; if (!!!(qt)) return;
+    const qt = (document.getElementById('mqcc-cat-qt') || {}).value || '';
     const label = document.getElementById('mqcc-madd-name').value.trim();
     const type = document.getElementById('mqcc-madd-type').value;
     const unit = document.getElementById('mqcc-madd-unit').value.trim();
@@ -8034,7 +8033,7 @@ window.mqphGoToWizard = function() {
     return m.id;
   }
   async function mqccDropStepMeas(qt, measId) {
-    if (!qt || !measId) return;
+    if (!measId) return;
     if (lineItems.some(r => { const c = mqccCfg(r); return c.how === 'meas' && c.meas === measId; })) return; // options still priced from it
     const f = mqccShopFields();
     let cfgAll = {}; try { cfgAll = JSON.parse(f['Hidden widget tabs'] || '{}') || {}; } catch (e) { return; }
@@ -8129,7 +8128,7 @@ window.mqphGoToWizard = function() {
   async function mqccSaveCatRun() {
     const name = document.getElementById('mqcc-cat-name').value.trim();
     if (!name) { alert('Give this step a heading.'); return; }
-    const kind = document.getElementById('mqcc-cat-kind').value === 'meas' && !!((document.getElementById('mqcc-cat-qt') || {}).value || '') ? 'meas' : 'choices';
+    const kind = document.getElementById('mqcc-cat-kind').value === 'meas' ? 'meas' : 'choices';
     const mType = document.getElementById('mqcc-cat-mtype').value;
     const mUnit = document.getElementById('mqcc-cat-munit').value.trim();
     if (kind === 'meas' && mType === 'count' && !mUnit) { alert('Say what\'s counted, e.g. doors.'); return; }
@@ -8391,14 +8390,14 @@ window.mqphGoToWizard = function() {
     // A quote type has no cabinets: nothing to price off cabinet footage,
     // drawers or doors, and nothing to link to.
     const inQt = mqccIsQtKey(c.qt), inCt = c.qt === 'ct';
-    const measList = (inQt || inCt) ? mqccMeasOf(c.qt) : [];
+    const measList = mqccMeasOf(c.qt || '');
     const measSel = document.getElementById('mqcc-item-meas');
     measSel.innerHTML = measList.length ? measList.map(m => `<option value="${m.id}">${mqccEsc(m.label)} (${mqccEsc(mqccMeasUnit(m))})</option>`).join('') : '<option value="">No measurements yet — add them on Project types → this quote → Measurements</option>';
     if (cfg.meas && measSel.querySelector(`option[value="${cfg.meas}"]`)) measSel.value = cfg.meas;
     const CAB_HOWS = ['base_lf', 'upper_lf', 'all_lf', 'island_lf', 'crown_lf', 'valance_lf', 'drawers', 'tallcabs', 'pct'];
     const howSel = document.getElementById('mqcc-item-how');
-    [...howSel.querySelectorAll('option')].forEach(o => { const off = ((inQt || inCt) && CAB_HOWS.includes(o.value)) || (!inQt && !inCt && o.value === 'meas') || (!inCt && /^ct_/.test(o.value)); o.hidden = off; o.disabled = off; });
-    if ((!inQt && !inCt && howSel.value === 'meas') || (!inCt && /^ct_/.test(howSel.value)) || ((inQt || inCt) && CAB_HOWS.includes(howSel.value))) howSel.value = 'flat';
+    [...howSel.querySelectorAll('option')].forEach(o => { const off = ((inQt || inCt) && CAB_HOWS.includes(o.value)) || (!inCt && /^ct_/.test(o.value)); o.hidden = off; o.disabled = off; });
+    if ( (!inCt && /^ct_/.test(howSel.value)) || ((inQt || inCt) && CAB_HOWS.includes(howSel.value))) howSel.value = 'flat';
     [...howSel.querySelectorAll('optgroup')].forEach(g => { g.hidden = [...g.children].every(o => o.hidden); });
     const pctAllOpt = howSel.querySelector('option[value="pct_all"]');
     if (pctAllOpt) pctAllOpt.textContent = inQt ? '% of everything else in this quote' : inCt ? '% of the countertop estimate including extras' : MQCC_HOW.pct_all.label;
@@ -8974,7 +8973,6 @@ window.mqphGoToWizard = function() {
     const st = r.body.step || {};
     const qt = window._mqccStepTarget || '';
     const msg = (t, err) => { const m = document.getElementById('mqcc-steplib-msg'); if (m) { m.style.color = err ? '#b91c1c' : '#15803d'; m.textContent = t; } };
-    if (!qt && (st.measures || []).length) { msg('That step uses measurements, so it can only go in one of your own quote types.', true); return; }
     msg('Adding…');
     const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const newCid = 'cc_' + rid();
@@ -8982,7 +8980,7 @@ window.mqphGoToWizard = function() {
       // Measurements: reuse the quote's own when the label + kind match,
       // otherwise add them to the quote type.
       const measMap = {};
-      if (qt && (st.measures || []).length) {
+      if ((st.measures || []).length) {
         const f = mqccShopFields();
         let cfgAll = {}; try { cfgAll = JSON.parse(f['Hidden widget tabs'] || '{}') || {}; } catch(e) { cfgAll = {}; }
         const q = mqccCfgQ(cfgAll, qt);
