@@ -4744,20 +4744,20 @@ window.mqphGoToWizard = function() {
     return `
     <div class="mqis-card">
       <div class="mqis-top">
-        <input type="text" id="mqph-style-${style.id}-name" placeholder="Name this style, e.g. Shaker (only you see this)" value="${name.replace(/"/g,'&quot;')}" oninput="mqphSetIslandStyleField('${style.id}','name',this.value)"/>
+        <input type="text" id="mqph-style-${style.id}-name" placeholder="Name this door family, e.g. Shaker (only you see this)" value="${name.replace(/"/g,'&quot;')}" oninput="mqphSetIslandStyleField('${style.id}','name',this.value)"/>
         ${isSaved ? `<button class="mqph-btn mqph-btn-secondary mqph-btn-sm" onclick="mqphToggleIslandStyleCollapse('${style.id}')">▲ Close</button>` : ''}
         <button class="mqph-btn mqph-btn-danger mqph-btn-sm" onclick="mqphRemoveIslandStyle('${style.id}',${isSaved})">${isSaved ? '🗑' : '✕ Discard'}</button>
       </div>
       <div class="mqis-sec">
-        <div class="mqis-h"><span class="mqis-n">1</span>Price it against one door</div>
-        <div class="mqis-sub">Pick the door you'll quote the panels with. Every other door in this style is scaled from it.</div>
+        <div class="mqis-h"><span class="mqis-n">1</span>Pick one door from this family</div>
+        <div class="mqis-sub">Any door in the family works. You'll price a panel as if the island had this door.</div>
         <select id="mqph-style-${style.id}-refdoor" onchange="mqphSetIslandStyleField('${style.id}','refDoorId',this.value);mqphCalcStylePanelPct('${style.id}')">
           <option value="">— pick a door —</option>${doorOpts}
         </select>
       </div>
       <div class="mqis-sec">
-        <div class="mqis-h"><span class="mqis-n">2</span>Your price for ONE panel</div>
-        <div class="mqis-sub">One finished end panel, 24" × 34.5", supply only, with that door. Untick anything you don't offer.</div>
+        <div class="mqis-h"><span class="mqis-n">2</span>What would you charge for ONE end panel?</div>
+        <div class="mqis-sub">One panel, 24" × 34.5", supply only, made to match that door. Untick a type you don't sell.</div>
         <div class="mqis-row${offersFlat ? '' : ' off'}">
           <label><input type="checkbox" id="mqph-style-${style.id}-offersflat" ${offersFlat?'checked':''} onchange="mqphSetIslandStyleField('${style.id}','offersFlat',this.checked)"/><span>Flat panel<small>Plain finished end panel</small></span></label>
           ${offersFlat ? `<div class="mqis-money"><span>${CUR()}</span><input type="number" id="mqph-style-${style.id}-panelcost" step="0.01" placeholder="0.00" value="${panelCostVal}" oninput="mqphSetIslandStyleField('${style.id}','panelFlatQuote',this.value);mqphCalcStylePanelPct('${style.id}')"/></div>` : ''}
@@ -4778,8 +4778,8 @@ window.mqphGoToWizard = function() {
         <div id="mqph-style-${style.id}-pct-reveal" class="mqis-pct" style="font-size:12px;color:#374151;background:#f9fafb;border:1px solid #eef0f3;border-radius:8px;padding:8px 12px;margin-top:6px;line-height:1.6"></div>
       </div>
       <div class="mqis-sec">
-        <div class="mqis-h"><span class="mqis-n">3</span>Which doors are in this style? <span style="font-weight:500;color:#9ca3af">${taggedCount} ticked</span></div>
-        <div class="mqis-sub">Islands with these doors get this style's panel price.</div>
+        <div class="mqis-h"><span class="mqis-n">3</span>Tick every door in this family <span style="font-weight:500;color:#9ca3af">${taggedCount} ticked</span></div>
+        <div class="mqis-sub">Their island panels will be priced the same way as the door above.</div>
         ${taggableGroups.length ? `
         <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;align-items:center;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px">
           <span style="font-size:12px;color:#374151;white-space:nowrap">Tag a whole group:</span>
@@ -4854,48 +4854,44 @@ window.mqphGoToWizard = function() {
             </div>
             <div id="mqph-island-info-body" style="display:${window._mqIslandInfoExpanded?'block':'none'};margin-top:8px">
               <div class="mqph-info-sec">
-                <div class="mqph-info-h">The idea</div>
-                <p>Islands tend to cost more because of finished side panels and back panels. To make this very simple, we'll create a ratio cost for your panels (flat or decorative) based on your different door styles.</p>
-                <p>For example, if you have flat doors, shaker doors, and raised panel doors, you'd create those three distinct styles below.</p>
+                <div class="mqph-info-h">Flat or decorative?</div>
+                <p><b>Flat panel</b> = a plain finished panel on the end or back of the island. <b>Decorative panel</b> = a fancier furniture-style end (often with a furniture kick). Untick whichever you don't sell. If your decorative price includes a furniture kick, put the kick in that price.</p>
               </div>
               <div class="mqph-info-sec">
-                <div class="mqph-info-h">What you enter for each style</div>
-                <p>For each style, you decide whether that door style offers decorative panels, just flat panels, or both — then enter the price of a flat panel and/or a decorative panel based on one door you select to represent that style.</p>
-                <p>For example, if the style is Shaker and you choose Maple Shaker as the door to price against, you simply quote the flat panel cost you'd charge for an island with Maple Shaker doors, and the decorative panel cost you'd charge for the same island.</p>
+                <div class="mqph-info-h">Why one door per family is enough</div>
+                <p>Your panel price is turned into a % of the door you picked. Every other door in that family uses the same %, so pricier doors automatically get pricier panels. Raised panel doors usually need their own family, because their panels cost more compared to the door.</p>
               </div>
               <div class="mqph-info-sec">
-                <div class="mqph-info-h">How the ratio works</div>
-                <p>This creates a ratio for each — maybe the flat panel works out to 75% of the door's linear-foot cost, and the decorative panel works out to 90%. From then on, whenever a customer adds an island and has a Shaker door selected, that ratio scales with whatever door is chosen — so if it's a Cherry Shaker door that costs more, the panel cost will be 75% of that door's cost per linear foot.</p>
-              </div>
-              <div class="mqph-info-sec">
-                <div class="mqph-info-h">Different styles, different ratios</div>
-                <p>Since a raised panel door is more expensive than a shaker door, we need a separate price for that style. If you use Maple Raised Panel as your door to price against, you'll likely use the same flat panel price as you did for Maple Shaker, but the ratio will differ — and that ratio then applies to all the raised panel doors. Conversely, your decorative panel ratio will likely be the same as it was for Maple Shaker, so you could reuse that ratio instead of requoting.</p>
-              </div>
-              <div class="mqph-info-sec">
-                <div class="mqph-info-h">Furniture kick &amp; installation</div>
-                <p>If furniture kick comes with your decorative panels, include it in your decorative panel price — and include its installation in your decorative panel install price.</p>
-                <p>Installation prices are entered once, in their own box below your styles, and apply to every style.</p>
+                <div class="mqph-info-h">Install</div>
+                <p>Panel install prices are entered once at the bottom and used for every family. They're only added when the customer picks supply + install.</p>
               </div>
               <div class="mqph-info-sec">
                 <div class="mqph-info-h">Good to know</div>
-                <p>Style names are internal only — customers never see them. Feel free to watch the video above to help make this clearer.</p>
+                <p>Family names are only for you; customers never see them. A door that isn't ticked in any family gets no panel price on its islands, so the header warns you about untagged doors.</p>
               </div>
             </div>
           </div>
           ${showFlash ? `<div id="mqph-island-flash" style="margin:0 16px 12px;background:#d1fae5;border:1px solid #6ee7b7;color:#065f46;border-radius:8px;padding:10px 14px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px">✅ All doors tagged!</div>` : ''}
           ${hasDoors ? `
-          <div class="mqis-steps">
-            <div class="mqis-step"><span class="mqis-n">1</span><div><b>Make a style for each door family</b><br>e.g. Shaker, Slab, Raised panel.</div></div>
-            <div class="mqis-step"><span class="mqis-n">2</span><div><b>Quote ONE end panel</b><br>24" × 34.5", on one door of that family.</div></div>
-            <div class="mqis-step"><span class="mqis-n">3</span><div><b>Tick the doors in it</b><br>Every door needs a style, or its islands get no panel price.</div></div>
+          <div style="margin:0 16px 14px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;font-size:13px;color:#374151;line-height:1.6">
+            <div style="font-weight:800;color:#111827;font-size:14px;margin-bottom:4px">🏝️ What this is for</div>
+            An island has finished panels on its ends and back. Those panels should cost more when the doors are fancier. Instead of pricing a panel for every door, you <b>group your doors into families</b> (like Shaker, Slab, Raised panel) and <b>give us ONE panel price per family</b>. We do the rest.
+            <div class="mqis-steps" style="margin:12px 0 0">
+              <div class="mqis-step"><span class="mqis-n">1</span><div><b>Add a family</b> below, e.g. "Shaker".</div></div>
+              <div class="mqis-step"><span class="mqis-n">2</span><div><b>Pick one door</b> from that family and type what you'd charge for <b>one end panel</b> (24" × 34.5") with it.</div></div>
+              <div class="mqis-step"><span class="mqis-n">3</span><div><b>Tick the other doors</b> in that family. Repeat for each family until every door is ticked somewhere.</div></div>
+            </div>
+            <div style="margin-top:12px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#075985">
+              <b>Example:</b> you'd charge <b>${CUR()}277</b> for a flat end panel with Painted MDF Shaker doors (${CUR()}162/lin ft). We work out that a panel is about <b>85% of that door's price</b>. So when a customer picks Maple Shaker (${CUR()}187/lin ft), their panel is priced at about <b>${CUR()}319</b> automatically, with no extra setup.
+            </div>
           </div>` : ''}
           ${!hasDoors ? `
           <div style="padding:1rem 16px;font-size:13px;color:#9ca3af">Add at least one door style above before setting up island panel pricing.</div>
           ` : `
           <div style="padding:0 16px 16px">
-            <div class="mqis-h" style="margin:4px 0 10px;font-size:14px">🎨 Your panel styles</div>
+            <div class="mqis-h" style="margin:4px 0 10px;font-size:14px">🎨 Your door families</div>
             ${allStyles.map(s => mqphIslandStyleCardHtml(s, savedStyleIds.has(s.id), doors)).join('')}
-            <button class="mqph-btn mqph-btn-secondary" style="width:100%" onclick="mqphAddIslandStyle()">+ ${allStyles.length>0?'Add another':'Add a'} panel style</button>
+            <button class="mqph-btn mqph-btn-secondary" style="width:100%" onclick="mqphAddIslandStyle()">+ ${allStyles.length>0?'Add another':'Add a'} door family</button>
           </div>
           `}
           ${(() => {
@@ -4906,7 +4902,7 @@ window.mqphGoToWizard = function() {
             const isDirty = !!pend;
             return `
           <div id="mqph-island-install-box" style="margin:6px 16px 16px">
-            <div class="mqis-h" style="font-size:14px">🔧 Installing panels <span style="font-weight:500;font-size:12px;color:#6b7280">— the same for every style</span></div>
+            <div class="mqis-h" style="font-size:14px">🔧 Installing panels <span style="font-weight:500;font-size:12px;color:#6b7280">— the same for every family</span></div>
             <div class="mqis-sub">Labour for ONE 24" × 34.5" panel. Only added when the customer picks supply + install. Leave at 0 if you don't charge extra.</div>
             <div class="mqis-row"><label><span>Install a flat panel</span></label><div class="mqis-money"><span>${CUR()}</span><input type="number" id="mqph-island-install-flat" step="0.01" min="0" placeholder="0.00" value="${flatVal}" oninput="mqphOnIslandInstallInput()"/></div></div>
             <div class="mqis-row"><label><span>Install a decorative panel<small>Furniture kick install included</small></span></label><div class="mqis-money"><span>${CUR()}</span><input type="number" id="mqph-island-install-dec" step="0.01" min="0" placeholder="0.00" value="${decVal}" oninput="mqphOnIslandInstallInput()"/></div></div>
