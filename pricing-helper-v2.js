@@ -4854,20 +4854,39 @@ window.mqphGoToWizard = function() {
             </div>
             <div id="mqph-island-info-body" style="display:${window._mqIslandInfoExpanded?'block':'none'};margin-top:8px">
               <div class="mqph-info-sec">
-                <div class="mqph-info-h">Flat or decorative?</div>
-                <p><b>Flat panel</b> = a plain finished panel on the end or back of the island. <b>Decorative panel</b> = a fancier furniture-style end (often with a furniture kick). Untick whichever you don't sell. If your decorative price includes a furniture kick, put the kick in that price.</p>
+                <div class="mqph-info-h">The idea</div>
+                <p>Islands cost more than a normal run of cabinets because the ends and back of the island need <b>finished panels</b> (nobody wants to see a bare cabinet side).</p>
+                <p>The panels should cost more when the doors are fancier. But you don't want to price a panel for every single door you sell. So instead, you put your doors into a few <b>styles</b> (door families), like <b>Slab</b>, <b>Shaker</b> and <b>Raised panel</b>, and you only price <b>one panel per style</b>.</p>
               </div>
               <div class="mqph-info-sec">
-                <div class="mqph-info-h">Why one door per family is enough</div>
-                <p>Your panel price is turned into a % of the door you picked. Every other door in that family uses the same %, so pricier doors automatically get pricier panels. Raised panel doors usually need their own family, because their panels cost more compared to the door.</p>
+                <div class="mqph-info-h">What you enter for each style</div>
+                <p><b>1. A name</b> for the style, like "Shaker". Only you see this.</p>
+                <p><b>2. One door</b> from that style to price against, like "Maple Shaker". Pick any door in the style; your most common one is easiest.</p>
+                <p><b>3. Your price for ONE end panel</b> to go with that door. Think: "If a customer wanted a Maple Shaker island, what would I charge for one finished end panel, 24" wide × 34.5" tall, supply only (no install)?" Type that number. Do the same for a decorative panel if you sell them; if you don't, just untick it.</p>
+                <p><b>4. Tick every door</b> that belongs in this style.</p>
               </div>
               <div class="mqph-info-sec">
-                <div class="mqph-info-h">Install</div>
-                <p>Panel install prices are entered once at the bottom and used for every family. They're only added when the customer picks supply + install.</p>
+                <div class="mqph-info-h">How the ratio works (we do the maths)</div>
+                <p>We compare your panel price to the price of the door you picked. Say your flat panel works out to <b>75%</b> of that door's price per linear foot. That 75% is the <b>ratio</b>.</p>
+                <p>From then on, every door in that style uses the same 75%. If a customer picks a <b>Cherry Shaker</b> door that costs more, their panel automatically costs 75% of the Cherry Shaker price, so it costs more too. Cheaper door = cheaper panel. You never have to price those other doors' panels yourself.</p>
+              </div>
+              <div class="mqph-info-sec">
+                <div class="mqph-info-h">Different styles, different ratios</div>
+                <p>Why not just one style for everything? Because a panel doesn't go up in price the same way a door does. A raised panel door costs a lot more than a shaker door, but its matching flat panel usually doesn't cost that much more. So raised panel doors need their own style, with their own ratio.</p>
+                <p>Easy way to do it: make a "Raised panel" style, pick Maple Raised Panel as its door, and type your flat panel price for it (often the same price you used for Maple Shaker). The ratio comes out different, and that's exactly right. If your decorative panels cost the same compared to the door, choose <b>"Same as another style"</b> instead of typing a decorative price again.</p>
+              </div>
+              <div class="mqph-info-sec">
+                <div class="mqph-info-h">Furniture kick &amp; installation</div>
+                <p>If your decorative panels come with a furniture kick, <b>add the kick into your decorative panel price</b> (and its install into the decorative install price). There's no separate box for it.</p>
+                <p>Install prices are typed once, in the "Installing panels" box at the bottom, and they're used for every style. They're only added when the customer picks supply + install. If you don't charge extra to install panels, leave them at 0.</p>
               </div>
               <div class="mqph-info-sec">
                 <div class="mqph-info-h">Good to know</div>
-                <p>Family names are only for you; customers never see them. A door that isn't ticked in any family gets no panel price on its islands, so the header warns you about untagged doors.</p>
+                <p>• Customers never see your style names. They just see their island price.</p>
+                <p>• <b>Every door must be ticked in one style.</b> A door that isn't ticked anywhere gets no panel price on its islands. The header shows ⚠️ if any door is left out, and ✅ when they're all done.</p>
+                <p>• Only sell one kind of door? One style is fine. Tick all your doors in it.</p>
+                <p>• Not sure of a price? Use your best guess now. You can change it any time and the ratio updates by itself.</p>
+                <p>• Still stuck? Watch the video above, or ask the ✨ AI Assistant to set it up with you.</p>
               </div>
             </div>
           </div>
