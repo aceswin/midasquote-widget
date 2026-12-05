@@ -24438,6 +24438,10 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const A = MQAI_ACT[b.name], p = b._prep;
       const done = res && /^DONE/.test(String(res.content));
       if (!p) return `<div class="mq-ai-card" style="color:#6b7280">${res ? mqEscHtml(ui.msg || 'Not done.') : 'Getting this ready…'}</div>`;
+      // A call the AI got wrong and is already fixing by itself: nothing for
+      // the user to see or click (Jordan: the "⚠️ Give the % amount / OK /
+      // Nothing to do" cards were confusing).
+      if (b._autoFixed) return '';
       const label = !res && A.btn(p);
       return `<div class="mq-ai-card"><h5>${done ? '✓ ' : ''}${A.title}</h5><div class="mq-ai-plan">${A.html(p) || ''}${p.fatal && !A.html(p).includes(mqEscHtml(p.fatal)) ? `<div class="mq-ai-warn">⚠️ ${mqEscHtml(p.fatal)}</div>` : ''}</div>
         ${done ? `<div class="mq-ai-done">${mqEscHtml(ui.msg || 'Done.')}</div>` : res ? `<div style="color:#6b7280">${mqEscHtml(ui.msg || 'Not done.')}</div>`
@@ -24566,7 +24570,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
             // Dec 4: a card that can't be done (no ✓ button) used to sit
             // waiting for the user while the AI told them "click Create" — so
             // the AI is told straight away and fixes it itself.
-            if (MQAI_ACT[b.name] && b._prep && !MQAI_ACT[b.name].btn(b._prep)) { b._ui = { msg: 'Not done — fixing it…' }; results.push({ type: 'tool_result', tool_use_id: b.id, content: 'NOT DONE — no card was shown to the user because: ' + (b._prep.fatal || 'nothing matched') + ' Fix the call and try again now (or ask the user what is missing). Never say a card is ready unless this call succeeded.' }); }
+            if (MQAI_ACT[b.name] && b._prep && !MQAI_ACT[b.name].btn(b._prep)) { b._ui = { msg: 'Not done — fixing it…' }; b._autoFixed = true; results.push({ type: 'tool_result', tool_use_id: b.id, content: 'NOT DONE — no card was shown to the user because: ' + (b._prep.fatal || 'nothing matched') + ' Fix the call and try again now (or ask the user what is missing). Never say a card is ready unless this call succeeded.' }); }
             else waiting = true;
           }
         }
@@ -24617,7 +24621,10 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     let out;
     try { out = MQAI_ACT[b.name] ? await MQAI_ACT[b.name].apply(b._prep) : await mqAiApplyPlan(mqAiPlanNorm(b.input || {})); b._ui = { msg: out.msg }; }
     catch (e) { b._ui = { msg: 'Could not create it: ' + (e.message || e) }; out = { result: 'FAILED: ' + (e.message || e) }; }
-    await mqAiAnswer(id, out.result);
+    // Dec 4 (Jordan): after a card was clicked the AI sometimes just stopped
+    // with steps of the agreed plan left — keep it going on its own.
+    const more = /^DONE|^CREATED/.test(String(out.result || '')) ? ' — The user clicked ✓ and it is saved. KEEP GOING NOW without waiting to be asked: if anything the user already agreed to is still left, propose the next card(s) right away in this reply (say in one line what is next). Only stop to ask if you need an answer. If everything is done, say so in one short line.' : '';
+    await mqAiAnswer(id, String(out.result || '') + more);
   };
   window.mqAiMakeImage = async function(id, btn) {
     const b = mqAiBlock(id); if (!b || mqAiResultOf(id) || MQAI.busy) return;
