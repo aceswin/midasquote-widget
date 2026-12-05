@@ -813,6 +813,16 @@
       #midasquote-widget .mq-qty-ctrl{display:flex;align-items:center;gap:4px}
       #midasquote-widget .mq-qty-btn{width:22px;height:22px;border:1px solid #d1d5db;border-radius:4px;background:#fff;color:#111;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit}
       #midasquote-widget .mq-qty-val{font-size:14px;font-weight:500;min-width:16px;text-align:center}
+      #midasquote-widget .mq-tct-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+      #midasquote-widget .mq-tct{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;border:1.5px solid #e5e7eb;border-radius:12px;background:#fff;cursor:pointer;transition:border-color .15s,box-shadow .15s;min-width:0}
+      #midasquote-widget .mq-tct:hover{border-color:#cbd5e1}
+      #midasquote-widget .mq-tct.on{border-color:${bc};box-shadow:0 0 0 2px ${bc}22}
+      #midasquote-widget .mq-tct .mq-vpicker-thumb,#midasquote-widget .mq-tct .mq-vpicker-thumb-placeholder{width:100%!important;max-width:130px!important;height:110px!important;object-fit:contain;display:flex;align-items:center;justify-content:center;font-size:32px}
+      #midasquote-widget .mq-tct .mq-vpicker-label{text-align:center;font-size:13px;font-weight:600;line-height:1.3}
+      #midasquote-widget .mq-tct-w{display:none;text-align:center;width:100%}
+      #midasquote-widget .mq-tct.on .mq-tct-w{display:block}
+      #midasquote-widget .mq-tct-w label{display:block;font-size:11px;font-weight:600;color:#6b7280;margin-bottom:4px}
+      #midasquote-widget .mq-tct-w input{width:64px;text-align:center;padding:5px 4px}
       #midasquote-widget .mq-tog-row{display:flex;align-items:center;gap:10px;margin:1rem 0 0.75rem;padding:10px 12px;background:#f9fafb;border-radius:8px;cursor:pointer}
       #midasquote-widget .mq-tog{width:36px !important;height:20px !important;background:#d1d5db !important;border-radius:10px !important;position:relative !important;display:inline-block !important;transition:background 0.2s;flex-shrink:0}
       #midasquote-widget .mq-tog.on{background:${bcLine} !important}
@@ -2838,11 +2848,10 @@
       <div class="mq-sec" id="mq-${prefix}-tallcabs-sec" onclick="mqOpenIfClosed('${prefix}-tallcabs')">
         ${collapsibleHeader(`${prefix}-tallcabs`, 'Tall cabinets')}
         <div style="font-size:13px;color:#4b5563;margin-bottom:10px;line-height:1.5">
-          🏛️ Add each tall cabinet separately — pick a type, width, and quantity, then add another for a different type.
+          🏛️ Tap <strong>+</strong> on each tall cabinet you need, then set its width.
         </div>
         <div id="mq-${prefix}-tallcabs-body" style="display:none">
-          <div id="mq-${prefix}-tallcabs"></div>
-          <button class="mq-add-surface-btn" onclick="mqAddTallCab('${prefix}')">+ Add a tall cabinet</button>
+          <div id="mq-${prefix}-tallcabs" class="mq-tct-grid"></div>
         </div>
       </div>` : ''}
       ${hasTrim?`<div class="mq-sec" id="mq-${prefix}-trim-sec" onclick="mqOpenIfClosed('${prefix}-trim')">
@@ -5889,6 +5898,7 @@
     // still-visible option gets auto-selected instead of silently leaving a
     // hidden (and possibly still-priced) choice active.
     window.mqRefreshAllPickerVisibility=(prefix)=>{
+      try { mqTcTilesVis(prefix); } catch(e) {}
       if (prefix === 'c' || prefix === 'b' || mqIsQt(prefix)) {
         const roomId = gv(`mq-${prefix}-room`);
         // Crown/valance are the only picker rows where a door-style match
@@ -6660,7 +6670,7 @@
 
       const tcContainer = document.getElementById(`mq-${prefix}-tallcabs`);
       if (tcContainer) tcContainer.innerHTML = '';
-      renumberTallCabs(prefix);
+      tallCabs[prefix] = {};
       // Re-seed one empty starter card for whichever room we're on now —
       // same as the very first page load — so the section looks the same
       // as it did on load instead of sitting empty with just the "+ Add a
@@ -6933,15 +6943,17 @@
       // Tall cabinets are dynamically-created cards, not simple fields —
       // the reset that already ran before this cleared any old ones, so
       // recreate one fresh card per saved cabinet, then set it to match.
+      // Tall cabinets: one tile per type now — put each saved cabinet's
+      // quantity (and width) back on its type's tile.
+      addTallCabInternal(prefix);
       (snapshot.tallCabs || []).forEach(tc => {
-        addTallCabInternal(prefix);
-        const newId = `tc${prefix}${tallCabCounts[prefix]}`;
-        mqRestoreFieldValue(`mq-tc-type-${newId}`, tc.type);
+        if (!tc || !tc.type || tc.type === 'none' || !tc.qty) return;
+        const newId = mqTcId(prefix, tc.type);
+        if (!document.getElementById(`mq-tc-card-${newId}`)) return;
         const widthEl = document.getElementById(`mq-tc-width-${newId}`);
         if (widthEl) widthEl.value = tc.width;
-        tallCabs[prefix][newId] = tc.qty;
-        const qtyEl = document.getElementById(`mq-tc-qty-${newId}`);
-        if (qtyEl) qtyEl.textContent = tc.qty;
+        tallCabs[prefix][newId] = (tallCabs[prefix][newId] || 0) + tc.qty;
+        mqTcPaint(prefix, newId);
       });
       // Additional countertop surfaces: recreate one fresh card per saved
       // surface, then replay its captured fields onto the new card's own
@@ -7926,52 +7938,80 @@
       if(!container) return;
       container.querySelectorAll('.mq-surface-num').forEach((el,i)=>{ el.textContent=i+1; });
     }
+    // Dec 4 2026 (Jordan's video): tall cabinets used to be "cards" that each
+    // held ONE type + ONE quantity — tapping a different type in the same card
+    // just swapped it and carried the quantity over, so it felt like you could
+    // only ever have one. Now every tall cabinet type is its own tile with its
+    // own − / + quantity and width, so a customer can have Pantry ×1 AND Oven
+    // tower ×2. Each tile keeps the old ids (mq-tc-card-/type-/width-/qty-<id>)
+    // so pricing, saved quotes and Pro's reopen all work the same.
+    const mqTcId = (prefix, key) => `tc${prefix}_${key}`;
+    function renumberTallCabs(prefix){}
     function addTallCabInternal(prefix){
-      tallCabCounts[prefix]++;
-      const id=`tc${prefix}${tallCabCounts[prefix]}`;
-      tallCabs[prefix][id]=0; // starts at 0 so the card (with photos) is visible right away without silently counting as "added"
-      const containerId=`mq-${prefix}-tallcabs`;
-      const card=document.createElement('div');
-      card.className='mq-surface-card';
-      card.id=`mq-tc-card-${id}`;
-      card.innerHTML=`
-        <div class="mq-surface-header">
-          <div class="mq-surface-num">${tallCabCounts[prefix]}</div>
-          <span style="font-size:14px;font-weight:500;color:#111;flex:1">Tall cabinet</span>
-          <button class="mq-remove-btn" onclick="mqRemoveTallCab('${prefix}','${id}')">Remove</button>
-        </div>
-        <div class="mq-field" style="margin-bottom:10px">
-          <label class="mq-label">Type</label>
-          ${pickerRow(`mq-tc-type-${id}`, tallCabItems())}
-          <select id="mq-tc-type-${id}" onchange="mqTogTallCabNone('${prefix}','${id}')" style="display:none">${tallCabOpts()}</select>
-        </div>
-        <div style="display:flex;align-items:flex-end;gap:2rem;flex-wrap:wrap">
-          <div class="mq-field" style="margin-bottom:0">
-            <label class="mq-label">Width (inches)</label>
-            <div style="display:flex;align-items:center">
-              <input type="number" id="mq-tc-width-${id}" value="24" min="12" max="48" onblur="mqValidateTallCabWidth('${id}')" style="width:100px"/>
-              ${calcBtn(`mq-tc-width-${id}`, 'inches', 'Tall cabinet width')}
+      const container=document.getElementById(`mq-${prefix}-tallcabs`);
+      if(!container) return;
+      if (container.querySelector('.mq-tct')) { mqTcTilesVis(prefix); return; }
+      tallCabs[prefix] = tallCabs[prefix] || {};
+      const items = tallCabItems().filter(it => it.value !== 'none');
+      container.innerHTML = items.map(it => {
+        const id = mqTcId(prefix, it.value);
+        tallCabs[prefix][id] = 0;
+        const roomsAttr = JSON.stringify(it.visibleRooms||[]).replace(/"/g,'&quot;');
+        const safePhoto = (it.photoUrl||'').replace(/'/g,"\\'");
+        const safeLabel = (it.label||'').replace(/'/g,"\\'");
+        const thumb = it.photoUrl
+          ? `<img class="mq-vpicker-thumb" src="${it.photoUrl}" alt="${it.label}" onclick="event.stopPropagation();mqPhotoLightbox('${safePhoto}','${safeLabel}')" onerror="this.outerHTML='<div class=\\'mq-vpicker-thumb-placeholder\\'>🏛️</div>'"/>`
+          : `<div class="mq-vpicker-thumb-placeholder">🏛️</div>`;
+        const badgeHtml = it.badge ? `<span class="mq-vpicker-badge mq-vpicker-badge-${it.badge.length}">${it.badge}</span>` : '';
+        const featuredBadgeHtml = it.featured ? `<span class="mq-vpicker-featured-badge" style="background:${window._mqBadgeColor||'#f59e0b'}">🏆 ${(window._mqBadgeLabel||'Best seller').replace(/</g,'&lt;')}</span>` : '';
+        return `<div class="mq-tct" id="mq-tc-card-${id}" data-rooms="${roomsAttr}" onclick="mqTcTileTap('${prefix}','${id}',event)">
+          <select id="mq-tc-type-${id}" style="display:none"><option value="${it.value}" selected>${it.label}</option></select>
+          <div style="position:relative">${thumb}${badgeHtml}${featuredBadgeHtml}</div>
+          <span class="mq-vpicker-label">${it.label}</span>
+          <div class="mq-qty-ctrl mq-tct-qty" onclick="event.stopPropagation()">
+            <button class="mq-qty-btn" type="button" aria-label="Less" onclick="mqAdjTallCabQty('${prefix}','${id}',-1)">−</button>
+            <span class="mq-qty-val" id="mq-tc-qty-${id}">0</span>
+            <button class="mq-qty-btn" type="button" aria-label="More" onclick="mqAdjTallCabQty('${prefix}','${id}',1)">+</button>
+          </div>
+          <div class="mq-tct-w" id="mq-tc-wrow-${id}" onclick="event.stopPropagation()">
+            <label>Width (inches)</label>
+            <div style="display:flex;align-items:center;justify-content:center">
+              <input type="number" id="mq-tc-width-${id}" value="24" min="12" max="48" onblur="mqValidateTallCabWidth('${id}')"/>
+              ${calcBtn(`mq-tc-width-${id}`, 'inches', it.label + ' width')}
             </div>
             <div id="mq-tc-width-note-${id}" style="display:none;font-size:11px;font-weight:600;color:#dc2626;margin-top:3px">Must be 12" or wider.</div>
           </div>
-          <div>
-            <label class="mq-label" style="display:block;margin-bottom:5px">Quantity</label>
-            <div class="mq-qty-ctrl">
-              <button class="mq-qty-btn" onclick="mqAdjTallCabQty('${prefix}','${id}',-1)">−</button>
-              <span class="mq-qty-val" id="mq-tc-qty-${id}">0</span>
-              <button class="mq-qty-btn" onclick="mqAdjTallCabQty('${prefix}','${id}',1)">+</button>
-            </div>
-          </div>
         </div>`;
-      document.getElementById(containerId)?.appendChild(card);
-      renumberTallCabs(prefix);
-      mqRefreshAllPickerVisibility(prefix);
+      }).join('');
+      mqTcTilesVis(prefix);
       mqRefreshSectionVisibility(prefix);
     }
+    // Only the tiles for the chosen project type show; a hidden one drops to 0.
+    function mqTcTilesVis(prefix){
+      const container=document.getElementById(`mq-${prefix}-tallcabs`);
+      if(!container) return;
+      const roomId = gv(`mq-${prefix}-room`);
+      container.querySelectorAll('.mq-tct').forEach(t => {
+        let rooms = []; try { rooms = JSON.parse(t.dataset.rooms || '[]'); } catch(e) {}
+        const show = !rooms.length || !roomId || rooms.includes(roomId);
+        t.style.display = show ? '' : 'none';
+        if (!show) { const id = t.id.replace('mq-tc-card-',''); if (tallCabs[prefix] && tallCabs[prefix][id]) { tallCabs[prefix][id] = 0; mqTcPaint(prefix, id); } }
+      });
+    }
+    window.mqTcTilesVis = mqTcTilesVis;
+    function mqTcPaint(prefix,id){
+      const q = (tallCabs[prefix]||{})[id] || 0;
+      const el=document.getElementById(`mq-tc-qty-${id}`);
+      if(el) el.textContent=q;
+      const card=document.getElementById(`mq-tc-card-${id}`);
+      if(card) card.classList.toggle('on', q > 0);
+    }
+    window.mqTcTileTap=(prefix,id,ev)=>{
+      if (!(tallCabs[prefix]||{})[id]) window.mqAdjTallCabQty(prefix,id,1);
+    };
     window.mqAddTallCab=(prefix)=>addTallCabInternal(prefix);
     // Reverts to 12" and shows a brief note if someone types anything
-    // narrower — the min attribute alone doesn't actually stop manual
-    // typing, it only affects the native spinner arrows.
+    // narrower — the min attribute alone doesn't stop manual typing.
     window.mqValidateTallCabWidth = function(id) {
       const input = document.getElementById(`mq-tc-width-${id}`);
       const note = document.getElementById(`mq-tc-width-note-${id}`);
@@ -7988,34 +8028,17 @@
       }
     };
     window.mqRemoveTallCab=(prefix,id)=>{
-      document.getElementById(`mq-tc-card-${id}`)?.remove();
-      delete tallCabs[prefix][id];
-      renumberTallCabs(prefix);
-    };
-    window.mqAdjTallCabQty=(prefix,id,d)=>{
-      tallCabs[prefix][id]=Math.max(0,(tallCabs[prefix][id]||0)+d);
-      const el=document.getElementById(`mq-tc-qty-${id}`);
-      if(el) el.textContent=tallCabs[prefix][id];
+      if (tallCabs[prefix]) tallCabs[prefix][id]=0;
+      mqTcPaint(prefix,id);
       mqScheduleLiveRecalc();
     };
-    // Picking "None" zeroes the quantity out, same as before. Picking (or
-    // switching to a different) real type auto-bumps quantity to 1 if it's
-    // still sitting at 0 — every other picker in the widget "just works"
-    // the moment you pick something, so tall cabinets shouldn't be the one
-    // place someone has to remember a second step to also set a quantity.
-    // Doesn't touch the quantity if they're switching between two real
-    // types and already had some quantity set — only fills in the gap.
-    window.mqTogTallCabNone=(prefix,id)=>{
-      const type = gv(`mq-tc-type-${id}`);
-      const el=document.getElementById(`mq-tc-qty-${id}`);
-      if (type === 'none') {
-        tallCabs[prefix][id]=0;
-        if(el) el.textContent=0;
-      } else if (!tallCabs[prefix][id]) {
-        tallCabs[prefix][id]=1;
-        if(el) el.textContent=1;
-      }
+    window.mqAdjTallCabQty=(prefix,id,d)=>{
+      tallCabs[prefix] = tallCabs[prefix] || {};
+      tallCabs[prefix][id]=Math.max(0,(tallCabs[prefix][id]||0)+d);
+      mqTcPaint(prefix,id);
+      mqScheduleLiveRecalc();
     };
+    window.mqTogTallCabNone=()=>{};
 
     window.mqShowLead=cb=>{
       // Adding another quote to an estimate they already gave their details
