@@ -219,6 +219,36 @@ let wizardBaseline = null;
       #mqph-scope-islandpanel .mqph-field.mqph-field-inline{flex-direction:row !important;align-items:center !important;justify-content:space-between !important;gap:6px 16px !important;flex-wrap:wrap !important}
       #mqph-scope-islandpanel .mqph-field.mqph-field-inline label{flex:1 1 260px !important;line-height:1.4 !important}
       #mqph-scope-islandpanel .mqph-field.mqph-field-inline input{flex:0 0 130px !important;width:130px !important}
+      /* Island panel pricing — cleaner layout (Jordan 2026-12-05: "confusing as hell… headings, padding, guidance") */
+      .mqis-steps{display:flex !important;gap:8px !important;flex-wrap:wrap !important;margin:0 16px 14px !important}
+      .mqis-step{flex:1 1 180px !important;display:flex !important;gap:10px !important;align-items:flex-start !important;background:#fff !important;border:1px solid #e5e7eb !important;border-radius:10px !important;padding:10px 12px !important;font-size:12.5px !important;color:#4b5563 !important;line-height:1.45 !important}
+      .mqis-step b{color:#111827 !important}
+      .mqis-n{flex:0 0 22px !important;height:22px !important;border-radius:50% !important;background:#111827 !important;color:#fff !important;font-size:12px !important;font-weight:800 !important;display:flex !important;align-items:center !important;justify-content:center !important}
+      .mqis-h{font-size:13px !important;font-weight:800 !important;color:#111827 !important;margin:0 0 4px !important;display:flex !important;align-items:center !important;gap:8px !important}
+      .mqis-h .mqis-n{flex-basis:20px !important;height:20px !important;font-size:11px !important}
+      .mqis-sub{font-size:12px !important;color:#6b7280 !important;margin:0 0 10px !important;line-height:1.5 !important}
+      .mqis-card{border:1px solid #e5e7eb !important;border-radius:12px !important;margin-bottom:14px !important;background:#fff !important;overflow:hidden !important}
+      .mqis-top{display:flex !important;align-items:center !important;gap:8px !important;padding:12px 14px !important;background:#f9fafb !important;border-bottom:1px solid #eef0f3 !important}
+      .mqis-top input{flex:1 !important;min-width:0 !important;font-weight:700 !important;font-size:15px !important;padding:8px 10px !important;border:1px solid #d1d5db !important;border-radius:8px !important;background:#fff !important;font-family:inherit !important}
+      .mqis-sec{padding:14px 16px !important;border-bottom:1px solid #f1f2f4 !important}
+      .mqis-sec:last-of-type{border-bottom:none !important}
+      .mqis-sec select{width:100% !important;font-size:13px !important;padding:9px 10px !important;border:1px solid #d1d5db !important;border-radius:8px !important;background:#fff !important;font-family:inherit !important}
+      .mqis-row{display:flex !important;align-items:center !important;gap:12px !important;padding:10px 12px !important;border:1px solid #e5e7eb !important;border-radius:10px !important;margin-bottom:8px !important;background:#fff !important}
+      .mqis-row.off{background:#f9fafb !important}
+      .mqis-row label{flex:1 !important;display:flex !important;align-items:center !important;gap:10px !important;font-size:13.5px !important;font-weight:700 !important;color:#111827 !important;cursor:pointer !important;margin:0 !important}
+      .mqis-row label input{width:18px !important;height:18px !important;margin:0 !important}
+      .mqis-row small{display:block !important;font-weight:500 !important;color:#6b7280 !important;font-size:11.5px !important;margin-top:2px !important}
+      .mqis-money{display:flex !important;align-items:center !important;border:1px solid #d1d5db !important;border-radius:8px !important;background:#fff !important;overflow:hidden !important;flex:0 0 130px !important}
+      .mqis-money span{padding:0 8px !important;color:#6b7280 !important;font-size:13px !important;font-weight:600 !important}
+      .mqis-money input{border:none !important;outline:none !important;width:100% !important;padding:8px 8px 8px 0 !important;font-size:14px !important;font-family:inherit !important;background:transparent !important}
+      .mqis-res{display:flex !important;gap:8px !important;flex-wrap:wrap !important;margin-top:4px !important}
+      .mqis-res:empty,.mqis-pct:empty{display:none !important}
+      .mqis-chip{display:inline-flex !important;align-items:center !important;gap:5px !important;font-size:12px !important;font-weight:600 !important;color:#374151 !important;background:#f3f4f6 !important;border-radius:999px !important;padding:4px 10px !important}
+      .mqis-chip.g{background:#ecfdf5 !important;color:#065f46 !important}
+      .mqis-foot{padding:12px 16px !important;background:#f9fafb !important;border-top:1px solid #eef0f3 !important}
+      .mqis-sum{display:flex !important;align-items:center !important;gap:10px !important;flex-wrap:wrap !important;border:1px solid #e5e7eb !important;border-radius:12px !important;padding:12px 14px !important;margin-bottom:10px !important;background:#fff !important;cursor:pointer !important;transition:border-color .15s !important}
+      .mqis-sum:hover{border-color:#cbd5e1 !important}
+      .mqis-sum .nm{flex:1 1 140px !important;font-weight:700 !important;font-size:14px !important;color:#111827 !important}
       .mqph-info-h{font-size:11px !important;font-weight:800 !important;letter-spacing:0.06em !important;text-transform:uppercase !important;color:#1d4ed8 !important;margin:0 0 6px !important}
       .mqph-info-sec{padding:16px 0 14px !important;border-top:1px solid #bfdbfe !important}
       .mqph-info-sec:first-child{border-top:none !important;padding-top:4px !important}
@@ -4687,10 +4717,13 @@ window.mqphGoToWizard = function() {
       const panelPctText = style.offersFlat === false ? 'flat not offered' : (style.panelPct != null ? `${Math.round(style.panelPct*10)/10}% panels` : '— panels');
       const decText = (style.offersDecorative && style.decorativePct != null) ? ` · ${Math.round(style.decorativePct*10)/10}% decorative` : '';
       const safeName = (style.name || 'Untitled style').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      const chips = [`<span class="mqis-chip">🚪 ${taggedCount} door${taggedCount===1?'':'s'}</span>`,
+        style.offersFlat === false ? `<span class="mqis-chip">Flat: not offered</span>` : `<span class="mqis-chip g">Flat ${style.panelPct != null ? Math.round(style.panelPct*10)/10 + '%' : '—'}</span>`,
+        (style.offersDecorative && style.decorativePct != null) ? `<span class="mqis-chip g">Decorative ${Math.round(style.decorativePct*10)/10}%</span>` : ''].join('');
       return `
-      <div style="border:1px solid #e5e7eb;border-radius:8px;padding:10px 14px;margin-bottom:10px;background:#f9fafb;display:flex;align-items:center;gap:10px;cursor:pointer" onclick="mqphToggleIslandStyleCollapse('${style.id}')">
-        <span style="flex:1;font-weight:600;font-size:13px;color:#111827">✓ ${safeName}</span>
-        <span style="font-size:12px;color:#6b7280">${taggedCount} door${taggedCount===1?'':'s'} tagged · ${panelPctText}${decText}</span>
+      <div class="mqis-sum" onclick="mqphToggleIslandStyleCollapse('${style.id}')">
+        <span class="nm">✓ ${safeName}${style.refDoorName ? `<span style="display:block;font-size:11.5px;font-weight:500;color:#6b7280">priced against ${String(style.refDoorName).replace(/</g,'&lt;')}</span>` : ''}</span>
+        ${chips}
         <button class="mqph-btn mqph-btn-secondary mqph-btn-sm" onclick="event.stopPropagation();mqphToggleIslandStyleCollapse('${style.id}')">Edit</button>
         <button class="mqph-btn mqph-btn-danger mqph-btn-sm" onclick="event.stopPropagation();mqphRemoveIslandStyle('${style.id}',true)">🗑</button>
       </div>`;
@@ -4709,51 +4742,44 @@ window.mqphGoToWizard = function() {
     const taggableGroups = mqphStyleDoorGroupsInPool(style.id);
 
     return `
-    <div style="border:1px solid #e5e7eb;border-radius:8px;padding:14px;margin-bottom:14px;background:#fff">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
-        <input type="text" id="mqph-style-${style.id}-name" placeholder="Style name (e.g. Shaker) — internal only, customers never see this" value="${name.replace(/"/g,'&quot;')}" oninput="mqphSetIslandStyleField('${style.id}','name',this.value)" style="flex:1;font-weight:600;font-size:14px;padding:8px 10px;border:1px solid #d1d5db;border-radius:6px"/>
-        ${isSaved ? `<button class="mqph-btn mqph-btn-secondary mqph-btn-sm" onclick="mqphToggleIslandStyleCollapse('${style.id}')">▲ Collapse</button>` : ''}
-        <button class="mqph-btn mqph-btn-danger mqph-btn-sm" onclick="mqphRemoveIslandStyle('${style.id}',${isSaved})">${isSaved ? '🗑 Remove style' : '✕ Discard'}</button>
+    <div class="mqis-card">
+      <div class="mqis-top">
+        <input type="text" id="mqph-style-${style.id}-name" placeholder="Name this style, e.g. Shaker (only you see this)" value="${name.replace(/"/g,'&quot;')}" oninput="mqphSetIslandStyleField('${style.id}','name',this.value)"/>
+        ${isSaved ? `<button class="mqph-btn mqph-btn-secondary mqph-btn-sm" onclick="mqphToggleIslandStyleCollapse('${style.id}')">▲ Close</button>` : ''}
+        <button class="mqph-btn mqph-btn-danger mqph-btn-sm" onclick="mqphRemoveIslandStyle('${style.id}',${isSaved})">${isSaved ? '🗑' : '✕ Discard'}</button>
       </div>
-      <div class="mqph-field"><label>Compare against door style</label>
+      <div class="mqis-sec">
+        <div class="mqis-h"><span class="mqis-n">1</span>Price it against one door</div>
+        <div class="mqis-sub">Pick the door you'll quote the panels with. Every other door in this style is scaled from it.</div>
         <select id="mqph-style-${style.id}-refdoor" onchange="mqphSetIslandStyleField('${style.id}','refDoorId',this.value);mqphCalcStylePanelPct('${style.id}')">
           <option value="">— pick a door —</option>${doorOpts}
         </select>
       </div>
-      <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin:10px 0">
-        <input type="checkbox" id="mqph-style-${style.id}-offersflat" ${offersFlat?'checked':''} onchange="mqphSetIslandStyleField('${style.id}','offersFlat',this.checked)" style="width:auto"/>
-        This door style offers flat panels
-      </label>
-      ${offersFlat ? `
-      <div class="mqph-field mqph-field-inline"><label>Price you'd charge for a 24" × 34.5" finished flat panel in this style's material</label>
-        <input type="number" id="mqph-style-${style.id}-panelcost" step="0.01" placeholder="0.00" value="${panelCostVal}" oninput="mqphSetIslandStyleField('${style.id}','panelFlatQuote',this.value);mqphCalcStylePanelPct('${style.id}')"/>
-      </div>
-      </div>` : ''}
-      <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin:10px 0">
-        <input type="checkbox" id="mqph-style-${style.id}-offersdec" ${offersDecorative?'checked':''} onchange="mqphSetIslandStyleField('${style.id}','offersDecorative',this.checked)" style="width:auto"/>
-        This door style offers decorative panels
-      </label>
-      ${offersDecorative ? `
-      ${decSources.length ? `
-      <div style="display:flex;gap:14px;margin:4px 0 8px;font-size:12px">
-        <label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="radio" name="mqph-style-${style.id}-decmode" value="manual" ${decorativeRatioMode!=='copy'?'checked':''} onchange="mqphSetIslandDecorativeMode('${style.id}','manual')" style="width:auto"/> Enter manually</label>
-        <label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="radio" name="mqph-style-${style.id}-decmode" value="copy" ${decorativeRatioMode==='copy'?'checked':''} onchange="mqphSetIslandDecorativeMode('${style.id}','copy')" style="width:auto"/> Use same ratio as another style</label>
-      </div>` : ''}
-      ${decorativeRatioMode==='copy' && decSources.length ? `
-      <div class="mqph-field"><label>Copy decorative ratio from</label>
-        <select onchange="mqphSetIslandDecorativeSource('${style.id}',this.value)">
+      <div class="mqis-sec">
+        <div class="mqis-h"><span class="mqis-n">2</span>Your price for ONE panel</div>
+        <div class="mqis-sub">One finished end panel, 24" × 34.5", supply only, with that door. Untick anything you don't offer.</div>
+        <div class="mqis-row${offersFlat ? '' : ' off'}">
+          <label><input type="checkbox" id="mqph-style-${style.id}-offersflat" ${offersFlat?'checked':''} onchange="mqphSetIslandStyleField('${style.id}','offersFlat',this.checked)"/><span>Flat panel<small>Plain finished end panel</small></span></label>
+          ${offersFlat ? `<div class="mqis-money"><span>${CUR()}</span><input type="number" id="mqph-style-${style.id}-panelcost" step="0.01" placeholder="0.00" value="${panelCostVal}" oninput="mqphSetIslandStyleField('${style.id}','panelFlatQuote',this.value);mqphCalcStylePanelPct('${style.id}')"/></div>` : ''}
+        </div>
+        <div class="mqis-row${offersDecorative ? '' : ' off'}">
+          <label><input type="checkbox" id="mqph-style-${style.id}-offersdec" ${offersDecorative?'checked':''} onchange="mqphSetIslandStyleField('${style.id}','offersDecorative',this.checked)"/><span>Decorative panel<small>Furniture-style end — include the furniture kick in this price</small></span></label>
+          ${offersDecorative && !(decorativeRatioMode==='copy' && decSources.length) ? `<div class="mqis-money"><span>${CUR()}</span><input type="number" id="mqph-style-${style.id}-deccost" step="0.01" placeholder="0.00" value="${decCostVal}" oninput="mqphSetIslandStyleField('${style.id}','decorativeFlatQuote',this.value);mqphCalcStylePanelPct('${style.id}')"/></div>` : ''}
+        </div>
+        ${offersDecorative && decSources.length ? `
+        <div style="display:flex;gap:14px;flex-wrap:wrap;margin:2px 2px 8px;font-size:12px;color:#374151">
+          <label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="radio" name="mqph-style-${style.id}-decmode" value="manual" ${decorativeRatioMode!=='copy'?'checked':''} onchange="mqphSetIslandDecorativeMode('${style.id}','manual')" style="width:auto"/> Enter my own decorative price</label>
+          <label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="radio" name="mqph-style-${style.id}-decmode" value="copy" ${decorativeRatioMode==='copy'?'checked':''} onchange="mqphSetIslandDecorativeMode('${style.id}','copy')" style="width:auto"/> Same as another style</label>
+        </div>
+        ${decorativeRatioMode==='copy' ? `
+        <select onchange="mqphSetIslandDecorativeSource('${style.id}',this.value)" style="margin-bottom:8px">
           ${decSources.map(s => `<option value="${s.id}" ${decorativeCopySourceId===s.id?'selected':''}>${(s.name||'Untitled').replace(/"/g,'&quot;')} — ${Math.round(s.decorativePct*10)/10}%</option>`).join('')}
-        </select>
+        </select>` : ''}` : ''}
+        <div id="mqph-style-${style.id}-pct-reveal" class="mqis-pct" style="font-size:12px;color:#374151;background:#f9fafb;border:1px solid #eef0f3;border-radius:8px;padding:8px 12px;margin-top:6px;line-height:1.6"></div>
       </div>
-      <div style="font-size:12px;color:#065f46;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:8px 10px;margin:4px 0 8px">Using that style's decorative ratio for this one too — no separate decorative price needed here. Switch to "Enter manually" any time to quote your own.</div>
-      ` : `
-      <div class="mqph-field mqph-field-inline"><label>Price you'd charge for a 24" × 34.5" decorative panel to match <span style="display:inline-block;margin-top:4px;font-size:13px;font-weight:800;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:2px 8px;text-transform:none;letter-spacing:0">⚠️ (If this includes furniture kick, please include that with the panel price)</span></label>
-        <input type="number" id="mqph-style-${style.id}-deccost" step="0.01" placeholder="0.00" value="${decCostVal}" oninput="mqphSetIslandStyleField('${style.id}','decorativeFlatQuote',this.value);mqphCalcStylePanelPct('${style.id}')"/>
-      </div>`}
-      ` : ''}
-      <div id="mqph-style-${style.id}-pct-reveal" style="font-size:12px;color:#374151;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;margin:8px 0 12px;line-height:1.6"></div>
-      <div style="border-top:1px solid #e5e7eb;padding-top:12px;margin-bottom:14px">
-        <label style="font-weight:600;font-size:13px;color:#374151;display:block;margin-bottom:6px">Which doors use this style? <span style="font-weight:400;color:#9ca3af">(${taggedCount} tagged)</span></label>
+      <div class="mqis-sec">
+        <div class="mqis-h"><span class="mqis-n">3</span>Which doors are in this style? <span style="font-weight:500;color:#9ca3af">${taggedCount} ticked</span></div>
+        <div class="mqis-sub">Islands with these doors get this style's panel price.</div>
         ${taggableGroups.length ? `
         <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;align-items:center;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px">
           <span style="font-size:12px;color:#374151;white-space:nowrap">Tag a whole group:</span>
@@ -4770,7 +4796,7 @@ window.mqphGoToWizard = function() {
         </div>
         <div id="mqph-style-${style.id}-doorlist" style="max-height:220px;overflow-y:auto;border:1px solid #e5e7eb;border-radius:8px;padding:2px 10px">${mqphBuildStyleDoorListHtml(style.id)}</div>
       </div>
-      <button class="mqph-btn ${isDirty ? 'mqph-btn-primary' : 'mqph-btn-saved'}" id="mqph-style-${style.id}-save-btn" style="width:100%" onclick="mqphSaveIslandStyle('${style.id}')">${isDirty ? 'Save this style →' : '✓ Style saved'}</button>
+      <div class="mqis-foot"><button class="mqph-btn ${isDirty ? 'mqph-btn-primary' : 'mqph-btn-saved'}" id="mqph-style-${style.id}-save-btn" style="width:100%" onclick="mqphSaveIslandStyle('${style.id}')">${isDirty ? 'Save this style →' : '✓ Style saved'}</button></div>
     </div>`;
   }
 
@@ -4857,12 +4883,19 @@ window.mqphGoToWizard = function() {
             </div>
           </div>
           ${showFlash ? `<div id="mqph-island-flash" style="margin:0 16px 12px;background:#d1fae5;border:1px solid #6ee7b7;color:#065f46;border-radius:8px;padding:10px 14px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px">✅ All doors tagged!</div>` : ''}
+          ${hasDoors ? `
+          <div class="mqis-steps">
+            <div class="mqis-step"><span class="mqis-n">1</span><div><b>Make a style for each door family</b><br>e.g. Shaker, Slab, Raised panel.</div></div>
+            <div class="mqis-step"><span class="mqis-n">2</span><div><b>Quote ONE end panel</b><br>24" × 34.5", on one door of that family.</div></div>
+            <div class="mqis-step"><span class="mqis-n">3</span><div><b>Tick the doors in it</b><br>Every door needs a style, or its islands get no panel price.</div></div>
+          </div>` : ''}
           ${!hasDoors ? `
           <div style="padding:1rem 16px;font-size:13px;color:#9ca3af">Add at least one door style above before setting up island panel pricing.</div>
           ` : `
           <div style="padding:0 16px 16px">
+            <div class="mqis-h" style="margin:4px 0 10px;font-size:14px">🎨 Your panel styles</div>
             ${allStyles.map(s => mqphIslandStyleCardHtml(s, savedStyleIds.has(s.id), doors)).join('')}
-            <button class="mqph-btn mqph-btn-secondary" style="width:100%" onclick="mqphAddIslandStyle()">+ ${allStyles.length>0?'Add another':'Add a'} door style</button>
+            <button class="mqph-btn mqph-btn-secondary" style="width:100%" onclick="mqphAddIslandStyle()">+ ${allStyles.length>0?'Add another':'Add a'} panel style</button>
           </div>
           `}
           ${(() => {
@@ -4872,16 +4905,12 @@ window.mqphGoToWizard = function() {
             const decVal = pend ? pend.decorative : (saved.decorative || '');
             const isDirty = !!pend;
             return `
-          <div id="mqph-island-install-box" style="margin:6px 16px 16px;border:2px solid #e5e7eb;border-radius:10px;padding:12px 14px;background:#f9fafb">
-            <div style="font-weight:700;font-size:14px;color:#111827;margin-bottom:2px">🔧 Panel installation prices <span style="font-weight:400;font-size:12px;color:#6b7280">(separate from your styles above)</span></div>
-            <div style="font-size:12px;color:#6b7280;margin-bottom:10px;line-height:1.5">Entered once — these apply to every style. Optional (leave 0.00 if you don't charge extra). Only added to a quote when the customer picks supply + install.</div>
-            <div class="mqph-field mqph-field-inline"><label>Price you'd charge to INSTALL a 24" × 34.5" flat panel</label>
-              <input type="number" id="mqph-island-install-flat" step="0.01" min="0" placeholder="0.00" value="${flatVal}" oninput="mqphOnIslandInstallInput()"/>
-            </div>
-            <div class="mqph-field mqph-field-inline"><label>Price you'd charge to INSTALL a 24" × 34.5" decorative panel <span style="font-weight:400;color:#6b7280">(furniture kick install included)</span></label>
-              <input type="number" id="mqph-island-install-dec" step="0.01" min="0" placeholder="0.00" value="${decVal}" oninput="mqphOnIslandInstallInput()"/>
-            </div>
-            <button class="mqph-btn ${isDirty ? 'mqph-btn-primary' : 'mqph-btn-saved'}" id="mqph-island-install-save-btn" style="width:100%" onclick="mqphSaveIslandInstallRates()">${isDirty ? 'Save install prices →' : '✓ Install prices saved'}</button>
+          <div id="mqph-island-install-box" style="margin:6px 16px 16px">
+            <div class="mqis-h" style="font-size:14px">🔧 Installing panels <span style="font-weight:500;font-size:12px;color:#6b7280">— the same for every style</span></div>
+            <div class="mqis-sub">Labour for ONE 24" × 34.5" panel. Only added when the customer picks supply + install. Leave at 0 if you don't charge extra.</div>
+            <div class="mqis-row"><label><span>Install a flat panel</span></label><div class="mqis-money"><span>${CUR()}</span><input type="number" id="mqph-island-install-flat" step="0.01" min="0" placeholder="0.00" value="${flatVal}" oninput="mqphOnIslandInstallInput()"/></div></div>
+            <div class="mqis-row"><label><span>Install a decorative panel<small>Furniture kick install included</small></span></label><div class="mqis-money"><span>${CUR()}</span><input type="number" id="mqph-island-install-dec" step="0.01" min="0" placeholder="0.00" value="${decVal}" oninput="mqphOnIslandInstallInput()"/></div></div>
+            <button class="mqph-btn ${isDirty ? 'mqph-btn-primary' : 'mqph-btn-saved'}" id="mqph-island-install-save-btn" style="width:100%;margin-top:4px" onclick="mqphSaveIslandInstallRates()">${isDirty ? 'Save install prices →' : '✓ Install prices saved'}</button>
           </div>`;
           })()}
         </div>
