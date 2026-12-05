@@ -6425,7 +6425,7 @@ window.mqphGoToWizard = function() {
     // Custom pricing categories only show on the Cabinets/Both tabs.
     const customBlock = document.getElementById('mqph-scope-custom');
     // Kept when the shop has its own quote types — their steps live here too.
-    if (customBlock) customBlock.style.display = (countertopsOnly && !mqccQts().length) ? 'none' : '';
+    if (customBlock) customBlock.style.display = ''; // Dec 5: countertop shops get their own steps too
     const ctBlock = document.getElementById('mqph-scope-countertop');
     if (ctBlock) ctBlock.style.display = cabinetsOnly ? 'none' : '';
     // No built-in cabinet quote (Business info): island panels, the handles
@@ -6631,13 +6631,18 @@ window.mqphGoToWizard = function() {
     valance_lf: { label: 'Valance lin ft', short: 'per valance lin ft', group: 'From the quote', per: 'lin ft', word: 'ft of valance' },
     drawers:    { label: 'Number of drawers', short: 'per drawer', group: 'From the quote', per: 'drawer', word: 'drawers' },
     tallcabs:   { label: 'Number of tall cabinets', short: 'per tall cabinet', group: 'From the quote', per: 'tall cabinet', word: 'tall cabinets' },
+    ct_sqft:    { label: 'Countertop sq ft (from their countertop sizes)', short: 'per countertop sq ft', group: 'From the quote', per: 'sq ft', word: 'sq ft of countertop' },
+    ct_lf:      { label: 'Countertop lin ft (from their countertop sizes)', short: 'per countertop lin ft', group: 'From the quote', per: 'lin ft', word: 'lin ft of countertop' },
     pct:        { label: '% of the cabinet estimate', short: 'of cabinets', group: 'Percentage', sfx: '% of the cabinet estimate' },
     pct_all:    { label: '% of the cabinet estimate including extras', short: 'of cabinets + extras', group: 'Percentage', sfx: '% of cabinets + extras' },
     pct_cc:     { label: '% of one of your custom categories', short: 'of', group: 'Percentage', sfx: '% of that category' },
   };
   const MQCC_PCT = ['pct', 'pct_all', 'pct_cc'];
   // Hows that give a count another option can be priced on.
-  const MQCC_COUNTS = ['each', 'sqft', 'lft', 'opt', 'meas', 'base_lf', 'upper_lf', 'all_lf', 'island_lf', 'crown_lf', 'valance_lf', 'drawers', 'tallcabs'];
+  const MQCC_COUNTS = ['each', 'sqft', 'lft', 'opt', 'meas', 'base_lf', 'upper_lf', 'all_lf', 'island_lf', 'crown_lf', 'valance_lf', 'drawers', 'tallcabs', 'ct_sqft', 'ct_lf'];
+  // Dec 5 (Jordan): countertop steps live under qt 'ct' — they are NOT one of
+  // the shop's own quote types (no measurements of their own).
+  const mqccIsQtKey = qt => !!qt && qt !== 'ct';
   const MQCC_PLACES = [
     ['measuring', 'After “How to measure”'], ['si', 'After “Supply + install”'], ['selections', 'After cabinet materials & doors'],
     ['measurements', 'After cabinet measurements'], ['drawers', 'After drawers'], ['tallcabs', 'After tall cabinets'],
@@ -6660,6 +6665,11 @@ window.mqphGoToWizard = function() {
       out.push(['cc:' + c.id, `${'\u00a0\u00a0\u00a0'.repeat(depth)}↳ After ✨ ${c.name}`]);
       walk('cc:' + c.id, depth + 1);
     });
+    if (qt === 'ct') {
+      out.push(['measuring', 'After “How to measure”']); walk('measuring', 1);
+      out.push(['countertops', 'After the countertop sizes & materials (default)']); walk('countertops', 1);
+      return out;
+    }
     if (qt) {
       out.push(['si', 'At the start (right after the project type and measuring guide)']);
       walk('si', 1);
@@ -6673,12 +6683,14 @@ window.mqphGoToWizard = function() {
   }
   // A quote type's step only knows "at the start" or "after another step".
   function mqccAfterKey(c) {
+    if (c.qt === 'ct') { const a = c.after || 'countertops'; return /^cc:/.test(a) || a === 'measuring' ? a : 'countertops'; }
     const a = c.after || 'specialty';
     if (c.qt && !/^cc:/.test(a)) return a === 'specialty' ? 'specialty' : 'si';
     return a;
   }
   function mqccPlaceLabel(after, qt) {
     if (/^cc:/.test(after || '')) { const c = mqccCats().find(x => x.id === after.slice(3)); return 'After ✨ ' + (c ? c.name : 'a removed step'); }
+    if (qt === 'ct') return after === 'measuring' ? 'After “How to measure”' : 'After the countertop sizes & materials';
     if (qt) return after === 'specialty' ? 'After Details & Selections' : 'At the start';
     return ((MQCC_PLACES.find(x => x[0] === after) || ['', 'After Details & Selections'])[1]).replace(' (default)', '');
   }
@@ -6688,7 +6700,7 @@ window.mqphGoToWizard = function() {
     try { cfg = JSON.parse(mqccShopFields()['Hidden widget tabs'] || 'null'); } catch(e) { cfg = null; }
     return (cfg && Array.isArray(cfg.quoteTypes)) ? cfg.quoteTypes.filter(q => q && /^qt_[a-z0-9]+$/i.test(String(q.id || ''))) : [];
   }
-  function mqccQtName(qt) { const q = mqccQts().find(x => x.id === qt); return q ? q.name : ''; }
+  function mqccQtName(qt) { if (qt === 'ct') return 'Countertops'; const q = mqccQts().find(x => x.id === qt); return q ? q.name : ''; }
   const MQCC_TIE_CATS = [['door', 'Door style'], ['material', 'Box material'], ['drawer', 'Drawer type'], ['hinge', 'Hinges'], ['crown', 'Crown moulding'], ['valance', 'Valance']];
   let mqccEditCat = null;   // category id being edited in the settings modal (null = new)
   let mqccEditItem = null;  // { cid, id } option being edited (id null = new)
@@ -6746,7 +6758,7 @@ window.mqphGoToWizard = function() {
   function mqccCatMeasBox() {
     const box = document.getElementById('mqcc-cat-measbox'); if (!box) return;
     const qt = (document.getElementById('mqcc-cat-qt') || {}).value || '';
-    if (!qt) { box.style.display = 'none'; return; }
+    if (!mqccIsQtKey(qt)) { box.style.display = 'none'; return; }
     const ms = mqccMeasOf(qt);
     const nmEl = document.getElementById('mqcc-cat-name');
     const hot = MQCC_NUMQ.test((nmEl || {}).value || '');
@@ -6963,7 +6975,6 @@ window.mqphGoToWizard = function() {
   function mqccItemRooms(r) { let v = []; try { v = JSON.parse((r && r.fields && r.fields['Visible rooms']) || '[]'); } catch (e) { v = []; } return Array.isArray(v) ? v : []; }
   function mqccFStepOk(c) {
     const f = mqccF(), k = mqccFKey(), room = mqccFRoom();
-    if (k === 'ct') return false;
     if (k !== null && (c.qt || '') !== k) return false;
     if (room && (mqccCatRoomsHidden()[c.id] || []).includes(room)) return false;
     const stepPro = !!c.proOnly || mqccQtIsPro(c.qt);
@@ -7072,11 +7083,11 @@ window.mqphGoToWizard = function() {
     const wiz = document.getElementById('mqph-wizard-row');
     if (wiz) { const cab = !mqphComputeTabScope().countertopsOnly; wiz.style.display = cab && (k === '' || (k === null && !mqccFLiveQts().length)) ? 'flex' : 'none'; }
     if (k === 'ct') {
-      // Countertops: only the countertop pricing (custom steps live on the
-      // cabinet side and your own quote types).
+      // Countertops: the countertop pricing + its own custom steps (Dec 5).
       const ctb = document.getElementById('mqph-scope-countertop');
       host.querySelectorAll('.mqph-cat-block, [id^="mqph-scope-"], .mq-pricing-hardware-note').forEach(e => {
         if (e === bar || e === ctb || (ctb && (ctb.contains(e) || e.contains(ctb)))) return;
+        if (custom && (e === custom || custom.contains(e) || e.contains(custom))) return;
         e.style.display = 'none';
       });
       document.querySelectorAll('.mq-pricing-hardware-note').forEach(e => { e.style.display = 'none'; });
@@ -7142,10 +7153,11 @@ window.mqphGoToWizard = function() {
     try { const tc = JSON.parse(mqccShopFields()['Hidden widget tabs'] || 'null'); if (tc && tc.business && Array.isArray(tc.business.trades)) bizTrades = tc.business.trades; } catch(e) {}
     const qtsOff = typeof window.mqQtsNotOffered === 'function' ? window.mqQtsNotOffered(mqccShopFields())
       : new Set(qtsAll.filter(q => q.on === false && (q.offByTrade || (q.trade && bizTrades && !bizTrades.includes(q.trade)))).map(q => q.id));
-    const groupOf = c => c.qt ? (qtsOff.has(c.qt) ? '__off' : (qtsAll.some(q => q.id === c.qt) ? c.qt : '__gone')) : '';
-    const groupKeys = ['', ...qtsAll.filter(q => !qtsOff.has(q.id)).map(q => q.id), '__gone'];
+    const groupOf = c => c.qt === 'ct' ? 'ct' : c.qt ? (qtsOff.has(c.qt) ? '__off' : (qtsAll.some(q => q.id === c.qt) ? c.qt : '__gone')) : '';
+    const ctOffered = !mqphComputeTabScope().cabinetsOnly;
+    const groupKeys = ['', ...(ctOffered || cats.some(c => c.qt === 'ct') ? ['ct'] : []), ...qtsAll.filter(q => !qtsOff.has(q.id)).map(q => q.id), '__gone'];
     const offNames = qtsAll.filter(q => qtsOff.has(q.id)).map(q => q.name);
-    const groupLabel = k => k === '' ? 'Cabinets (Cabinets only &amp; Cabinets + countertops)' : (k === '__gone' ? 'A deleted quote type — not showing anywhere' : '🗂️ ' + mqccEsc(mqccQtName(k)) + ((qtsAll.find(q => q.id === k) || {}).on === false ? ' <span style="font-weight:700;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:1px 8px;letter-spacing:0;text-transform:none">Off — not on your widget yet</span>' : ''));
+    const groupLabel = k => k === 'ct' ? 'Countertops (Countertops only &amp; Cabinets + countertops)' : k === '' ? 'Cabinets (Cabinets only &amp; Cabinets + countertops)' : (k === '__gone' ? 'A deleted quote type — not showing anywhere' : '🗂️ ' + mqccEsc(mqccQtName(k)) + ((qtsAll.find(q => q.id === k) || {}).on === false ? ' <span style="font-weight:700;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:1px 8px;letter-spacing:0;text-transform:none">Off — not on your widget yet</span>' : ''));
     const blockOf = (c, ci, stepNo) => {
       const key = c.id;
       const allItems = mqccItems(c.id);
@@ -7214,7 +7226,7 @@ window.mqphGoToWizard = function() {
         </div>
       </div>`;
     };
-    const catBlocks = qtsAll.length || cats.some(c => c.qt)
+    const catBlocks = qtsAll.length || cats.some(c => c.qt) || ctOffered
       ? groupKeys.map(k => {
           const fk = mqccFKey();
           if (fk !== null && k !== fk) return '';
@@ -7226,7 +7238,7 @@ window.mqphGoToWizard = function() {
           // Nov 21 (Jordan): a second "+ New step" after the last step, so you
           // don't have to scroll back up to add one.
           const footBtn = k !== '__gone' ? `<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="mqph-btn mqph-btn-primary mqph-btn-sm mqcc-ns-foot" data-g="${k}" onclick="window._mqccNewCatQt='${k}';mqccOpenCat(null)">+ New step</button></div>` : '';
-          if (k && k !== '__gone') {
+          if (k && k !== '__gone' && k !== 'ct') {
             // Each quote type in its own coloured box (same colour as on My
             // Products), with a Hide / Show toggle (Jordan, Nov 2026).
             const q = qtsAll.find(x => x.id === k) || {};
@@ -7249,7 +7261,8 @@ window.mqphGoToWizard = function() {
           // (and its "+ New step"), so a shop with no cabinet steps yet could
           // never add one while filtered. It now shows whenever the filter
           // includes Cabinets.
-          if (!list.length && !(k === '' && mqccIsCab() && (!mqccFActive() || mqccFKey() === ''))) return '';
+          if (!list.length && !(k === '' && mqccIsCab() && (!mqccFActive() || mqccFKey() === '')) && !(k === 'ct' && ctOffered && (!mqccFActive() || mqccFKey() === 'ct'))) return '';
+          if (k === 'ct') return `<div data-mqcc-group="ct">` + head + (list.length ? list.map(c => blockOf(c, cats.indexOf(c))).join('') + footBtn : `<div style="font-size:12px;color:#6b7280;margin:4px 0 8px">No countertop steps yet — click <strong>+ New step</strong> to add one, e.g. old countertop removal, plumbing disconnect or delivery. It shows on your Countertops and Cabinets + countertops tabs.</div>`) + `</div>`;
           return `<div data-mqcc-group="${k}">` + head + (list.length ? list.map(c => blockOf(c, cats.indexOf(c))).join('') + footBtn : `<div style="font-size:12px;color:#6b7280;margin:4px 0 8px">No cabinet steps yet — click <strong>+ New step</strong> to add one (it shows on your Cabinets and Cabinets + countertops tabs).</div>`) + `</div>`;
         }).join('')
       : cats.filter(mqccFStepOk).map(c => blockOf(c, cats.indexOf(c))).join('') + (cats.length ? `<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="mqph-btn mqph-btn-primary mqph-btn-sm mqcc-ns-foot" data-g="__flat" onclick="mqccOpenCat(null)">+ New step</button></div>` : '');
@@ -7563,17 +7576,19 @@ window.mqphGoToWizard = function() {
     // choice -- unless it's editing an old cabinet-side step (Nov 2026).
     const noCab = mqphComputeTabScope().countertopsOnly && qts.length > 0;
     const fk = mqccFKey();
-    const curQt = c ? (c.qt || '') : (window._mqccNewCatQt || (fk && fk !== 'ct' ? fk : '') || (noCab ? qts[0].id : ''));
+    const curQt = c ? (c.qt || '') : (window._mqccNewCatQt || (fk || '') || (mqphComputeTabScope().countertopsOnly ? 'ct' : '') || (noCab ? qts[0].id : ''));
     window._mqccNewCatQt = '';
     // Only quotes the shop actually offers (+ the one this step is in);
     // shown as a plain name with a "Move to another quote" link (Nov 18).
     const qOff = typeof window.mqQtsNotOffered === 'function' ? window.mqQtsNotOffered(mqccShopFields()) : new Set();
     const qtsPick = qts.filter(q => q.id === curQt || !qOff.has(q.id));
-    qtSel.innerHTML = (noCab && curQt ? '' : `<option value="">Cabinets (Cabinets only and Cabinets + countertops)</option>`)
+    const ctOk = !mqphComputeTabScope().cabinetsOnly || curQt === 'ct';
+    qtSel.innerHTML = (noCab && curQt ? '' : (mqphComputeTabScope().countertopsOnly && curQt !== '' ? '' : `<option value="">Cabinets (Cabinets only and Cabinets + countertops)</option>`))
+      + (ctOk ? `<option value="ct">Countertops (Countertops only and Cabinets + countertops)</option>` : '')
       + qtsPick.map(q => `<option value="${q.id}">${mqccEsc(q.name)}${q.on === false ? ' (turned off)' : ''}${q.proOnly ? ' — Pro only' : ''}</option>`).join('')
-      + (curQt && !qts.some(q => q.id === curQt) ? `<option value="${mqccEsc(curQt)}">A deleted quote type (not showing anywhere)</option>` : '');
+      + (curQt && curQt !== 'ct' && !qts.some(q => q.id === curQt) ? `<option value="${mqccEsc(curQt)}">A deleted quote type (not showing anywhere)</option>` : '');
     qtSel.value = curQt;
-    mqccShow('mqcc-cat-qt-wrap', qts.length > 0 || !!curQt);
+    mqccShow('mqcc-cat-qt-wrap', qts.length > 0 || !!curQt || qtSel.options.length > 1);
     const qn = document.getElementById('mqcc-cat-qt-name'), qf = document.getElementById('mqcc-cat-qt-fixed'), qp = document.getElementById('mqcc-cat-qt-pick'), qm = document.getElementById('mqcc-cat-qt-move');
     if (qn) qn.textContent = qtSel.selectedIndex >= 0 ? qtSel.options[qtSel.selectedIndex].text : '';
     if (qf) qf.style.display = 'flex';
@@ -7609,7 +7624,7 @@ window.mqphGoToWizard = function() {
       // New step (or moved to another quote): default to the end of the
       // steps after Details & Selections — or a quote type's last step — so
       // adding several in a row keeps them in the order they were made.
-      const start = qt ? 'si' : 'specialty';
+      const start = qt === 'ct' ? 'countertops' : qt ? 'si' : 'specialty';
       const k = places.findIndex(x => x[0] === start);
       let v = start;
       for (let n = k + 1; n < places.length && /^cc:/.test(places[n][0]); n++) v = places[n][0];
@@ -7627,7 +7642,7 @@ window.mqphGoToWizard = function() {
   function mqccQtRooms(qt) {
     let rooms = [];
     try { rooms = JSON.parse(mqccShopFields()['Room types'] || '[]'); } catch(e) { rooms = []; }
-    return (Array.isArray(rooms) ? rooms : []).filter(r => r && r.id && (qt ? r.forQt === qt : (!r.forQt && !r.forCountertops)));
+    return (Array.isArray(rooms) ? rooms : []).filter(r => r && r.id && (qt === 'ct' ? (!!r.forCountertops && !r.forQt) : qt ? r.forQt === qt : (!r.forQt && !r.forCountertops)));
   }
   function mqccCatRoomsFill() {
     const wrap = document.getElementById('mqcc-cat-rooms-wrap'), box = document.getElementById('mqcc-cat-rooms');
@@ -7773,7 +7788,7 @@ window.mqphGoToWizard = function() {
     const qt = (document.getElementById('mqcc-cat-qt') || {}).value || '';
     const editing = !!mqccEditCat;
     let kind = document.getElementById('mqcc-cat-kind').value;
-    if (!qt && kind === 'meas' && !editing) kind = document.getElementById('mqcc-cat-kind').value = 'choices';
+    if (!mqccIsQtKey(qt) && kind === 'meas' && !editing) kind = document.getElementById('mqcc-cat-kind').value = 'choices';
     const meas = kind === 'meas';
     const show = (id, on) => { const e = document.getElementById(id); if (e) e.style.setProperty('display', on ? '' : 'none', 'important'); };
     show('mqcc-cat-kind-wrap', !!qt);
@@ -7820,7 +7835,8 @@ window.mqphGoToWizard = function() {
   function mqccRowHows() {
     const qt = (document.getElementById('mqcc-cat-qt') || {}).value || '';
     const out = [['flat', 'flat price'], ['later', 'no price — a later step prices it'], ['each', 'per item'], ['sqft', 'per sq ft (they enter it)'], ['lft', 'per lin ft (they enter it)']];
-    if (qt) mqccMeasOf(qt).forEach(m => out.push(['meas:' + m.id, `per ${mqccMeasUnit(m).replace(/s$/, '')} of ${m.label}`]));
+    if (qt === 'ct') out.push(['ct_sqft', 'per sq ft of their countertops'], ['ct_lf', 'per lin ft of their countertops']);
+    if (mqccIsQtKey(qt)) mqccMeasOf(qt).forEach(m => out.push(['meas:' + m.id, `per ${mqccMeasUnit(m).replace(/s$/, '')} of ${m.label}`]));
     // Dec 2026 (Jordan): the percentage ways too, same as the full option editor.
     if (!qt) { out.push(['pct', '% of the cabinet estimate']); out.push(['pct_all', '% of cabinets + extras']); }
     else out.push(['pct_all', '% of everything else in this quote']);
@@ -7833,9 +7849,9 @@ window.mqphGoToWizard = function() {
   // it shows there too; the option rows' price menus pick it up instantly.
   function mqccMaddSync() {
     const qt = (document.getElementById('mqcc-cat-qt') || {}).value || '';
-    const bar = document.getElementById('mqcc-madd-bar'); if (bar) bar.style.display = qt ? 'inline-flex' : 'none';
-    if (!qt) { ['mqcc-madd', 'mqcc-madd-help', 'mqcc-madd-ok', 'mqcc-medit'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = 'none'; }); }
-    const eb = document.getElementById('mqcc-medit-btn'); if (eb) eb.style.display = qt && mqccMeasOf(qt).length ? '' : 'none';
+    const bar = document.getElementById('mqcc-madd-bar'); if (bar) bar.style.display = mqccIsQtKey(qt) ? 'inline-flex' : 'none';
+    if (!mqccIsQtKey(qt)) { ['mqcc-madd', 'mqcc-madd-help', 'mqcc-madd-ok', 'mqcc-medit'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = 'none'; }); }
+    const eb = document.getElementById('mqcc-medit-btn'); if (eb) eb.style.display = mqccIsQtKey(qt) && mqccMeasOf(qt).length ? '' : 'none';
   }
   // Dec 1 (Jordan): edit the quote's existing measurements right here in the
   // step box (rename, sq ft / lin ft / count, what's counted, delete unused) —
@@ -7935,7 +7951,7 @@ window.mqphGoToWizard = function() {
   };
   window.mqccMaddClose = function() { const b = document.getElementById('mqcc-madd'); if (b) b.style.display = 'none'; };
   window.mqccMaddSave = async function() {
-    const qt = (document.getElementById('mqcc-cat-qt') || {}).value || ''; if (!qt) return;
+    const qt = (document.getElementById('mqcc-cat-qt') || {}).value || ''; if (!mqccIsQtKey(qt)) return;
     const label = document.getElementById('mqcc-madd-name').value.trim();
     const type = document.getElementById('mqcc-madd-type').value;
     const unit = document.getElementById('mqcc-madd-unit').value.trim();
@@ -8105,7 +8121,7 @@ window.mqphGoToWizard = function() {
   async function mqccSaveCatRun() {
     const name = document.getElementById('mqcc-cat-name').value.trim();
     if (!name) { alert('Give this step a heading.'); return; }
-    const kind = document.getElementById('mqcc-cat-kind').value === 'meas' && ((document.getElementById('mqcc-cat-qt') || {}).value || '') ? 'meas' : 'choices';
+    const kind = document.getElementById('mqcc-cat-kind').value === 'meas' && mqccIsQtKey((document.getElementById('mqcc-cat-qt') || {}).value || '') ? 'meas' : 'choices';
     const mType = document.getElementById('mqcc-cat-mtype').value;
     const mUnit = document.getElementById('mqcc-cat-munit').value.trim();
     if (kind === 'meas' && mType === 'count' && !mUnit) { alert('Say what\'s counted, e.g. doors.'); return; }
@@ -8137,7 +8153,7 @@ window.mqphGoToWizard = function() {
       required: document.getElementById('mqcc-cat-required').checked,
       showIf: document.getElementById('mqcc-cat-showif').value || '',
       proOnly: document.getElementById('mqcc-cat-pro').checked,
-      after: document.getElementById('mqcc-cat-after').value || 'specialty',
+      after: document.getElementById('mqcc-cat-after').value || (((document.getElementById('mqcc-cat-qt') || {}).value || '') === 'ct' ? 'countertops' : 'specialty'),
     };
     const qtPick = document.getElementById('mqcc-cat-qt') ? (document.getElementById('mqcc-cat-qt').value || '') : '';
     const roomPick = mqccCatRoomsRead();
@@ -8366,18 +8382,18 @@ window.mqphGoToWizard = function() {
     ccSel.value = cfg.pctCc && sameQuoteCats.some(cc => cc.id === cfg.pctCc) ? cfg.pctCc : cid;
     // A quote type has no cabinets: nothing to price off cabinet footage,
     // drawers or doors, and nothing to link to.
-    const inQt = !!c.qt;
+    const inQt = mqccIsQtKey(c.qt), inCt = c.qt === 'ct';
     const measList = inQt ? mqccMeasOf(c.qt) : [];
     const measSel = document.getElementById('mqcc-item-meas');
     measSel.innerHTML = measList.length ? measList.map(m => `<option value="${m.id}">${mqccEsc(m.label)} (${mqccEsc(mqccMeasUnit(m))})</option>`).join('') : '<option value="">No measurements yet — add them on Project types → this quote → Measurements</option>';
     if (cfg.meas && measSel.querySelector(`option[value="${cfg.meas}"]`)) measSel.value = cfg.meas;
     const CAB_HOWS = ['base_lf', 'upper_lf', 'all_lf', 'island_lf', 'crown_lf', 'valance_lf', 'drawers', 'tallcabs', 'pct'];
     const howSel = document.getElementById('mqcc-item-how');
-    [...howSel.querySelectorAll('option')].forEach(o => { const off = (inQt && CAB_HOWS.includes(o.value)) || (!inQt && o.value === 'meas'); o.hidden = off; o.disabled = off; });
-    if (!inQt && howSel.value === 'meas') howSel.value = 'flat';
+    [...howSel.querySelectorAll('option')].forEach(o => { const off = ((inQt || inCt) && CAB_HOWS.includes(o.value)) || (!inQt && o.value === 'meas') || (!inCt && /^ct_/.test(o.value)); o.hidden = off; o.disabled = off; });
+    if ((!inQt && howSel.value === 'meas') || (!inCt && /^ct_/.test(howSel.value)) || ((inQt || inCt) && CAB_HOWS.includes(howSel.value))) howSel.value = 'flat';
     [...howSel.querySelectorAll('optgroup')].forEach(g => { g.hidden = [...g.children].every(o => o.hidden); });
     const pctAllOpt = howSel.querySelector('option[value="pct_all"]');
-    if (pctAllOpt) pctAllOpt.textContent = inQt ? '% of everything else in this quote' : MQCC_HOW.pct_all.label;
+    if (pctAllOpt) pctAllOpt.textContent = inQt ? '% of everything else in this quote' : inCt ? '% of the countertop estimate including extras' : MQCC_HOW.pct_all.label;
     // Show the real names next to the generic choices, e.g.
     // "% of one of your custom categories (Fence style, Height, Gates…)".
     // A dropdown list can't be styled per word, so it's plain text, cut to fit.
@@ -9003,7 +9019,7 @@ window.mqphGoToWizard = function() {
       const base = name;
       while (names.has(name.toLowerCase())) name = `${base} ${n++}`;
       const places = mqccPlaceList(null, qt);
-      const start = qt ? 'si' : 'specialty';
+      const start = qt === 'ct' ? 'countertops' : qt ? 'si' : 'specialty';
       let after = start;
       for (let k = places.findIndex(x => x[0] === start) + 1; k > 0 && k < places.length && /^cc:/.test(places[k][0]); k++) after = places[k][0];
       const cat = Object.assign({ id: newCid }, st.cat || {}, { name, after });

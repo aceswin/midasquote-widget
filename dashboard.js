@@ -8767,7 +8767,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
   // types also use are listed unticked, so the owner can choose. Steps left
   // showing for NO project type (from earlier deletes) are found too.
   function mqPtGroupRooms(qt, rooms) {
-    return (rooms || window._mqRooms || []).filter(r => r && r.id && (qt ? r.forQt === qt : (!r.forQt && !r.forCountertops)));
+    return (rooms || window._mqRooms || []).filter(r => r && r.id && (qt === 'ct' ? (!!r.forCountertops && !r.forQt) : qt ? r.forQt === qt : (!r.forQt && !r.forCountertops)));
   }
   function mqPtStepRooms(c, rooms) {
     const cr = mqJsonObj((window._mqShopRecord || {}).fields['Category rooms'], {}) || {};
@@ -8879,7 +8879,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     const offered = new Set(mqQuoteTypesOf(window._mqShopRecord.fields).map(q => q.id));
     mqPtCats().forEach(c => {
       const qt = c.qt || '';
-      if (qt && !offered.has(qt)) return;
+      if (qt && qt !== 'ct' && !offered.has(qt)) return;
       if (!mqPtGroupRooms(qt, rooms).length) return; // a quote with no project types at all: leave it alone
       const sr = mqPtStepRooms(c, rooms);
       if (!sr.length) { out.push({ kind: 'step', id: c.id, qt, label: `Step: ${c.name || 'Untitled'}`, note: 'Doesn\'t show for any of your project types.', checked: true }); return; }
@@ -13338,7 +13338,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     content.querySelectorAll('.mq-prod-qtgroup[data-qt]').forEach(g => hide(g, (S.k !== 'all' && g.dataset.qt !== S.k) || (wOnly && qtPro(g.dataset.qt))));
     content.querySelectorAll('.mq-product-category-card[data-mq-cat]').forEach(card => {
       const inQt = card.closest('.mq-prod-qtgroup');
-      const isCt = card.dataset.mqCat === 'countertop';
+      const isCt = card.dataset.mqCat === 'countertop' || (ccs || []).some(x => x && x.id === card.dataset.mqCat && x.qt === 'ct');
       if (!inQt && S.k !== 'all' && !(S.k === 'cab' && !isCt) && !(S.k === 'ct' && isCt)) { hide(card, true); return; }
       if (!inQt && !isCt && cabOff) { hide(card, true); return; }
       hide(card, !!(S.room && (catRooms[card.dataset.mqCat] || []).includes(S.room)) || (wOnly && stepPro(card.dataset.mqCat)));
@@ -13442,6 +13442,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     const customCats = mqCustomCatsOf(shopRecord);
     const qtNames = {};
     mqQuoteTypesOf(shopRecord.fields).forEach(q => { qtNames[q.id] = q.name; });
+    qtNames.ct = 'Countertops';
     customCats.forEach(c => {
       CAT_DISPLAY[c.id] = { title: '✨ ' + mqEscHtml(c.name) + (c.qt && qtNames[c.qt] ? ' <span style="font-size:10px;font-weight:700;color:#8a6510;background:#fbf3df;border-radius:10px;padding:1px 7px;vertical-align:2px">' + mqEscHtml(qtNames[c.qt]) + '</span>' : '') + (c.proOnly ? ' <span style="font-size:10px;font-weight:700;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:1px 7px;vertical-align:middle">⚡ Pro only</span>' : ''), emoji: '✨' };
       CAT_DISPLAY_NAMES[c.id] = c.name;
@@ -14467,7 +14468,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
             // Group each quote type's steps in its own coloured box with a
             // heading, so Windows & doors' "Extras" can't be mixed up with
             // Garage doors' (Jordan, Nov 2026). Cabinet / shared steps first.
-            const qtOfCat = {}; customCats.forEach(c => { if (c.qt) qtOfCat[c.id] = c.qt; });
+            const qtOfCat = {}; customCats.forEach(c => { if (c.qt && c.qt !== 'ct') qtOfCat[c.id] = c.qt; }); // countertop steps sit with the built-in sections
             const loose = catsOrdered.filter(c => !qtOfCat[c]);
             const PAL = window.MQ_QT_PAL;
             const shut = window._mqProdQtShut || (window._mqProdQtShut = new Set());
@@ -16769,7 +16770,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
   // (not Pro-only), in their Pricing tab order.
   function mqShowroomPricedCustomIds() {
     const liveQts = mqQuoteTypesOf((window._mqShopRecord || {}).fields).filter(q => q.on !== false && !q.proOnly).map(q => q.id);
-    return mqCustomCatsOf(window._mqShopRecord).filter(c => !c.proOnly && (!c.qt || liveQts.includes(c.qt))).map(c => c.id);
+    return mqCustomCatsOf(window._mqShopRecord).filter(c => !c.proOnly && (!c.qt || c.qt === 'ct' || liveQts.includes(c.qt))).map(c => c.id);
   }
 
   // Currently-showing items for one priced/specialty category — has a
@@ -24787,7 +24788,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const howTxt = (r, c) => {
       if (c.later) return 'priced later';
       const p = '$' + (r.fields.Rate || 0);
-      const m = { flat: p + ' flat', each: p + ' per ' + (c.unit || 'item'), sqft: p + ' per sq ft (entered)', lft: p + ' per lin ft (entered)', pct: (r.fields.Rate || 0) + '% of cabinets', pct_all: (r.fields.Rate || 0) + '% of everything', pct_cc: (r.fields.Rate || 0) + '% of another step' };
+      const m = { ct_sqft: p + ' per countertop sq ft', ct_lf: p + ' per countertop lin ft', flat: p + ' flat', each: p + ' per ' + (c.unit || 'item'), sqft: p + ' per sq ft (entered)', lft: p + ' per lin ft (entered)', pct: (r.fields.Rate || 0) + '% of cabinets', pct_all: (r.fields.Rate || 0) + '% of everything', pct_cc: (r.fields.Rate || 0) + '% of another step' };
       if (c.how === 'meas') { let mm = null; qts.forEach(q => (q.measures || []).forEach(x => { if (x.id === c.meas) mm = x; })); return p + ' per unit of ' + (mm ? mm.label : 'a measurement') + ' (that number is typed on a "Let\'s get your measurements" page after this step — not in this step; normal)'; }
       return m[c.how] || (p + ' ' + (c.how || ''));
     };
@@ -24879,7 +24880,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     if (focus === 'overview' || (focus !== 'all' && !want('cabinets') && !want('countertops') && !want('specialty') && !fq)) {
       lines.push(`\nOVERVIEW (one line per quote). For full detail of one, call get_shop_setup again with focus = its id, or "cabinets", "countertops", "specialty":`);
       if (biz.cab) lines.push(`  • Cabinets (existing_id "") — ${rooms.filter(r => r && !r.forQt && !r.forCountertops).length} project types, ${li.filter(r => ['material', 'door', 'drawer', 'hinge', 'install', 'zone', 'trim', 'tall_cabinet'].includes(r.fields.Category)).length} built-in price items, ${cats.filter(c => !c.qt).length} custom steps. For cabinet prices, islands, drawers, install etc. call get_shop_setup with focus "cabinets".`);
-      if (biz.ct) lines.push(`  • Countertops — ${rooms.filter(r => r && r.forCountertops).length} project types, ${li.filter(r => r.fields.Category === 'countertop').length} materials`);
+      if (biz.ct) lines.push(`  • Countertops (existing_id "ct") — ${rooms.filter(r => r && r.forCountertops).length} project types, ${li.filter(r => r.fields.Category === 'countertop').length} materials, ${cats.filter(c => c.qt === 'ct').length} custom steps`);
       qts.forEach(q => { const mine = cats.filter(c => c.qt === q.id); lines.push(`  • ${q.name} (id "${q.id}")${q.on === false ? ' — OFF' : ''}${q.proOnly ? ' — Pro only' : ''}${q.trade ? ' — trade ' + tradeLabel(q.trade) : ''}: ${rooms.filter(r => r && r.forQt === q.id).length} project types, ${mine.length} steps, ${li.filter(r => mine.some(c => c.id === r.fields.Category)).length} options, ${(q.measures || []).length} measurements`); });
     }
     if (biz.cab && want('cabinets')) {
@@ -24915,7 +24916,10 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         if (bs.length) parts.push('backsplash: ' + bs.map(b => `${b.label || (b.heightIn + '"')} ${mqAiMoney(b.supplyRate)}+${mqAiMoney(b.installRate)} install /sq ft`).join(', '));
         if (co.length) parts.push('cutouts: ' + co.map(c => `${c.label} ${mqAiMoney(c.rate)}`).join(', '));
         if (parts.length) lines.push(`    ${m.fields.Name} extras — ${parts.join(' · ')}`);
-      });
+      });      lines.push('  Countertop custom steps (quote_id / existing_id "ct" — they show on Countertops only AND Cabinets + countertops, right after the countertop sizes; options can be priced per countertop sq ft / lin ft):');
+      const ccs = cats.filter(c => c.qt === 'ct');
+      if (!ccs.length) lines.push('  (none)');
+      ccs.forEach(c => lines.push(stepTxt(c, ctr)));
     }
     qts.forEach(q => {
       if (!want(q.id)) return;
@@ -24986,12 +24990,14 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const f = window._mqShopRecord.fields; const nm = s => String(s || '').trim().toLowerCase();
     if (id === '' || id == null || nm(id) === 'cabinets') return { id: '', name: 'Cabinets', cab: true };
     const q = mqQuoteTypesOf(f).find(x => x.id === id || nm(x.name) === nm(id));
+    // Dec 5: the built-in Countertops quote has its own steps (qt 'ct').
+    if (id === 'ct' || (!q && nm(id) === 'countertops')) return { id: 'ct', name: 'Countertops', cab: true, ct: true };
     return q ? { id: q.id, name: q.name, q } : null;
   }
   function mqAiCats(qtId) { let c = mqJsonObj(window._mqShopRecord.fields['Custom categories'], []); if (!Array.isArray(c)) c = []; return c.filter(x => (x.qt || '') === (qtId || '')); }
   function mqAiRoomsOf(qtId) {
     const f = window._mqShopRecord.fields; const rooms = (window._mqRooms || mqJsonObj(f['Room types'], [])) || [];
-    return qtId ? rooms.filter(r => r && r.forQt === qtId) : rooms.filter(r => r && !r.forQt && !r.forCountertops);
+    return qtId === 'ct' ? rooms.filter(r => r && r.forCountertops && !r.forQt) : qtId ? rooms.filter(r => r && r.forQt === qtId) : rooms.filter(r => r && !r.forQt && !r.forCountertops);
   }
   const MQAI_ACT = {
     propose_lead_cleanup: {
@@ -25177,7 +25183,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         const pool = inp.countertops ? all.filter(r => r && r.forCountertops) : mqAiRoomsOf(Q.id);
         const rows = [], warn = [];
         // % adjustments + island settings (Dec 2026: cabinets & countertops too).
-        const kind = inp.countertops ? 'ct' : (Q.cab ? 'cab' : 'qt');
+        const kind = (inp.countertops || Q.ct) ? 'ct' : (Q.cab ? 'cab' : 'qt');
         const ADJ = kind === 'cab' ? [['base_materials', 'materialAdjPct', 'Base materials %'], ['upper_materials', 'upperMaterialAdjPct', 'Upper materials %'], ['islands', 'islandMaterialAdjPct', 'Islands %'], ['install', 'installAdjPct', 'Install %'], ['total', 'totalAdjPct', 'Total %']]
           : [['materials', 'materialAdjPct', 'Materials %'], ['install', 'installAdjPct', 'Install %'], ['total', 'totalAdjPct', 'Total %']];
         const adjCh = (r, ch, rws) => {
@@ -26130,21 +26136,24 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     if (q.new_name && !qts.some(x => nm(x.name) === nm(q.new_name))) { isNew = true; }
     else {
       const want = q.existing_id != null && q.existing_id !== '' ? q.existing_id : (q.new_name ? (qts.find(x => nm(x.name) === nm(q.new_name)) || {}).id : '');
-      if (want) { qt = qts.find(x => x.id === want) || qts.find(x => nm(x.name) === nm(want)); if (!qt) { warn.push("Couldn't find that quote type."); fatal = true; } else qtId = qt.id; }
+      if (want) { qt = qts.find(x => x.id === want) || qts.find(x => nm(x.name) === nm(want)); if (!qt && (want === 'ct' || nm(want) === 'countertops')) qtId = 'ct'; else if (!qt) { warn.push("Couldn't find that quote type."); fatal = true; } else qtId = qt.id; }
     }
+    const ctQ = qtId === 'ct';
+    if (ctQ && !(mqBizOf(f) || {}).ct) { warn.push('This shop has no Countertops quote.'); fatal = true; }
     const cabinets = !isNew && !qtId;
+    const builtin = cabinets || ctQ;
     if (cabinets && !(mqBizOf(f) || {}).cab) { warn.push('This shop has no Cabinets quote.'); fatal = true; }
-    const quoteLabel = isNew ? `new quote "${String(q.new_name).trim()}"` : cabinets ? 'Cabinets quote' : `"${qt ? qt.name : ''}"`;
-    const existingRooms = isNew ? [] : cabinets ? rooms.filter(r => r && !r.forQt && !r.forCountertops) : rooms.filter(r => r && r.forQt === qtId);
+    const quoteLabel = isNew ? `new quote "${String(q.new_name).trim()}"` : cabinets ? 'Cabinets quote' : ctQ ? 'Countertops quote' : `"${qt ? qt.name : ''}"`;
+    const existingRooms = isNew ? [] : cabinets ? rooms.filter(r => r && !r.forQt && !r.forCountertops) : ctQ ? rooms.filter(r => r && r.forCountertops && !r.forQt) : rooms.filter(r => r && r.forQt === qtId);
     let newRooms = (inp.project_types || []).filter(r => r && String(r.name || '').trim()).map(r => ({ name: String(r.name).trim().slice(0, 60), description: String(r.description || '').slice(0, 300), measureText: String(r.how_to_measure || '').slice(0, 2000) }));
-    if (cabinets && newRooms.length) { warn.push('Cabinet project types are added on the Project types page — skipped here.'); newRooms = []; }
+    if (builtin && newRooms.length) { warn.push((ctQ ? 'Countertop' : 'Cabinet') + ' project types are added on the Project types page — skipped here.'); newRooms = []; }
     newRooms = newRooms.filter(r => !existingRooms.some(x => nm(x.name) === nm(r.name)));
     if (isNew && !newRooms.length) newRooms = [{ name: String(q.new_name).trim().slice(0, 60), description: '', measureText: '' }];
     const allRooms = [...existingRooms.map(r => ({ id: r.id, name: r.name })), ...newRooms.map((r, i) => ({ tmp: 'new' + i, name: r.name }))];
     const meas = (inp.measurements || []).filter(m => m && String(m.label || '').trim()).map(m => ({ key: String(m.key || m.label), label: String(m.label).trim().slice(0, 50), type: ['sqft', 'lft', 'count'].includes(m.type) ? m.type : 'sqft', unit: m.type === 'count' ? String(m.count_what || 'items').slice(0, 30) : '' }));
-    if (cabinets && meas.length) { warn.push('The Cabinets quote has no extra measurements — those were skipped.'); meas.length = 0; }
+    if (builtin && meas.length) { warn.push(`The ${ctQ ? 'Countertops' : 'Cabinets'} quote has no extra measurements — those were skipped.`); meas.length = 0; }
     const oldMeas = qt ? (qt.measures || []) : [];
-    const HOW = { flat: 'flat', per_item: 'each', per_sqft_entered: 'sqft', per_lft_entered: 'lft', per_measurement: 'meas', percent_of_step: 'pct_cc', priced_later: 'later' };
+    const HOW = { flat: 'flat', per_item: 'each', per_sqft_entered: 'sqft', per_lft_entered: 'lft', per_measurement: 'meas', percent_of_step: 'pct_cc', priced_later: 'later', per_countertop_sqft: 'ct_sqft', per_countertop_lft: 'ct_lf' };
     const steps = (inp.steps || []).filter(s => s && String(s.title || '').trim()).map((s, si) => {
       const st = { key: String(s.key || ('s' + si)), title: String(s.title).trim().slice(0, 80), description: String(s.description || '').slice(0, 200), kind: s.kind === 'measurement' ? 'meas' : 'choices', answer: s.pick === 'one' ? 'one' : 'any', required: s.required != null ? !!s.required : (s.kind === 'measurement' || s.pick === 'one'), onlyFor: [], opts: [] };
       if (Array.isArray(s.only_for_project_types) && s.only_for_project_types.length) {
@@ -26154,14 +26163,15 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         if (st.onlyFor.length >= allRooms.length) st.onlyFor = [];
       }
       if (st.kind === 'meas') {
-        if (cabinets) { warn.push(`"${st.title}": measurement steps only work in your own quote types — skipped.`); st.skip = true; }
+        if (builtin) { warn.push(`"${st.title}": measurement steps only work in your own quote types — skipped.`); st.skip = true; }
         st.mtype = ['sqft', 'lft', 'count'].includes(s.measure_type) ? s.measure_type : 'sqft';
         st.unit = st.mtype === 'count' ? String(s.count_what || 'items').slice(0, 30) : '';
         st.rate = Number(s.price_per_unit) > 0 ? Math.round(Number(s.price_per_unit) * 100) / 100 : 0;
         st.priceName = String(s.name_on_quote || '').trim().slice(0, 60);
       } else {
         st.opts = (s.options || []).filter(o => o && String(o.name || '').trim()).map(o => {
-          const how = HOW[o.pricing] || 'flat';
+          let how = HOW[o.pricing] || 'flat';
+          if (/^ct_/.test(how) && !ctQ) { warn.push(`"${String(o.name).trim()}": priced per countertop sq ft / lin ft only works in the Countertops quote — flat price instead.`); how = 'flat'; }
           const op = { name: String(o.name).trim().slice(0, 60), description: String(o.description || '').slice(0, 200), how, rate: how === 'later' ? 0 : Math.round((Number(o.price) || 0) * 100) / 100, unit: how === 'each' ? String(o.unit || 'items').slice(0, 30) : '', min: Number(o.minimum) > 0 ? Math.round(Number(o.minimum)) : 0 };
           if (how === 'meas') op.measRef = String(o.measurement || '');
           if (how === 'pct_cc') op.pctRef = String(o.percent_of_step || '');
@@ -26179,7 +26189,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         const pm = meas.find(m => m.key === r || nm(m.label) === rn), om = oldMeas.find(m => m.id === r || nm(m.label) === rn), ms = steps.find(x => x.kind === 'meas' && (x.key === r || nm(x.title) === rn || nm(x.priceName) === rn));
         op.meas = pm ? { plan: pm.key } : om ? { id: om.id, label: om.label } : ms ? { step: ms.key } : null;
         if (!op.meas) { warn.push(`"${op.name}": couldn't find the measurement "${r}" — it will be a flat price.`); op.how = 'flat'; }
-        if (cabinets && op.meas) { warn.push(`"${op.name}": the Cabinets quote has no measurements — flat price instead.`); op.how = 'flat'; op.meas = null; }
+        if (builtin && op.meas) { warn.push(`"${op.name}": the ${ctQ ? 'Countertops' : 'Cabinets'} quote has no measurements — flat price instead.`); op.how = 'flat'; op.meas = null; }
       }
       if (op.how === 'pct_cc') {
         const r = op.pctRef, rn = nm(r);
@@ -26190,12 +26200,12 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       }
     }));
     if (!steps.length && !newRooms.length && !meas.length && !isNew) { warn.push('Nothing to create.'); fatal = true; }
-    return { isNew, qtId, cabinets, qtName: isNew ? String(q.new_name).trim().slice(0, 40) : (qt ? qt.name : 'Cabinets'), sub: String(q.subtitle || '').slice(0, 80), icon: MQ_QT_ICONS[q.icon] ? q.icon : 'grid', quoteLabel, newRooms, meas, steps, warn, fatal, summary: String(inp.summary || '') };
+    return { isNew, qtId, cabinets, ct: ctQ, qtName: isNew ? String(q.new_name).trim().slice(0, 40) : (qt ? qt.name : ctQ ? 'Countertops' : 'Cabinets'), sub: String(q.subtitle || '').slice(0, 80), icon: MQ_QT_ICONS[q.icon] ? q.icon : 'grid', quoteLabel, newRooms, meas, steps, warn, fatal, summary: String(inp.summary || '') };
   }
   function mqAiPlanHtml(pl) {
     const e = mqEscHtml, h = [];
     const money = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
-    const how = op => op.how === 'later' ? 'priced in a later step' : op.how === 'flat' ? money(op.rate) : op.how === 'each' ? `${money(op.rate)} per ${e(op.unit.replace(/s$/, ''))}` : op.how === 'sqft' ? `${money(op.rate)} / sq ft` : op.how === 'lft' ? `${money(op.rate)} / lin ft` : op.how === 'meas' ? `${money(op.rate)} per ${mUnit(op.meas)}` : op.how === 'pct_cc' ? `+${op.rate}% of "${e(op.pct && op.pct.step ? ((pl.steps.find(x => x.key === op.pct.step) || {}).title || '') : 'another step')}"` : money(op.rate);
+    const how = op => op.how === 'ct_sqft' ? `${money(op.rate)} per countertop sq ft` : op.how === 'ct_lf' ? `${money(op.rate)} per countertop lin ft` : op.how === 'later' ? 'priced in a later step' : op.how === 'flat' ? money(op.rate) : op.how === 'each' ? `${money(op.rate)} per ${e(op.unit.replace(/s$/, ''))}` : op.how === 'sqft' ? `${money(op.rate)} / sq ft` : op.how === 'lft' ? `${money(op.rate)} / lin ft` : op.how === 'meas' ? `${money(op.rate)} per ${mUnit(op.meas)}` : op.how === 'pct_cc' ? `+${op.rate}% of "${e(op.pct && op.pct.step ? ((pl.steps.find(x => x.key === op.pct.step) || {}).title || '') : 'another step')}"` : money(op.rate);
     // "per sq ft of Floor area" / "per stair"
     function mUnit(m) {
       if (!m) return 'unit';
@@ -26243,15 +26253,15 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const id = rid('qtroom_'); roomId['new' + i] = id;
       rooms.push({ id, name: r.name, materialAdjPct: 0, upperMaterialAdjPct: 0, installAdjPct: 0, totalAdjPct: 0, description: r.description, active: true, proOnly: false, hideFromPro: false, hideMeasureGuide: !r.measureText && !pl.meas.length && !pl.steps.some(s => s.kind === 'meas'), showRange: true, showLinePrices: false, coverImage: '', measureText: r.measureText, measureImage: '', measureImages: [], forQt: qtId });
     });
-    const roomsOfQt = pl.cabinets ? rooms.filter(r => r && !r.forQt && !r.forCountertops) : rooms.filter(r => r && r.forQt === qtId);
+    const roomsOfQt = pl.cabinets ? rooms.filter(r => r && !r.forQt && !r.forCountertops) : pl.ct ? rooms.filter(r => r && r.forCountertops && !r.forQt) : rooms.filter(r => r && r.forQt === qtId);
     // Steps go after this quote's last existing step (before Details & Selections);
     // Cabinets steps go after Details & Selections, like a new step on Pricing.
     let cats = mqJsonObj(f['Custom categories'], []); if (!Array.isArray(cats)) cats = [];
     cats = cats.slice();
     const mine = cats.filter(c => (c.qt || '') === (qtId || ''));
-    const anchor = pl.cabinets ? 'specialty' : 'si';
+    const anchor = pl.cabinets ? 'specialty' : pl.ct ? 'countertops' : 'si';
     let tail = null;
-    { let cur = mine.find(c => (c.after || 'specialty') === anchor); const seen = new Set();
+    { let cur = mine.find(c => (c.after || (pl.ct ? 'countertops' : 'specialty')) === anchor); const seen = new Set();
       while (cur && !seen.has(cur.id)) { seen.add(cur.id); tail = cur; const nx = mine.find(c => c.after === 'cc:' + cur.id); cur = nx; } }
     const catId = {};
     pl.steps.forEach(s => { catId[s.key] = rid('cc_'); });

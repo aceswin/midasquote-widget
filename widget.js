@@ -3329,7 +3329,7 @@
   // automatically the moment one of them is chosen (Oct 25 — option level
   // only, per Jordan). A category's `after` says which built-in step it
   // follows (see MQ_CC_ANCHORS).
-  const MQ_CC_HOWS = ['flat','each','sqft','lft','opt','meas','base_lf','upper_lf','all_lf','island_lf','crown_lf','valance_lf','drawers','tallcabs','pct','pct_all','pct_cc'];
+  const MQ_CC_HOWS = ['flat','each','sqft','lft','opt','meas','base_lf','upper_lf','all_lf','island_lf','crown_lf','valance_lf','drawers','tallcabs','pct','pct_all','pct_cc','ct_sqft','ct_lf'];
   const MQ_CC_PCT = ['pct','pct_all','pct_cc'];
   const MQ_CC_ANCHORS = ['measuring','si','selections','measurements','drawers','tallcabs','trim','specialty','countertops'];
   function mqCcTieClean(t) {
@@ -3431,7 +3431,7 @@
           after: (MQ_CC_ANCHORS.includes(c.after) || /^cc:cc_[a-z0-9]+$/i.test(String(c.after || ''))) ? c.after : 'specialty',
           // Quote types (Oct 2026): a category assigned to one of the shop's
           // own quote types shows only in that quote, never in Cabinets/Both.
-          qt: (typeof c.qt === 'string' && /^qt_[a-z0-9]+$/i.test(c.qt)) ? c.qt : '',
+          qt: c.qt === 'ct' ? 'ct' : (typeof c.qt === 'string' && /^qt_[a-z0-9]+$/i.test(c.qt)) ? c.qt : '',
           items,
         };
       })
@@ -3545,7 +3545,7 @@
     const auto = {
       base_lf: 'Uses your base cabinet length', upper_lf: 'Uses your upper cabinet length', all_lf: 'Uses your total cabinet length',
       island_lf: 'Uses your island length', crown_lf: 'Uses your crown moulding length', valance_lf: 'Uses your valance length',
-      drawers: 'Uses your number of drawers', tallcabs: 'Uses your number of tall cabinets',
+      drawers: 'Uses your number of drawers', tallcabs: 'Uses your number of tall cabinets', ct_sqft: 'Uses your countertop square footage', ct_lf: 'Uses your countertop length',
       opt: srcHit ? `Uses your number of ${srcHit.it.unit || srcHit.it.name}` : '',
     }[it.how];
     const vars = it.variants || [];
@@ -3750,7 +3750,7 @@
       tallcabs: [`mq-${p}-tallcabs-sec`], trim: [`mq-${p}-trim-sec`], specialty: [`mq-${p}-specialty-sec`],
       // Both tab: after the whole countertop part. Cabinets tab has none, so
       // it falls back to the end of the cabinet steps.
-      countertops: p === 'b' ? ['mq-b-countertop-details-sec'] : [],
+      countertops: p === 'b' ? ['mq-b-countertop-details-sec'] : p === 'ct' ? ['mq-ct-surfaces-sec'] : [],
     }[key] || [];
     for (const id of ids) { const e = document.getElementById(id); if (e) return e; }
     return null;
@@ -3763,7 +3763,9 @@
     const placed = new Set();
     // Steps placed after a built-in step, each followed by any steps placed
     // after it (and so on), in the shop's Pricing-tab order.
-    const chain = key => cats.filter(c => c.after === key && !placed.has(c.id)).flatMap(c => { placed.add(c.id); return [c, ...chain('cc:' + c.id)]; });
+    // Countertop steps on the Both tab always sit after the countertop part.
+    const aftOf = c => (p === 'b' && c.qt === 'ct' && !String(c.after || '').startsWith('cc:')) ? 'countertops' : c.after;
+    const chain = key => cats.filter(c => aftOf(c) === key && !placed.has(c.id)).flatMap(c => { placed.add(c.id); return [c, ...chain('cc:' + c.id)]; });
     MQ_CC_ANCHORS.forEach((key, ki) => {
       const group = chain(key);
       if (key === 'countertops') group.push(...cats.filter(c => !placed.has(c.id))); // anything left (e.g. a loop) goes last
@@ -3790,7 +3792,7 @@
     const orig = window.mqRefreshAllPickerVisibility;
     window.mqRefreshAllPickerVisibility = function(p) {
       const r = orig.apply(this, arguments);
-      try { if (p === 'c' || p === 'b' || mqIsQt(p)) window.mqCcSync(p); } catch(e) {}
+      try { if (p === 'c' || p === 'b' || p === 'ct' || mqIsQt(p)) window.mqCcSync(p); } catch(e) {}
       return r;
     };
     window._mqCcHooked = true;
@@ -3910,7 +3912,7 @@
     msec.style.display = [...home.children].some(x => x.style.display !== 'none') ? '' : 'none';
   }
   window.mqCcSync = function(p) {
-    if (!(p === 'c' || p === 'b' || mqIsQt(p))) return;
+    if (!(p === 'c' || p === 'b' || p === 'ct' || mqIsQt(p))) return;
     const cats = mqCcCatsFor(p);
     if (!cats.length) return;
     mqCcHookPickers();
@@ -4168,7 +4170,7 @@
   };
   // Calculate (returns false = stop).
   window.mqCcCheckRequired = function(p) {
-    if (!(p === 'c' || p === 'b' || mqIsQt(p))) return true;
+    if (!(p === 'c' || p === 'b' || p === 'ct' || mqIsQt(p))) return true;
     const miss = mqCcRequiredMissing(p, null);
     if (!miss) return true;
     mqCcShowRequired(p, miss);
@@ -4228,6 +4230,8 @@
         return (tier && tier.value && tier.value !== 'none' && !(sec && sec.style.display === 'none')) ? mqCcNum(`mq-${p}-drawer-count`) : 0;
       }
       case 'tallcabs': return ctx.tallCount || 0;
+      case 'ct_sqft': return ctx.ctSqft || 0;
+      case 'ct_lf': return ctx.ctLf || 0;
       case 'meas': return mqCcNum(`mq-${p}-meas-${it.meas}`);
       case 'opt': {
         const hit = mqCcFind(it.src);
@@ -4244,6 +4248,8 @@
       case 'base_lf': case 'upper_lf': case 'all_lf': case 'island_lf': case 'crown_lf': case 'valance_lf': return `${q} lin ft`;
       case 'drawers': return `${q} drawer${qty === 1 ? '' : 's'}`;
       case 'tallcabs': return `${q} tall cabinet${qty === 1 ? '' : 's'}`;
+      case 'ct_sqft': return `${q} sq ft of countertop`;
+      case 'ct_lf': return `${q} lin ft of countertop`;
       case 'opt': { const hit = mqCcFind(it.src); if (hit && hit.it.how === 'meas') return mqCcQtyLabel(hit.it, qty); return `${q}${hit && hit.it.unit ? ' ' + hit.it.unit : ''}`; }
       case 'meas': { const m = (window._mqQuoteTypes || []).reduce((f, qq) => f || (qq.measures || []).find(x => x.id === it.meas), null); return `${q}${m ? ' ' + m.unit : ''}`; }
       default: return '';
@@ -4253,10 +4259,12 @@
   // Price lines for calcCabinet. Count-based options first; % options after,
   // since they can be a % of other options (a whole category, or the cabinet
   // estimate including extras).
-  window.mqCcCost = function(p, ctx) {
+  window.mqCcCost = function(p, ctx, scope) {
     const out = { total: 0, lines: [] };
-    const cats = mqCcCatsFor(p);
-    if (!cats.length || !(p === 'c' || p === 'b' || mqIsQt(p))) return out;
+    // scope 'cab' / 'ct' splits the Both tab's steps between its cabinet and
+    // countertop totals.
+    const cats = mqCcCatsFor(p).filter(c => scope === 'cab' ? c.qt !== 'ct' : scope === 'ct' ? c.qt === 'ct' : true);
+    if (!cats.length || !(p === 'c' || p === 'b' || p === 'ct' || mqIsQt(p))) return out;
     ctx = ctx || {};
     const room = mqCcRoom(p);
     const picked = [];
@@ -4440,6 +4448,10 @@
   function mqCcCatsFor(p) {
     const cats = window._mqCustomCats || [];
     if (mqIsQt(p)) { const q = mqQtOfPrefix(p); return q ? cats.filter(c => c.qt === q.id) : []; }
+    // Dec 5 (Jordan): countertop steps (qt 'ct') show on the Countertops tab
+    // and, with the cabinet steps, on the Cabinets + countertops tab.
+    if (p === 'ct') return cats.filter(c => c.qt === 'ct');
+    if (p === 'b') return cats.filter(c => !c.qt || c.qt === 'ct');
     return cats.filter(c => !c.qt);
   }
 
@@ -4902,6 +4914,7 @@
           <p class="mq-hint" style="margin-top:10px">These materials may not reflect our full inventory. If you don't see yours, please feel free to contact us.</p>
           </div>
         </div>
+        ${mqCcSectionsHTML('ct')}
         <button class="mq-calc-btn mq-calc-btn-both" id="mq-ct-calc-btn" onclick="mqCalcCountertops()">Calculate countertop estimate</button>
         <div class="mq-empty-calc-msg" id="mq-ct-empty-calc-msg" style="display:none">No selections have been made, or no linear feet was entered — please double-check before calculating.</div>
         <div class="mq-loading" id="mq-ct-loading">Building your estimate...</div>
@@ -6262,7 +6275,7 @@
     // hidden (and possibly still-priced) choice active.
     window.mqRefreshAllPickerVisibility=(prefix)=>{
       try { mqTcTilesVis(prefix); } catch(e) {}
-      if (prefix === 'c' || prefix === 'b' || mqIsQt(prefix)) {
+      if (prefix === 'c' || prefix === 'b' || prefix === 'ct' || mqIsQt(prefix)) {
         const roomId = gv(`mq-${prefix}-room`);
         // Crown/valance are the only picker rows where a door-style match
         // matters — everything else ignores currentDoorName entirely.
@@ -8787,7 +8800,7 @@
 
       // Custom pricing categories (Pricing tab) — % options use the cabinet
       // estimate so far as their base.
-      const ccRes = window.mqCcCost ? window.mqCcCost(prefix, { uFt, bFt, crownFt: ccCrownFt, valanceFt: ccValanceFt, tallCount: ccTallCount, matAdjPct: materialAdjPct, instAdjPct: installAdjPct, base: uCost+bCost+islandCost+drawerAdjCost+specTotal+tallCabTotal+trimCost }) : { total: 0, lines: [] };
+      const ccRes = window.mqCcCost ? window.mqCcCost(prefix, { uFt, bFt, crownFt: ccCrownFt, valanceFt: ccValanceFt, tallCount: ccTallCount, matAdjPct: materialAdjPct, instAdjPct: installAdjPct, base: uCost+bCost+islandCost+drawerAdjCost+specTotal+tallCabTotal+trimCost }, 'cab') : { total: 0, lines: [] };
       lines.push(...ccRes.lines);
 
       const remEl=document.getElementById(`mq-${prefix}-removal`);
@@ -8826,7 +8839,7 @@
       const installAdjPct = roomObj ? (parseFloat(roomObj.installAdjPct)||0) : 0;
       const totalAdjPct   = roomObj ? (parseFloat(roomObj.totalAdjPct)||0) : 0;
       const installMult = (100 + installAdjPct) / 100;
-      const lines=[]; let sub=0;
+      const lines=[]; let sub=0; let ctSqftSum=0, ctLfSum=0;
 
       // Minimum charges pool PER MATERIAL, across every counter/run using
       // that material in this one project type (the cabinet-run measure
@@ -8888,7 +8901,7 @@
           // in the label, since a freestanding island has no wall behind it
           // to backsplash against.
           const linFt = baseCtFt;
-          const sqft  = (baseCtFt * (ctDepth/12)) + (islandCtLenFt * (islandCtDepthIn/12));
+          const sqft  = (baseCtFt * (ctDepth/12)) + (islandCtLenFt * (islandCtDepthIn/12)); ctSqftSum += sqft; ctLfSum += baseCtFt + islandCtLenFt;
           // A lin-ft-priced material's rate assumes material runs at the
           // standard ctDepth per linear foot — an island at a different
           // depth needs its footage scaled to match (39"/25.5" ≈ 1.53× for
@@ -8952,7 +8965,7 @@
         // Same L/U/multi-section overlap correction as mqCalcSurfDims'
         // live preview — see that function's comment for the reasoning.
         const corners=Math.max(0,legs.length-1);
-        const sqft=Math.max(0,(totalLen*(d||ctDepth))-(corners*(d||ctDepth)*(d||ctDepth)))/144;
+        const sqft=Math.max(0,(totalLen*(d||ctDepth))-(corners*(d||ctDepth)*(d||ctDepth)))/144; ctSqftSum += sqft; ctLfSum += totalLen/12;
         const linFt=totalLen/12;
         // Real (unclamped) cost for this surface — pooled into this
         // material's running total below, same as the cabinet-run block
@@ -9013,6 +9026,12 @@
         }
       });
 
+      // Dec 5: the shop's own countertop steps (Countertops tab + the
+      // countertop part of the Both tab).
+      if (prefix === 'ct' || prefix === 'b') {
+        const ccCt = window.mqCcCost ? window.mqCcCost(prefix, { ctSqft: ctSqftSum, ctLf: ctLfSum, instAdjPct: installAdjPct, base: sub }, 'ct') : { total: 0, lines: [] };
+        if (ccCt.lines.length) { lines.push(...ccCt.lines); sub += ccCt.total; }
+      }
       const totalMult = (100 + totalAdjPct) / 100;
       const total = sub * totalMult;
       lines.push({label:'Subtotal (before tax)',cost:Math.round(total),bold:true});
@@ -9210,6 +9229,7 @@
 
     window.mqCalcCountertops=()=>{
       if (window.mqRoomCheck && !window.mqRoomCheck('ct')) return;
+      if (window.mqCcCheckRequired && !window.mqCcCheckRequired('ct')) return;
       const hasSurfaces=Object.keys(surfs['ct']).filter(id=>document.getElementById('mqsc-'+id)).length>0;
       if(!hasSurfaces){alert('Please add at least one surface.');return;}
       if (!mqValidateNotEmpty('ct', calcCountertop('ct'))) return;
