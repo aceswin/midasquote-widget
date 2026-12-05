@@ -6321,7 +6321,10 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
       // Always write the list once so the widget never falls back to its own built-in defaults.
       if (kept.length !== currentRooms.length || !shopRecord.fields['Room types']) { currentRooms = kept; roomsChanged = true; }
     }
+    // Project types this shop deleted never come back (Dec 5).
+    let delRooms = new Set(); try { const raw = JSON.parse(shopRecord.fields['Hidden widget tabs'] || '{}') || {}; if (Array.isArray(raw.deletedRooms)) delRooms = new Set(raw.deletedRooms); } catch (e) {}
     templateRoomList.forEach(roomDef => {
+      if (delRooms.has(roomDef.id)) return;
       if (!currentRooms.find(r => r.id === roomDef.id)) {
         currentRooms.push(roomDef);
         roomsChanged = true;
@@ -8856,6 +8859,9 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
       if (!picked) return;
       (window._mqPtDelQ = window._mqPtDelQ || []).push({ roomId: room.id, things: picked });
     }
+    // Dec 5 (Jordan): remember it, so the template sync never brings a
+    // deleted built-in project type (Refacing, Repainting…) back.
+    if (room && room.id) (window._mqRoomDelIds = window._mqRoomDelIds || []).push(room.id);
     window._mqRooms.splice(idx, 1);
     renderRoomsList();
   };
@@ -8975,6 +8981,13 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
       window._mqRooms = rooms;
       await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, { 'Room types': JSON.stringify(rooms) });
       shopRec.fields['Room types'] = JSON.stringify(rooms);
+      if ((window._mqRoomDelIds || []).length) {
+        const gone = window._mqRoomDelIds.filter(id => !rooms.some(r => r.id === id)); window._mqRoomDelIds = [];
+        let raw = {}; try { raw = JSON.parse(shopRec.fields['Hidden widget tabs'] || '{}') || {}; } catch (e) { raw = {}; }
+        const prev = Array.isArray(raw.deletedRooms) ? raw.deletedRooms : [];
+        const all = [...new Set([...prev, ...gone])].filter(id => !rooms.some(r => r.id === id)).slice(-200);
+        if (gone.length) { try { await mqSaveTabsCfg({ deletedRooms: all }); } catch (e) { console.warn('remember deleted project types', e); } }
+      }
       if ((window._mqPtDelQ || []).length) mqPtAfterSave(rooms); else mqPtOrphanCheck();
 
       // renderRoomsList() rebuilds the whole list's innerHTML (needed so the
