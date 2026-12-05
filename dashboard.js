@@ -24560,6 +24560,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
           if (b.name === 'search_help') results.push({ type: 'tool_result', tool_use_id: b.id, content: mqAiSearchHelp((b.input || {}).query || '') });
           else if (b.name === 'get_shop_setup') results.push({ type: 'tool_result', tool_use_id: b.id, content: await mqAiShopSetup(b.input || {}) });
           else if (b.name === 'go_to_page') results.push({ type: 'tool_result', tool_use_id: b.id, content: 'Button shown to the user.' });
+          else if (b.name === 'cabinet_sample_job') results.push({ type: 'tool_result', tool_use_id: b.id, content: await mqAiSampleJobTool(b.input || {}) });
           else {
             if (MQAI_ACT[b.name]) { try { b._prep = await MQAI_ACT[b.name].prep(b.input || {}); } catch (e) { b._prep = { fatal: 'Could not prepare this: ' + e.message }; } mqAiSaveLocal(); mqAiRender(); }
             // Dec 4: a card that can't be done (no ✓ button) used to sit
@@ -24876,7 +24877,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     }
     if (biz.cab && want('cabinets')) {
       const cr = rooms.filter(r => r && !r.forQt && !r.forCountertops);
-      lines.push(`\nCABINETS quote (existing_id "") — built-in cabinet pricing set up with the pricing wizard (you can read it; changes are made on the Pricing page). Project types: ${cr.map(r => r.name + (r.active === false ? ' (off)' : '')).join(', ') || 'none'}.`);
+      lines.push(`\nCABINETS quote (existing_id "") — built-in cabinet pricing (you can change ALL of it with propose_cabinet_pricing / propose_island_panels — follow CABINET RULES). Project types: ${cr.map(r => r.name + (r.active === false ? ' (off)' : '')).join(', ') || 'none'}.`);
       lines.push('  Cabinet project types:'); cr.forEach(r => lines.push(roomTxt(r, true)));
       lines.push('  Built-in cabinet pricing:');
       const seen = new Set(); let any = false;
@@ -24885,7 +24886,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const pr = Object.entries(pf).filter(([k, v]) => typeof v === 'number' && v !== 0 && !/^(Shop|Sort)/.test(k)).map(([k, v]) => `${k}: ${v}`);
       if (pr.length) lines.push('  Other pricing settings (tax, travel zones, islands…): ' + pr.slice(0, 40).join('; '));
       lines.push(mqAiIslandTxt(li, rooms));
-      if (!any) lines.push('  (no cabinet prices yet — the pricing wizard on Pricing sets them up)');
+      if (!any) lines.push('  (no cabinet prices yet — set them up with propose_cabinet_baseline from the owner\'s sample-job quotes)');
+      { const boff = mqTabsCfgOf(window._mqShopRecord.fields).builtinOff || []; if (boff.length) lines.push('  Sections switched OFF on the widget: ' + boff.join(', ') + ' (section_on to bring back).'); }
       lines.push('  Custom steps:');
       const cc = cats.filter(c => !c.qt);
       if (!cc.length) lines.push('  (none)');
@@ -24896,6 +24898,17 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       lines.push(`\nCOUNTERTOPS (built-in pricing, changed on the Pricing page). Countertop project types: ${ctr.map(r => r.name + (r.active === false ? ' (off)' : '')).join(', ') || 'none'}.`);
       ctr.forEach(r => lines.push(roomTxt(r, false)));
       lines.push(biTxt('countertop', 'Countertop materials', ctr) || '  (no countertop materials yet)');
+      // Extras saved on each material (edit with propose_countertop_extras).
+      li.filter(r => r.fields.Category === 'countertop' && !/type:(backsplash|cutout)/.test(r.fields.Description || '')).forEach(m => {
+        const J = k => { const v = mqJsonObj(m.fields[k], []); return Array.isArray(v) ? v : []; };
+        const ad = J('Addon options'), bs = J('Backsplash options'), co = J('Cutout options');
+        const parts = [];
+        if (ad.filter(a => a.isEdge).length) parts.push('edges: ' + ad.filter(a => a.isEdge).map(a => `${a.label} ${mqAiMoney(a.rate)}/lin ft`).join(', '));
+        if (ad.filter(a => !a.isEdge).length) parts.push('add-ons: ' + ad.filter(a => !a.isEdge).map(a => `${a.label} ${mqAiMoney(a.rate)}${a.pricingType === 'sqft' ? '/sq ft' : a.pricingType === 'linft' ? '/lin ft' : ' each'}`).join(', '));
+        if (bs.length) parts.push('backsplash: ' + bs.map(b => `${b.label || (b.heightIn + '"')} ${mqAiMoney(b.supplyRate)}+${mqAiMoney(b.installRate)} install /sq ft`).join(', '));
+        if (co.length) parts.push('cutouts: ' + co.map(c => `${c.label} ${mqAiMoney(c.rate)}`).join(', '));
+        if (parts.length) lines.push(`    ${m.fields.Name} extras — ${parts.join(' · ')}`);
+      });
     }
     qts.forEach(q => {
       if (!want(q.id)) return;
@@ -25243,11 +25256,11 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
             if (all.some(r => mqAiNm(base(r.fields.Name)) === mqAiNm(name))) throw new Error(`"${name}" already exists in ${SEC[sec]}.`);
             if (seen.has(mqAiNm(name))) continue; seen.add(mqAiNm(name));
             if (sec === 'material') { const u = num(n.rate, 'uppers price per lin ft', name), b = num(n.rate_bases, 'bases price per lin ft', name); mk({ Name: `${name} — uppers`, Rate: u, Unit: 'per lin ft — uppers', Description: 'Box material rate uppers' }); mk({ Name: `${name} — bases`, Rate: b, Unit: 'per lin ft — bases', Description: 'Box material rate bases' }); rows.push([name + ' — uppers', undefined, mqAiMoney(u) + '/lin ft'], [name + ' — bases', undefined, mqAiMoney(b) + '/lin ft']); }
-            else if (sec === 'door' || sec === 'hinge') { const v = num(n.rate, 'upcharge per lin ft', name); mk({ Name: name, Rate: v, Unit: 'per lin ft upcharge', Description: sec === 'door' ? 'Door style upcharge' : 'Hinge upcharge' }); rows.push([name, undefined, '+' + mqAiMoney(v) + '/lin ft over the baseline']); if (sec === 'door' && !warn.some(w => /island panel/.test(w))) warn.push('New doors aren’t tagged to an island panel style yet — if you offer islands, tag it on Pricing → 🏝️ Island panel pricing.'); }
+            else if (sec === 'door' || sec === 'hinge') { const v = num(n.rate, 'upcharge per lin ft', name); mk({ Name: name, Rate: v, Unit: 'per lin ft upcharge', Description: sec === 'door' ? 'Door style upcharge' : 'Hinge upcharge' }); rows.push([name, undefined, '+' + mqAiMoney(v) + '/lin ft over the baseline']); if (sec === 'door' && !warn.some(w => /island panel/.test(w))) warn.push('New doors aren’t tagged to an island panel style yet — if you offer islands, I can tag them next (or Pricing → 🏝️ Island panel pricing).'); }
             else if (sec === 'drawer') { const a = num(n.rate, '"some drawers" upcharge per lin ft', name), b = num(n.rate_mostly, '"mostly drawers" upcharge per lin ft', name); if (b <= a) warn.push('"Mostly drawers" is usually higher than "some drawers".'); mk({ Name: `${name} — some drawers`, Rate: a, Unit: 'per lin ft upcharge', Description: 'Some drawers rate (1 drawer per cabinet)' }); mk({ Name: `${name} — mostly drawers`, Rate: b, Unit: 'per lin ft upcharge', Description: 'Mostly drawers rate (averaged 1-drawer + bank)' }); rows.push([name + ' — some drawers', undefined, '+' + mqAiMoney(a) + '/lin ft'], [name + ' — mostly drawers', undefined, '+' + mqAiMoney(b) + '/lin ft']); }
             else if (sec === 'tall_cabinet') { const v = num(n.rate, 'base price', name); mk({ Name: name, Rate: v, Unit: 'each', Description: String(n.description || '').slice(0, 300) }); rows.push([name, undefined, mqAiMoney(v) + ' base price each']); }
             else if (sec === 'trim') { const v = num(n.rate, 'supply price per lin ft', name), iv = num(n.install_rate == null ? 0 : n.install_rate, 'install price', name); const tt = n.trim_type === 'valance' ? 'valance' : 'crown'; mk({ Name: name, Rate: v, 'Install rate': iv, 'Trim type': tt, Unit: 'per lin ft', Description: String(n.description || '').slice(0, 300) }); rows.push([name + (tt === 'valance' ? ' (valance)' : ' (crown)'), undefined, `${mqAiMoney(v)} supply + ${mqAiMoney(iv)} install /lin ft`]); }
-            else if (sec === 'countertop') { const u = n.unit === 'lft' ? 'lft' : 'sqft'; const v = num(n.rate, 'supply price', name), iv = num(n.install_rate == null ? 0 : n.install_rate, 'install price', name); const f = { Name: name, Rate: v, 'Install rate': iv, Unit: `${u}|${u}`, Description: 'type:material' + (n.description ? ' ' + String(n.description).slice(0, 250) : '') }; if (+n.min > 0) f['Minimum price'] = r2(+n.min); if (+n.install_min > 0) f['Install minimum price'] = r2(+n.install_min); mk(f); rows.push([name, undefined, `${mqAiMoney(v)} supply + ${mqAiMoney(iv)} install per ${u === 'lft' ? 'lin ft' : 'sq ft'}${f['Minimum price'] ? ` · min ${mqAiMoney(f['Minimum price'])}` : ''}`]); if (!warn.some(w => /Backsplash, cutouts/.test(w))) warn.push('Backsplash, cutouts and edge options can be added to it on Pricing.'); }
+            else if (sec === 'countertop') { const u = n.unit === 'lft' ? 'lft' : 'sqft'; const v = num(n.rate, 'supply price', name), iv = num(n.install_rate == null ? 0 : n.install_rate, 'install price', name); const f = { Name: name, Rate: v, 'Install rate': iv, Unit: `${u}|${u}`, Description: 'type:material' + (n.description ? ' ' + String(n.description).slice(0, 250) : '') }; if (+n.min > 0) f['Minimum price'] = r2(+n.min); if (+n.install_min > 0) f['Install minimum price'] = r2(+n.install_min); mk(f); rows.push([name, undefined, `${mqAiMoney(v)} supply + ${mqAiMoney(iv)} install per ${u === 'lft' ? 'lin ft' : 'sq ft'}${f['Minimum price'] ? ` · min ${mqAiMoney(f['Minimum price'])}` : ''}`]); if (!warn.some(w => /Backsplash, cutouts/.test(w))) warn.push('I can add its edges, backsplash and cutouts next.'); }
             else throw new Error('Install rates come as a set — change them instead of adding one.');
           } } catch (e) { return { fatal: e.message }; }
           return { sec, creates, ups: [], rows, warn, label: SEC[sec] };
@@ -25526,6 +25539,539 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     },
   });
 
+  // ===================== AI: no more limits (Dec 4 2026) =====================
+  // Jordan: "I don't want the AI to have any more limitations… cabinet shops
+  // and countertop shops should get just as much use out of him." Everything
+  // below still goes through a card the owner confirms. Cabinet rules are
+  // built in so the AI can't break the pricing math (⭐ baseline protected,
+  // uppers/bases and some/mostly drawer rows always move together, a deleted
+  // door is untagged from islands, etc.).
+  const MQAI_SEC = { material: 'Box materials', door: 'Door styles', hinge: 'Hinges', drawer: 'Drawer boxes', install: 'Installation & removal', tall_cabinet: 'Tall cabinets', trim: 'Crown & valance', countertop: 'Countertop materials' };
+  const MQAI_PAIR = sec => sec === 'material' ? /\s*—\s*(uppers|bases)\s*$/i : sec === 'drawer' ? /\s*—\s*(some drawers|mostly drawers)\s*$/i : null;
+  const mqAiBase = (sec, n) => { const P = MQAI_PAIR(sec); return P ? String(n || '').replace(P, '').trim() : String(n || '').trim(); };
+  const mqAiIsCtMat = r => !/type:(backsplash|cutout)/.test(r.fields.Description || '');
+  // Same baseline numbers the Pricing page's "+ Add" quote-a-job flow uses.
+  function mqAiBaseline(li) {
+    const of = c => li.filter(r => r.fields.Category === c && r.fields.Active !== false);
+    const mats = of('material'), doors = of('door'), hinges = of('hinge');
+    const pm = mats.find(r => r.fields['Is baseline']) || mats[0];
+    const matName = pm ? mqAiBase('material', pm.fields.Name) : '';
+    const rateOf = part => { const r = li.find(x => x.fields.Category === 'material' && mqAiBase('material', x.fields.Name) === matName && String(x.fields.Unit || '').includes(part)); return r ? Number(r.fields.Rate || 0) : 0; };
+    const up = rateOf('uppers'), base = rateOf('bases');
+    const bd = doors.find(r => r.fields['Is baseline']) || doors[0];
+    const bh = hinges.find(r => r.fields['Is baseline']) || hinges[0];
+    return { matName, upRate: up, baseRate: base, basePrice: base * 4, doorName: bd ? bd.fields.Name : '', doorRate: bd ? Number(bd.fields.Rate || 0) : 0, hingeName: bh ? bh.fields.Name : '' };
+  }
+  // The exact sample job the owner quotes in their own software for a new
+  // item — the AI reads this out word for word.
+  function mqAiSampleJob(sec, name, li) {
+    const bl = mqAiBaseline(li); const nm = name || 'the new item';
+    const four = '1 × 30" (762mm) base + 1 × 18" (457mm) base = 4 lin ft (1219mm)';
+    const fourU = '1 × 30" (762mm) upper + 1 × 18" (457mm) upper = 4 lin ft (1219mm)';
+    if (!bl.matName && sec !== 'material' && sec !== 'countertop' && sec !== 'trim') return 'This shop has no ⭐ baseline box material yet. Set up the baseline first (propose_cabinet_baseline): baseline material, door, hinge and install quotes.';
+    switch (sec) {
+      case 'material': return `To price box material "${nm}", quote TWO jobs in your own software and give me both totals:\n1) Uppers — box only, NO doors: ${fourU}. Material: ${nm}. Supply only, local delivery. → total = quote_uppers\n2) Bases — box only, NO doors: ${four}. Material: ${nm}. Supply only, include toe kick. → total = quote_bases\nMaths: uppers rate = quote_uppers ÷ 4 per lin ft; bases rate = quote_bases ÷ 4 per lin ft.`;
+      case 'door': return `To price door style "${nm}", quote this job and give me the total (quote_total):\nBase cabinets: ${four}. Material: ${bl.matName} (your ⭐ baseline). Door: ${nm} — 3 doors: 2 on the 30", 1 on the 18". Hinges: ${bl.hingeName || 'your baseline hinge'}. No drawers. Supply only. Include toe kick.\nMaths: (total − ${mqAiMoney(bl.basePrice)} for the plain ${bl.matName} base boxes) ÷ 4 = the door's upcharge per lin ft.`;
+      case 'hinge': return `To price hinge "${nm}", quote this job and give me the total (quote_total):\nBase cabinets: ${four}. Material: ${bl.matName}. Door: ${bl.doorName} (your ⭐ baseline door) — 3 doors. Hinges: ${nm}. No drawers. Supply only. Include toe kick.\nMaths: (total − ${mqAiMoney((bl.baseRate + bl.doorRate) * 4)} for the same job with your baseline hinge) ÷ 4 = the hinge upcharge per lin ft.`;
+      case 'drawer': return `To price drawer box "${nm}", quote TWO jobs and give me both totals:\n1) Base cabinets + 1 top drawer per cabinet: ${four}. Material: ${bl.matName}. Drawer box: ${nm}. Include slides/guides. No doors, no drawer fronts. Supply only. Include toe kick. → quote_some\n2) Same cabinets as a full drawer bank (3 drawers per cabinet), same drawer box, slides included, no doors, no fronts. → quote_mostly\nMaths: some = (quote_some − ${mqAiMoney(bl.basePrice)}) ÷ 4; mostly = (average of both − ${mqAiMoney(bl.basePrice)}) ÷ 4 per lin ft.`;
+      case 'tall_cabinet': return `To price tall cabinet "${nm}", quote this ONE cabinet and give me the total (quote_total):\nWidth 24" (610mm). Material: ${bl.matName}. Include the box, shelves and any fittings for this type (pullouts, drawer boxes…). That total is stored as its base price — door, hinge, material and install upcharges are added automatically.`;
+      case 'install': return `Install rates come from four 4-lin-ft install quotes (labour only, local job): uppers with no doors, uppers with doors hung, bases with no doors, bases with doors hung — plus removal of 4 lin ft of old cabinets if you offer it. Each total ÷ 4 = the rate per lin ft. Bases with some drawers / mostly drawers are worked out as +10% / +15% of bases with doors.`;
+      case 'trim': return `Crown & valance are simply priced per linear foot: give me the supply price per lin ft and the install price per lin ft.`;
+      case 'countertop': return `Countertop materials are priced directly: supply price per sq ft (or per lin ft), install price per sq ft, and any minimum charges. Edges, backsplash, cutouts and add-ons are set per material (propose_countertop_extras).`;
+    }
+    return '';
+  }
+  window.mqAiSampleJob = mqAiSampleJob;
+  window.mqAiSampleJobTool = inp => mqAiSampleJobTool(inp);
+  async function mqAiSampleJobTool(inp) {
+    const li = await mqAiLineItems();
+    const sec = String(inp.section || '');
+    if (!MQAI_SEC[sec]) return 'Sections: material, door, hinge, drawer, tall_cabinet, install, trim, countertop.';
+    const bl = mqAiBaseline(li);
+    const existing = li.filter(r => r.fields.Category === sec && r.fields.Active !== false).map(r => mqAiBase(sec, r.fields.Name)).filter((v, i, a) => a.indexOf(v) === i);
+    return mqAiSampleJob(sec, inp.name, li) + `\n\nOr, instead of quoting: price it the SAME as an existing item (same_as), or the owner gives a rate directly. Existing ${MQAI_SEC[sec]}: ${existing.join(', ') || '(none)'}. Baseline: material ${bl.matName || '—'} (uppers ${mqAiMoney(bl.upRate)}, bases ${mqAiMoney(bl.baseRate)} /lin ft), door ${bl.doorName || '—'}, hinge ${bl.hingeName || '—'}.`;
+  }
+  // Turns sample-job totals / "same as" into the rates the add card saves.
+  function mqAiQuotesToRates(sec, n, li, warn) {
+    const bl = mqAiBaseline(li);
+    const r2 = v => Math.round(v * 100) / 100;
+    const out = Object.assign({}, n);
+    const nm = n.name;
+    if (n.same_as) {
+      let src = li.filter(r => r.fields.Category === sec && mqAiNm(mqAiBase(sec, r.fields.Name)) === mqAiNm(n.same_as));
+      if (!src.length) { const c = li.filter(r => r.fields.Category === sec && mqAiNm(mqAiBase(sec, r.fields.Name)).includes(mqAiNm(n.same_as))); if (new Set(c.map(r => mqAiBase(sec, r.fields.Name))).size === 1) src = c; }
+      if (!src.length) throw new Error(`No ${MQAI_SEC[sec]} item called "${n.same_as}" to copy the price from.`);
+      const part = p => (src.find(r => new RegExp(p, 'i').test(r.fields.Name)) || src[0]).fields;
+      if (sec === 'material') { out.rate = Number(part('uppers').Rate || 0); out.rate_bases = Number(part('bases').Rate || 0); }
+      else if (sec === 'drawer') { out.rate = Number(part('some').Rate || 0); out.rate_mostly = Number(part('mostly').Rate || 0); }
+      else { out.rate = Number(src[0].fields.Rate || 0); if (src[0].fields['Install rate'] != null && out.install_rate == null) out.install_rate = Number(src[0].fields['Install rate'] || 0); }
+      out._how = `same price as ${mqAiBase(sec, src[0].fields.Name)}`;
+      return out;
+    }
+    const q = k => n[k] != null && n[k] !== '' && !isNaN(+n[k]) ? +n[k] : null;
+    const neg = (v, what) => { if (v < 0) { warn.push(`"${nm}": your ${what} quote is LOWER than the same job with your ⭐ baseline — it would be a discount. Check the quote (it should include everything listed), or make "${nm}" the new baseline.`); return 0; } return v; };
+    if (sec === 'material' && (q('quote_uppers') != null || q('quote_bases') != null)) {
+      if (q('quote_uppers') == null || q('quote_bases') == null) throw new Error(`"${nm}" needs both sample-job totals: quote_uppers and quote_bases.`);
+      out.rate = r2(q('quote_uppers') / 4); out.rate_bases = r2(q('quote_bases') / 4);
+      out._how = `quoted ${mqAiMoney(q('quote_uppers'))} uppers / ${mqAiMoney(q('quote_bases'))} bases for the 4 lin ft sample jobs`;
+    } else if ((sec === 'door' || sec === 'hinge' || sec === 'tall_cabinet') && q('quote_total') != null) {
+      const t = q('quote_total');
+      if (sec === 'door') out.rate = r2(neg((t - bl.basePrice) / 4, 'door'));
+      else if (sec === 'hinge') out.rate = r2(neg((t - (bl.baseRate + bl.doorRate) * 4) / 4, 'hinge'));
+      else out.rate = r2(t);
+      out._how = `quoted ${mqAiMoney(t)} for the sample job`;
+    } else if (sec === 'drawer' && (q('quote_some') != null || q('quote_mostly') != null)) {
+      if (q('quote_some') == null || q('quote_mostly') == null) throw new Error(`"${nm}" needs both sample-job totals: quote_some and quote_mostly.`);
+      out.rate = r2(neg((q('quote_some') - bl.basePrice) / 4, 'drawer'));
+      out.rate_mostly = r2(neg(((q('quote_some') + q('quote_mostly')) / 2 - bl.basePrice) / 4, 'drawer'));
+      out._how = `quoted ${mqAiMoney(q('quote_some'))} (1 drawer each) / ${mqAiMoney(q('quote_mostly'))} (drawer banks)`;
+    }
+    return out;
+  }
+  function mqAiBuiltinPick(li, sec, names) {
+    const all = li.filter(r => r.fields.Category === sec && (sec !== 'countertop' || mqAiIsCtMat(r)));
+    const want = (names || []).map(mqAiNm).filter(Boolean);
+    if (!want.length) return { all, pick: [] };
+    const pick = all.filter(r => want.some(w => mqAiNm(mqAiBase(sec, r.fields.Name)) === w || mqAiNm(r.fields.Name) === w));
+    const missing = want.filter(w => !all.some(r => mqAiNm(mqAiBase(sec, r.fields.Name)) === w || mqAiNm(r.fields.Name) === w));
+    // A close match for anything not found exactly.
+    missing.forEach(w => { const r = all.filter(x => mqAiNm(mqAiBase(sec, x.fields.Name)).includes(w)); if (r.length && new Set(r.map(x => mqAiBase(sec, x.fields.Name))).size === 1) pick.push(...r); });
+    return { all, pick: [...new Set(pick)], missing: missing.filter(w => !pick.some(r => mqAiNm(mqAiBase(sec, r.fields.Name)).includes(w))) };
+  }
+  const MQAI_BOFF = { material: 'materials', door: 'doors', hinge: 'hinges', drawer: 'drawers', tall_cabinet: 'tallcabs', trim: 'trim', install: 'install', removal: 'removal', island: 'island' };
+  const MQAI_BOFF_LBL = { materials: 'Box material', doors: 'Door style', hinges: 'Hinges', drawers: 'Drawers', tallcabs: 'Tall cabinets', trim: 'Crown & valance', install: 'Cabinet installation', removal: 'Cabinet removal', island: 'Islands' };
+
+  // ── propose_cabinet_pricing: more changes ──
+  (function() {
+    const A = MQAI_ACT.propose_cabinet_pricing;
+    const origPrep = A.prep, origApply = A.apply;
+    A.prep = async function(inp) {
+      inp = Object.assign({}, inp || {});
+      const ch = inp.change;
+      // Sections on/off (the switches at the top of Pricing).
+      if (ch === 'section_on' || ch === 'section_off') {
+        const secs = [...new Set([].concat(inp.sections || [], inp.section || []).map(s => MQAI_BOFF[s] || s).filter(s => MQAI_BOFF_LBL[s]))];
+        if (!secs.length) return { fatal: 'Which section? material, door, hinge, drawer, tall_cabinet, trim, install, removal or island.' };
+        const cur = new Set(mqTabsCfgOf(window._mqShopRecord.fields).builtinOff || []);
+        const on = ch === 'section_on'; const rows = [];
+        secs.forEach(s => { if (cur.has(s) === on) rows.push([MQAI_BOFF_LBL[s] + ' on the widget', on ? 'off' : 'on', on ? 'on' : 'off']); });
+        if (!rows.length) return { fatal: `Already ${on ? 'on' : 'off'}.` };
+        return { kind: 'boff', secs, on, rows, warn: on ? [] : ['Customers won\'t see that section any more (your prices stay saved).'] };
+      }
+      if (!['on', 'off', 'delete', 'rename', 'describe', 'baseline', 'project_types'].includes(ch)) {
+        if (ch === 'add') {
+          const li = await mqAiLineItems(); const warn = [];
+          let list = Array.isArray(inp.new_items) && inp.new_items.length ? inp.new_items : Array.isArray(inp.new_item) ? inp.new_item : inp.new_item ? [inp.new_item] : [];
+          if (!list.length && (inp.items || []).length) list = inp.items.map(nm => ({ name: nm, rate: inp.value }));
+          const hows = [];
+          try { list = list.map(n => { const o = mqAiQuotesToRates(inp.section, n && typeof n === 'object' ? n : { name: n }, li, warn); if (o._how) hows.push(`${o.name}: ${o._how}`); return o; }); }
+          catch (e) { return { fatal: e.message }; }
+          if (inp.section === 'install') {
+            // From scratch only: the standard install rows (rates from 4 lin ft install quotes ÷ 4 or a direct rate).
+            const STD = ['Install — uppers (no doors)', 'Install — uppers (with doors)', 'Install — bases (no doors)', 'Install — bases (with doors)', 'Install — bases (some drawers)', 'Install — bases (mostly drawers)', 'Cabinet removal'];
+            const have = li.filter(r => r.fields.Category === 'install');
+            const creates = [], rows = [];
+            for (const n of list) {
+              const std = STD.find(s => mqAiNm(s) === mqAiNm(n.name) || mqAiNm(s).includes(mqAiNm(n.name)));
+              if (!std) return { fatal: `Install rows are: ${STD.join(', ')}.` };
+              if (have.some(r => mqAiNm(r.fields.Name) === mqAiNm(std))) return { fatal: `"${std}" already exists — change its rate instead.` };
+              const rate = n.quote_total != null ? Math.round(+n.quote_total / 4 * 100) / 100 : +n.rate;
+              if (!(rate >= 0)) return { fatal: `Give the 4 lin ft install quote (quote_total) or rate for "${std}".` };
+              creates.push({ shop: [window._mqShopRecord.id], Name: std, Category: 'install', Rate: rate, Unit: 'per lin ft', Description: std, Active: true, 'Sort order': have.length + creates.length + 1 });
+              rows.push([std, undefined, mqAiMoney(rate) + '/lin ft']);
+            }
+            return { sec: 'install', creates, ups: [], rows, warn, label: MQAI_SEC.install };
+          }
+          const p = await origPrep(Object.assign({}, inp, { new_items: list, new_item: undefined, items: undefined }));
+          if (p && !p.fatal) {
+            p.warn = [...warn, ...(p.warn || [])];
+            if (hows.length) p.rows = [...p.rows, ['How the price was worked out', undefined, hows.join(' · ')]];
+            // From scratch: the first item in an empty section becomes its ⭐ baseline.
+            const hasBl = li.some(r => r.fields.Category === inp.section && r.fields['Is baseline']);
+            const hasAny = li.some(r => r.fields.Category === inp.section);
+            if ((inp.baseline || !hasAny) && ['material', 'door', 'hinge', 'drawer'].includes(inp.section) && p.creates.length) {
+              const first = mqAiBase(inp.section, p.creates[0].Name);
+              p.creates.forEach(c => { if (mqAiBase(inp.section, c.Name) === first) c['Is baseline'] = true; });
+              if (hasBl) p.moveBaselineFrom = li.filter(r => r.fields.Category === inp.section && r.fields['Is baseline']).map(r => r.id);
+              p.rows.push(['⭐ Baseline', undefined, first]);
+              if (inp.section === 'hinge') p.creates.forEach(c => { if (c['Is baseline']) c.Rate = 0; });
+            }
+          }
+          return p;
+        }
+        return origPrep(inp);
+      }
+      const sec = inp.section;
+      if (!MQAI_SEC[sec]) return { fatal: 'Pick a section: material, door, hinge, drawer, install, tall_cabinet, trim or countertop.' };
+      const li = await mqAiLineItems();
+      const { all, pick, missing } = mqAiBuiltinPick(li, sec, inp.items);
+      if (!pick.length) return { fatal: `Couldn't find ${(inp.items || []).join(', ') || 'that item'} in ${MQAI_SEC[sec]}. Items: ${[...new Set(all.map(r => mqAiBase(sec, r.fields.Name)))].join(', ') || '(none)'}.` };
+      const warn = missing && missing.length ? [`Not found: ${missing.join(', ')}.`] : [];
+      const rows = [], ops = [];
+      const groups = {}; pick.forEach(r => { const b = mqAiBase(sec, r.fields.Name); (groups[b] = groups[b] || []).push(r); });
+      const isBl = rs => rs.some(r => r.fields['Is baseline']);
+      const shopF = window._mqShopRecord.fields;
+      if (ch === 'on' || ch === 'off') {
+        const on = ch === 'on';
+        Object.entries(groups).forEach(([b, rs]) => {
+          if (!on && isBl(rs)) { warn.push(`"${b}" is your ⭐ baseline — it can't be switched off (move the baseline to another item first).`); return; }
+          const chg = rs.filter(r => (r.fields.Active !== false) !== on); if (!chg.length) return;
+          chg.forEach(r => ops.push({ t: 'upd', id: r.id, set: { Active: on } }));
+          rows.push([b, on ? 'off' : 'on', on ? 'on' : 'off']);
+        });
+      } else if (ch === 'delete') {
+        const styles = mqJsonObj(shopF['Island panel styles'], []) || [];
+        Object.entries(groups).forEach(([b, rs]) => {
+          if (isBl(rs)) { warn.push(`"${b}" is your ⭐ baseline — every other price is worked out from it. Move the baseline to another item first (change "baseline"), then delete it.`); return; }
+          rs.forEach(r => ops.push({ t: 'del', id: r.id }));
+          rows.push(['Delete', undefined, b + (rs.length > 1 ? ` (${rs.map(r => (r.fields.Name.match(MQAI_PAIR(sec)) || [, ''])[1]).join(' + ')})` : '')]);
+          if (sec === 'door') styles.filter(s => rs.some(r => r.id === s.refDoorId)).forEach(s => warn.push(`Island panel style "${s.name}" uses "${b}" as its reference door — pick a new reference door for it on Pricing → 🏝️ Island panel pricing (or tell me which door).`));
+        });
+        if (ops.length) warn.push("Deleting can't be undone. Switching it off instead keeps the price for later.");
+      } else if (ch === 'rename') {
+        if (Object.keys(groups).length !== 1) return { fatal: 'Rename one item at a time.' };
+        const [b, rs] = Object.entries(groups)[0]; const nn = String(inp.new_name || '').trim().slice(0, 80);
+        if (!nn) return { fatal: 'Give the new name.' };
+        if (all.some(r => mqAiNm(mqAiBase(sec, r.fields.Name)) === mqAiNm(nn) && !rs.includes(r))) return { fatal: `"${nn}" already exists.` };
+        rs.forEach(r => { const suf = (r.fields.Name.match(MQAI_PAIR(sec) || /$^/) || [''])[0]; ops.push({ t: 'upd', id: r.id, set: { Name: nn + suf } }); });
+        ops.push({ t: 'photo', cat: sec, from: b, to: nn });
+        rows.push(['Name', b, nn]);
+      } else if (ch === 'describe') {
+        Object.entries(groups).forEach(([b, rs]) => { if (sec === 'countertop' || sec === 'tall_cabinet' || sec === 'trim') { rs.forEach(r => ops.push({ t: 'upd', id: r.id, set: { Description: (sec === 'countertop' ? 'type:material ' : '') + String(inp.description || '').slice(0, 280) } })); rows.push([b + ' description', undefined, String(inp.description || '')]); } else warn.push(`${MQAI_SEC[sec]} don't show a description to customers.`); });
+      } else if (ch === 'baseline') {
+        if (!['material', 'door', 'hinge', 'drawer'].includes(sec)) return { fatal: 'Only box materials, doors, hinges and drawers have a ⭐ baseline.' };
+        if (Object.keys(groups).length !== 1) return { fatal: 'Pick one item to be the new ⭐ baseline.' };
+        const [b, rs] = Object.entries(groups)[0];
+        if (isBl(rs)) return { fatal: `"${b}" is already the ⭐ baseline.` };
+        all.filter(r => r.fields['Is baseline']).forEach(r => ops.push({ t: 'upd', id: r.id, set: { 'Is baseline': false } }));
+        rs.forEach(r => ops.push({ t: 'upd', id: r.id, set: { 'Is baseline': true } }));
+        if (rs.some(r => r.fields.Active === false)) rs.forEach(r => ops.push({ t: 'upd', id: r.id, set: { Active: true } }));
+        const old = all.filter(r => r.fields['Is baseline']).map(r => mqAiBase(sec, r.fields.Name))[0] || '—';
+        rows.push(['⭐ Baseline', old, b]);
+        const cheaper = all.filter(r => !rs.includes(r) && r.fields.Active !== false && Number(r.fields.Rate || 0) < Math.min(...rs.map(x => Number(x.fields.Rate || 0))));
+        if (cheaper.length) warn.push(`The baseline should be your CHEAPEST option — ${[...new Set(cheaper.map(r => mqAiBase(sec, r.fields.Name)))].join(', ')} cost less than "${b}".`);
+        if (sec === 'material' || sec === 'door') warn.push('Every other door / material / tall-cabinet price is measured against the baseline. Changing it does not re-price anything by itself — if the new baseline\'s price is different, adjust the others to match.');
+        if (sec === 'hinge' && rs.some(r => Number(r.fields.Rate || 0) !== 0)) { rs.forEach(r => ops.push({ t: 'upd', id: r.id, set: { Rate: 0 } })); rows.push([b + ' upcharge', mqAiMoney(rs[0].fields.Rate), mqAiMoney(0) + ' (the baseline hinge is included in the door price)']); }
+      } else if (ch === 'project_types') {
+        const ct = sec === 'countertop';
+        const pool = ct ? (mqJsonObj(shopF['Room types'], []) || []).filter(r => r && r.forCountertops) : mqAiRoomsOf('');
+        const names = inp.project_types || [];
+        const sel = names.map(n => pool.find(r => mqAiNm(r.name) === mqAiNm(n)) || pool.find(r => mqAiNm(r.name).includes(mqAiNm(n)))).filter(Boolean);
+        if (names.length && sel.length !== names.length) warn.push(`Project types are: ${pool.map(r => r.name).join(', ')}.`);
+        const ids = sel.length >= pool.length ? [] : sel.map(r => r.id);
+        Object.entries(groups).forEach(([b, rs]) => { rs.forEach(r => ops.push({ t: 'upd', id: r.id, set: { 'Visible rooms': JSON.stringify(ids) } })); rows.push([b + ' shows for', undefined, ids.length ? sel.map(r => r.name).join(', ') : 'every project type']); });
+      }
+      if (!ops.length) return { fatal: warn.join(' ') || 'Nothing would change.' };
+      return { kind: 'ops', sec, ops, rows, warn, label: MQAI_SEC[sec] };
+    };
+    A.apply = async function(p) {
+      if (p.kind === 'boff') {
+        const cur = new Set(mqTabsCfgOf(window._mqShopRecord.fields).builtinOff || []);
+        p.secs.forEach(s => { if (p.on) cur.delete(s); else cur.add(s); });
+        await mqSaveTabsCfg({ builtinOff: [...cur] });
+        if (window._mqLastFetchTimes) window._mqLastFetchTimes['pricing'] = 0;
+        mqAiAfterChange();
+        return { msg: '✓ Saved.', result: 'DONE: ' + p.rows.map(r => r[0] + ' → ' + r[2]).join('; ') };
+      }
+      if (p.kind === 'ops') {
+        const li = await mqAiLineItems(); const shopRec = window._mqShopRecord;
+        for (const o of p.ops) {
+          if (o.t === 'upd') { await atUpdate(CONFIG.LINE_ITEMS_TABLE, o.id, o.set); const r = li.find(x => x.id === o.id); if (r) Object.assign(r.fields, o.set); }
+          else if (o.t === 'del') { await atDelete(CONFIG.LINE_ITEMS_TABLE, o.id); const i = li.findIndex(x => x.id === o.id); if (i >= 0) li.splice(i, 1); }
+          else if (o.t === 'photo') {
+            const ph = mqJsonObj(shopRec.fields['Photos'], {}) || {}; const a = mqCcPhotoKey(o.cat, o.from), b = mqCcPhotoKey(o.cat, o.to);
+            if (a !== b && ph[a] !== undefined) { ph[b] = ph[a]; delete ph[a]; const js = JSON.stringify(ph); await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, { Photos: js }); shopRec.fields.Photos = js; }
+          }
+        }
+        if (window._mqLastFetchTimes) { window._mqLastFetchTimes['pricing'] = 0; window._mqLastFetchTimes['products'] = 0; }
+        mqAiAfterChange();
+        return { msg: `✓ ${p.label} updated.`, result: 'DONE: ' + p.rows.map(r => r[0] + ' → ' + r[2]).join('; ') };
+      }
+      if (p.moveBaselineFrom) for (const id of p.moveBaselineFrom) await atUpdate(CONFIG.LINE_ITEMS_TABLE, id, { 'Is baseline': false });
+      return origApply(p);
+    };
+  })();
+
+  // ── Set up a cabinet price list from scratch (instead of the wizard) ──
+  MQAI_ACT.propose_cabinet_baseline = {
+    title: '🧱 Cabinet price list — starting point',
+    async prep(inp) {
+      const li = await mqAiLineItems();
+      const has = c => li.some(r => r.fields.Category === c);
+      if (has('material') && has('door')) return { fatal: 'This shop already has cabinet pricing — add or change items instead (propose_cabinet_pricing).' };
+      const r2 = v => Math.round(v * 100) / 100; const rows = [], warn = [], creates = [];
+      const shopId = window._mqShopRecord.id;
+      const m = inp.material || {}, d = inp.door || {}, h = inp.hinge || {}, ins = inp.install || {};
+      if (!m.name || !(+m.quote_uppers > 0) || !(+m.quote_bases > 0)) return { fatal: 'Baseline box material needs: name, quote_uppers and quote_bases (4 lin ft sample jobs, box only, no doors).' };
+      if (!d.name || !(+d.quote_total > 0)) return { fatal: 'Baseline door needs: name and quote_total (4 lin ft of bases in the baseline material with this door, 3 doors, baseline hinge, no drawers, supply only).' };
+      const up = r2(+m.quote_uppers / 4), bs = r2(+m.quote_bases / 4), dr = r2((+d.quote_total - +m.quote_bases) / 4);
+      if (dr < 0) return { fatal: 'The door job total must be MORE than the plain base box job (it adds doors).' };
+      let s = 0; const mk = f => creates.push(Object.assign({ shop: [shopId], Active: true, 'Sort order': ++s }, f));
+      mk({ Name: `${m.name.trim()} — uppers`, Category: 'material', Rate: up, Unit: 'per lin ft — uppers', Description: 'Baseline uppers', 'Is baseline': true });
+      mk({ Name: `${m.name.trim()} — bases`, Category: 'material', Rate: bs, Unit: 'per lin ft — bases', Description: 'Baseline bases', 'Is baseline': true });
+      mk({ Name: d.name.trim(), Category: 'door', Rate: dr, Unit: 'per lin ft upcharge', Description: 'Baseline door style', 'Is baseline': true });
+      rows.push(['⭐ Box material', undefined, `${m.name} — uppers ${mqAiMoney(up)}, bases ${mqAiMoney(bs)} /lin ft`], ['⭐ Door style', undefined, `${d.name} — ${mqAiMoney(dr)} /lin ft`]);
+      if (h.name) { mk({ Name: h.name.trim(), Category: 'hinge', Rate: 0, Unit: 'per lin ft upcharge', Description: 'Baseline hinge — included in door price', 'Is baseline': true }); rows.push(['⭐ Hinge', undefined, `${h.name} (included in the door price)`]); }
+      const I = [['uppers_no_doors', 'Install — uppers (no doors)'], ['uppers_with_doors', 'Install — uppers (with doors)'], ['bases_no_doors', 'Install — bases (no doors)'], ['bases_with_doors', 'Install — bases (with doors)'], ['removal', 'Cabinet removal']];
+      I.forEach(([k, nm]) => { if (+ins[k] > 0) { const rate = r2(+ins[k] / 4); mk({ Name: nm, Category: 'install', Rate: rate, Unit: 'per lin ft', Description: nm }); rows.push([nm, undefined, mqAiMoney(rate) + '/lin ft']); } });
+      if (+ins.bases_with_doors > 0) { const b = r2(+ins.bases_with_doors / 4); mk({ Name: 'Install — bases (some drawers)', Category: 'install', Rate: r2(b * 1.1), Unit: 'per lin ft', Description: 'Base install with some drawers (+10%)' }); mk({ Name: 'Install — bases (mostly drawers)', Category: 'install', Rate: r2(b * 1.15), Unit: 'per lin ft', Description: 'Base install with mostly drawers (+15%)' }); rows.push(['Install — bases with drawers', undefined, `${mqAiMoney(r2(b * 1.1))} some / ${mqAiMoney(r2(b * 1.15))} mostly`]); }
+      else warn.push('No install quotes yet — customers can still get supply-only prices. Add install later.');
+      warn.push('Next: add your other materials, doors, hinges and drawers — each one is priced from a sample job against this baseline.');
+      return { creates, rows, warn };
+    },
+    html: p => mqAiRowsHtml(p), btn: p => mqAiBtn(p, '✓ Create my price list'),
+    async apply(p) {
+      const li = await mqAiLineItems(); let n = 0;
+      for (const f of p.creates) { const rec = await mqPackCreate(CONFIG.LINE_ITEMS_TABLE, f); if (rec && rec.id) { li.push({ id: rec.id, fields: f }); n++; } }
+      if (window._mqLastFetchTimes) { window._mqLastFetchTimes['pricing'] = 0; window._mqLastFetchTimes['products'] = 0; }
+      mqAiAfterChange();
+      return { msg: `✓ Created ${n} prices.`, result: 'DONE: ' + p.rows.map(r => r[0] + ' → ' + r[2]).join('; ') };
+    },
+  };
+
+  // ── Island panel pricing + tagging doors ──
+  MQAI_ACT.propose_island_panels = {
+    title: '🏝️ Island panel pricing',
+    async prep(inp) {
+      const li = await mqAiLineItems(); const f = window._mqShopRecord.fields;
+      const doors = li.filter(r => r.fields.Category === 'door');
+      const findDoor = n => doors.find(r => mqAiNm(r.fields.Name) === mqAiNm(n)) || doors.find(r => mqAiNm(r.fields.Name).includes(mqAiNm(n)));
+      let styles = (mqJsonObj(f['Island panel styles'], []) || []).map(s => Object.assign({}, s));
+      const rows = [], warn = [], doorTags = [];
+      for (const st of (inp.styles || [])) {
+        const name = String(st.name || '').trim().slice(0, 60); if (!name) return { fatal: 'Each island panel style needs a name (e.g. "Shaker", "Raised panel").' };
+        let s = styles.find(x => mqAiNm(x.name) === mqAiNm(name));
+        const isNew = !s;
+        if (isNew) { s = { id: 'style_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), name, offersFlat: true, decorativeRatioMode: 'manual', decorativeCopySourceId: null }; styles.push(s); }
+        if (st.new_name) { rows.push([`Style "${s.name}" name`, s.name, st.new_name]); s.name = String(st.new_name).slice(0, 60); }
+        if (st.ref_door) { const d = findDoor(st.ref_door); if (!d) return { fatal: `No door style called "${st.ref_door}".` }; s.refDoorId = d.id; s.refDoorName = d.fields.Name; }
+        const ref = doors.find(r => r.id === s.refDoorId);
+        const rate = ref ? Number(ref.fields.Rate || 0) : 0;
+        if ((st.flat_panel_price != null || st.decorative_panel_price != null) && !(rate > 0)) return { fatal: `"${name}" needs a reference door with a price above $0 (ref_door) — the panel price is turned into a % of that door's price.` };
+        if (st.offers_flat != null) s.offersFlat = !!st.offers_flat;
+        if (st.flat_panel_price != null) { const c = Math.max(0, +st.flat_panel_price || 0); s.panelFlatQuote = c; s.panelRatePerFt = c / 2; s.panelPct = Math.round((c / 2 / rate) * 10000) / 100; rows.push([`${s.name} — finished flat panel (24" × 34.5")`, undefined, `${mqAiMoney(c)} → ${s.panelPct}% of the chosen door's price`]); }
+        if (st.offers_decorative != null) s.offersDecorative = !!st.offers_decorative;
+        if (st.decorative_panel_price != null) { const c = Math.max(0, +st.decorative_panel_price || 0); s.offersDecorative = c > 0 || s.offersDecorative; s.decorativeFlatQuote = c || null; s.decorativeRatePerFt = c ? c / 2 : null; s.decorativePct = c ? Math.round((c / 2 / rate) * 10000) / 100 : null; s.decorativeRatioMode = 'manual'; rows.push([`${s.name} — decorative panel`, undefined, c ? `${mqAiMoney(c)} → ${s.decorativePct}% of the door's price` : 'none']); }
+        if (isNew && s.panelPct == null && s.offersFlat !== false) return { fatal: `New style "${name}" needs its reference door (ref_door) and finished flat panel price (flat_panel_price, one 24" × 34.5" panel, supply only) — or offers_flat false.` };
+        if (isNew) rows.unshift(['New island panel style', undefined, `${name} (reference door: ${s.refDoorName || '—'})`]);
+        (st.doors || []).forEach(n => { const d = findDoor(n); if (!d) { warn.push(`No door called "${n}".`); return; } doorTags.push({ id: d.id, style: s.id }); rows.push([`${d.fields.Name} → island style`, undefined, s.name]); });
+      }
+      for (const t of (inp.tag_doors || [])) {
+        const s = styles.find(x => mqAiNm(x.name) === mqAiNm(t.style)); if (!s) return { fatal: `No island panel style "${t.style}". Styles: ${styles.map(x => x.name).join(', ') || '(none yet)'}.` };
+        (t.doors || []).forEach(n => { const d = findDoor(n); if (!d) { warn.push(`No door called "${n}".`); return; } doorTags.push({ id: d.id, style: s.id }); rows.push([`${d.fields.Name} → island style`, undefined, s.name]); });
+      }
+      const removed = [];
+      (inp.remove_styles || []).forEach(n => { const s = styles.find(x => mqAiNm(x.name) === mqAiNm(n)); if (!s) return; styles = styles.filter(x => x !== s); removed.push(s.id); rows.push(['Delete island style', undefined, s.name]); doors.filter(r => r.fields['Island panel style'] === s.id).forEach(r => doorTags.push({ id: r.id, style: '' })); });
+      let install = null;
+      if (inp.install_flat != null || inp.install_decorative != null) {
+        const cur = mqJsonObj(f['Island panel install rates'], {}) || {};
+        install = Object.assign({}, cur);
+        if (inp.install_flat != null) { install.flat = Math.max(0, +inp.install_flat || 0); rows.push(['Install one flat panel', cur.flat != null ? mqAiMoney(cur.flat) : undefined, mqAiMoney(install.flat)]); }
+        if (inp.install_decorative != null) { install.decorative = Math.max(0, +inp.install_decorative || 0); rows.push(['Install one decorative panel', cur.decorative != null ? mqAiMoney(cur.decorative) : undefined, mqAiMoney(install.decorative)]); }
+      }
+      const untagged = doors.filter(r => r.fields.Active !== false && !(doorTags.find(t => t.id === r.id) || {}).style && !r.fields['Island panel style'] && !doorTags.some(t => t.id === r.id));
+      if (untagged.length && styles.length) warn.push(`Doors with no island style (their islands get no panel price): ${untagged.map(r => r.fields.Name).join(', ')}.`);
+      return { styles, doorTags, install, rows, warn };
+    },
+    html: p => mqAiRowsHtml(p), btn: p => mqAiBtn(p),
+    async apply(p) {
+      const shopRec = window._mqShopRecord; const upd = { 'Island panel styles': JSON.stringify(p.styles) };
+      if (p.install) upd['Island panel install rates'] = JSON.stringify(p.install);
+      await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, upd); Object.assign(shopRec.fields, upd);
+      const li = await mqAiLineItems();
+      for (const t of p.doorTags) { await atUpdate(CONFIG.LINE_ITEMS_TABLE, t.id, { 'Island panel style': t.style }); const r = li.find(x => x.id === t.id); if (r) r.fields['Island panel style'] = t.style; }
+      if (window._mqLastFetchTimes) window._mqLastFetchTimes['pricing'] = 0;
+      mqAiAfterChange();
+      return { msg: '✓ Island panel pricing saved.', result: 'DONE: ' + p.rows.map(r => r[0] + ' → ' + r[2]).join('; ') };
+    },
+  };
+
+  // ── Countertop edges, add-ons, backsplash, cutouts ──
+  MQAI_ACT.propose_countertop_extras = {
+    title: '🪨 Countertop extras',
+    async prep(inp) {
+      const li = await mqAiLineItems();
+      const mats = li.filter(r => r.fields.Category === 'countertop' && mqAiIsCtMat(r));
+      if (!mats.length) return { fatal: 'Add a countertop material first.' };
+      const kind = inp.kind; if (!['edge', 'addon', 'backsplash', 'cutout'].includes(kind)) return { fatal: 'kind: edge, addon, backsplash or cutout.' };
+      const want = (inp.materials || []).map(mqAiNm);
+      const targets = want.length ? mats.filter(m => want.some(w => mqAiNm(m.fields.Name) === w || mqAiNm(m.fields.Name).includes(w))) : mats;
+      if (!targets.length) return { fatal: `Countertop materials are: ${mats.map(m => m.fields.Name).join(', ')}.` };
+      const label = String(inp.label || '').trim().slice(0, 60); if (!label) return { fatal: 'Give the name (e.g. "Ogee edge", "Waterfall end", "4\\" backsplash", "Undermount sink").' };
+      const action = inp.action || 'add';
+      const FIELD = { edge: 'Addon options', addon: 'Addon options', backsplash: 'Backsplash options', cutout: 'Cutout options' }[kind];
+      const rateFor = m => { const byMat = inp.rates_by_material || {}; const k = Object.keys(byMat).find(x => mqAiNm(x) === mqAiNm(m.fields.Name)); return k != null ? +byMat[k] : inp.rate; };
+      const ups = [], rows = [], warn = [];
+      const id = 'addon_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      const unitTxt = kind === 'edge' ? '/lin ft' : kind === 'addon' ? (inp.pricing === 'sqft' ? '/sq ft' : inp.pricing === 'linft' ? '/lin ft' : ' each') : kind === 'cutout' ? ' each' : '';
+      for (const m of (action === 'add' ? targets : mats)) {
+        let list = mqJsonObj(m.fields[FIELD], []) || []; if (!Array.isArray(list)) list = [];
+        const sameKind = o => kind === 'edge' ? !!o.isEdge : kind === 'addon' ? !o.isEdge : true;
+        const idx = list.findIndex(o => sameKind(o) && mqAiNm(o.label) === mqAiNm(label));
+        if (action === 'delete') { if (idx < 0) continue; list = list.filter((_, i) => i !== idx); ups.push({ id: m.id, fld: FIELD, val: JSON.stringify(list) }); rows.push([m.fields.Name, label, 'removed']); continue; }
+        if (action === 'edit' && idx < 0) continue;
+        if (action === 'edit' && want.length && !targets.includes(m)) continue;
+        const cur = idx >= 0 ? list[idx] : null;
+        const r = rateFor(m);
+        let o;
+        if (kind === 'backsplash') {
+          const sup = inp.supply_rate != null ? +inp.supply_rate : (cur ? cur.supplyRate : Number(m.fields.Rate || 0));
+          const ins = inp.install_rate != null ? +inp.install_rate : (cur ? cur.installRate : Number(m.fields['Install rate'] || 0));
+          o = Object.assign({}, cur || {}, { label: inp.new_label || label, heightIn: inp.height_in != null ? +inp.height_in : (cur ? cur.heightIn : 4), supplyRate: sup, installRate: ins });
+          delete o._supplyAutoSync; delete o._installAutoSync;
+          rows.push([`${m.fields.Name} — ${o.label}`, cur ? `${mqAiMoney(cur.supplyRate)} + ${mqAiMoney(cur.installRate)}` : undefined, `${o.heightIn}" high · ${mqAiMoney(sup)} supply + ${mqAiMoney(ins)} install /sq ft`]);
+        } else if (kind === 'cutout') {
+          if (r == null && !cur) return { fatal: `Give the price for "${label}" (rate, or rates_by_material).` };
+          o = Object.assign({}, cur || {}, { label: inp.new_label || label, rate: r != null ? +r : cur.rate });
+          rows.push([`${m.fields.Name} — ${o.label}`, cur ? mqAiMoney(cur.rate) : undefined, mqAiMoney(o.rate) + ' each']);
+        } else {
+          if (r == null && !cur) return { fatal: `Give the price for "${label}" (rate, or rates_by_material).` };
+          o = Object.assign({}, cur || { id }, { label: inp.new_label || label, isEdge: kind === 'edge', pricingType: kind === 'edge' ? 'linft' : (inp.pricing || (cur && cur.pricingType) || 'flat'), rate: r != null ? +r : cur.rate });
+          rows.push([`${m.fields.Name} — ${o.label}`, cur ? mqAiMoney(cur.rate) : undefined, mqAiMoney(o.rate) + unitTxt]);
+        }
+        if (idx >= 0) list[idx] = o; else list.push(o);
+        ups.push({ id: m.id, fld: FIELD, val: JSON.stringify(list) });
+      }
+      if (!ups.length) return { fatal: action === 'add' ? 'Nothing to add.' : `No ${kind} called "${label}".` };
+      if (action === 'delete') warn.push("Deleting can't be undone.");
+      return { ups, rows, warn };
+    },
+    html: p => mqAiRowsHtml(p), btn: p => mqAiBtn(p),
+    async apply(p) {
+      const li = await mqAiLineItems();
+      for (const u of p.ups) { await atUpdate(CONFIG.LINE_ITEMS_TABLE, u.id, { [u.fld]: u.val }); const r = li.find(x => x.id === u.id); if (r) r.fields[u.fld] = u.val; }
+      if (window._mqLastFetchTimes) window._mqLastFetchTimes['pricing'] = 0;
+      mqAiAfterChange();
+      return { msg: '✓ Countertop extras saved.', result: 'DONE: ' + p.rows.map(r => r[0] + ' → ' + r[2]).join('; ') };
+    },
+  };
+
+  // ── Pictures on items, project types and the logo ──
+  MQAI_ACT.propose_picture = {
+    title: '🖼️ Picture',
+    async prep(inp) {
+      const url = String(inp.image_url || '').trim();
+      if (!/^https:\/\/\S+$/.test(url)) return { fatal: 'Use a picture link (https://…) — a picture the user attached, one you made, or one from their library.' };
+      const f = window._mqShopRecord.fields; const t = inp.target; const rows = []; let op = null;
+      const thumb = `<img src="${mqEscHtml(url)}" alt="" style="max-width:120px;max-height:90px;border-radius:8px;border:1px solid #e5e7eb;display:block;margin:6px 0"/>`;
+      if (t === 'logo') { op = { kind: 'logo' }; rows.push(['Logo', undefined, 'this picture']); }
+      else if (t === 'builtin') {
+        const sec = inp.section; if (!MQAI_SEC[sec] || sec === 'install') return { fatal: 'section: material, door, hinge, drawer, tall_cabinet or countertop.' };
+        const li = await mqAiLineItems(); const { pick } = mqAiBuiltinPick(li, sec, [inp.name]);
+        if (!pick.length) return { fatal: `No ${MQAI_SEC[sec]} item called "${inp.name}".` };
+        const b = mqAiBase(sec, pick[0].fields.Name); op = { kind: 'photo', key: mqCcPhotoKey(sec, b) }; rows.push([`${MQAI_SEC[sec]}: ${b}`, undefined, 'this picture']);
+      } else if (t === 'option') {
+        const Q = mqAiFindQuote(inp.quote_id || ''); if (!Q) return { fatal: "Couldn't find that quote." };
+        const cats = mqAiCats(Q.id); const st = cats.find(c => mqAiNm(c.name) === mqAiNm(inp.step_title)) || cats.find(c => mqAiNm(c.name).includes(mqAiNm(inp.step_title)));
+        if (!st) return { fatal: `No step "${inp.step_title}".` };
+        const li = await mqAiLineItems(); const op2 = li.find(r => r.fields.Category === st.id && mqAiNm(r.fields.Name) === mqAiNm(inp.name)) || li.find(r => r.fields.Category === st.id && mqAiNm(r.fields.Name).includes(mqAiNm(inp.name)));
+        if (!op2) return { fatal: `No option "${inp.name}" in "${st.name}".` };
+        op = { kind: 'photo', key: mqCcPhotoKey(st.id, op2.fields.Name) }; rows.push([`${st.name}: ${op2.fields.Name}`, undefined, 'this picture']);
+      } else if (t === 'specialty') {
+        let specs = window._mqSpecRecords; if (!Array.isArray(specs)) { try { specs = await loadSpecialty(f['Shop token']); } catch (e) { specs = []; } }
+        const nm = s => String(s.fields['Item name'] || s.fields['Special Items'] || '');
+        const s = specs.find(x => mqAiNm(nm(x)) === mqAiNm(inp.name)) || specs.find(x => mqAiNm(nm(x)).includes(mqAiNm(inp.name)));
+        if (!s) return { fatal: `No specialty item "${inp.name}".` };
+        op = { kind: 'photo', key: 'spec_' + s.id }; rows.push([`Specialty item: ${nm(s)}`, undefined, 'this picture']);
+      } else if (t === 'project_type') {
+        const rooms = mqJsonObj(f['Room types'], []) || [];
+        const r = rooms.find(x => x && mqAiNm(x.name) === mqAiNm(inp.name)) || rooms.find(x => x && mqAiNm(x.name).includes(mqAiNm(inp.name)));
+        if (!r) return { fatal: `No project type "${inp.name}".` };
+        op = { kind: 'room', id: r.id }; rows.push([`Project type card: ${r.name}`, undefined, 'this picture']);
+      } else return { fatal: 'target: builtin, option, specialty, project_type or logo.' };
+      return { url, op, rows, warn: [], thumb };
+    },
+    html: p => (p.thumb || '') + mqAiRowsHtml(p), btn: p => mqAiBtn(p, '✓ Use this picture'),
+    async apply(p) {
+      const shopRec = window._mqShopRecord; const f = shopRec.fields;
+      if (p.op.kind === 'logo') { await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, { 'Logo URL': p.url }); f['Logo URL'] = p.url; try { const i = document.getElementById('mq-shop-logo'); if (i) i.value = p.url; } catch (e) {} }
+      else if (p.op.kind === 'photo') { const ph = mqJsonObj(f['Photos'], {}) || {}; ph[p.op.key] = p.url; const js = JSON.stringify(ph); await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, { Photos: js }); f.Photos = js; }
+      else if (p.op.kind === 'room') { const rooms = mqJsonObj(f['Room types'], []) || []; const r = rooms.find(x => x && x.id === p.op.id); if (r) r.coverImage = p.url; const js = JSON.stringify(rooms); await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, { 'Room types': js }); f['Room types'] = js; if (window._mqRooms) window._mqRooms = rooms; }
+      try { if (typeof mqMyLibAdd === 'function') mqMyLibAdd(p.url); } catch (e) {}
+      if (window._mqLastFetchTimes) { window._mqLastFetchTimes['products'] = 0; window._mqLastFetchTimes['pricing'] = 0; }
+      mqAiAfterChange();
+      return { msg: '✓ Picture saved.', result: 'DONE: ' + p.rows.map(r => r[0]).join('; ') };
+    },
+  };
+
+  // ── Delete specialty items ──
+  (function() {
+    const A = MQAI_ACT.propose_specialty_change; const op = A.prep, oa = A.apply;
+    A.prep = async function(inp) {
+      if (!inp || inp.action !== 'delete') return op(inp);
+      let specs = window._mqSpecRecords; if (!Array.isArray(specs)) { try { specs = await loadSpecialty(window._mqShopRecord.fields['Shop token']); } catch (e) { specs = []; } }
+      const nm = s => String(s.fields['Item name'] || s.fields['Special Items'] || '');
+      const names = [].concat(inp.items || [], inp.item_name || []);
+      const hits = names.map(n => specs.find(x => mqAiNm(nm(x)) === mqAiNm(n)) || specs.find(x => mqAiNm(nm(x)).includes(mqAiNm(n)))).filter(Boolean);
+      if (!hits.length) return { fatal: `No specialty item called ${names.join(', ')}.` };
+      return { del: [...new Set(hits)].map(s => s.id), rows: [...new Set(hits)].map(s => ['Delete', undefined, nm(s)]), warn: ["Deleting can't be undone. Switching it off (active false) keeps it for later."] };
+    };
+    A.apply = async function(p) {
+      if (!p.del) return oa(p);
+      for (const id of p.del) await atDelete(CONFIG.SPECIALTY_TABLE, id);
+      try { const shopRec = window._mqShopRecord; const specs = await loadSpecialty(shopRec.fields['Shop token']); window._mqSpecRecords = specs; renderSpecialty(specs, shopRec); } catch (e) {}
+      mqAiAfterChange();
+      return { msg: `✓ Deleted ${p.del.length}.`, result: 'DONE: ' + p.rows.map(r => r[2]).join('; ') + ' deleted' };
+    };
+    const ob = A.btn; A.btn = p => p.del ? mqAiBtn(p, `🗑️ Delete ${p.del.length}`) : ob(p);
+  })();
+
+  // ── Delete a whole quote type ──
+  MQAI_ACT.propose_delete_quote_type = {
+    title: '🗑️ Delete a quote',
+    async prep(inp) {
+      const Q = mqAiFindQuote(inp.quote_id);
+      if (!Q || Q.cab) return { fatal: Q && Q.cab ? 'Cabinets and Countertops are built in — untick them on Business info (or switch their sections off) instead of deleting.' : "Couldn't find that quote." };
+      const rooms = mqAiRoomsOf(Q.id), cats = mqAiCats(Q.id);
+      const li = await mqAiLineItems(); const opts = li.filter(r => cats.some(c => c.id === r.fields.Category));
+      return { qid: Q.id, rooms: rooms.map(r => r.id), cats: cats.map(c => c.id), opts: opts.map(r => r.id), rows: [['Delete quote', undefined, `${Q.name} — ${rooms.length} project type${rooms.length === 1 ? '' : 's'}, ${cats.length} step${cats.length === 1 ? '' : 's'}, ${opts.length} option${opts.length === 1 ? '' : 's'}`]], warn: ["This can't be undone. Switching the quote off instead (propose_quote_type_change) keeps everything for later. Old leads and proposals stay."] };
+    },
+    html: p => mqAiRowsHtml(p), btn: p => mqAiBtn(p, '🗑️ Delete this quote'),
+    async apply(p) {
+      const shopRec = window._mqShopRecord; const f = shopRec.fields;
+      await mqSaveTabsCfg({ quoteTypes: mqQuoteTypesOf(f).filter(x => x.id !== p.qid) });
+      const rooms = (mqJsonObj(f['Room types'], []) || []).filter(r => r && r.forQt !== p.qid);
+      let cats = mqJsonObj(f['Custom categories'], []) || []; if (!Array.isArray(cats)) cats = [];
+      cats = cats.filter(c => (c.qt || '') !== p.qid);
+      const upd = { 'Room types': JSON.stringify(rooms), 'Custom categories': JSON.stringify(cats) };
+      await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, upd); Object.assign(f, upd); if (window._mqRooms) window._mqRooms = rooms;
+      const li = await mqAiLineItems();
+      for (const id of p.opts) { try { await atDelete(CONFIG.LINE_ITEMS_TABLE, id); const i = li.findIndex(x => x.id === id); if (i >= 0) li.splice(i, 1); } catch (e) {} }
+      try { mqRenderQuoteTypes(); } catch (e) {}
+      if (window._mqLastFetchTimes) window._mqLastFetchTimes['pricing'] = 0;
+      mqAiAfterChange();
+      return { msg: '✓ Quote deleted.', result: 'DONE: ' + p.rows[0][2] + ' deleted' };
+    },
+  };
+
+  // ── Tick / untick business types ──
+  MQAI_ACT.propose_business_types = {
+    title: '🧭 What your business does',
+    async prep(inp) {
+      try { await mqLoadTradeCatalog(); } catch (e) {}
+      const all = [...MQ_BIZ_FIXED, ...mqTradeEntries()];
+      const biz = mqBizOf(window._mqShopRecord.fields);
+      const isOn = id => id === 'cabinetry' ? biz.cab : id === 'countertops' ? biz.ct : (biz.trades || []).includes(id);
+      const find = n => all.find(t => mqAiNm(t.label) === mqAiNm(n) || t.id === n) || all.find(t => mqAiNm(t.label).includes(mqAiNm(n)));
+      const ops = [], rows = [], warn = [];
+      [[inp.tick, true], [inp.untick, false]].forEach(([list, on]) => (list || []).forEach(n => {
+        const t = find(n); if (!t) { warn.push(`No business type "${n}".`); return; }
+        if (isOn(t.id) === on) return;
+        ops.push(t.id); rows.push([t.label, on ? 'not ticked' : 'ticked', on ? 'ticked' : 'not ticked']);
+        if (on) warn.push(`Ticking ${t.label} adds its ready-made quote${t.builtIn ? '' : ' (starter pack)'} — change the sample prices to yours on Pricing.`);
+        else warn.push(`Unticking ${t.label} hides its quote from your widget and Pro (nothing is deleted — tick it again to bring it back).`);
+      }));
+      if (!ops.length) return { fatal: warn.join(' ') || 'Nothing would change.' };
+      return { ops, rows, warn };
+    },
+    html: p => mqAiRowsHtml(p), btn: p => mqAiBtn(p),
+    async apply(p) {
+      for (const id of p.ops) { try { await window.mqBizToggle(id); } catch (e) { console.warn(e); } }
+      mqAiAfterChange();
+      return { msg: '✓ Saved.', result: 'DONE: ' + p.rows.map(r => r[0] + ' → ' + r[2]).join('; ') };
+    },
+  };
+  // ===================== end AI: no more limits =====================
   window._mqAiActs = MQAI_ACT;
   function mqAiAfterChange() {
     if (window._mqLastFetchTimes) Object.keys(window._mqLastFetchTimes).forEach(k => { window._mqLastFetchTimes[k] = 0; });
