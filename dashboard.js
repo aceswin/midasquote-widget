@@ -24560,7 +24560,14 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
           if (b.name === 'search_help') results.push({ type: 'tool_result', tool_use_id: b.id, content: mqAiSearchHelp((b.input || {}).query || '') });
           else if (b.name === 'get_shop_setup') results.push({ type: 'tool_result', tool_use_id: b.id, content: await mqAiShopSetup(b.input || {}) });
           else if (b.name === 'go_to_page') results.push({ type: 'tool_result', tool_use_id: b.id, content: 'Button shown to the user.' });
-          else { if (MQAI_ACT[b.name]) { try { b._prep = await MQAI_ACT[b.name].prep(b.input || {}); } catch (e) { b._prep = { fatal: 'Could not prepare this: ' + e.message }; } mqAiSaveLocal(); mqAiRender(); } waiting = true; }
+          else {
+            if (MQAI_ACT[b.name]) { try { b._prep = await MQAI_ACT[b.name].prep(b.input || {}); } catch (e) { b._prep = { fatal: 'Could not prepare this: ' + e.message }; } mqAiSaveLocal(); mqAiRender(); }
+            // Dec 4: a card that can't be done (no ✓ button) used to sit
+            // waiting for the user while the AI told them "click Create" — so
+            // the AI is told straight away and fixes it itself.
+            if (MQAI_ACT[b.name] && b._prep && !MQAI_ACT[b.name].btn(b._prep)) { b._ui = { msg: 'Not done — fixing it…' }; results.push({ type: 'tool_result', tool_use_id: b.id, content: 'NOT DONE — no card was shown to the user because: ' + (b._prep.fatal || 'nothing matched') + ' Fix the call and try again now (or ask the user what is missing). Never say a card is ready unless this call succeeded.' }); }
+            else waiting = true;
+          }
         }
         if (waiting) {
           // Keep the instant results until the card is answered.
@@ -25220,21 +25227,29 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         const rows = [], warn = [], ups = [], creates = [];
         const shopId = window._mqShopRecord.id;
         if (inp.change === 'add') {
-          const n = inp.new_item || {}; const name = String(n.name || '').trim().slice(0, 80);
-          if (!name) return { fatal: 'The new item needs a name.' };
-          if (all.some(r => mqAiNm(base(r.fields.Name)) === mqAiNm(name))) return { fatal: `"${name}" already exists in ${SEC[sec]}.` };
-          const num = (v, lab) => { if (v == null || isNaN(+v) || +v < 0) throw new Error(`Give the ${lab}.`); return r2(+v); };
+          // Dec 4: several at once ("add 3 door styles") — new_items[], or
+          // new_item given as a list, or just names in items[] + value.
+          let list = Array.isArray(inp.new_items) && inp.new_items.length ? inp.new_items : Array.isArray(inp.new_item) ? inp.new_item : inp.new_item ? [inp.new_item] : [];
+          if (!list.length && (inp.items || []).length) list = inp.items.map(nm => ({ name: nm, rate: inp.value }));
+          if (!list.length) return { fatal: 'The new item needs a name.' };
+          const num = (v, lab, nm) => { if (v == null || v === '' || isNaN(+v) || +v < 0) throw new Error(`Give the ${lab} for "${nm}".`); return r2(+v); };
           const sort = all.length + 1;
           const mk = (f) => creates.push(Object.assign({ shop: [shopId], Category: sec, Active: true, 'Sort order': sort + creates.length }, f));
-          try {
-            if (sec === 'material') { const u = num(n.rate, 'uppers price per lin ft'), b = num(n.rate_bases, 'bases price per lin ft'); mk({ Name: `${name} — uppers`, Rate: u, Unit: 'per lin ft — uppers', Description: 'Box material rate uppers' }); mk({ Name: `${name} — bases`, Rate: b, Unit: 'per lin ft — bases', Description: 'Box material rate bases' }); rows.push([name + ' — uppers', undefined, mqAiMoney(u) + '/lin ft'], [name + ' — bases', undefined, mqAiMoney(b) + '/lin ft']); }
-            else if (sec === 'door' || sec === 'hinge') { const v = num(n.rate, 'upcharge per lin ft'); mk({ Name: name, Rate: v, Unit: 'per lin ft upcharge', Description: sec === 'door' ? 'Door style upcharge' : 'Hinge upcharge' }); rows.push([name, undefined, '+' + mqAiMoney(v) + '/lin ft over the baseline']); if (sec === 'door') warn.push('New doors aren’t tagged to an island panel style yet — if you offer islands, tag it on Pricing → 🏝️ Island panel pricing.'); }
-            else if (sec === 'drawer') { const a = num(n.rate, '"some drawers" upcharge per lin ft'), b = num(n.rate_mostly, '"mostly drawers" upcharge per lin ft'); if (b <= a) warn.push('"Mostly drawers" is usually higher than "some drawers".'); mk({ Name: `${name} — some drawers`, Rate: a, Unit: 'per lin ft upcharge', Description: 'Some drawers rate (1 drawer per cabinet)' }); mk({ Name: `${name} — mostly drawers`, Rate: b, Unit: 'per lin ft upcharge', Description: 'Mostly drawers rate (averaged 1-drawer + bank)' }); rows.push([name + ' — some drawers', undefined, '+' + mqAiMoney(a) + '/lin ft'], [name + ' — mostly drawers', undefined, '+' + mqAiMoney(b) + '/lin ft']); }
-            else if (sec === 'tall_cabinet') { const v = num(n.rate, 'base price'); mk({ Name: name, Rate: v, Unit: 'each', Description: String(n.description || '').slice(0, 300) }); rows.push([name, undefined, mqAiMoney(v) + ' base price each']); }
-            else if (sec === 'trim') { const v = num(n.rate, 'supply price per lin ft'), iv = num(n.install_rate == null ? 0 : n.install_rate, 'install price'); const tt = n.trim_type === 'valance' ? 'valance' : 'crown'; mk({ Name: name, Rate: v, 'Install rate': iv, 'Trim type': tt, Unit: 'per lin ft', Description: String(n.description || '').slice(0, 300) }); rows.push([name + (tt === 'valance' ? ' (valance)' : ' (crown)'), undefined, `${mqAiMoney(v)} supply + ${mqAiMoney(iv)} install /lin ft`]); }
-            else if (sec === 'countertop') { const u = n.unit === 'lft' ? 'lft' : 'sqft'; const v = num(n.rate, 'supply price'), iv = num(n.install_rate == null ? 0 : n.install_rate, 'install price'); const f = { Name: name, Rate: v, 'Install rate': iv, Unit: `${u}|${u}`, Description: 'type:material' + (n.description ? ' ' + String(n.description).slice(0, 250) : '') }; if (+n.min > 0) f['Minimum price'] = r2(+n.min); if (+n.install_min > 0) f['Install minimum price'] = r2(+n.install_min); mk(f); rows.push([name, undefined, `${mqAiMoney(v)} supply + ${mqAiMoney(iv)} install per ${u === 'lft' ? 'lin ft' : 'sq ft'}${f['Minimum price'] ? ` · min ${mqAiMoney(f['Minimum price'])}` : ''}`]); warn.push('Backsplash, cutouts and edge options can be added to it on Pricing.'); }
-            else return { fatal: 'Install rates come as a set — change them instead of adding one.' };
-          } catch (e) { return { fatal: e.message }; }
+          const seen = new Set();
+          try { for (const n0 of list) {
+            const n = n0 && typeof n0 === 'object' ? n0 : { name: n0 };
+            const name = String(n.name || '').trim().slice(0, 80);
+            if (!name) throw new Error('Each new item needs a name.');
+            if (all.some(r => mqAiNm(base(r.fields.Name)) === mqAiNm(name))) throw new Error(`"${name}" already exists in ${SEC[sec]}.`);
+            if (seen.has(mqAiNm(name))) continue; seen.add(mqAiNm(name));
+            if (sec === 'material') { const u = num(n.rate, 'uppers price per lin ft', name), b = num(n.rate_bases, 'bases price per lin ft', name); mk({ Name: `${name} — uppers`, Rate: u, Unit: 'per lin ft — uppers', Description: 'Box material rate uppers' }); mk({ Name: `${name} — bases`, Rate: b, Unit: 'per lin ft — bases', Description: 'Box material rate bases' }); rows.push([name + ' — uppers', undefined, mqAiMoney(u) + '/lin ft'], [name + ' — bases', undefined, mqAiMoney(b) + '/lin ft']); }
+            else if (sec === 'door' || sec === 'hinge') { const v = num(n.rate, 'upcharge per lin ft', name); mk({ Name: name, Rate: v, Unit: 'per lin ft upcharge', Description: sec === 'door' ? 'Door style upcharge' : 'Hinge upcharge' }); rows.push([name, undefined, '+' + mqAiMoney(v) + '/lin ft over the baseline']); if (sec === 'door' && !warn.some(w => /island panel/.test(w))) warn.push('New doors aren’t tagged to an island panel style yet — if you offer islands, tag it on Pricing → 🏝️ Island panel pricing.'); }
+            else if (sec === 'drawer') { const a = num(n.rate, '"some drawers" upcharge per lin ft', name), b = num(n.rate_mostly, '"mostly drawers" upcharge per lin ft', name); if (b <= a) warn.push('"Mostly drawers" is usually higher than "some drawers".'); mk({ Name: `${name} — some drawers`, Rate: a, Unit: 'per lin ft upcharge', Description: 'Some drawers rate (1 drawer per cabinet)' }); mk({ Name: `${name} — mostly drawers`, Rate: b, Unit: 'per lin ft upcharge', Description: 'Mostly drawers rate (averaged 1-drawer + bank)' }); rows.push([name + ' — some drawers', undefined, '+' + mqAiMoney(a) + '/lin ft'], [name + ' — mostly drawers', undefined, '+' + mqAiMoney(b) + '/lin ft']); }
+            else if (sec === 'tall_cabinet') { const v = num(n.rate, 'base price', name); mk({ Name: name, Rate: v, Unit: 'each', Description: String(n.description || '').slice(0, 300) }); rows.push([name, undefined, mqAiMoney(v) + ' base price each']); }
+            else if (sec === 'trim') { const v = num(n.rate, 'supply price per lin ft', name), iv = num(n.install_rate == null ? 0 : n.install_rate, 'install price', name); const tt = n.trim_type === 'valance' ? 'valance' : 'crown'; mk({ Name: name, Rate: v, 'Install rate': iv, 'Trim type': tt, Unit: 'per lin ft', Description: String(n.description || '').slice(0, 300) }); rows.push([name + (tt === 'valance' ? ' (valance)' : ' (crown)'), undefined, `${mqAiMoney(v)} supply + ${mqAiMoney(iv)} install /lin ft`]); }
+            else if (sec === 'countertop') { const u = n.unit === 'lft' ? 'lft' : 'sqft'; const v = num(n.rate, 'supply price', name), iv = num(n.install_rate == null ? 0 : n.install_rate, 'install price', name); const f = { Name: name, Rate: v, 'Install rate': iv, Unit: `${u}|${u}`, Description: 'type:material' + (n.description ? ' ' + String(n.description).slice(0, 250) : '') }; if (+n.min > 0) f['Minimum price'] = r2(+n.min); if (+n.install_min > 0) f['Install minimum price'] = r2(+n.install_min); mk(f); rows.push([name, undefined, `${mqAiMoney(v)} supply + ${mqAiMoney(iv)} install per ${u === 'lft' ? 'lin ft' : 'sq ft'}${f['Minimum price'] ? ` · min ${mqAiMoney(f['Minimum price'])}` : ''}`]); if (!warn.some(w => /Backsplash, cutouts/.test(w))) warn.push('Backsplash, cutouts and edge options can be added to it on Pricing.'); }
+            else throw new Error('Install rates come as a set — change them instead of adding one.');
+          } } catch (e) { return { fatal: e.message }; }
           return { sec, creates, ups: [], rows, warn, label: SEC[sec] };
         }
         const v = +inp.value; if (isNaN(v)) return { fatal: 'Give the % or $ amount.' };
