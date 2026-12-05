@@ -2583,7 +2583,7 @@
       <rect x="6.5" y="19" width="11" height="2" rx="0.4" fill="#1d4ed8"/>
     </svg>`;
     const safeLabel = (fieldLabel||'').replace(/'/g,"\\'");
-    return `<button type="button" onclick="mqOpenMeasureCalc('${targetId}','${mode}','${safeLabel}')" title="Measurement calculator" style="background:#eff6ff;border:1px solid #93c5fd;border-radius:6px;width:32px;height:32px;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;margin-left:6px;padding:0">${icon}</button>`;
+    return `<button type="button" onclick="mqOpenMeasureCalc('${targetId}','${mode}','${safeLabel}')" title="Measurement calculator — add sections and convert mm, inches or feet" aria-label="Open the measurement calculator" style="background:#eff6ff;border:1px solid #93c5fd;border-radius:6px;height:32px;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;gap:2px;margin-left:6px;padding:0 7px 0 6px;font-family:inherit">${icon}<span aria-hidden="true" style="color:#1d4ed8;font-size:17px;font-weight:800;line-height:1;margin-top:-1px">+</span></button>`;
   }
 
   function cabinetForm(prefix, specs, data) {
@@ -3456,7 +3456,7 @@
       let ns = document.getElementById(`mq-${key}-sec`);
       if (!ns) {
         const tmp = document.createElement('div');
-        tmp.innerHTML = `<div class="mq-sec mq-measat-sec" id="mq-${key}-sec" style="display:none" onclick="mqOpenIfClosed('${key}')">${collapsibleHeader(key, 'Measurements')}<div style="font-size:13px;color:#4b5563;margin-bottom:10px;line-height:1.5">📐 Enter your measurements — your estimate is worked out from these.</div><div id="mq-${key}-body" style="display:none"><div class="mq-cc-measguide"></div><div class="mq-grid3"></div><div class="mq-meas-calchint" style="font-size:13px;color:#2563eb;font-weight:600;margin:12px 0 0;line-height:1.45">🧮 Tap the calculator to have the math done for you. Add multiple sections in mm, inches or feet.</div></div></div>`;
+        tmp.innerHTML = `<div class="mq-sec mq-measat-sec" id="mq-${key}-sec" style="display:none" onclick="mqOpenIfClosed('${key}')">${collapsibleHeader(key, 'Measurements')}<div style="font-size:13px;color:#4b5563;margin-bottom:10px;line-height:1.5">📐 Enter your measurements — your estimate is worked out from these.</div><div id="mq-${key}-body" style="display:none"><div class="mq-cc-measguide"></div><div class="mq-grid3"></div><div class="mq-meas-calchint" style="font-size:13px;color:#2563eb;font-weight:600;margin:12px 0 0;line-height:1.45">🧮 Tap the calculator to add multiple sections and convert mm, inches or feet.</div></div></div>`;
         ns = tmp.firstElementChild;
       }
       if (step.nextElementSibling !== ns) step.after(ns);
@@ -4105,7 +4105,7 @@
             ${ms.map(m => `<div class="mq-field" id="mq-${p}-measf-${m.id}"><label class="mq-label" style="display:block;margin-bottom:8px">${mqCcEsc(m.label)}${m.label.toLowerCase().includes(m.unit.toLowerCase()) ? '' : ` (${mqCcEsc(m.unit)})`}</label>
               <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><div style="position:relative;display:inline-block"><input type="number" class="mq-linft-input" id="mq-${p}-meas-${m.id}" value="0" min="0" step="any" onclick="this.select()" style="text-align:center;width:130px;padding-right:${m.type === 'count' ? '8' : '40'}px"/>${m.type === 'count' ? '' : `<span style="position:absolute;right:6px;top:50%;transform:translateY(-50%);color:#9ca3af;font-size:13px;font-weight:600;pointer-events:none">${m.type === 'sqft' ? 'sq ft' : 'ft'}</span>`}</div>${m.type === 'count' ? (mqUnitEntry(m.unit) ? calcBtn(`mq-${p}-meas-${m.id}`, mqUnitEntry(m.unit), m.label) : '') : calcBtn(`mq-${p}-meas-${m.id}`, m.type === 'sqft' ? 'sqft' : 'linear', m.label)}</div>
             </div>`).join('')}
-          </div><div class="mq-meas-calchint" style="font-size:13px;color:#2563eb;font-weight:600;margin:12px 0 0;line-height:1.45">🧮 Tap the calculator to have the math done for you. Add multiple sections in mm, inches or feet.</div></div>
+          </div><div class="mq-meas-calchint" style="font-size:13px;color:#2563eb;font-weight:600;margin:12px 0 0;line-height:1.45">🧮 Tap the calculator to add multiple sections and convert mm, inches or feet.</div></div>
         </div>`;
   }
   // Project types of a quote type ticked on any active countertop material
