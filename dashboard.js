@@ -26084,6 +26084,11 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   function mqAiAfterChange() {
     if (window._mqLastFetchTimes) Object.keys(window._mqLastFetchTimes).forEach(k => { window._mqLastFetchTimes[k] = 0; });
     try { const pg = document.getElementById('mq-page-pricing'); if (pg && pg.offsetParent) window.mqGoTo('pricing'); } catch (e) {}
+    // Dec 5 (Jordan): the Pricing page keeps its own copy of the prices, so an
+    // AI change (e.g. a door tagged to an island style) didn't show until a
+    // refresh. Reload it straight away, and again once Airtable has settled.
+    const reload = () => { try { if (typeof window.mqphReload === 'function' && document.getElementById('mq-pricing-helper-v2')) window.mqphReload(); } catch (e) {} };
+    reload(); setTimeout(reload, 1500);
   }
   // Job ideas: shown on a new chat and under 💡 Ideas, tuned to the page.
   function mqAiJobs() {
