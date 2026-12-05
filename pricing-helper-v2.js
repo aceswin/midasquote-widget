@@ -342,7 +342,7 @@ let wizardBaseline = null;
   // HELPERS
   // ============================================================
   function getByCategory(cat) {
-    return lineItems.filter(r => r.fields && r.fields['Category'] === cat && r.fields['Active'] !== false)
+    return lineItems.filter(r => r.fields && r.fields['Category'] === cat && r.fields['Active'])
       .sort((a,b) => (a.fields['Sort order']||0)-(b.fields['Sort order']||0));
   }
 
@@ -433,7 +433,7 @@ let wizardBaseline = null;
     // hand, not something this should guess at or silently promote.
     const matsByBase = {};
     lineItems.forEach(r => {
-      if (!r.fields || r.fields['Category'] !== 'material' || r.fields['Active'] === false) return;
+      if (!r.fields || r.fields['Category'] !== 'material' || !r.fields['Active']) return;
       const baseName = (r.fields['Name']||'').replace(/\s*—\s*(uppers|bases)\s*$/i, '').trim();
       if (!baseName) return;
       if (!matsByBase[baseName]) matsByBase[baseName] = { baseName, upperRec:null, baseRec:null };
@@ -458,7 +458,7 @@ let wizardBaseline = null;
     // absolute upcharge over the baseline box, independent of which door
     // is pinned — see getBaselineRates() above — so comparing Rate values
     // straight across doors is a valid, apples-to-apples comparison).
-    const doors = lineItems.filter(r => r.fields && r.fields['Category'] === 'door' && r.fields['Active'] !== false);
+    const doors = lineItems.filter(r => r.fields && r.fields['Category'] === 'door' && r.fields['Active']);
     if (doors.length > 1) {
       const currentBL = doors.find(r => r.fields['Is baseline']);
       const cheapest = doors.reduce((min, r) => (r.fields['Rate']||0) < (min.fields['Rate']||0) ? r : min, doors[0]);
@@ -3124,7 +3124,7 @@ window.mqphGoToWizard = function() {
       const baseName = (rec.fields['Name']||'').replace(/\s*—\s*(uppers|bases)\s*$/i,'').trim();
       const byBase = {};
       lineItems.forEach(r => {
-        if (!r.fields || r.fields['Category'] !== 'material' || r.fields['Active'] === false) return;
+        if (!r.fields || r.fields['Category'] !== 'material' || !r.fields['Active']) return;
         const bn = (r.fields['Name']||'').replace(/\s*—\s*(uppers|bases)\s*$/i,'').trim();
         if (bn === baseName) return; // exclude the material being deleted
         if (!byBase[bn]) byBase[bn] = { key: bn, label: bn, price: null, ids: [] };
@@ -3135,7 +3135,7 @@ window.mqphGoToWizard = function() {
       // a material missing its uppers or bases half can't be safely priced.
       candidates = Object.values(byBase).filter(c => c.price !== null && c.ids.length === 2);
     } else {
-      candidates = lineItems.filter(r => r.fields && r.fields['Category'] === cat && r.fields['Active'] !== false && r.id !== id)
+      candidates = lineItems.filter(r => r.fields && r.fields['Category'] === cat && r.fields['Active'] && r.id !== id)
         .map(r => ({ key: r.id, label: r.fields['Name']||'—', price: r.fields['Rate']||0, ids: [r.id] }));
     }
 
@@ -3846,7 +3846,7 @@ window.mqphGoToWizard = function() {
     const targetBase = mqphBaseNameFor(category, name).toLowerCase();
     if (!targetBase) return null;
     const excludeSet = new Set(excludeIds||[]);
-    return lineItems.find(r => r.fields && r.fields['Category']===category && r.fields['Active']!==false && !excludeSet.has(r.id) && mqphBaseNameFor(category, r.fields['Name']).toLowerCase() === targetBase) || null;
+    return lineItems.find(r => r.fields && r.fields['Category']===category && r.fields['Active'] && !excludeSet.has(r.id) && mqphBaseNameFor(category, r.fields['Name']).toLowerCase() === targetBase) || null;
   }
   // Returns true if it's OK to proceed (no duplicate, or the shop owner
   // confirmed they want to add it anyway) — false if they backed out.
@@ -7068,7 +7068,7 @@ window.mqphGoToWizard = function() {
     // Refacing done with specialty items), so none of that pricing applies.
     let cabOff = false;
     if (k === '' && room) {
-      const mats = lineItems.filter(r => r.fields && r.fields['Category'] === 'material' && r.fields['Active'] !== false);
+      const mats = lineItems.filter(r => r.fields && r.fields['Category'] === 'material' && r.fields['Active']);
       cabOff = offFor('material') || !mats.some(r => { let v = []; try { v = JSON.parse(r.fields['Visible rooms'] || '[]'); } catch (e) { v = []; } return !Array.isArray(v) || !v.length || v.includes(room); });
     }
     host.querySelectorAll('.mqph-cat-block, [id^="mqph-scope-"]').forEach(b => {

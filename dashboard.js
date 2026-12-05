@@ -24844,7 +24844,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const hidNames = (pool || []).filter(r => hid.includes(r.id)).map(r => r.name);
       const out = rows.sort((a, b) => (Number(a.fields.Rate) || 0) - (Number(b.fields.Rate) || 0)).slice(0, 40).map(r => {
         const ex = [];
-        if (r.fields.Active === false) ex.push('SWITCHED OFF');
+        if (!r.fields.Active) ex.push('SWITCHED OFF');
         if (r.fields['Is baseline']) ex.push('⭐ baseline');
         if (r.fields['Group name']) ex.push('group "' + r.fields['Group name'] + '"');
         const vr = vrOf(r); if (vr && vr.length && pool) { const nm = roomNames(vr); if (nm.length && nm.length < pool.length) ex.push('only for ' + nm.join(', ')); }
@@ -25293,7 +25293,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         if (sec === 'door' || sec === 'material') {
           const after = id => { const u = ups.find(x => x.id === id && x.fld === 'Rate'); const r = all.find(x => x.id === id); return u ? u.nv : Number(r.fields.Rate || 0); };
           const bl = all.filter(r => r.fields['Is baseline']);
-          bl.forEach(b => { const cheaper = all.filter(r => !r.fields['Is baseline'] && r.fields.Active !== false && (!PAIR || partOf(r.fields.Name) === partOf(b.fields.Name)) && after(r.id) < after(b.id)); if (cheaper.length) warn.push(`${cheaper.map(r => r.fields.Name).join(', ')} would cost less than your ⭐ baseline "${b.fields.Name}" — Pricing makes the cheapest the baseline when you next save there.`); });
+          bl.forEach(b => { const cheaper = all.filter(r => !r.fields['Is baseline'] && r.fields.Active && (!PAIR || partOf(r.fields.Name) === partOf(b.fields.Name)) && after(r.id) < after(b.id)); if (cheaper.length) warn.push(`${cheaper.map(r => r.fields.Name).join(', ')} would cost less than your ⭐ baseline "${b.fields.Name}" — Pricing makes the cheapest the baseline when you next save there.`); });
         }
         return { sec, creates: [], ups, rows, warn, label: SEC[sec] };
       },
@@ -25552,7 +25552,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   const mqAiIsCtMat = r => !/type:(backsplash|cutout)/.test(r.fields.Description || '');
   // Same baseline numbers the Pricing page's "+ Add" quote-a-job flow uses.
   function mqAiBaseline(li) {
-    const of = c => li.filter(r => r.fields.Category === c && r.fields.Active !== false);
+    const of = c => li.filter(r => r.fields.Category === c && r.fields.Active);
     const mats = of('material'), doors = of('door'), hinges = of('hinge');
     const pm = mats.find(r => r.fields['Is baseline']) || mats[0];
     const matName = pm ? mqAiBase('material', pm.fields.Name) : '';
@@ -25588,7 +25588,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const sec = String(inp.section || '');
     if (!MQAI_SEC[sec]) return 'Sections: material, door, hinge, drawer, tall_cabinet, install, trim, countertop.';
     const bl = mqAiBaseline(li);
-    const existing = li.filter(r => r.fields.Category === sec && r.fields.Active !== false).map(r => mqAiBase(sec, r.fields.Name)).filter((v, i, a) => a.indexOf(v) === i);
+    const existing = li.filter(r => r.fields.Category === sec && r.fields.Active).map(r => mqAiBase(sec, r.fields.Name)).filter((v, i, a) => a.indexOf(v) === i);
     return mqAiSampleJob(sec, inp.name, li) + `\n\nOr, instead of quoting: price it the SAME as an existing item (same_as), or the owner gives a rate directly. Existing ${MQAI_SEC[sec]}: ${existing.join(', ') || '(none)'}. Baseline: material ${bl.matName || '—'} (uppers ${mqAiMoney(bl.upRate)}, bases ${mqAiMoney(bl.baseRate)} /lin ft), door ${bl.doorName || '—'}, hinge ${bl.hingeName || '—'}.`;
   }
   // Turns sample-job totals / "same as" into the rates the add card saves.
@@ -25715,7 +25715,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         const on = ch === 'on';
         Object.entries(groups).forEach(([b, rs]) => {
           if (!on && isBl(rs)) { warn.push(`"${b}" is your ⭐ baseline — it can't be switched off (move the baseline to another item first).`); return; }
-          const chg = rs.filter(r => (r.fields.Active !== false) !== on); if (!chg.length) return;
+          if (!on && sec === 'install') { warn.push(`Install & removal rates can't be switched off one at a time — the widget needs the full set. Switch the whole install (or removal) section off instead.`); return; }
+          const chg = rs.filter(r => !!r.fields.Active !== on); if (!chg.length) return;
           chg.forEach(r => ops.push({ t: 'upd', id: r.id, set: { Active: on } }));
           rows.push([b, on ? 'off' : 'on', on ? 'on' : 'off']);
         });
@@ -25745,7 +25746,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         if (isBl(rs)) return { fatal: `"${b}" is already the ⭐ baseline.` };
         all.filter(r => r.fields['Is baseline']).forEach(r => ops.push({ t: 'upd', id: r.id, set: { 'Is baseline': false } }));
         rs.forEach(r => ops.push({ t: 'upd', id: r.id, set: { 'Is baseline': true } }));
-        if (rs.some(r => r.fields.Active === false)) rs.forEach(r => ops.push({ t: 'upd', id: r.id, set: { Active: true } }));
+        if (rs.some(r => !r.fields.Active)) rs.forEach(r => ops.push({ t: 'upd', id: r.id, set: { Active: true } }));
         const old = all.filter(r => r.fields['Is baseline']).map(r => mqAiBase(sec, r.fields.Name))[0] || '—';
         rows.push(['⭐ Baseline', old, b]);
         const cheaper = all.filter(r => !rs.includes(r) && r.fields.Active !== false && Number(r.fields.Rate || 0) < Math.min(...rs.map(x => Number(x.fields.Rate || 0))));
