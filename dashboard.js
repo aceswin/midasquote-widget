@@ -9256,18 +9256,20 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
         ? `<span title="Session ${f['Session ID']}" style="display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;color:#6366f1;background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;padding:2px 7px;white-space:nowrap">${badgeText}</span>`
         : '';
       const selectCell = selectable ? `<td style="width:1%;white-space:nowrap"><input type="checkbox" class="mq-lead-check" value="${r.id}" onchange="mqLeadCheckboxChanged()"></td>` : '';
+      // Dec 4: compact row (was 11 columns and the buttons fell off the
+      // right edge on laptops): contact details sit under the name, the
+      // project type under the quote type, and the status IS the dropdown.
+      const pill = { blue: ['#dbeafe', '#1e40af', '#bfdbfe'], yellow: ['#fef9c3', '#854d0e', '#fde68a'], purple: ['#ede9fe', '#5b21b6', '#ddd6fe'], green: ['#dcfce7', '#166534', '#bbf7d0'], red: ['#fee2e2', '#991b1b', '#fecaca'], grey: ['#f3f4f6', '#374151', '#e5e7eb'] }[color];
+      const contact = [f['Customer email'] ? `<a href="mailto:${mqEscHtml(f['Customer email'])}" style="color:#4b5563;text-decoration:none">${mqEscHtml(f['Customer email'])}</a>` : '', f['Customer phone'] ? `<a href="tel:${mqEscHtml(String(f['Customer phone']).replace(/[^0-9+]/g, ''))}" style="color:#4b5563;text-decoration:none">${mqEscHtml(f['Customer phone'])}</a>` : ''].filter(Boolean).join('<br>');
+      const room = mqEscHtml(mqLeadRoom(f));
       return `<tr>
         ${selectCell}
-        <td>${formatLeadDate(r.createdTime)}</td>
-        <td><strong>${f['Customer name'] || '—'}</strong>${sessionBadge ? '<br>'+sessionBadge : ''}</td>
-        <td>${f['Customer email'] || '—'}</td>
-        <td>${f['Customer phone'] || '—'}</td>
-        <td>${mqEscHtml(mqLeadQt(f)) || '—'}</td>
-        <td>${mqEscHtml(mqLeadRoom(f)) || '—'}</td>
-        <td>${f['Estimate low'] ? (f['Estimate low'] === f['Estimate high'] ? fmt(f['Estimate low']) : fmt(f['Estimate low']) + ' – ' + fmt(f['Estimate high'])) : '—'}</td>
-        <td><span class="mq-badge mq-badge-${color}">${f['Status'] || 'New'}</span></td>
+        <td style="white-space:nowrap;color:#4b5563">${formatLeadDate(r.createdTime)}</td>
+        <td style="min-width:150px"><strong>${f['Customer name'] || '—'}</strong>${contact ? `<div style="font-size:12px;line-height:1.5;margin-top:2px;word-break:break-word">${contact}</div>` : ''}${sessionBadge ? '<div style="margin-top:4px">'+sessionBadge+'</div>' : ''}</td>
+        <td>${mqEscHtml(mqLeadQt(f)) || '—'}${room ? `<div style="font-size:12px;color:#6b7280;margin-top:2px">${room}</div>` : ''}</td>
+        <td style="white-space:nowrap">${f['Estimate low'] ? (f['Estimate low'] === f['Estimate high'] ? fmt(f['Estimate low']) : fmt(f['Estimate low']) + ' –<br>' + fmt(f['Estimate high'])) : '—'}</td>
         <td>
-          <select onchange="mqUpdateLeadStatus('${r.id}', this.value)" style="font-size:11px;padding:3px 6px;border:1px solid #e5e7eb;border-radius:6px;font-family:inherit;min-width:124px">
+          <select onchange="mqUpdateLeadStatus('${r.id}', this.value)" title="Change status" style="font-size:12px!important;font-weight:700!important;padding:5px 26px 5px 12px!important;height:auto!important;min-height:0!important;width:auto!important;min-width:0!important;border:1px solid ${pill[2]}!important;background-color:${pill[0]}!important;color:${pill[1]}!important;border-radius:999px!important;font-family:inherit;cursor:pointer;box-shadow:none!important">
             <option ${f['Status']==='New'?'selected':''}>New</option>
             <option ${f['Status']==='Contacted'?'selected':''}>Contacted</option>
             <option ${f['Status']==='Proposal sent'?'selected':''}>Proposal sent</option>
@@ -9275,13 +9277,13 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
             <option ${f['Status']==='Lost'?'selected':''}>Lost</option>
           </select>
         </td>
-        <td style="width:1%"><div style="display:flex;flex-direction:column;align-items:stretch;gap:6px">${f['Quote inputs'] ? `<button class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqOpenLeadInPro('${r.id}')" title="Open this customer's quote in MidasQuote Pro — change anything, then make a proposal" style="white-space:nowrap;padding:5px 10px!important;font-size:12px!important;justify-content:center">📥 Open in Pro</button>` : ''}<button class="mq-btn mq-btn-danger mq-btn-sm" onclick="mqDeleteLead('${r.id}')" style="white-space:nowrap;justify-content:center">Delete</button></div></td>
+        <td style="width:1%;white-space:nowrap;text-align:right">${f['Quote inputs'] ? `<button class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqOpenLeadInPro('${r.id}')" title="Open this customer's quote in MidasQuote Pro — change anything, then make a proposal" style="padding:5px 10px!important;font-size:12px!important">📥 Open in Pro</button>` : ''}<button class="mq-btn mq-btn-sm" onclick="mqDeleteLead('${r.id}')" title="Delete this lead" aria-label="Delete this lead" style="margin-left:6px;padding:5px 8px!important;background:#fff;border:1px solid #fecaca;color:#dc2626">🗑️</button></td>
       </tr>`;
     }).join('');
     const th = (field, label) => `<th onclick="mqSortLeads('${field}')" style="cursor:pointer;user-select:none;white-space:nowrap">${label}${sortArrow(field)}</th>`;
     const selectHeaderCell = selectable ? `<th style="width:1%;white-space:nowrap"><input type="checkbox" id="mq-lead-select-all" onchange="mqToggleAllLeadCheckboxes(this)" title="Select all"></th>` : '';
     const tableClass = selectable ? 'mq-table mq-table-compact' : 'mq-table';
-    return `<div class="mq-table-wrap"><table class="${tableClass}"><thead><tr>${selectHeaderCell}${th('date','Date')}${th('name','Name')}${th('email','Email')}${th('phone','Phone')}${th('type','Type')}${th('room','Project type')}${th('price','Estimate')}<th>Status</th><th>Update</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    return `<div class="mq-table-wrap"><table class="${tableClass}"><thead><tr>${selectHeaderCell}${th('date','Date')}${th('name','Customer')}${th('type','Quote')}${th('price','Estimate')}<th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
 
   function renderStats(leads) {
