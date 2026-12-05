@@ -4895,7 +4895,7 @@ window.mqphGoToWizard = function() {
           <div style="margin:0 16px 14px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;font-size:13px;color:#374151;line-height:1.6">
             <div style="font-weight:800;color:#111827;font-size:14px;margin-bottom:4px">🏝️ What this is for</div>
             An island has finished panels on its ends and back. Those panels should cost more when the doors are fancier. Instead of pricing a panel for every door, you <b>group your doors into families</b> (like Shaker, Slab, Raised panel) and <b>give us ONE panel price per family</b>. We do the rest.
-            <div class="mqis-steps" style="margin:12px 0 0">
+            <div class="mqis-steps" style="margin:16px 0 0 !important">
               <div class="mqis-step"><span class="mqis-n">1</span><div><b>Add a family</b> below, e.g. "Shaker".</div></div>
               <div class="mqis-step"><span class="mqis-n">2</span><div><b>Pick one door</b> from that family and type what you'd charge for <b>one end panel</b> (24" × 34.5") with it.</div></div>
               <div class="mqis-step"><span class="mqis-n">3</span><div><b>Tick the other doors</b> in that family. Repeat for each family until every door is ticked somewhere.</div></div>
