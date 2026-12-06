@@ -8528,8 +8528,15 @@ window.mqphGoToWizard = function() {
     { // Dec 6: tap-your-edges source list (earlier sq ft steps / options in this quote)
       const fs = document.getElementById('mqcc-item-edges-from');
       const opts = [['any', 'Any sq ft option or measurement before this step']];
-      mqccCats().filter(cc => cc.id !== cid && (cc.qt || '') === (c.qt || '')).forEach(cc => {
-        const sq = lineItems.filter(x => x.fields && x.fields['Category'] === cc.id && mqccCfg(x).how === 'sqft' && !(mqccCfg(x).variants || []).length);
+      // Dec 6 (Jordan): only sizes from the same project type(s) as this
+      // option can be used — a Mirrors step never lists the Glass steps.
+      const allR = mqccQtRooms(c.qt || '').map(x => x.id), hidR = mqccCatRoomsHidden();
+      const stepR = sid => allR.filter(id => !(hidR[sid] || []).includes(id));
+      const optR = (row, sid) => { const v = mqccItemRooms(row); return stepR(sid).filter(id => !v.length || v.includes(id)); };
+      const mine = new Set(r ? optR(r, cid) : stepR(cid));
+      const shares = ids => !allR.length || ids.some(id => mine.has(id));
+      mqccCats().filter(cc => cc.id !== cid && (cc.qt || '') === (c.qt || '') && shares(stepR(cc.id))).forEach(cc => {
+        const sq = lineItems.filter(x => x.fields && x.fields['Category'] === cc.id && mqccCfg(x).how === 'sqft' && !(mqccCfg(x).variants || []).length && shares(optR(x, cc.id)));
         const mOk = cc.kind === 'meas' && (mqccMeasFind(cc.meas) || {}).type === 'sqft';
         if (mOk) opts.push(['cat:' + cc.id, `Step: “${cc.name}”`]);
         if (sq.length) { opts.push(['cat:' + cc.id, sq.length > 1 ? `Step: “${cc.name}” — any of its sq ft options` : `Option: “${sq[0].fields['Name']}” (step “${cc.name}”)`]); if (sq.length > 1) sq.forEach(x => opts.push(['items:' + x.id, `Option: “${x.fields['Name']}” (step “${cc.name}”) only`])); }
