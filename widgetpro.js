@@ -8364,10 +8364,21 @@
       // whole upper-cabinet box (material + install together), same as before.
       const uMatDoorHinge = uMat.rateU * upperVanityMult + uDoorRate + uHingeRate;
       const bMatDoorHinge = bMat.rateB * vanityMult + bDoorRate + drawerRate + bHingeRate;
-      const uPft  = (uMatDoorHinge + uInstall) * hMult;
+      // Dec 5 (Jordan): Extended (36–40") uppers get a mini door on top (or a
+      // taller door), so ~3 hinges per foot instead of 1.5. Door rates
+      // include 1.5 baseline hinges per foot, and hinge rates are the
+      // upcharge for those 1.5 — so this hinge costs blPer + rate/1.5 each.
+      // Only when the shop gave its hinge price each (Pricing page).
+      let uHingeTallExtra = 0;
+      if (hMult !== 1 && uFt > 0 && !noSelections && uDoorKey !== 'none' && uDoorKey !== '__off') {
+        const blH = (li.hinges || []).find(h => h['Is baseline']) || (li.hinges || [])[0];
+        let blPer = 0; try { blPer = parseFloat(JSON.parse((blH && blH['Custom pricing']) || '{}').perHinge) || 0; } catch(e) {}
+        if (blPer > 0) { const per = blPer + (uHingeRate || 0) / 1.5; uHingeTallExtra = Math.max(0, per * (3 - 1.5 * hMult)); }
+      }
+      const uPft  = (uMatDoorHinge + uInstall) * hMult + uHingeTallExtra;
       const bPft  = bMatDoorHinge + bInstall;
       const uCost = uFt*uPft, bCost=bFt*bPft;
-      const uMatCost = uFt * uMatDoorHinge * hMult;
+      const uMatCost = uFt * (uMatDoorHinge * hMult + uHingeTallExtra);
       const uInstallCost = uFt * uInstall * hMult;
       const bMatCost = bFt * bMatDoorHinge;
       const bInstallCost = bFt * bInstall;
