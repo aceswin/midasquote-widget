@@ -6912,7 +6912,7 @@
         footer.style.display = 'flex';
         footer.innerHTML = `
           ${index > 0 ? `<button type="button" class="mq-step-back-btn" onclick="event.stopPropagation();mqStepBack('${prefix}')">← Back</button>` : '<span></span>'}
-          <button type="button" class="mq-step-continue-btn" onclick="event.stopPropagation();mqStepContinue('${prefix}')">${index < total - 1 ? 'Continue →' : 'Done ✓'}</button>`;
+          <button type="button" class="mq-step-continue-btn" onclick="event.stopPropagation();mqStepContinue('${prefix}')">${index < total - 1 || (window.mqRoomCheck && !window.mqRoomCheck(prefix, false)) ? 'Continue →' : 'Done ✓'}</button>`;
       } else if (index < current) {
         footer.style.display = 'flex';
         footer.innerHTML = `<span></span><span class="mq-step-done-badge">✓ Done</span>`;
@@ -12180,7 +12180,7 @@
       const head = document.createElement('div');
       head.className = 'mq-fx-head';
       head.innerHTML = `
-        <div class="mq-fx-progress-row"><span class="mq-fx-stepcount">Step ${i + 1} of ${secs.length}</span>${i < secs.length - 1 ? '<span class="mq-fx-swipehint">Swipe ← to continue</span>' : ''}</div>
+        <div class="mq-fx-progress-row"><span class="mq-fx-stepcount">${(window.mqRoomCheck && !window.mqRoomCheck(prefix, false)) ? `Step ${i + 1}` : `Step ${i + 1} of ${secs.length}`}</span>${i < secs.length - 1 ? '<span class="mq-fx-swipehint">Swipe ← to continue</span>' : ''}</div>
         <div class="mq-fx-bar"><div class="mq-fx-bar-fill" style="width:${_mqFxLastPct[prefix] != null ? _mqFxLastPct[prefix] : pct}%"></div></div>
         <h2 class="mq-fx-title">${p.t}</h2>
         ${p.s ? `<p class="mq-fx-sub">${p.s}</p>` : ''}`;
@@ -12208,7 +12208,10 @@
   };
 
   window.mqFxFooterHTML = function(prefix, index, total) {
-    const isLast = index >= total - 1;
+    // Dec 6 (Jordan): before a project type is picked the rest of the steps
+    // aren't known yet — never offer "See my estimate" on that first screen.
+    const needRoom = window.mqRoomCheck && !window.mqRoomCheck(prefix, false);
+    const isLast = !needRoom && index >= total - 1;
     const back = index > 0
       ? `<button type="button" class="mq-step-back-btn" onclick="event.stopPropagation();mqStepBack('${prefix}')">← Back</button>`
       : `<button type="button" class="mq-step-back-btn" onclick="event.stopPropagation();mqFxBackFromStart()">${window.mqFxBackLabel ? window.mqFxBackLabel() : '← Back'}</button>`;

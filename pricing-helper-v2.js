@@ -7827,6 +7827,7 @@ window.mqphGoToWizard = function() {
     await atUpdate(SHOPS_TABLE, shopRecord.id, { 'Category rooms': json });
     shopRecord.fields['Category rooms'] = json;
     if (window._mqShopRecord && window._mqShopRecord.fields) window._mqShopRecord.fields['Category rooms'] = json;
+    try { window._mqCategoryRooms = JSON.parse(json || '{}'); } catch (e) {}
     window._mqCategoryRooms = cr;
     if (window._mqLastFetchTimes) window._mqLastFetchTimes['products'] = 0;
     // Same as My Products' step 🗂️ control: each option's own project-type

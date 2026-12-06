@@ -13387,6 +13387,9 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
   })();
   async function initProductsTab(shopRecord, lineItemsData) {
     try { mqMyLibRender(); } catch (e) {}
+    // Dec 6 (Jordan): the Pricing page's "Show this step for these project
+    // types" saves the same 'Category rooms' — always read it fresh here.
+    try { const cr = JSON.parse((shopRecord.fields || {})['Category rooms'] || '{}'); if (cr && typeof cr === 'object') window._mqCategoryRooms = cr; } catch (e) {}
     window._mqProdLineItems = lineItemsData || [];
     const token = shopRecord.fields['Shop token'] || '';
     const showroomUrl = `https://widget.midasquote.com/showroom.html?shop=${token}`;
