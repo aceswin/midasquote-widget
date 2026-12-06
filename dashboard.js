@@ -24450,8 +24450,10 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const ui = (b._ui || {});
     if (ui.declined && !res && b.name !== 'go_to_page') return `<div class="mq-ai-card" style="color:#6b7280">✏️ Type what you'd like changed below and press Send.</div>`;
     if (b.name === 'go_to_page') {
-      const label = (b.input && b.input.label) || 'Take me there';
-      return `<div class="mq-ai-btns"><button type="button" class="mq-ai-btn" onclick="mqAiGo(${mqEscHtml(JSON.stringify((b.input || {}).page || ''))})">${mqEscHtml(label)} →</button></div>`;
+      const inp = b.input || {};
+      if (inp.point_at) return `<div class="mq-ai-btns"><button type="button" class="mq-ai-btn p" onclick="mqAiShowMe(${mqEscHtml(JSON.stringify(inp.page || ''))},${mqEscHtml(JSON.stringify(inp.point_at))},${mqEscHtml(JSON.stringify(inp.tab || ''))})">👉 ${mqEscHtml(inp.label || 'Show me')}</button></div>`;
+      const label = inp.label || 'Take me there';
+      return `<div class="mq-ai-btns"><button type="button" class="mq-ai-btn" onclick="mqAiGo(${mqEscHtml(JSON.stringify(inp.page || ''))})">${mqEscHtml(label)} →</button></div>`;
     }
     if (b.name === 'propose_pricing_setup') {
       const pl = mqAiPlanNorm(b.input || {});
@@ -24492,6 +24494,68 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     }
     return '';
   }
+  // ── "Show me" (Dec 6, Jordan) ── opens the page, scrolls to the button /
+  // box the AI named (by its visible text) and makes it glow, so owners see
+  // exactly where it is instead of reading directions.
+  (function () {
+    const st = document.createElement('style');
+    st.textContent = `@keyframes mqShowPulse{0%,100%{box-shadow:0 0 0 3px #f59e0b,0 0 0 0 rgba(245,158,11,.55)}50%{box-shadow:0 0 0 3px #f59e0b,0 0 0 14px rgba(245,158,11,0)}}
+.mq-showme{animation:mqShowPulse 1.1s ease-in-out 4;border-radius:8px;position:relative;z-index:5}
+.mq-showme-tag{position:fixed;z-index:2147482000;background:#f59e0b;color:#111;font:700 13px/1 system-ui,sans-serif;padding:7px 10px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.2);pointer-events:none;transition:opacity .4s}`;
+    document.head.appendChild(st);
+  })();
+  const mqShowNorm = t => String(t || '').toLowerCase().replace(/[^a-z0-9+$%]+/g, ' ').trim();
+  function mqShowFind(root, text, allowHidden) {
+    const n = mqShowNorm(text); if (!n) return null;
+    const words = n.split(' ').filter(w => w.length > 1 || w === '+');
+    let best = null, bestSc = 1e9;
+    root.querySelectorAll('*').forEach(e => {
+      if (e.closest('#mq-ai-panel') || /^(SCRIPT|STYLE|SVG|PATH|OPTION|SELECT|INPUT|TEXTAREA)$/i.test(e.tagName)) return;
+      if (!allowHidden && !e.getClientRects().length) return;
+      if (e.children.length > 8) return;
+      const t = mqShowNorm(e.textContent); if (!t || t.length > 120) return;
+      let sc;
+      if (t === n) sc = 0; else if (t.includes(n)) sc = 10 + t.length - n.length; else if (words.length && words.every(w => t.includes(w))) sc = 200 + t.length; else return;
+      if (/^(BUTTON|A|SUMMARY|LABEL|H[1-6])$/.test(e.tagName) || e.getAttribute('onclick')) sc -= 6;
+      if (sc < bestSc || (sc === bestSc && best && best.contains(e))) { best = e; bestSc = sc; }
+    });
+    return best;
+  }
+  window.mqAiShowMe = async function(page, point, tab) {
+    const pg = page && document.getElementById('mq-page-' + page);
+    if (page && (!pg || !pg.getClientRects().length)) { try { window.mqGoTo(page); } catch (e) {} }
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const root = () => document.getElementById('mq-page-' + page) || document.body;
+    let el = null, tabbed = !tab;
+    for (let i = 0; i < 25 && !el; i++) {
+      await wait(i ? 200 : 350);
+      // A "First time here?" tip would cover what we're pointing at — close it.
+      document.querySelectorAll('button[onclick^="mqClose"][onclick*="TipsModal"]').forEach(b => { if (b.getClientRects().length) try { b.click(); } catch (e) {} });
+      if (!tabbed) { const t = mqShowFind(root(), tab); if (t) { tabbed = true; try { t.click(); } catch (e) {} await wait(400); } }
+      el = mqShowFind(root(), point);
+    }
+    if (!el) { // tucked inside a closed section: point at the closest part that's showing
+      const h = mqShowFind(root(), point, true);
+      let a = h; while (a && a !== document.body && !a.getClientRects().length) a = a.parentElement;
+      el = a && a !== document.body ? a : null;
+    }
+    const panel = document.getElementById('mq-ai-panel');
+    if (!el) { if (window.innerWidth < 900) mqAiToggle(false); try { mqShowToast('I opened the page — look for “' + point + '”.', 'info'); } catch (e) {} return; }
+    if (el.matches('span, b, strong, i, em') && el.parentElement) el = el.parentElement;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    await wait(450);
+    const r = el.getBoundingClientRect(), pr = panel && panel.classList.contains('open') ? panel.getBoundingClientRect() : null;
+    if (window.innerWidth < 900 || (pr && r.right > pr.left && r.left < pr.right)) mqAiToggle(false); // don't hide it behind the chat
+    document.querySelectorAll('.mq-showme').forEach(x => x.classList.remove('mq-showme'));
+    document.querySelectorAll('.mq-showme-tag').forEach(x => x.remove());
+    el.classList.add('mq-showme');
+    const tag = document.createElement('div'); tag.className = 'mq-showme-tag'; tag.textContent = '👉 Here it is';
+    document.body.appendChild(tag);
+    const place = () => { const q = el.getBoundingClientRect(); tag.style.top = Math.max(8, q.top - 38) + 'px'; tag.style.left = Math.max(8, Math.min(window.innerWidth - 130, q.left)) + 'px'; };
+    place(); const iv = setInterval(place, 100);
+    setTimeout(() => { el.classList.remove('mq-showme'); tag.style.opacity = '0'; }, 4800);
+    setTimeout(() => { clearInterval(iv); tag.remove(); }, 5300);
+  };
   window.mqAiGo = function(page) { if (!page) return; if (window.innerWidth < 900) mqAiToggle(false); try { window.mqGoTo(page); } catch (e) {} };
 
   // ── Conversation loop ──
