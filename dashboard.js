@@ -26157,7 +26157,19 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         const r = rooms.find(x => x && mqAiNm(x.name) === mqAiNm(inp.name)) || rooms.find(x => x && mqAiNm(x.name).includes(mqAiNm(inp.name)));
         if (!r) return { fatal: `No project type "${inp.name}".` };
         op = { kind: 'room', id: r.id }; rows.push([`Project type card: ${r.name}`, undefined, 'this picture']);
-      } else return { fatal: 'target: builtin, option, specialty, project_type or logo.' };
+      } else if (t === 'measure_guide') {
+        // Dec 6 (Jordan): a picture the owner sent (or one made) into a
+        // project type's how-to-measure guide.
+        const rooms = mqJsonObj(f['Room types'], []) || [];
+        const names = [].concat(inp.project_types || [], inp.name ? [inp.name] : []);
+        let hits = names.map(n => rooms.find(x => x && mqAiNm(x.name) === mqAiNm(n)) || rooms.find(x => x && mqAiNm(x.name).includes(mqAiNm(n)))).filter(Boolean);
+        if (!names.length && inp.quote_id != null) { const Q = mqAiFindQuote(inp.quote_id); if (Q) hits = mqAiRoomsOf(Q.id); }
+        hits = [...new Set(hits)];
+        if (!hits.length) return { fatal: `No project type called ${names.join(', ') || '(none given)'}.` };
+        const replace = inp.replace === true;
+        op = { kind: 'measure', ids: hits.map(r => r.id), replace };
+        hits.forEach(r => rows.push([`How-to-measure guide: ${r.name}`, undefined, replace ? 'replace its picture(s) with this one' : (String(r.measureImage || '').trim() ? 'add this picture (keeps the one it has)' : 'this picture')]));
+      } else return { fatal: 'target: builtin, option, specialty, project_type, measure_guide or logo.' };
       return { url, op, rows, warn: [], thumb };
     },
     html: p => (p.thumb || '') + mqAiRowsHtml(p), btn: p => mqAiBtn(p, '✓ Use this picture'),
@@ -26165,6 +26177,17 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const shopRec = window._mqShopRecord; const f = shopRec.fields;
       if (p.op.kind === 'logo') { await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, { 'Logo URL': p.url }); f['Logo URL'] = p.url; try { const i = document.getElementById('mq-shop-logo'); if (i) i.value = p.url; } catch (e) {} }
       else if (p.op.kind === 'photo') { const ph = mqJsonObj(f['Photos'], {}) || {}; ph[p.op.key] = p.url; const js = JSON.stringify(ph); await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, { Photos: js }); f.Photos = js; }
+      else if (p.op.kind === 'measure') {
+        const rooms = (mqJsonObj(f['Room types'], []) || []).map(r => {
+          if (!r || !p.op.ids.includes(r.id)) return r;
+          const c = Object.assign({}, r, { hideMeasureGuide: false });
+          if (p.op.replace || !String(c.measureImage || '').trim()) { c.measureImage = p.url; if (p.op.replace) c.measureImages = []; }
+          else c.measureImages = [...(c.measureImages || []).filter(u => String(u || '').trim()), p.url];
+          return c;
+        });
+        const js = JSON.stringify(rooms); await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, { 'Room types': js }); f['Room types'] = js;
+        if (window._mqRooms) { window._mqRooms = rooms; try { renderRoomsList(); } catch (e) {} }
+      }
       else if (p.op.kind === 'room') { const rooms = mqJsonObj(f['Room types'], []) || []; const r = rooms.find(x => x && x.id === p.op.id); if (r) r.coverImage = p.url; const js = JSON.stringify(rooms); await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, { 'Room types': js }); f['Room types'] = js; if (window._mqRooms) window._mqRooms = rooms; }
       try { if (typeof mqMyLibAdd === 'function') mqMyLibAdd(p.url); } catch (e) {}
       if (window._mqLastFetchTimes) { window._mqLastFetchTimes['products'] = 0; window._mqLastFetchTimes['pricing'] = 0; }
