@@ -12795,6 +12795,14 @@
       @media (hover:hover){#mq-fx-chooser .mq-fx-ptog:hover{background:var(--mq-card-chip,rgba(255,255,255,.18))}}
       #mq-fx-chooser .mq-fx-card:hover,#mq-fx-chooser .mq-fx-card:focus-visible{transform:none;box-shadow:none;outline:none}
       #mq-fx-chooser .mq-fx-cardwrap:has(.mq-fx-card:hover),#mq-fx-chooser .mq-fx-cardwrap:has(.mq-fx-card:focus-visible){transform:translateY(-3px);box-shadow:0 14px 30px rgba(0,0,0,.16),0 0 0 4px var(--mq-card-tint,#e5e7eb)}
+      /* Dec 6 (Jordan): a more 3D feel — lit from the top (soft sheen + light
+         top edge), darker toward the bottom, and layered shadows so the card
+         sits up off the page; it lifts a little more on hover. */
+      #mq-fx-chooser .mq-fx-cardwrap{position:relative;border-color:color-mix(in srgb,var(--mq-card-a,#1a1a1a) 82%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -3px 0 rgba(0,0,0,.18),0 1px 2px rgba(15,23,42,.10),0 8px 16px -6px rgba(15,23,42,.22),0 24px 40px -18px rgba(15,23,42,.38)}
+      #mq-fx-chooser .mq-fx-cardwrap::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 26%,rgba(255,255,255,0) 46%,rgba(0,0,0,.10) 100%)}
+      #mq-fx-chooser .mq-fx-card-arrow{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 8px -2px rgba(0,0,0,.3)}
+      #mq-fx-chooser .mq-fx-cardwrap:has(.mq-fx-card:hover),#mq-fx-chooser .mq-fx-cardwrap:has(.mq-fx-card:focus-visible){transform:translateY(-5px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -3px 0 rgba(0,0,0,.18),0 2px 4px rgba(15,23,42,.10),0 14px 24px -8px rgba(15,23,42,.28),0 34px 54px -22px rgba(15,23,42,.45),0 0 0 4px var(--mq-card-tint,#e5e7eb)}
+      #mq-fx-chooser .mq-fx-cardwrap:active{transform:translateY(-1px)}
       /* A card with no "N project types" bar (one project type): its photo fills
          that space, so every card's header stays the same height (Jordan, Nov 2026). */
       @media (min-width:700px){#mq-fx-chooser .mq-fx-cardwrap.mq-fx-solo .mq-fx-card-photo{flex:1 0 auto;margin-top:0}}
@@ -13071,7 +13079,7 @@
       };
       const imgs = id => photosFor(id).map(u => `<img src="${u}" alt="" fetchpriority="high" decoding="async" onerror="this.remove()">`).join('');
       const TR = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-      const trust = `<div class="mq-fx-trust"><span>${TR('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')}About 5 minutes</span><span>${TR('<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>')}No obligation</span><span>${TR('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>')}Instant ballpark</span></div>`;
+      const trust = `<div class="mq-fx-trust"><span>${TR('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')}About 5 minutes</span><span>${TR('<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>')}No obligation</span><span>${TR('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>')}Instant estimate</span></div>`;
       // "Or jump straight to a project": every project type as a tappable pill, shown
       // right under the cards, so people can see at a glance that the three cards are
       // only starting points (e.g. a doors-only job lives under a project type, not a
