@@ -7837,7 +7837,7 @@ window.mqphGoToWizard = function() {
     mqccCatQtFill(c);
     mqccCatRoomsFill();
     // Measurements, steps and the cabinet % belong to one quote: moving the step resets them.
-    (window._mqccRows || []).forEach(r => { if (/^(meas:|pctcc:)/.test(r.how) || r.how === 'pct') r.how = 'flat'; });
+    (window._mqccRows || []).forEach(r => { if (/^(meas:|pctcc:)/.test(r.how) || r.how === 'pct' || MQCC_ROW_CAB.includes(r.how) || /^ct_/.test(r.how)) r.how = 'flat'; });
     mqccCatKindSync();
     mqccDraftCatPreview();
   };
@@ -7862,11 +7862,13 @@ window.mqphGoToWizard = function() {
   }
   // An existing option as a step-box row. Pricing the simple rows can't show
   // (%, another option's number, cabinet lin ft…) is read-only here.
-  const MQCC_ROW_SIMPLE = ['flat', 'each', 'sqft', 'lft', 'meas', 'pct', 'pct_all', 'pct_cc'];
+  const MQCC_ROW_CAB = ['base_lf','upper_lf','all_lf','island_lf','crown_lf','valance_lf','drawers','tallcabs'];
+  const MQCC_ROW_DIRECT = ['each', 'sqft', 'lft', 'pct', 'pct_all', 'ct_sqft', 'ct_lf', ...MQCC_ROW_CAB];
+  const MQCC_ROW_SIMPLE = ['flat', 'meas', 'pct_cc', ...MQCC_ROW_DIRECT];
   function mqccRowFromItem(r) {
     const cfg = mqccCfg(r);
     const how0 = MQCC_HOW[cfg.how] ? cfg.how : 'flat';
-    const how = cfg.later ? 'later' : (how0 === 'meas' ? 'meas:' + (cfg.meas || '') : how0 === 'pct_cc' ? 'pctcc:' + (cfg.pctCc || '') : how0);
+    const how = cfg.later ? 'later' : (how0 === 'meas' ? 'meas:' + (cfg.meas || '') : how0 === 'pct_cc' ? 'pctcc:' + (cfg.pctCc || '') : (how0 === 'lft' && cfg.edges) ? 'lft_edges' : how0);
     const rate = Number(r.fields['Rate']) || 0;
     return { id: r.id, name: r.fields['Name'] || '', rate: cfg.later ? '' : String(rate), how, unit: cfg.unit || '',
       locked: !MQCC_ROW_SIMPLE.includes(how0), lockedText: mqccPriceText(r), off: r.fields['Active'] === false,
@@ -7911,7 +7913,7 @@ window.mqphGoToWizard = function() {
     const saveBtn = document.getElementById('mqcc-cat-save');
     if (saveBtn) saveBtn.textContent = editing ? 'Save changes' : 'Create step';
     if (!meas) mqccRowsRender();
-    { const oh = document.getElementById('mqcc-cat-opts-hint'); if (oh) oh.textContent = editing ? 'Renaming or re-pricing keeps each option\'s photos and extras. Use “Photos & more →” for photos, variants, install and the rest.' : '✱ This is a quick start — after creating the step, you can edit each option further: photos, descriptions, variants, install prices and more.'; }
+    { const oh = document.getElementById('mqcc-cat-opts-hint'); if (oh) oh.innerHTML = editing ? '<b>⚡ Quick add.</b> Here you just set each option\'s name, price and how it\'s priced. For everything else (photo, description, minimum charge, installation, variants, which sizes “choose edges” uses…) tap <b>Photos &amp; more →</b> under the option. Renaming or re-pricing here keeps all of that.' : '<b>⚡ Quick add.</b> Here you just set each option\'s name, price and how it\'s priced. After you save the step, tap <b>Photos &amp; more →</b> under each option (or <b>Edit</b> on the Pricing page) to add a photo, description, minimum charge, installation, variants and more.'; }
     const kw = document.getElementById('mqcc-cat-kindwarn');
     if (kw) {
       const was = window._mqccKindWas, n = editing && was === 'choices' ? mqccItems(mqccEditCat).length : 0;
@@ -7938,7 +7940,10 @@ window.mqphGoToWizard = function() {
   // Inline option rows (new Choices steps).
   function mqccRowHows() {
     const qt = (document.getElementById('mqcc-cat-qt') || {}).value || '';
-    const out = [['flat', 'flat price'], ['later', 'no price — a later step prices it'], ['each', 'per item'], ['sqft', 'per sq ft (they enter it)'], ['lft', 'per lin ft (they enter it)']];
+    const out = [['flat', 'flat price'], ['later', 'no price — a later step prices it'], ['each', 'per item'], ['sqft', 'per sq ft (they enter it)'], ['lft', 'per lin ft (they enter it)'], ['lft_edges', 'per lin ft — customer chooses edges of earlier sizes']];
+    // Dec 6 (Jordan): every way the full option box has (except "another
+    // option's number", which needs its own pick — that's in Photos & more).
+    if (!qt) MQCC_ROW_CAB.forEach(k => { if (MQCC_HOW[k]) out.push([k, MQCC_HOW[k].short || MQCC_HOW[k].label]); });
     if (qt === 'ct') out.push(['ct_sqft', 'per sq ft of their countertops'], ['ct_lf', 'per lin ft of their countertops']);
     mqccMeasOf(qt).forEach(m => out.push(['meas:' + m.id, `per ${mqccMeasUnit(m).replace(/s$/, '')} of ${m.label}`]));
     // Dec 2026 (Jordan): the percentage ways too, same as the full option editor.
@@ -8334,7 +8339,9 @@ window.mqphGoToWizard = function() {
               delete cfg.pctCc;
               if (/^meas:/.test(r.how)) { cfg.how = 'meas'; cfg.meas = r.how.slice(5); }
               else if (/^pctcc:/.test(r.how)) { cfg.how = 'pct_cc'; cfg.pctCc = r.how.slice(6); delete cfg.meas; }
+              else if (r.how === 'lft_edges') { cfg.how = 'lft'; cfg.edges = (cfg.edges && typeof cfg.edges === 'object') ? cfg.edges : { from: 'any', one: true }; delete cfg.meas; }
               else { cfg.how = r.how; delete cfg.meas; }
+              if (r.how !== 'lft_edges') delete cfg.edges;
               fields.Rate = Math.round((parseFloat(r.rate) || 0) * 100) / 100;
             }
             cfg.unit = cfg.how === 'each' ? (r.unit || cfg.unit || 'each') : '';
@@ -8351,8 +8358,9 @@ window.mqphGoToWizard = function() {
         const have = mqccItems(id);
         let sort = have.length ? Math.max(...have.map(x => x.fields['Sort order'] || 0)) + 1 : 1;
         for (const r of mqccRowsFilled().filter(x => !x.id)) {
-          const how = /^meas:/.test(r.how) ? 'meas' : /^pctcc:/.test(r.how) ? 'pct_cc' : (['each', 'sqft', 'lft', 'pct', 'pct_all'].includes(r.how) ? r.how : 'flat');
+          const how = /^meas:/.test(r.how) ? 'meas' : /^pctcc:/.test(r.how) ? 'pct_cc' : r.how === 'lft_edges' ? 'lft' : (MQCC_ROW_DIRECT.includes(r.how) ? r.how : 'flat');
           const cfg = { how, unit: how === 'each' ? 'each' : '', min: 0, showIf: '', proOnly: mqccF().pro === 'pro' };
+          if (r.how === 'lft_edges') cfg.edges = { from: 'any', one: true };
           if (how === 'meas') cfg.meas = r.how.slice(5);
           if (how === 'pct_cc') cfg.pctCc = r.how.slice(6);
           if (r.how === 'later') cfg.later = true;
@@ -9687,7 +9695,7 @@ window.mqphGoToWizard = function() {
     let items = mqccEditCat ? mqccPvItems(mqccEditCat) : [];
     const pvById = {}; items.forEach(x => { pvById[x.id] = x; });
     if (mqccRowsFilled().length || (mqccEditCat && (window._mqccRowsGone || []).length)) items = mqccRowsFilled().filter(r => !r.off).map((r, i) => {
-      const how = /^meas:/.test(r.how) ? 'meas' : /^pctcc:/.test(r.how) ? 'pct_cc' : ['pct', 'pct_all'].includes(r.how) ? r.how : (['sqft', 'lft', 'each'].includes(r.how) ? 'each' : 'flat');
+      const how = /^meas:/.test(r.how) ? 'meas' : /^pctcc:/.test(r.how) ? 'pct_cc' : ['pct', 'pct_all', 'ct_sqft', 'ct_lf', ...MQCC_ROW_CAB].includes(r.how) ? r.how : (['sqft', 'lft', 'lft_edges', 'each'].includes(r.how) ? 'each' : 'flat');
       const pctCc = /^pctcc:/.test(r.how) ? r.how.slice(6) : '';
       if (r.id && pvById[r.id]) return r.locked ? Object.assign({}, pvById[r.id], { name: String(r.name).trim() }) : Object.assign({}, pvById[r.id], { name: String(r.name).trim(), rate: r.how === 'later' ? 0 : (parseFloat(r.rate) || 0), how, pctCc, meas: how === 'meas' ? r.how.slice(5) : '', unit: r.how === 'sqft' ? 'sq ft' : (r.how === 'lft' ? 'lin ft' : (r.how === 'each' ? (r.unit || 'each') : '')) });
       return { id: '__r' + i, name: String(r.name).trim(), desc: '', rate: r.how === 'later' ? 0 : (parseFloat(r.rate) || 0), how, unit: r.how === 'sqft' ? 'sq ft' : (r.how === 'lft' ? 'lin ft' : (r.how === 'each' ? 'each' : '')), meas: how === 'meas' ? r.how.slice(5) : '', min: 0, showIf: '', proOnly: false, src: '', pctCc, tie: null, groupName: '', groupOrder: 0 };
