@@ -2198,7 +2198,7 @@
             <button class="mq-qty-btn" onclick="mqAdjQty('${prefix}',${i},-1)">−</button>
             <input type="text" inputmode="${(s.perSqFt||s.perFt||s.customUnit)?'decimal':'numeric'}" pattern="${(s.perSqFt||s.perFt||s.customUnit)?'[0-9]*\\.?[0-9]*':'[0-9]*'}" id="mq-qty-${prefix}-${i}" value="0" style="width:36px;text-align:center;font-size:16px;font-weight:500;border:1px solid #d1d5db;border-radius:4px;padding:2px 4px;font-family:inherit;box-shadow:none" oninput="mqSetQty('${prefix}',${i},this.value)" onclick="this.select()"/>
             <button class="mq-qty-btn" onclick="mqAdjQty('${prefix}',${i},1)">+</button>
-            ${s.perSqFt ? calcBtn(`mq-qty-${prefix}-${i}`,'sqft',s.label) : (s.perFt ? calcBtn(`mq-qty-${prefix}-${i}`,'linear',s.label) : '')}
+            ${s.perSqFt ? calcBtn(`mq-qty-${prefix}-${i}`,'sqft',s.label) : (s.perFt ? calcBtn(`mq-qty-${prefix}-${i}`,'linear',s.label) : (s.customUnit && mqUnitEntry(s.customUnit) ? calcBtn(`mq-qty-${prefix}-${i}`, mqUnitEntry(s.customUnit), s.label) : ''))}
           </div>
           <span style="font-size:11px;font-weight:600;color:#6b7280">${s.perSqFt ? 'square feet' : (s.perFt ? 'linear feet' : (s.customUnit ? mqEscUnit(s.customUnit) : 'quantity'))}</span>
           ${installQtyRowHtml}
@@ -3310,7 +3310,6 @@
     });
   }
   function mqEdgeRecheck(p) {
-    try { mqEdgeHints(p); } catch(e) {}
     mqCcCatsFor(p).forEach(cat => cat.items.forEach(it => {
       if (!it.edges) return;
       if (cat.answer === 'one') { // show the control for the picked option only
@@ -3406,7 +3405,9 @@
     const card = `<div style="background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:88vh;overflow-y:auto;padding:1.25rem 1.25rem 1rem;box-shadow:0 24px 60px rgba(0,0,0,.25)">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="font-size:18px;font-weight:800;color:#111">📐 ${mqCcEsc(it.name)}</div><button type="button" onclick="mqEdgeClose()" aria-label="Close" style="border:none;background:none;font-size:22px;line-height:1;cursor:pointer;color:#6b7280">×</button></div>
       <div style="font-size:13.5px;color:#4b5563;margin-top:4px;line-height:1.45">${any ? 'Tap each edge you want. We add up the lengths for you.' : ''}</div>
-      ${any ? `<div style="margin-top:10px"><button type="button" onclick="mqEdgeEvery()" style="font-size:13px;font-weight:700;border:1px solid #93c5fd;background:#eff6ff;color:#1d4ed8;border-radius:8px;padding:6px 11px;cursor:pointer;font-family:inherit">Every edge of every piece</button></div>` : ''}
+      ${any ? (() => { const sw = (c, dash) => `<svg width="26" height="8" style="flex:none"><line x1="3" y1="4" x2="23" y2="4" stroke="${c}" stroke-width="${c === '#2563eb' ? 7 : 5}" stroke-linecap="round" ${dash ? 'stroke-dasharray="4 5"' : ''}/></svg>`;
+          const item = (svg, t) => `<span style="display:inline-flex;align-items:center;gap:6px">${svg}${t}</span>`;
+          return `<div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12.5px;color:#4b5563">${item(sw('#94a3b8'), 'Not picked')}${item(sw('#2563eb'), 'Picked')}${Object.keys(used).length ? item(sw('#d1d5db', true), 'Already used by another option') : ''}</div>`; })() : ''}
       ${srcs.length ? body : `<div style="font-size:13.5px;color:#4b5563;margin-top:12px;line-height:1.5">Nothing was measured before this step yet. Enter your sizes in an earlier step (with the <span class="mq-calc-ico" aria-label="calculator"></span> calculator), or close this and type your lin ft.</div>`}
       <div style="position:sticky;bottom:-1rem;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:10px 0 2px;border-top:1px solid #f1f5f9">
         <div style="font-size:15px;color:#111">Total: <b>${mqEdgeR2(total)} lin ft</b></div>
