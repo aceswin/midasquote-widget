@@ -3226,7 +3226,7 @@
   function mqEdgeSet(p, itemId, v) { const h = document.getElementById(`mq-${p}-edges-${itemId}`); if (h) h.value = v && v.picks && Object.keys(v.picks).length ? JSON.stringify(v) : (v && v.stale ? JSON.stringify({ stale: 1 }) : ''); }
   function mqEdgeCtlHTML(p, cat, it) {
     return `<div class="mq-edge-ctl" style="margin-top:8px"><input type="hidden" id="mq-${p}-edges-${it.id}" value=""/>
-      <button type="button" class="mq-edge-btn" onclick="event.stopPropagation();mqEdgeOpen('${p}','${cat.id}','${it.id}')" style="display:inline-flex;align-items:center;gap:6px;background:#eff6ff;border:1px solid #93c5fd;color:#1d4ed8;font-weight:700;font-size:13px;border-radius:8px;padding:6px 10px;cursor:pointer;font-family:inherit">📐 Tap my edges</button>
+      <button type="button" class="mq-edge-btn" onclick="event.stopPropagation();mqEdgeOpen('${p}','${cat.id}','${it.id}')" style="display:inline-flex;align-items:center;gap:6px;background:#eff6ff;border:1px solid #93c5fd;color:#1d4ed8;font-weight:700;font-size:13px;border-radius:8px;padding:6px 10px;cursor:pointer;font-family:inherit">📐 Choose edges</button>
       <div id="mq-${p}-edgest-${it.id}" style="font-size:11.5px;color:#4b5563;margin-top:5px;line-height:1.35"></div></div>`;
   }
   function mqEdgeMeasType(id) {

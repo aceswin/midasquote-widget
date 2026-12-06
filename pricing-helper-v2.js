@@ -6681,7 +6681,7 @@ window.mqphGoToWizard = function() {
             ${fig('option', 'The option box. Change anything on the left and watch the preview on the right.')}
             ${li([
               `<b>What it’s priced on</b> — flat, per item, per sq ft or lin ft, one of your quote’s measurements, a percentage, or “a later step prices it” (just a choice, no price).`,
-              `<b>Per linear ft — customer taps the edges</b> — for edging, eavestroughs, borders or trim. If an earlier step asks for sq ft (e.g. glass pieces or a roof), customers enter their sizes there with the calculator. Then, on this option, they tap <b>Tap my edges</b>, see each piece drawn out and tap the sides they want — we add up the lin ft. Pick which sizes it uses under <b>Use the sq ft sizes from</b>. Your quote shows exactly which edges they picked.`,
+              `<b>Per lin ft — customer chooses edges</b> (under “From the quote”) — for edging, eavestroughs, borders or trim. If an earlier step asks for sq ft (e.g. glass pieces or a roof), customers enter their sizes there with the calculator. Then, on this option, they tap <b>📐 Choose edges</b>, see each piece drawn out and tap the sides they want — we add up the lin ft. Pick which sizes it uses under <b>Use the sq ft sizes from</b>. Your quote shows exactly which edges they picked.`,
               `<b>Work it out from a job you know</b> — enter a past job’s size and cost, and the price is worked out for you.`,
               `<b>Minimum charge</b> — so small jobs never come in too low.`,
               `<b>Offer installation</b> — customers choose Supply only or Supply + install, priced however you like.`,
@@ -8535,7 +8535,7 @@ window.mqphGoToWizard = function() {
       mqccMeasOf(c.qt || '').filter(m => m.type === 'sqft').forEach(m => opts.push(['meas:' + m.id, `Measurement: “${m.label}”`]));
       // the choice in "What it's priced on", right after per lin ft
       const hs = document.getElementById('mqcc-item-how');
-      if (hs && !hs.querySelector('option[value="lft_edges"]')) { const lo = hs.querySelector('option[value="lft"]'); if (lo) { const o = document.createElement('option'); o.value = 'lft_edges'; o.textContent = 'Per linear ft — customer taps the edges of sq ft sizes entered earlier'; lo.after(o); } }
+      if (hs && !hs.querySelector('option[value="lft_edges"]')) { const g = hs.querySelector('optgroup[label="From the quote"]'); const o = document.createElement('option'); o.value = 'lft_edges'; o.textContent = 'Per lin ft — customer chooses edges of sq ft sizes entered earlier'; if (g) g.insertBefore(o, g.firstChild); else { const lo = hs.querySelector('option[value="lft"]'); if (lo) lo.after(o); } }
       if (hs && cfg.how === 'lft' && cfg.edges) hs.value = 'lft_edges';
       fs.innerHTML = opts.map(o => `<option value="${mqccEsc(o[0])}">${mqccEsc(o[1])}</option>`).join('');
       const ec = cfg.edges && typeof cfg.edges === 'object' ? cfg.edges : null;
@@ -9274,6 +9274,7 @@ window.mqphGoToWizard = function() {
   function mqccPvItemBase(r, cfg) {
     {
       return { id: r.id, name: r.fields['Name'] || '', desc: r.fields['Description'] || '', rate: Number(r.fields['Rate']) || 0,
+        edges: cfg.how === 'lft' && !!cfg.edges,
         how: (cfg.how === 'sqft' || cfg.how === 'lft') ? 'each' : (MQCC_HOW[cfg.how] ? cfg.how : 'flat'), unit: cfg.how === 'sqft' ? 'sq ft' : (cfg.how === 'lft' ? 'lin ft' : (cfg.unit || '')), min: Number(cfg.min) || 0, showIf: cfg.showIf || '', proOnly: !!cfg.proOnly,
         src: cfg.src || '', meas: cfg.meas || '', pctCc: cfg.pctCc || '', tie: cfg.tie || null,
         groupName: (r.fields['Group name'] || '').trim(), groupOrder: r.fields['Group sort order'] || 0 };
@@ -9560,7 +9561,7 @@ window.mqphGoToWizard = function() {
           const vcur = it.variants && it.variants.length ? mqccPvVcur(it) : '';
           const control = vcur ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px">${it.variants.map(v => { const vq = mqccPvVq(it, v.id), sel = v.id === vcur; return `<button type="button" onclick="mqccPvVar('${it.id}','${v.id}')" style="font:inherit;font-size:11px;font-weight:600;padding:3px 8px;border-radius:8px;cursor:pointer;border:1px solid ${sel ? '#111' : '#d1d5db'};background:${sel ? '#111' : '#fff'};color:${sel ? '#fff' : '#374151'}">${mqccEsc(v.label)}${vq > 0 ? ` <span style="color:${sel ? '#fbbf24' : '#1d4ed8'}">×${vq}</span>` : ''}</button>`; }).join('')}</div><span style="display:inline-flex;align-items:center;gap:8px">${mqccPvStepper(`mqccPvVarQty('${it.id}',-1)`, `mqccPvVarQty('${it.id}',1)`, mqccPvVq(it, vcur), it.unit)}${mqccPvCalcBtn('var:' + it.id, it.unit, it.name)}</span>`
             : it.how === 'each'
-            ? `<span style="display:inline-flex;align-items:center;gap:8px">${mqccPvStepper(`mqccPvQty('${it.id}',-1)`, `mqccPvQty('${it.id}',1)`, mqccPv.qty[it.id] || 0, it.unit)}${mqccPvCalcBtn('qty:' + it.id, it.unit, it.name)}</span>`
+            ? `<span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap">${mqccPvStepper(`mqccPvQty('${it.id}',-1)`, `mqccPvQty('${it.id}',1)`, mqccPv.qty[it.id] || 0, it.unit)}${mqccPvCalcBtn('qty:' + it.id, it.unit, it.name)}${it.edges ? `<span title="Customers tap the edges of the pieces they sized earlier" style="display:inline-flex;align-items:center;gap:5px;background:#eff6ff;border:1px solid #93c5fd;color:#1d4ed8;font-weight:700;font-size:12px;border-radius:7px;padding:4px 8px;white-space:nowrap">📐 Choose edges</span>` : ''}</span>`
             : `<button type="button" onclick="mqccPvToggle('${it.id}')" style="${MQCC_PV_BTN}border:1.5px solid ${on ? '#1d4ed8' : '#d1d5db'};background:${on ? '#1d4ed8' : '#fff'};color:${on ? '#fff' : '#111'}">${on ? '✓ Added' : '+ Add'}</button>`;
           const goAny = hiId && it.id !== hiId ? ` title="Click to edit this option" onmousedown="if(!event.target.closest('input,select'))event.preventDefault()" onclick="if(!event.target.closest('button,input,select'))mqccItemGo('${it.id}')"` : '';
           return `<div${hiA(it.id)}${goAny} style="${hi(it.id)}${goAny ? 'cursor:pointer;' : ''}display:flex;gap:10px;padding:8px 10px;border-radius:8px;border:1px ${shown ? 'solid' : 'dashed'} ${on ? '#93c5fd' : '#e5e7eb'};background:${on ? '#eff6ff' : '#fff'};${shown ? '' : 'opacity:.55'}">
@@ -9696,7 +9697,7 @@ window.mqphGoToWizard = function() {
     if (!box || !ed) return;
     const c = mqccCats().find(x => x.id === ed.cid);
     if (!c) return;
-    const how0 = document.getElementById('mqcc-item-how').value;
+    const how0 = mqccItemHowVal();
     const how = how0 === 'later' ? 'flat' : how0;
     const draft = {
       id: ed.id || '__draft__', name: document.getElementById('mqcc-item-name').value.trim() || 'New option',
@@ -9705,7 +9706,7 @@ window.mqphGoToWizard = function() {
       showIf: c.answer === 'any' ? (document.getElementById('mqcc-item-showif').value || '') : '',
       proOnly: document.getElementById('mqcc-item-pro').checked,
       src: how === 'opt' ? document.getElementById('mqcc-item-src').value : '', meas: how === 'meas' ? document.getElementById('mqcc-item-meas').value : '', pctCc: how === 'pct_cc' ? document.getElementById('mqcc-item-pctcc').value : '',
-      tie: mqccTieRead('item'), groupName: '', groupOrder: 0,
+      tie: mqccTieRead('item'), groupName: '', groupOrder: 0, edges: mqccItemHowRaw() === 'lft_edges',
     };
     {
       const instOn = !MQCC_PCT.includes(how) && how !== 'later' && document.getElementById('mqcc-item-inst-on').checked;
