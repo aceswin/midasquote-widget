@@ -24921,7 +24921,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
           if (Array.isArray(vr) && vr.length) ex.push('only for ' + roomNames(vr).join(', '));
           if (cc.proOnly) ex.push('Pro only');
           if (Number(cc.min) > 0) ex.push('min $' + cc.min);
-          if (cc.install) ex.push('offers supply + install');
+          if (cc.install) { const I = cc.install; ex.push(`offers supply + install: install $${I.price || 0} ${{ flat: 'flat', same: 'per same unit as the option', sqft: 'per sq ft', lft: 'per lin ft', count: 'per ' + (I.unit || 'unit'), meas: 'per measurement unit' }[I.how] || I.how}${Number(I.min) > 0 ? ', install min $' + I.min : ''}`); }
+          if (cc.edges) ex.push(`customer CHOOSES EDGES of sq ft sizes entered earlier (sizes from: ${cc.edges.from === 'any' || !cc.edges.from ? 'any sq ft before this step' : /^cat:/.test(cc.edges.from) ? 'step "' + ((cats.find(x => 'cat:' + x.id === cc.edges.from) || {}).name || '?') + '"' : /^items:/.test(cc.edges.from) ? cc.edges.from.slice(6).split(',').map(id => optLabel(id)).join(', ') : cc.edges.from}; ${cc.edges.one === false ? 'an edge can take several choices' : 'one choice per edge'})`);
           if (Array.isArray(cc.variants) && cc.variants.length) ex.push(cc.variants.length + ' variants');
           if (cc.ph) ex.push('has photo');
           return `      • ${r.fields.Name} — ${howTxt(r, cc)}${ex.length ? ' [' + ex.join('; ') + ']' : ''}`;
@@ -25154,6 +25155,69 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         for (const r of p.rows) { try { await atUpdate(CONFIG.LINE_ITEMS_TABLE, r.id, { Rate: r.nw }); n++; } catch (e) {} }
         mqAiAfterChange();
         return { msg: `✓ Updated ${n} price${n === 1 ? '' : 's'}.`, result: `DONE: updated ${n} of ${p.rows.length} prices.` };
+      },
+    },
+    propose_option_settings: {
+      title: '⚙️ Option settings',
+      async prep(inp) {
+        const Q = mqAiFindQuote(inp.quote_id); if (!Q) return { fatal: "Couldn't find that quote.", rows: [] };
+        const nm = s => String(s || '').trim().toLowerCase();
+        const allCats = mqAiCats(Q.id);
+        let cats = allCats;
+        if (inp.step_title) cats = cats.filter(c => nm(c.name) === nm(inp.step_title) || nm(c.name).includes(nm(inp.step_title)));
+        if (!cats.length) return { fatal: `No step called "${inp.step_title}" in ${Q.name}.`, rows: [] };
+        const ids = new Set(cats.map(c => c.id));
+        const liAll = await mqAiLineItems();
+        const li = liAll.filter(r => ids.has(r.fields.Category));
+        const want = (inp.option_names || []).map(nm);
+        const rows = [], warn = [];
+        const money = v => '$' + (Math.round(v * 100) / 100);
+        let edgeFrom = 'any';
+        if (inp.tap_edges && inp.tap_edges.on) {
+          if (inp.tap_edges.from_option) {
+            const o = liAll.find(r => allCats.some(c => c.id === r.fields.Category) && nm(r.fields.Name) === nm(inp.tap_edges.from_option)) || liAll.find(r => allCats.some(c => c.id === r.fields.Category) && nm(r.fields.Name).includes(nm(inp.tap_edges.from_option)));
+            if (o) edgeFrom = 'items:' + o.id; else warn.push(`Couldn't find the option "${inp.tap_edges.from_option}" — using any sq ft before the step.`);
+          } else if (inp.tap_edges.from_step) {
+            const c = allCats.find(x => nm(x.name) === nm(inp.tap_edges.from_step)) || allCats.find(x => nm(x.name).includes(nm(inp.tap_edges.from_step)));
+            if (c) edgeFrom = 'cat:' + c.id; else warn.push(`Couldn't find the step "${inp.tap_edges.from_step}" — using any sq ft before the step.`);
+          }
+        }
+        li.forEach(r => {
+          if (want.length && !want.some(w => nm(r.fields.Name) === w || nm(r.fields.Name).includes(w))) return;
+          const c = Object.assign({}, mqJsonObj(r.fields['Custom pricing'], {}) || {});
+          const ch = [];
+          if (inp.install) {
+            if (inp.install.on === false) { if (c.install) { delete c.install; ch.push('installation off'); } }
+            else if (/^pct/.test(c.how || '') || c.later) { warn.push(`"${r.fields.Name}": % / priced-later options can't offer installation.`); }
+            else if (!(Number(inp.install.price) > 0)) { warn.push('Install needs a price.'); }
+            else {
+              const how = ['flat', 'same', 'sqft', 'lft', 'count'].includes(inp.install.how) ? inp.install.how : 'same';
+              c.install = { price: Math.round(Number(inp.install.price) * 100) / 100, how, min: Number(inp.install.minimum) > 0 ? Math.round(Number(inp.install.minimum) * 100) / 100 : 0 };
+              if (how === 'count') c.install.unit = String(inp.install.unit || 'units');
+              ch.push(`install ${money(c.install.price)} ${{ flat: 'flat', same: c.how === 'sqft' ? 'per sq ft' : c.how === 'lft' ? 'per lin ft' : c.how === 'each' ? 'per ' + String(c.unit || 'item').replace(/s$/, '') : 'per unit (same as the option)', sqft: 'per sq ft', lft: 'per lin ft', count: 'per ' + c.install.unit }[how]}${c.install.min ? `, ${money(c.install.min)} minimum` : ''}`);
+            }
+          }
+          if (inp.minimum != null && c.how !== 'flat') { const m = Math.max(0, Number(inp.minimum) || 0); if ((Number(c.min) || 0) !== m) { c.min = m; ch.push(m ? `minimum ${money(m)}` : 'no minimum'); } }
+          if (inp.tap_edges) {
+            if (inp.tap_edges.on === false) { if (c.edges) { delete c.edges; ch.push('choose edges off'); } }
+            else if (c.how !== 'lft' || (Array.isArray(c.variants) && c.variants.length)) warn.push(`"${r.fields.Name}": choose edges only works on options priced per lin ft they enter (no variants).`);
+            else { c.edges = { from: edgeFrom, one: inp.tap_edges.one_finish_per_edge !== false }; ch.push(`customer chooses edges (${edgeFrom === 'any' ? 'any sq ft before this step' : edgeFrom.startsWith('cat:') ? 'step ' + ((allCats.find(x => 'cat:' + x.id === edgeFrom) || {}).name) : 'only ' + inp.tap_edges.from_option}; ${c.edges.one ? 'one choice per edge' : 'several choices per edge'})`); }
+          }
+          const fields = {};
+          if (inp.description != null && String(inp.description) !== String(r.fields.Description || '')) { fields.Description = String(inp.description).slice(0, 300); ch.push('new description'); }
+          if (!ch.length) return;
+          fields['Custom pricing'] = JSON.stringify(c);
+          rows.push({ id: r.id, name: r.fields.Name, step: (cats.find(x => x.id === r.fields.Category) || {}).name, ch, fields });
+        });
+        return { rows, warn: [...new Set(warn)], desc: `${Q.name}${inp.step_title ? ' → ' + inp.step_title : ''}`, fatal: rows.length ? '' : ([...new Set(warn)].join(' ') || 'Nothing to change — those options already have these settings.') };
+      },
+      html(p) { return `<div style="margin-bottom:4px">${mqEscHtml(p.desc)}</div>${p.rows.map(r => `<div class="mq-ai-opt"><b>${mqEscHtml(r.name)}</b>${r.step ? ` <span style="color:#6b7280">(${mqEscHtml(r.step)})</span>` : ''}: ${mqEscHtml(r.ch.join('; '))}</div>`).join('')}${(p.warn || []).length ? `<div style="color:#92400e;font-size:12.5px;margin-top:6px">⚠️ ${mqEscHtml(p.warn.join(' '))}</div>` : ''}`; },
+      btn(p) { return p.rows.length ? `✓ Update ${p.rows.length} option${p.rows.length === 1 ? '' : 's'}` : ''; },
+      async apply(p) {
+        let n = 0;
+        for (const r of p.rows) { try { await atUpdate(CONFIG.LINE_ITEMS_TABLE, r.id, r.fields); n++; } catch (e) {} }
+        mqAiAfterChange();
+        return { msg: `✓ Updated ${n} option${n === 1 ? '' : 's'}.`, result: `DONE: updated ${n} of ${p.rows.length} options (${p.rows.map(r => r.name + ': ' + r.ch.join(', ')).join(' | ')}).` };
       },
     },
     propose_step_visibility: {
@@ -26275,6 +26339,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
           if (how === 'meas') op.measRef = String(o.measurement || '');
           if (how === 'pct_cc') op.pctRef = String(o.percent_of_step || '');
           if (how === 'lft' && o.tap_edges) op.edges = { from: 'any', one: o.one_finish_per_edge !== false };
+          if (o.install && Number(o.install.price) > 0 && !/^pct/.test(how) && how !== 'later') op.install = { price: Math.round(Number(o.install.price) * 100) / 100, how: ['flat', 'same', 'sqft', 'lft', 'count'].includes(o.install.how) ? o.install.how : 'same', min: Number(o.install.minimum) > 0 ? Math.round(Number(o.install.minimum) * 100) / 100 : 0 };
           if (!(op.rate >= 0)) op.rate = 0;
           return op;
         });
@@ -26318,7 +26383,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     if (pl.meas.length) h.push(`<div>Measurements: ${pl.meas.map(m => `<b>${e(m.label)}</b> (${m.type === 'count' ? e(m.unit) : m.type === 'sqft' ? 'sq ft' : 'lin ft'})`).join(', ')}</div>`);
     pl.steps.forEach((s, i) => {
       h.push(`<div class="mq-ai-step">Step ${i + 1}: ${e(s.title)} <span style="font-weight:400;color:#6b7280">· ${s.kind === 'meas' ? 'measurement (' + (s.mtype === 'count' ? e(s.unit) : s.mtype === 'sqft' ? 'sq ft' : 'lin ft') + ')' + (s.rate ? ' · ' + money(s.rate) + ' each' : '') : s.answer === 'one' ? 'pick one' : 'pick any'}${s.onlyFor.length ? ' · only for ' + s.onlyFor.map(r => e(r.name)).join(', ') : ''}</span></div>`);
-      s.opts.forEach(op => h.push(`<div class="mq-ai-opt">• ${e(op.name)} — ${how(op)}${op.min ? ` (min ${money(op.min)})` : ''}</div>`));
+      s.opts.forEach(op => h.push(`<div class="mq-ai-opt">• ${e(op.name)} — ${how(op)}${op.min ? ` (min ${money(op.min)})` : ''}${op.install ? ` · install ${money(op.install.price)} ${op.install.how === 'flat' ? 'flat' : op.install.how === 'same' ? 'per unit' : op.install.how === 'sqft' ? 'per sq ft' : op.install.how === 'lft' ? 'per lin ft' : 'each'}${op.install.min ? ` (min ${money(op.install.min)})` : ''}` : ''}${op.edges ? ' · customer chooses edges' : ''}</div>`));
     });
     return h.join('') || '<div>Nothing to add.</div>';
   }
@@ -26386,6 +26451,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       for (const op of s.opts) {
         const cfg = { how: op.how === 'later' ? 'flat' : op.how, unit: op.unit, min: op.min, showIf: '', proOnly: false };
         if (op.edges) cfg.edges = op.edges;
+        if (op.install) cfg.install = op.install;
         if (op.how === 'later') cfg.later = true;
         if (op.how === 'meas' && op.meas) cfg.meas = op.meas.id || measId[op.meas.plan ? 'p:' + op.meas.plan : 's:' + op.meas.step];
         if (op.how === 'pct_cc' && op.pct) cfg.pctCc = op.pct.id || catId[op.pct.step];
