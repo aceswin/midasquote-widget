@@ -177,6 +177,8 @@ let wizardBaseline = null;
       .mqph-modal-hdr-close{background:none !important;border:none !important;font-size:20px !important;color:#9ca3af !important;cursor:pointer !important;line-height:1 !important;padding:0 !important;margin:0 !important;flex-shrink:0 !important}.mqph-modal-hdr-close:hover{color:#374151 !important}
       .mqph-modal-body{padding:1.5rem !important}
       .mqph-modal-footer{padding:1rem 1.5rem !important;border-top:1px solid #e5e7eb !important;display:flex !important;gap:10px !important;align-items:center !important;background:#f9fafb !important}
+      /* Dec 6 (Jordan): Save always in reach in the step / option boxes */
+      #mqcc-item-overlay .mqph-modal-footer,#mqcc-cat-overlay .mqph-modal-footer{position:sticky !important;bottom:0 !important;z-index:20 !important;box-shadow:0 -8px 16px -10px rgba(15,23,42,.25) !important}
 
       @media (max-width: 640px) {
         .mqph-row{flex-wrap:wrap !important;gap:6px !important;padding:12px !important}
