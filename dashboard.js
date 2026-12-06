@@ -8853,9 +8853,9 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
       } catch (e) { console.warn(e); items = []; }
     }
     if (!items.length) {
-      if (!confirm(`Are you sure you want to delete "${name}"? This won't take effect until you click Save.`)) return;
+      if (!confirm(`Are you sure you want to delete "${name}"? It's deleted right away.`)) return;
     } else {
-      const picked = await mqPtPickModal(`Delete "${name}"?`, `These pricing steps are used by <strong>${String(name).replace(/</g, '&lt;')}</strong>. Ticked ones are deleted along with it when you click <strong>Save</strong>.`, items, 'Delete project type');
+      const picked = await mqPtPickModal(`Delete "${name}"?`, `These pricing steps are used by <strong>${String(name).replace(/</g, '&lt;')}</strong>. Ticked ones are deleted along with it.`, items, 'Delete project type');
       if (!picked) return;
       (window._mqPtDelQ = window._mqPtDelQ || []).push({ roomId: room.id, things: picked });
     }
@@ -8864,6 +8864,8 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     if (room && room.id) (window._mqRoomDelIds = window._mqRoomDelIds || []).push(room.id);
     window._mqRooms.splice(idx, 1);
     renderRoomsList();
+    // Dec 6 (Jordan): deleting saves by itself — no Save button needed.
+    try { await window.mqSaveRooms(); } catch (e) { console.warn('auto-save after delete', e); }
   };
   // After Save: delete what was ticked for project types that are really gone.
   async function mqPtAfterSave(rooms) {
