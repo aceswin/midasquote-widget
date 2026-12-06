@@ -26283,6 +26283,13 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     // refresh. Reload it straight away, and again once Airtable has settled.
     const reload = () => { try { if (typeof window.mqphReload === 'function' && document.getElementById('mq-pricing-helper-v2')) window.mqphReload(); } catch (e) {} };
     reload(); setTimeout(reload, 1500);
+    // Dec 6 (Jordan): Project types and Business info show AI changes live too
+    // (unless the owner has unsaved edits open there — those are kept).
+    try {
+      const f = (window._mqShopRecord || {}).fields || {}, dirty = window._mqDirty || new Set();
+      if (!dirty.has('rooms')) { const rooms = JSON.parse(f['Room types'] || '[]'); if (Array.isArray(rooms)) { window._mqRooms = rooms; if (typeof renderRoomsList === 'function') renderRoomsList(); } }
+      if (!dirty.has('shop') && typeof populateShop === 'function' && document.getElementById('mq-page-shop')) populateShop(window._mqShopRecord);
+    } catch (e) { console.warn('AI live refresh', e); }
   }
   // Job ideas: shown on a new chat and under 💡 Ideas, tuned to the page.
   function mqAiJobs() {
