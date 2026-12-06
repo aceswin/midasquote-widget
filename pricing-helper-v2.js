@@ -7536,6 +7536,7 @@ window.mqphGoToWizard = function() {
           </div>
           <div class="mqph-modal-body"><div class="mqcc-modal-grid"><div>
             ${mqccFNoteHtml('mqcc-item-fnote')}
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:9px 12px;margin:0 0 16px;line-height:1.4">📷 <span>Photos for your options are added in <b>My Products</b>.</span> <a href="#" onclick="event.preventDefault();mqccGoPhotos()" style="font-weight:700;color:#1d4ed8;text-decoration:underline;white-space:nowrap">Save &amp; add a photo →</a></div>
             <div class="mqph-field" id="mqcc-item-step-wrap" style="display:none"><label>Which step is this option in?</label><select id="mqcc-item-step"></select><div style="font-size:11px;color:#6b7280;margin-top:4px">Change it to move this option (with its photo) into another step of this quote.</div></div>
             <div class="mqph-field"><label>Option name</label><input type="text" id="mqcc-item-name" maxlength="80" placeholder="e.g. Premium upgrade"/></div>
             <div class="mqph-field"><label>Description for customers (optional)</label><input type="text" id="mqcc-item-desc" maxlength="200"/></div>
@@ -7644,6 +7645,26 @@ window.mqphGoToWizard = function() {
     else el.style.setProperty('display', 'none', 'important');
   }
   window.mqccClose = function(id) { document.getElementById(id)?.classList.remove('show'); };
+  // Dec 6 (Jordan, for newbies): save this option, then show it in My Products.
+  window.mqccGoPhotos = async function() {
+    const name = (document.getElementById('mqcc-item-name') || {}).value || '';
+    if (!name.trim()) { alert('Give this option a name first.'); return; }
+    const cid = (mqccEditItem || {}).cid || '';
+    await mqccSaveItem();
+    if (document.getElementById('mqcc-item-overlay')?.classList.contains('show')) return; // didn't save (something's missing)
+    if (window._mqLastFetchTimes) window._mqLastFetchTimes.products = 0; // My Products reloads, so the new option is there
+    if (window.mqGoTo) window.mqGoTo('products');
+    // Open that step's card in My Products, then point at the option.
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 250));
+      const card = cid && document.querySelector(`#mq-page-products .mq-product-category-card[data-mq-cat="${cid}"]`);
+      if (!card) continue;
+      const shown = [...card.querySelectorAll('div')].some(d => d.children.length === 0 && d.textContent.trim() === name.trim() && d.getClientRects().length);
+      if (!shown) { const h = card.querySelector('[onclick]') || card; try { h.click(); } catch (e) {} await new Promise(r => setTimeout(r, 400)); }
+      break;
+    }
+    if (window.mqAiShowMe) window.mqAiShowMe('products', name.trim());
+  };
   window.mqccRerenderAll = () => { try { mqccRerender(null); } catch (e) {} };
   function mqccRerender(openKey) {
     if (openKey) _mqphExpandedCats.add(openKey);
