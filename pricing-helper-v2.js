@@ -397,6 +397,79 @@ let wizardBaseline = null;
   // a fallback for a shop that hasn't been migrated yet / never ran the
   // wizard, so this can't change anything for a shop that was never
   // affected by the bug above.
+
+  // ── Dec 5 (Jordan): the easy way for doors & hinges ─────────────────────
+  // Most shops sell doors by the square foot and hinges each. Our sample
+  // job (4 lin ft of base: 2 doors on the 30", 1 on the 18", doors 30" tall)
+  // is exactly 10 sq ft of door and 6 hinges (= 1.5 hinges per foot), so we
+  // just fill in the job total for them and the normal math does the rest.
+  // The baseline hinge's price each is kept in its 'Custom pricing'
+  // ({perHinge}) — the widget uses it for Extended (36–40") uppers, which
+  // get 3 hinges per foot (stacked / mini doors on top).
+  const MQPH_DOOR_SQFT = 10, MQPH_HINGES = 6;
+  function mqphBlHingeRec() { const h = lineItems.filter(r => r.fields && r.fields['Category'] === 'hinge'); return h.find(r => r.fields['Is baseline']) || h.sort((a, b) => (a.fields['Sort order'] || 0) - (b.fields['Sort order'] || 0))[0] || null; }
+  function mqphBlHingePer() {
+    if (window._mqphBlHingePerV != null) return window._mqphBlHingePerV;
+    const b = mqphBlHingeRec(); let c = {}; try { c = JSON.parse((b && b.fields['Custom pricing']) || '{}') || {}; } catch (e) { c = {}; }
+    return parseFloat(c.perHinge) || 0;
+  }
+  // Dec 6 (Jordan): testing only — just the admin (Maple & Stone) shop sees it for now.
+  function mqphEasyOn() { return !!(window._mqIsAdminShop || (window.mqIsAdminName && window.mqIsAdminName((mqccShopFields() || {})['Shop name']))); }
+  function mqphEasyHTML(kind, targetId, base, blHingeName) {
+    if (!mqphEasyOn()) return '';
+    const blv = mqphBlHingePer();
+    const hn = blHingeName || (mqphBlHingeRec() || { fields: {} }).fields['Name'] || 'your standard hinge';
+    const money = v => `<span class="mqph-pfx">${CUR()}</span><input type="number" min="0" step="any" placeholder="0.00"`;
+    const blRow = `<div class="mqph-input-row"><label>Price you charge for <b>one ${hn}</b> hinge</label>${money()} class="mqph-easy-blh" value="${blv > 0 ? blv : ''}" oninput="mqphEasyCalc(this)"/></div>`;
+    const body = kind === 'door' ? `
+        <div class="mqph-input-row"><label>Price you charge the customer <b>per sq ft</b> for this door</label>${money()} class="mqph-easy-main" oninput="mqphEasyCalc(this)"/></div>
+        ${blRow}
+        <p class="mqph-calc-hint" style="margin:2px 0 6px !important">Doors come with hinges, so we add them in. Leave the hinge price empty if your sq ft price already includes hinges.</p>`
+      : `
+        <div class="mqph-input-row"><label>Price you charge for <b>one</b> of these hinges</label>${money()} class="mqph-easy-main" oninput="mqphEasyCalc(this)"/></div>
+        ${blRow}`;
+    return `<details class="mqph-easy" data-kind="${kind}" data-target="${targetId}" data-base="${Math.round((base || 0) * 100) / 100}" style="margin:6px 0 14px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:10px 12px">
+      <summary style="cursor:pointer;font-size:13px;font-weight:700;color:#0369a1">💡 Easier: ${kind === 'door' ? 'I price doors by the square foot' : 'I price hinges each'}</summary>
+      <div style="margin-top:10px">${body}
+        <div class="mqph-easy-out" style="font-size:13px;color:#0c4a6e;line-height:1.5"></div>
+      </div></details>`;
+  }
+  let _mqphEasySaveT = null;
+  window.mqphEasyCalc = function(inp) {
+    const box = inp.closest('.mqph-easy'); if (!box) return;
+    if (inp.classList.contains('mqph-easy-blh')) {
+      const v = parseFloat(inp.value) || 0; window._mqphBlHingePerV = v;
+      document.querySelectorAll('.mqph-easy-blh').forEach(o => { if (o !== inp) o.value = inp.value; });
+      clearTimeout(_mqphEasySaveT);
+      _mqphEasySaveT = setTimeout(async () => {
+        const b = mqphBlHingeRec(); if (!b) return; // the wizard saves it with the baseline hinge
+        let c = {}; try { c = JSON.parse(b.fields['Custom pricing'] || '{}') || {}; } catch (e) { c = {}; }
+        if (v > 0) c.perHinge = v; else delete c.perHinge;
+        const js = Object.keys(c).length ? JSON.stringify(c) : '';
+        if ((b.fields['Custom pricing'] || '') === js) return;
+        try { await atUpdate(LINE_ITEMS_TABLE, b.id, { 'Custom pricing': js }); b.fields['Custom pricing'] = js; } catch (e) { console.warn('hinge price save', e); }
+      }, 900);
+    }
+    document.querySelectorAll('.mqph-easy').forEach(bx => {
+      const main = parseFloat((bx.querySelector('.mqph-easy-main') || {}).value) || 0;
+      const bl = mqphBlHingePer(), base = parseFloat(bx.dataset.base) || 0, out = bx.querySelector('.mqph-easy-out');
+      if (!main) { if (out) out.innerHTML = ''; return; }
+      let total, txt;
+      const m = v => CUR() + (Math.round(v * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (bx.dataset.kind === 'door') {
+        total = base + MQPH_DOOR_SQFT * main + MQPH_HINGES * bl;
+        txt = `${MQPH_DOOR_SQFT} sq ft of door × ${m(main)}${bl ? ` + ${MQPH_HINGES} hinges × ${m(bl)}` : ''} = <b>${m(MQPH_DOOR_SQFT * main + MQPH_HINGES * bl)}</b> on top of the box. We filled in the job total for you (<b>${m(total)}</b>).`;
+      } else {
+        if (!bl) { if (out) out.innerHTML = '⚠️ Also enter the price of your standard hinge so we know the difference.'; return; }
+        total = base + MQPH_HINGES * (main - bl);
+        txt = `${MQPH_HINGES} hinges × (${m(main)} − ${m(bl)}) = <b>${m(MQPH_HINGES * (main - bl))}</b> more than your standard hinge. We filled in the job total for you (<b>${m(total)}</b>).`;
+      }
+      if (out) out.innerHTML = '✅ ' + txt;
+      const t = document.getElementById(bx.dataset.target);
+      if (t) { t.value = (Math.round(total * 100) / 100).toFixed(2); t.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+  };
+
   function getBaselineRates() {
     const materials = getByCategory('material');
     const doors     = getByCategory('door');
@@ -907,6 +980,7 @@ window.mqphGoToWizard = function() {
             `Hinges: <span class="mqph-spec-tag">${hingeName}</span> · No drawers · Supply only · Include toe kick`,
           ])}
           <div class="mqph-input-row"><label>Your total price for this job?</label><span class="mqph-pfx">${CUR()}</span><input type="number" id="mqph-door-baseline" placeholder="0.00" oninput="mqphCalcDoorBaseline()"/></div>
+          ${mqphEasyHTML('door', 'mqph-door-baseline', wizardBaseline ? wizardBaseline.basePrice : 0, hingeName)}
           <div id="mqph-r-door-baseline" class="mqph-result"></div>`;
       },
       nextLabel:'Next →',
@@ -917,7 +991,7 @@ window.mqphGoToWizard = function() {
           const u = (p - wizardBaseline.basePrice) / 4;
           wizardItems.push({ name:wizardBaseline.doorName, category:'door', rate:Math.round(u*100)/100, unit:'per lin ft upcharge', description:'Baseline door style', active:true, isBaseline:true });
           if (wizardBaseline.hingeName) {
-            wizardItems.push({ name:wizardBaseline.hingeName, category:'hinge', rate:0, unit:'per lin ft upcharge', description:'Baseline hinge — included in door price', active:true, isBaseline:true });
+            wizardItems.push({ name:wizardBaseline.hingeName, category:'hinge', rate:0, unit:'per lin ft upcharge', description:'Baseline hinge — included in door price', active:true, isBaseline:true, customPricing: mqphBlHingePer() > 0 ? { perHinge: mqphBlHingePer() } : null });
           }
         }
       }
@@ -942,6 +1016,7 @@ window.mqphGoToWizard = function() {
                 `<span class="mqph-spec-tag">3 doors: 2 on 30" ${mqphMmTag(30)}, 1 on 18" ${mqphMmTag(18)}</span> · Hinges: <span class="mqph-spec-tag">${hingeName}</span> · No drawers · Supply only · Include toe kick`,
               ])}
               <div class="mqph-input-row"><label>Your price?</label><span class="mqph-pfx">${CUR()}</span><input type="number" id="mqph-door-${idx}" placeholder="0.00" oninput="mqphCalcDoorUp(${idx})"/></div>
+              ${mqphEasyHTML('door', `mqph-door-${idx}`, wizardBaseline ? wizardBaseline.basePrice : 0, hingeName)}
               <div id="mqph-r-door-${idx}" class="mqph-result"></div>
             </div>`).join('');
         },
@@ -984,6 +1059,7 @@ window.mqphGoToWizard = function() {
                 `Hinges: <span class="mqph-spec-tag">${h.fields['Name']}</span> (instead of ${blHingeName}) · No drawers · Supply only · Include toe kick`,
               ])}
               <div class="mqph-input-row"><label>Your price with ${h.fields['Name']}?</label><span class="mqph-pfx">${CUR()}</span><input type="number" id="mqph-hinge-${idx}" placeholder="0.00" oninput="mqphCalcHingeUp(${idx})"/></div>
+              ${mqphEasyHTML('hinge', `mqph-hinge-${idx}`, wizardBaseline ? (wizardBaseline.baseWithDoorPrice || wizardBaseline.basePrice) : 0, blHingeName)}
               <div id="mqph-r-hinge-${idx}" class="mqph-result"></div>
             </div>`).join('');
         },
@@ -1512,6 +1588,7 @@ window.mqphGoToWizard = function() {
           shop:[shopRecord._recordId], Name:item.name, Category:item.category,
           Rate:item.rate, Unit:item.unit, Description:item.description||'',
           Active:true, 'Sort order':i+1, 'Is baseline': item.isBaseline === true,
+          ...(item.customPricing ? { 'Custom pricing': JSON.stringify(item.customPricing) } : {}),
         });
       } catch(e) { console.warn('Create failed:',item.name,e); }
     }
@@ -1672,6 +1749,7 @@ window.mqphGoToWizard = function() {
         ${matchBlock}
         <div class="mqph-price-input-wrap"><span class="mqph-pfx">${CUR()}</span><input class="mqph-price-input-big" type="number" id="mqph-mini-p0" placeholder="0" oninput="mqphMiniCalc()"/></div>
         <p class="mqph-calc-hint">We'll subtract ${baselineBoxDesc} and divide by 4 to get the door upcharge per lin ft</p>
+        ${mqphEasyHTML('door', 'mqph-mini-p0', bl.blBasePrice, bl.blHingeName)}
         <div class="mqph-rate-reveal" id="mqph-mini-reveal-0">
           <div class="mqph-rate-reveal-val" id="mqph-mini-rate-0">—</div>
           <div class="mqph-rate-reveal-lbl">per linear foot upcharge</div>
@@ -1692,6 +1770,7 @@ window.mqphGoToWizard = function() {
         ${matchBlock}
         <div class="mqph-price-input-wrap"><span class="mqph-pfx">${CUR()}</span><input class="mqph-price-input-big" type="number" id="mqph-mini-p0" placeholder="0" oninput="mqphMiniCalc()"/></div>
         <p class="mqph-calc-hint">We'll subtract ${baselineDesc} and divide by 4 to get the hinge upcharge per lin ft</p>
+        ${mqphEasyHTML('hinge', 'mqph-mini-p0', baseWithDoor, bl.blHingeName)}
         <div class="mqph-rate-reveal" id="mqph-mini-reveal-0">
           <div class="mqph-rate-reveal-val" id="mqph-mini-rate-0">—</div>
           <div class="mqph-rate-reveal-lbl">per linear foot upcharge</div>
@@ -2739,6 +2818,7 @@ window.mqphGoToWizard = function() {
         ]),
         rateToPrice: (rate) => rate * 4 + bl.blBasePrice,
         priceToRate: (price) => (price - bl.blBasePrice) / 4,
+        easy: { kind: 'door', base: bl.blBasePrice, hinge: bl.blHingeName },
       };
     }
 
@@ -2819,6 +2899,7 @@ window.mqphGoToWizard = function() {
       ]),
       rateToPrice: (rate) => rate * 4 + baseWithDoorPrice,
       priceToRate: (price) => (price - baseWithDoorPrice) / 4,
+      easy: { kind: 'hinge', base: baseWithDoorPrice, hinge: bl.blHingeName },
     };
   }
 
@@ -2839,7 +2920,8 @@ window.mqphGoToWizard = function() {
       return;
     }
     if (cfg.baselineHinge) {
-      wrap.innerHTML = `<div style="font-size:12px;color:#374151;background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:8px 10px;margin:-4px 0 1rem">⭐ This is your baseline hinge — its rate always stays ${CUR()}0 because its cost is already built into the baseline door price, not charged on top of it, so there's no separate quote to show here.</div>`;
+      if (!mqphEasyOn()) { wrap.innerHTML = `<div style="font-size:12px;color:#374151;background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:8px 10px;margin:-4px 0 1rem">⭐ This is your baseline hinge — its rate always stays ${CUR()}0 because its cost is already built into the baseline door price.</div>`; return; }
+      wrap.innerHTML = `<div style="font-size:12px;color:#374151;background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:8px 10px;margin:-4px 0 1rem">⭐ This is your baseline hinge — its rate always stays ${CUR()}0 because its cost is already built into the baseline door price, not charged on top of it, so there's no separate quote to show here.</div><div class="mqph-easy" data-kind="blh" style="margin:-6px 0 1rem;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:10px 12px"><div class="mqph-input-row" style="margin:0"><label>Price you charge for <b>one</b> of these hinges (optional)</label><span class="mqph-pfx">${CUR()}</span><input type="number" min="0" step="any" placeholder="0.00" class="mqph-easy-blh" value="${mqphBlHingePer() > 0 ? mqphBlHingePer() : ''}" oninput="mqphEasyCalc(this)"/></div><p class="mqph-calc-hint" style="margin:6px 0 0 !important">Used for the "price by the sq ft / each" shortcuts and for taller uppers (36–40"), which need more hinges. Saves by itself.</p></div>`;
       return;
     }
     _mqphEditRequote = cfg;
@@ -2851,6 +2933,7 @@ window.mqphGoToWizard = function() {
         ${cfg.spec}
         <div class="mqph-input-row"><label>${cfg.priceLabel}</label><span class="mqph-pfx">${CUR()}</span><input type="number" id="mqph-edit-rq-price" value="${price>0?price.toFixed(2):''}" placeholder="0.00" oninput="mqphEditRequoteFromPrice()"/></div>
         ${cfg.hint ? `<p class="mqph-calc-hint" style="margin-bottom:0">${cfg.hint}</p>` : ''}
+        ${cfg.easy ? mqphEasyHTML(cfg.easy.kind, 'mqph-edit-rq-price', cfg.easy.base, cfg.easy.hinge) : ''}
       </div>`;
   }
 

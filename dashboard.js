@@ -24347,7 +24347,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     MQAI.open = open;
     p.classList.toggle('open', open);
     const l = document.getElementById('mq-ai-launch'); if (l) l.style.display = open ? 'none' : '';
-    if (open) { mqAiRender(); mqAiRefreshStatus(); if (!window.matchMedia('(pointer: coarse)').matches) setTimeout(() => { const t = document.getElementById('mq-ai-in'); t && t.focus(); }, 250); }
+    if (open) { MQAI._lastSig = null; mqAiRender(); mqAiRefreshStatus(); if (!window.matchMedia('(pointer: coarse)').matches) setTimeout(() => { const t = document.getElementById('mq-ai-in'); t && t.focus(); }, 250); }
   };
   window.mqAiNew = function() {
     if (MQAI.busy) return;
@@ -24404,6 +24404,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     }
     MQAI.msgs.forEach((m, mi) => {
       if (m._hidden) return;
+      if (m.role === 'assistant') html.push(`<div data-mq-mi="${mi}"></div>`);
       (m.content || []).forEach(b => {
         if (b.type === 'image' && m.role === 'user' && b.source && b.source.url) { html.push(`<div class="mq-ai-m u"><img class="mq-ai-uimg" src="${mqEscHtml(b.source.url)}" alt="" onclick="window.open(this.src,'_blank')"/></div>`); return; }
         if (b.type === 'text' && b._att) return;
@@ -24413,8 +24414,24 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     });
     if (MQAI.busy) html.push('<div class="mq-ai-typing"><i></i><i></i><i></i> Thinking…</div>');
     if (MQAI.limit) html.push(mqAiLimitHtml());
+    // Dec 6 (Jordan): never scroll past what they haven't read. When new
+    // AI content arrives, show the START of this reply (several cards to
+    // OK used to fly by); other re-renders (clicking OK) keep their place.
+    const keepTop = body.scrollTop;
     body.innerHTML = html.join('');
-    body.scrollTop = body.scrollHeight;
+    const sig = visible.length + '|' + (MQAI.busy ? 1 : 0);
+    if (sig === MQAI._lastSig) { body.scrollTop = keepTop; }
+    else {
+      MQAI._lastSig = sig;
+      const max = body.scrollHeight - body.clientHeight;
+      const mk = MQAI.readFrom == null ? null : [...body.querySelectorAll('[data-mq-mi]')].find(e => Number(e.dataset.mqMi) >= MQAI.readFrom);
+      if (!mk) body.scrollTop = body.scrollHeight;
+      else {
+        body.scrollTop = keepTop;
+        const at = Math.min(max, Math.max(0, mk.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 8));
+        body.scrollTop = keepTop > at ? Math.min(max, keepTop) : at; // already reading further down: stay put
+      }
+    }
     const send = document.getElementById('mq-ai-send'); if (send) send.disabled = MQAI.busy || (MQAI.att || []).some(x => !x.url && !x.err);
   }
   function mqAiLimitHtml() {
@@ -24544,6 +24561,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     await mqAiTurn();
   };
   async function mqAiTurn() {
+    MQAI.readFrom = MQAI.msgs.length; // where this reply starts
     MQAI.busy = true; MQAI.limit = false; mqAiRender();
     try {
       for (let guard = 0; guard < 10; guard++) {
