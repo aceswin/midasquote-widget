@@ -539,7 +539,7 @@
     #midasquote-widget select.mq-room-need{border-color:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.15)!important}
     #midasquote-widget select.mq-room-sel-cards{display:none!important}
     #midasquote-widget .mq-room-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 6px}
-    #midasquote-widget .mq-room-cards-2,#midasquote-widget .mq-room-cards-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #midasquote-widget .mq-room-cards-4{grid-template-columns:repeat(2,minmax(0,1fr))}
     #midasquote-widget .mq-room-card{display:flex;flex-direction:column;padding:0;background:#fff;border:1.5px solid #e5e7eb;border-radius:12px;overflow:hidden;cursor:pointer;font-family:inherit;text-align:left;box-shadow:0 1px 2px rgba(17,24,39,.05);transition:border-color .15s,box-shadow .15s,transform .15s}
     @media (hover:hover){#midasquote-widget .mq-room-card:hover{border-color:#9ca3af;transform:translateY(-1px);box-shadow:0 4px 12px rgba(17,24,39,.1)}}
     #midasquote-widget .mq-room-card-img{position:relative;display:block;height:96px;background:#f3f4f6}
