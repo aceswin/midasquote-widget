@@ -26269,6 +26269,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
           const op = { name: String(o.name).trim().slice(0, 60), description: String(o.description || '').slice(0, 200), how, rate: how === 'later' ? 0 : Math.round((Number(o.price) || 0) * 100) / 100, unit: how === 'each' ? String(o.unit || 'items').slice(0, 30) : '', min: Number(o.minimum) > 0 ? Math.round(Number(o.minimum)) : 0 };
           if (how === 'meas') op.measRef = String(o.measurement || '');
           if (how === 'pct_cc') op.pctRef = String(o.percent_of_step || '');
+          if (how === 'lft' && o.tap_edges) op.edges = { from: 'any', one: o.one_finish_per_edge !== false };
           if (!(op.rate >= 0)) op.rate = 0;
           return op;
         });
@@ -26379,6 +26380,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       let sort = 1;
       for (const op of s.opts) {
         const cfg = { how: op.how === 'later' ? 'flat' : op.how, unit: op.unit, min: op.min, showIf: '', proOnly: false };
+        if (op.edges) cfg.edges = op.edges;
         if (op.how === 'later') cfg.later = true;
         if (op.how === 'meas' && op.meas) cfg.meas = op.meas.id || measId[op.meas.plan ? 'p:' + op.meas.plan : 's:' + op.meas.step];
         if (op.how === 'pct_cc' && op.pct) cfg.pctCc = op.pct.id || catId[op.pct.step];

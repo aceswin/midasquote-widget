@@ -7540,6 +7540,13 @@ window.mqphGoToWizard = function() {
             <div class="mqph-field" id="mqcc-item-src-wrap"><label>Which option’s number?</label><select id="mqcc-item-src" onchange="mqccItemHowChanged()"></select></div>
             <div class="mqph-field" id="mqcc-item-meas-wrap"><label>Which measurement?</label><select id="mqcc-item-meas" onchange="mqccItemHowChanged()"></select><div style="font-size:11.5px;color:#6b7280;margin-top:4px">The customer enters it once in the quote's Measurements step. Add or change measurements on Project types → this quote → Measurements.</div></div>
             <div class="mqph-field" id="mqcc-item-pctcc-wrap"><label>Which category?</label><select id="mqcc-item-pctcc" onchange="mqccItemHowChanged()"></select></div>
+            <div class="mqph-field" id="mqcc-item-edges-wrap" style="display:none;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:10px 12px">
+              <label style="display:flex;gap:8px;align-items:flex-start;font-weight:700;color:#0c4a6e;cursor:pointer;margin:0"><input type="checkbox" id="mqcc-item-edges-on" onchange="mqccItemHowChanged()" style="margin-top:3px"/><span>📐 Let customers tap the edges of the sizes they entered earlier<span style="display:block;font-weight:400;font-size:12px;color:#475569;margin-top:2px">Great for edging, eavestroughs, borders, trim. We draw each piece they sized with the 🧮 calculator in an earlier sq ft step and they tap the sides they want. They can still just type their lin ft.</span></span></label>
+              <div id="mqcc-item-edges-more" style="display:none;margin:10px 0 0 24px">
+                <label style="font-size:12.5px;font-weight:600">Use the sizes from</label><select id="mqcc-item-edges-from" style="margin-bottom:8px"></select>
+                <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer;margin:0"><input type="checkbox" id="mqcc-item-edges-one" checked style="margin-top:2px"/><span>Each edge can only get one choice in this step <span style="color:#64748b">(e.g. an edge can be polished OR beveled — untick for things like eavestrough + drip edge on the same edge)</span></span></label>
+              </div>
+            </div>
             <div class="mqph-field" id="mqcc-item-unit-wrap"><label>What are you counting?</label><input type="text" id="mqcc-item-unit" maxlength="30" placeholder="panels, hours, trips…" oninput="mqccItemHowChanged()"/></div>
             <div id="mqcc-item-later-note" style="display:none;font-size:12.5px;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:9px 12px;margin:0 0 14px;line-height:1.5">Customers just pick this one. Its price comes from a step <strong>after</strong> it — e.g. pick <em>Refacing</em> here, then <em>Door style</em> (shown only if Refacing is picked) is priced per sq ft.</div>
             <div class="mqph-field" id="mqcc-item-rate-wrap"><label id="mqcc-item-rate-label">Price</label>
@@ -8512,6 +8519,22 @@ window.mqphGoToWizard = function() {
     const tieWrap = document.getElementById('mqcc-item-tiecat') && document.getElementById('mqcc-item-tiecat').closest('.mqph-field');
     if (tieWrap) tieWrap.style.setProperty('display', (inQt || inCt) ? 'none' : '', (inQt || inCt) ? 'important' : '');
     mqccTieLoad('item', (inQt || inCt) ? null : cfg.tie);
+    { // Dec 6: tap-your-edges source list (earlier sq ft steps / options in this quote)
+      const fs = document.getElementById('mqcc-item-edges-from');
+      const opts = [['any', 'Any sq ft they entered before this step']];
+      mqccCats().filter(cc => cc.id !== cid && (cc.qt || '') === (c.qt || '')).forEach(cc => {
+        const sq = lineItems.filter(x => x.fields && x.fields['Category'] === cc.id && mqccCfg(x).how === 'sqft' && !(mqccCfg(x).variants || []).length);
+        const mOk = cc.kind === 'meas' && (mqccMeasFind(cc.meas) || {}).type === 'sqft';
+        if (mOk) opts.push(['cat:' + cc.id, `The “${cc.name}” step`]);
+        if (sq.length) { opts.push(['cat:' + cc.id, `Any sq ft option in “${cc.name}”`]); if (sq.length > 1) sq.forEach(x => opts.push(['items:' + x.id, `Only “${x.fields['Name']}” (in ${cc.name})`])); }
+      });
+      mqccMeasOf(c.qt || '').filter(m => m.type === 'sqft').forEach(m => opts.push(['meas:' + m.id, `The “${m.label}” measurement`]));
+      fs.innerHTML = opts.map(o => `<option value="${mqccEsc(o[0])}">${mqccEsc(o[1])}</option>`).join('');
+      const ec = cfg.edges && typeof cfg.edges === 'object' ? cfg.edges : null;
+      document.getElementById('mqcc-item-edges-on').checked = !!ec;
+      fs.value = ec && opts.some(o => o[0] === ec.from) ? ec.from : 'any';
+      document.getElementById('mqcc-item-edges-one').checked = !ec || ec.one !== false;
+    }
     document.getElementById('mqcc-item-unit').value = cfg.unit || '';
     document.getElementById('mqcc-item-rate').value = r && r.fields['Rate'] != null ? r.fields['Rate'] : '';
     document.getElementById('mqcc-item-min').value = cfg.min > 0 ? cfg.min : '';
@@ -8565,6 +8588,8 @@ window.mqphGoToWizard = function() {
     { const ln = document.getElementById('mqcc-item-later-note'); if (ln) ln.style.display = later ? 'block' : 'none'; }
     mqccShow('mqcc-item-rate-wrap', !later);
     mqccShow('mqcc-item-unit-wrap', how === 'each');
+    mqccShow('mqcc-item-edges-wrap', how === 'lft');
+    { const on = how === 'lft' && document.getElementById('mqcc-item-edges-on').checked; const mo = document.getElementById('mqcc-item-edges-more'); if (mo) mo.style.display = on ? '' : 'none'; }
     mqccShow('mqcc-item-src-wrap', how === 'opt');
     mqccShow('mqcc-item-meas-wrap', how === 'meas' && !(document.getElementById('mqcc-item-meas').value)); // only when there's nothing to pick yet
     mqccShow('mqcc-item-pctcc-wrap', how === 'pct_cc');
@@ -8750,6 +8775,7 @@ window.mqphGoToWizard = function() {
       proOnly: document.getElementById('mqcc-item-pro').checked,
     };
     if (how === 'later') cfg.later = true;
+    if (how === 'lft' && document.getElementById('mqcc-item-edges-on').checked) cfg.edges = { from: document.getElementById('mqcc-item-edges-from').value || 'any', one: document.getElementById('mqcc-item-edges-one').checked };
     if (how === 'opt') cfg.src = src;
     if (how === 'meas') cfg.meas = measPick;
     if (how === 'pct_cc') cfg.pctCc = document.getElementById('mqcc-item-pctcc').value;

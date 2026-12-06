@@ -2704,6 +2704,18 @@
     return unit === 'mm' ? n / 25.4 : n * 12;
   }
 
+  // Dec 6: the pieces (width × height) behind a sq ft box — only while the
+  // box still holds the calculator's total (a typed-over number has no sizes).
+  window.mqCalcPieces = function(targetId) {
+    let saved = _mqCalcSavedSections[targetId];
+    if (!saved) { const h = document.getElementById(targetId + '-sec'); try { saved = h && h.value ? JSON.parse(h.value) : null; } catch(e) { saved = null; } if (saved) _mqCalcSavedSections[targetId] = saved; }
+    const el = document.getElementById(targetId);
+    const cur = parseFloat(el && el.value) || 0;
+    if (!saved || saved.mode !== 'sqft' || !Array.isArray(saved.sections)) return { typed: cur, pieces: [] };
+    const tot = mqCalcComputeTotalFor(saved.sections, 'sqft', saved.unit);
+    if (!(cur > 0) || (Math.abs(Math.round(tot * 100) / 100 - cur) >= 0.011 && Math.abs(Math.round(tot * 10) / 10 - cur) >= 0.011)) return { typed: cur, pieces: [] };
+    return { typed: cur, unit: saved.unit, pieces: saved.sections.map((sc, i) => ({ i, w: String(sc.w).trim(), h: String(sc.h).trim(), wf: mqCalcToFeet(sc.w, saved.unit), hf: mqCalcToFeet(sc.h, saved.unit) })).filter(x => x.wf > 0 && x.hf > 0) };
+  };
   function mqCalcComputeTotalFor(sections, mode, unit) {
     if (mode === 'linear' || mode === 'inches') {
       const totalUnits = sections.reduce((sum, s) => sum + mqCalcParse(s.val), 0);
@@ -2769,6 +2781,9 @@
   window.mqCloseMeasureCalc = function() {
     if (_mqCalcTargetId) {
       _mqCalcSavedSections[_mqCalcTargetId] = { mode: _mqCalcMode, unit: _mqCalcUnit, sections: _mqCalcSections.map(s => ({ ...s })) };
+      const hs = document.getElementById(_mqCalcTargetId + '-sec');
+      if (hs) try { hs.value = JSON.stringify(_mqCalcSavedSections[_mqCalcTargetId]); } catch(e) {}
+      if (window.mqEdgeRecheckAll) setTimeout(() => window.mqEdgeRecheckAll(), 0);
     }
     const modal = document.getElementById('mq-measure-calc');
     if (modal) modal.style.display = 'none';
@@ -2949,7 +2964,16 @@
     </div>`;
   }
 
+  (function () { // the blue calculator icon, for text that mentions the calculator
+    if (document.getElementById('mq-calc-ico-css')) return;
+    const st = document.createElement('style'); st.id = 'mq-calc-ico-css';
+    st.textContent = '.mq-calc-ico{display:inline-block;width:1.05em;height:1.05em;vertical-align:-0.17em;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%3E%3Crect%20x%3D%224%22%20y%3D%222%22%20width%3D%2216%22%20height%3D%2220%22%20rx%3D%222%22%20stroke%3D%22%231d4ed8%22%20stroke-width%3D%221.8%22%2F%3E%3Crect%20x%3D%226.5%22%20y%3D%224.5%22%20width%3D%2211%22%20height%3D%224%22%20rx%3D%220.5%22%20fill%3D%22%231d4ed8%22%2F%3E%3Crect%20x%3D%226.5%22%20y%3D%2211%22%20width%3D%222.6%22%20height%3D%222.4%22%20rx%3D%220.4%22%20fill%3D%22%231d4ed8%22%2F%3E%3Crect%20x%3D%2210.7%22%20y%3D%2211%22%20width%3D%222.6%22%20height%3D%222.4%22%20rx%3D%220.4%22%20fill%3D%22%231d4ed8%22%2F%3E%3Crect%20x%3D%2214.9%22%20y%3D%2211%22%20width%3D%222.6%22%20height%3D%222.4%22%20rx%3D%220.4%22%20fill%3D%22%231d4ed8%22%2F%3E%3Crect%20x%3D%226.5%22%20y%3D%2215%22%20width%3D%222.6%22%20height%3D%222.4%22%20rx%3D%220.4%22%20fill%3D%22%231d4ed8%22%2F%3E%3Crect%20x%3D%2210.7%22%20y%3D%2215%22%20width%3D%222.6%22%20height%3D%222.4%22%20rx%3D%220.4%22%20fill%3D%22%231d4ed8%22%2F%3E%3Crect%20x%3D%2214.9%22%20y%3D%2215%22%20width%3D%222.6%22%20height%3D%222.4%22%20rx%3D%220.4%22%20fill%3D%22%231d4ed8%22%2F%3E%3Crect%20x%3D%226.5%22%20y%3D%2219%22%20width%3D%2211%22%20height%3D%222%22%20rx%3D%220.4%22%20fill%3D%22%231d4ed8%22%2F%3E%3C%2Fsvg%3E") no-repeat center/contain}';
+    (document.head || document.documentElement).appendChild(st);
+  })();
   function calcBtn(targetId, mode, fieldLabel) {
+    return mqCalcBtnRaw(targetId, mode, fieldLabel) + (mode === 'sqft' && /^mq-/.test(targetId) ? `<input type="hidden" id="${targetId}-sec" value=""/>` : '');
+  }
+  function mqCalcBtnRaw(targetId, mode, fieldLabel) {
     const icon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
       <rect x="4" y="2" width="16" height="20" rx="2" stroke="#1d4ed8" stroke-width="1.8"/>
       <rect x="6.5" y="4.5" width="11" height="4" rx="0.5" fill="#1d4ed8"/>
@@ -2962,7 +2986,7 @@
       <rect x="6.5" y="19" width="11" height="2" rx="0.4" fill="#1d4ed8"/>
     </svg>`;
     const safeLabel = (fieldLabel||'').replace(/'/g,"\\'");
-    return `<button type="button" onclick="mqOpenMeasureCalc('${targetId}','${mode}','${safeLabel}')" title="Measurement calculator — add sections and convert mm, inches or feet" aria-label="Open the measurement calculator" style="background:#eff6ff;border:1px solid #93c5fd;border-radius:6px;height:32px;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;gap:2px;margin-left:6px;padding:0 7px 0 6px;font-family:inherit">${icon}<span aria-hidden="true" style="color:#1d4ed8;font-size:17px;font-weight:800;line-height:1;margin-top:-1px">+</span></button>`;
+    return `<button type="button" onclick="mqOpenMeasureCalc('${targetId}','${mode}','${safeLabel}')" title="Measurement calculator — add sections and convert mm, inches or feet" aria-label="Open the measurement calculator" style="background:#eff6ff;border:1px solid #93c5fd;border-radius:6px;height:32px;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;gap:2px;margin-left:6px;padding:0 7px 0 6px;font-family:inherit">${icon}${mode === 'sqft' ? '<span style="color:#1d4ed8;font-size:13px;font-weight:700;line-height:1;margin-left:3px;white-space:nowrap">Enter sizes</span>' : '<span aria-hidden="true" style="color:#1d4ed8;font-size:17px;font-weight:800;line-height:1;margin-top:-1px">+</span>'}</button>`;
   }
 
   function cabinetForm(prefix, specs, data) {
@@ -3377,6 +3401,10 @@
               tie: mqCcTieClean(cfg.tie),
               unit: cfg.how === 'sqft' ? 'sq ft' : (cfg.how === 'lft' ? 'lin ft' : String(cfg.unit || '').trim()),
               min: parseFloat(cfg.min) || 0,
+              // Dec 6 (Jordan): lin ft option whose length the customer can
+              // tap from the edges of sizes they entered earlier.
+              edges: (cfg.how === 'lft' && cfg.edges && typeof cfg.edges === 'object' && !(Array.isArray(cfg.variants) && cfg.variants.length))
+                ? { from: typeof cfg.edges.from === 'string' ? cfg.edges.from : 'any', one: cfg.edges.one !== false } : null,
               later: !!cfg.later, // Nov 18: priced by a later step (no badge)
               showIf: typeof cfg.showIf === 'string' ? cfg.showIf : '',
               proOnly: !!cfg.proOnly,
@@ -3535,6 +3563,228 @@
     return cat.items.some(it => mqCcRoomOk(it, room) && mqCcTieOk(p, it.tie));
   }
 
+
+  // ── Tap your edges (Dec 6, Jordan) ─────────────────────────────────────
+  // A lin ft option (edging, eavestrough, borders…) can take its length from
+  // the pieces the customer already sized in an earlier sq ft box: we draw
+  // each piece and they tap the sides they want. Their picks live in a
+  // hidden field (so saving / reopening a quote keeps them), and the quote
+  // line says which edges, so the shop knows what to make.
+  const MQ_EDGE_SIDES = ['top', 'right', 'bottom', 'left'];
+  const mqEdgeR2 = v => Math.round(v * 100) / 100;
+  function mqEdgeTarget(p, cat, it) { return cat.answer === 'one' ? `mq-${p}-ccq-${cat.id}` : `mq-${p}-ccq-${it.id}`; }
+  function mqEdgeGet(p, itemId) { const h = document.getElementById(`mq-${p}-edges-${itemId}`); try { return (h && h.value) ? (JSON.parse(h.value) || {}) : {}; } catch(e) { return {}; } }
+  function mqEdgeSet(p, itemId, v) { const h = document.getElementById(`mq-${p}-edges-${itemId}`); if (h) h.value = v && v.picks && Object.keys(v.picks).length ? JSON.stringify(v) : (v && v.stale ? JSON.stringify({ stale: 1 }) : ''); }
+  function mqEdgeCtlHTML(p, cat, it) {
+    return `<div class="mq-edge-ctl" style="margin-top:8px"><input type="hidden" id="mq-${p}-edges-${it.id}" value=""/>
+      <button type="button" class="mq-edge-btn" onclick="event.stopPropagation();mqEdgeOpen('${p}','${cat.id}','${it.id}')" style="display:inline-flex;align-items:center;gap:6px;background:#eff6ff;border:1px solid #93c5fd;color:#1d4ed8;font-weight:700;font-size:13px;border-radius:8px;padding:6px 10px;cursor:pointer;font-family:inherit">📐 Tap my edges</button>
+      <div id="mq-${p}-edgest-${it.id}" style="font-size:11.5px;color:#4b5563;margin-top:5px;line-height:1.35"></div></div>`;
+  }
+  function mqEdgeMeasType(id) {
+    for (const q of [...(window._mqQuoteTypes || []), { measures: window._mqCtMeasures || [] }, { measures: window._mqCabMeasures || [] }]) {
+      const m = (q.measures || []).find(x => x.id === id); if (m) return m;
+    }
+    return null;
+  }
+  // Every sq ft box before this step that the option may use.
+  function mqEdgeSources(p, cat, it, all) {
+    const sec = document.getElementById(`mq-${p}-cc-${cat.id}-sec`);
+    const before = el => !!sec && !!el && !!(el.compareDocumentPosition(sec) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const shown = el => { let a = el; while (a && a !== document.body) { if (a.style && a.style.display === 'none' && !/-body$/.test(a.id || '')) return false; a = a.parentElement; } return true; };
+    const from = (it.edges && it.edges.from) || 'any';
+    const items = /^items:/.test(from) ? from.slice(6).split(',') : null;
+    const out = [], seen = new Set();
+    const add = (target, label) => {
+      if (seen.has(target)) return; const el = document.getElementById(target); if (!el) return;
+      seen.add(target); const pc = window.mqCalcPieces(target);
+      if (all || pc.pieces.length || pc.typed > 0) out.push({ target, label, ...pc });
+    };
+    mqCcCatsFor(p).forEach(c => {
+      if (c.id === cat.id) return;
+      const cs = document.getElementById(`mq-${p}-cc-${c.id}-sec`);
+      if (!cs || !before(cs) || !shown(cs)) return;
+      if (c.kind === 'meas') {
+        const m = mqEdgeMeasType(c.meas); if (!m || m.type !== 'sqft') return;
+        if (from === 'any' || from === 'cat:' + c.id || from === 'meas:' + c.meas) add(`mq-${p}-meas-${c.meas}`, c.name);
+        return;
+      }
+      c.items.forEach(x => {
+        if (x.entry !== 'sqft' || (x.variants && x.variants.length)) return;
+        if (!(from === 'any' || from === 'cat:' + c.id || (items && items.includes(x.id)))) return;
+        if (c.answer === 'one') { const sel = document.getElementById(`mq-${p}-cc-${c.id}`); if (sel && (sel.value === x.id || all)) add(`mq-${p}-ccq-${c.id}`, x.name); }
+        else add(`mq-${p}-ccq-${x.id}`, x.name);
+      });
+    });
+    // Measurements typed on the quote's own Measurements screen.
+    document.querySelectorAll(`[id^="mq-${p}-meas-"]`).forEach(el => {
+      if (el.tagName !== 'INPUT' || /-sec$/.test(el.id) || el.closest('.mq-cc-sec') || !before(el) || !shown(el)) return;
+      const id = el.id.slice(`mq-${p}-meas-`.length), m = mqEdgeMeasType(id);
+      if (!m || m.type !== 'sqft' || !(from === 'any' || from === 'meas:' + id)) return;
+      add(el.id, m.label);
+    });
+    return out;
+  }
+  const mqEdgeSig = pc => `${pc.w}|${pc.h}`;
+  function mqEdgeLen(src, pc, side) { return side === 0 || side === 2 ? pc.wf : pc.hf; }
+  // Drop picks whose piece changed or went away; total the rest.
+  function mqEdgeTally(p, cat, it, keepStale) {
+    const st = mqEdgeGet(p, it.id); const picks = st.picks || {};
+    const srcs = mqEdgeSources(p, cat, it);
+    let total = 0, n = 0, pieces = 0, dropped = false; const live = {};
+    Object.keys(picks).forEach(k => {
+      const [target, idx] = k.split('#'); const src = srcs.find(s => s.target === target);
+      const pc = src && src.pieces.find(x => String(x.i) === idx);
+      if (!pc || picks[k].sig !== mqEdgeSig(pc)) { dropped = true; return; }
+      const e = (picks[k].e || []).map(Boolean); if (!e.some(Boolean)) return;
+      live[k] = { sig: picks[k].sig, e: e.map(v => v ? 1 : 0) }; pieces++;
+      e.forEach((on, si) => { if (on) { total += mqEdgeLen(src, pc, si); n++; } });
+    });
+    return { live, total: mqEdgeR2(total), n, pieces, dropped, had: Object.keys(picks).length > 0, srcs, st };
+  }
+  function mqEdgeStatus(p, itemId, html) { const el = document.getElementById(`mq-${p}-edgest-${itemId}`); if (el) el.innerHTML = html || ''; }
+  // B (Dec 6): a sq ft box that a later "tap your edges" option can use
+  // gets a one-line tip, so people enter their sizes instead of a total.
+  function mqEdgeHints(p) {
+    const feed = new Set();
+    mqCcCatsFor(p).forEach(cat => cat.items.forEach(it => { if (!it.edges) return;
+      const sec = document.getElementById(`mq-${p}-cc-${cat.id}-sec`); if (!sec || sec.style.display === 'none') return;
+      mqEdgeSources(p, cat, it, true).forEach(sr => feed.add(sr.target)); }));
+    document.querySelectorAll(`.mq-edge-hint[data-p="${p}"]`).forEach(h => { if (!feed.has(h.dataset.t)) h.remove(); });
+    feed.forEach(t => {
+      if (document.querySelector(`.mq-edge-hint[data-t="${t}"]`)) return;
+      const el = document.getElementById(t); if (!el) return;
+      const host = el.closest('.mq-cc-card') || el.closest('.mq-field') || (el.closest('[id*="-ccqw-"]') || {}).parentElement; if (!host) return;
+      const d = document.createElement('div'); d.className = 'mq-edge-hint'; d.dataset.p = p; d.dataset.t = t;
+      d.style.cssText = 'font-size:12px;color:#1d4ed8;font-weight:600;line-height:1.4;margin:8px ' + (host.classList.contains('mq-cc-card') ? '12px 12px' : '0 0') + ';flex-basis:100%';
+      d.innerHTML = '📐 Enter your sizes with <span class="mq-calc-ico"></span> — next you can just tap the edges instead of measuring them.';
+      host.appendChild(d);
+    });
+  }
+  function mqEdgeRecheck(p) {
+    try { mqEdgeHints(p); } catch(e) {}
+    mqCcCatsFor(p).forEach(cat => cat.items.forEach(it => {
+      if (!it.edges) return;
+      if (cat.answer === 'one') { // show the control for the picked option only
+        const sel = document.getElementById(`mq-${p}-cc-${cat.id}`);
+        document.querySelectorAll(`#mq-${p}-cc-${cat.id}-sec .mq-edge-one[data-edge-item="${it.id}"]`).forEach(w => { w.style.display = sel && sel.value === it.id ? '' : 'none'; });
+        if (!sel || sel.value !== it.id) return;
+      }
+      const t = mqEdgeTally(p, cat, it);
+      const box = document.getElementById(mqEdgeTarget(p, cat, it));
+      if (!t.had) {
+        if (t.st.stale && box && parseFloat(box.value) > 0) { mqEdgeSet(p, it.id, null); mqEdgeStatus(p, it.id, ''); } // they typed their own number
+        else if (!t.st.stale) mqEdgeStatus(p, it.id, '');
+        return;
+      }
+      // They typed their own number over ours → their number wins.
+      if (box && t.st.tot != null && Math.abs((parseFloat(box.value) || 0) - t.st.tot) > 0.011) { mqEdgeSet(p, it.id, null); mqEdgeStatus(p, it.id, ''); return; }
+      if (t.dropped) {
+        mqEdgeSet(p, it.id, Object.keys(t.live).length ? { picks: t.live, tot: t.total, warn: 1 } : { stale: 1 });
+        mqEdgeStatus(p, it.id, Object.keys(t.live).length ? `⚠️ Your sizes changed — check your edges. Now ${t.total} lin ft.` : '⚠️ Your sizes changed — tap your edges again.');
+      } else mqEdgeStatus(p, it.id, t.st.warn ? `⚠️ Your sizes changed — check your edges. Now ${t.total} lin ft.` : `✓ ${t.n} edge${t.n === 1 ? '' : 's'} on ${t.pieces} piece${t.pieces === 1 ? '' : 's'} = <b>${t.total} lin ft</b>`);
+      if (box && Math.abs((parseFloat(box.value) || 0) - t.total) > 0.011) {
+        box.value = t.total; if (Object.keys(t.live).length) { const v = mqEdgeGet(p, it.id); v.picks = t.live; v.tot = t.total; mqEdgeSet(p, it.id, v); }
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }));
+  }
+  window.mqEdgeRecheckAll = function() { ['c', 'b', 'ct', ...((window._mqQuoteTypes || []).map(q => q.prefix))].forEach(p => { try { if (mqCcCatsFor(p).length) mqEdgeRecheck(p); } catch(e) {} }); };
+  // "Polished: 3mm glass 4×4 #2 top, left" — for the quote line.
+  function mqEdgeDesc(p, itemId) {
+    const hit = mqCcFind(itemId); if (!hit) return '';
+    const t = mqEdgeTally(p, hit.cat, hit.it); if (!Object.keys(t.live).length) return '';
+    const parts = [];
+    t.srcs.forEach(src => src.pieces.forEach(pc => {
+      const pk = t.live[`${src.target}#${pc.i}`]; if (!pk) return;
+      const sides = pk.e.every(Boolean) ? 'all edges' : MQ_EDGE_SIDES.filter((_, si) => pk.e[si]).join(', ');
+      parts.push(`${src.label} ${pc.w}×${pc.h}${src.unit === 'ft' ? ' ft' : src.unit === 'mm' ? ' mm' : '"'}${src.pieces.length > 1 ? ` #${pc.i + 1}` : ''}: ${sides}`);
+    }));
+    return parts.length ? ` — ${parts.join('; ')}` : '';
+  }
+  let _mqEdgeCur = null; // { p, catId, itemId, picks }
+  function mqEdgeUsedByOthers(p, cat, it) {
+    const used = {};
+    if (!it.edges.one) return used;
+    cat.items.forEach(o => {
+      if (o.id === it.id || !o.edges || !o.edges.one) return;
+      if (cat.answer === 'one') return; // only one option can be picked anyway
+      const box = document.getElementById(mqEdgeTarget(p, cat, o));
+      if (!(parseFloat(box && box.value) > 0)) return;
+      const pk = mqEdgeGet(p, o.id).picks || {};
+      Object.keys(pk).forEach(k => (pk[k].e || []).forEach((on, si) => { if (on) used[k + ':' + si] = o.name; }));
+    });
+    return used;
+  }
+  window.mqEdgeOpen = function(p, catId, itemId) {
+    const hit = mqCcFind(itemId); if (!hit) return;
+    const t = mqEdgeTally(p, hit.cat, hit.it);
+    _mqEdgeCur = { p, catId, itemId, picks: JSON.parse(JSON.stringify(t.live)) };
+    let m = document.getElementById('mq-edge-modal');
+    if (!m) {
+      m = document.createElement('div'); m.id = 'mq-edge-modal';
+      m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:1000010;display:none;align-items:center;justify-content:center;padding:1rem;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+      m.addEventListener('click', e => { if (e.target === m) mqEdgeClose(); });
+      document.body.appendChild(m);
+    }
+    m.style.display = 'flex';
+    mqEdgeRender();
+  };
+  window.mqEdgeClose = function() { const m = document.getElementById('mq-edge-modal'); if (m) m.style.display = 'none'; _mqEdgeCur = null; };
+  function mqEdgeRender() {
+    const c = _mqEdgeCur; if (!c) return;
+    const hit = mqCcFind(c.itemId); const { cat, it } = hit;
+    const srcs = mqEdgeSources(c.p, cat, it), used = mqEdgeUsedByOthers(c.p, cat, it);
+    let total = 0, any = false;
+    const pieceHTML = (src, pc) => {
+      const k = `${src.target}#${pc.i}`; const cur = (c.picks[k] && c.picks[k].e) || [0, 0, 0, 0];
+      const mx = Math.max(pc.wf, pc.hf), W = Math.max(30, Math.round(120 * pc.wf / mx)), H = Math.max(30, Math.round(120 * pc.hf / mx)), pad = 7;
+      const pts = [[pad, pad, W + pad, pad], [W + pad, pad, W + pad, H + pad], [W + pad, H + pad, pad, H + pad], [pad, H + pad, pad, pad]];
+      cur.forEach((on, si) => { if (on) total += si % 2 ? pc.hf : pc.wf; });
+      const lines = pts.map((q, si) => { const u = used[k + ':' + si]; const on = !!cur[si];
+        return `<line x1="${q[0]}" y1="${q[1]}" x2="${q[2]}" y2="${q[3]}" stroke="${on ? '#2563eb' : u ? '#d1d5db' : '#94a3b8'}" stroke-width="${on ? 9 : 6}" stroke-linecap="round" ${u ? 'stroke-dasharray="4 5"' : ''} style="cursor:${u ? 'not-allowed' : 'pointer'}" ${u ? '' : `onclick="mqEdgeTap('${k}',${si})"`}><title>${u ? 'Already: ' + mqCcEsc(u) : MQ_EDGE_SIDES[si] + ' — ' + mqEdgeR2(si % 2 ? pc.hf : pc.wf) + ' ft'}</title></line>`; }).join('');
+      const un = src.unit === 'ft' ? ' ft' : src.unit === 'mm' ? ' mm' : '"';
+      const allOn = cur.every((v, si) => v || used[k + ':' + si]);
+      return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">
+        <div style="font-size:12px;font-weight:700;color:#111">${src.pieces.length > 1 ? `#${pc.i + 1} · ` : ''}${mqCcEsc(pc.w)} × ${mqCcEsc(pc.h)}${un}</div>
+        <svg width="${W + pad * 2}" height="${H + pad * 2}" style="overflow:visible"><rect x="${pad}" y="${pad}" width="${W}" height="${H}" fill="#f1f5f9" rx="2"/>${lines}</svg>
+        <button type="button" onclick="mqEdgeAll('${k}',${allOn ? 0 : 1})" style="font-size:12px;font-weight:600;border:1px solid #d1d5db;background:${allOn ? '#eff6ff' : '#fff'};border-radius:7px;padding:4px 9px;cursor:pointer;font-family:inherit">${allOn ? '✓ All edges' : 'All edges'}</button>
+      </div>`;
+    };
+    const body = srcs.map(src => { if (src.pieces.length) any = true;
+      return `<div style="margin:12px 0 4px;font-size:13px;font-weight:700;color:#374151">${mqCcEsc(src.label)}</div>` + (src.pieces.length
+        ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${src.pieces.map(pc => pieceHTML(src, pc)).join('')}</div>`
+        : `<div style="font-size:12.5px;color:#6b7280;line-height:1.45">You typed ${src.typed} sq ft here without sizes. Use the <span class="mq-calc-ico" aria-label="calculator"></span> calculator on that step to enter your sizes, then you can tap the edges.</div>`); }).join('');
+    const card = `<div style="background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:88vh;overflow-y:auto;padding:1.25rem 1.25rem 1rem;box-shadow:0 24px 60px rgba(0,0,0,.25)">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="font-size:18px;font-weight:800;color:#111">📐 ${mqCcEsc(it.name)}</div><button type="button" onclick="mqEdgeClose()" aria-label="Close" style="border:none;background:none;font-size:22px;line-height:1;cursor:pointer;color:#6b7280">×</button></div>
+      <div style="font-size:13.5px;color:#4b5563;margin-top:4px;line-height:1.45">${any ? 'Tap each edge you want. We add up the lengths for you.' : ''}</div>
+      ${any ? `<div style="margin-top:10px"><button type="button" onclick="mqEdgeEvery()" style="font-size:13px;font-weight:700;border:1px solid #93c5fd;background:#eff6ff;color:#1d4ed8;border-radius:8px;padding:6px 11px;cursor:pointer;font-family:inherit">Every edge of every piece</button></div>` : ''}
+      ${srcs.length ? body : `<div style="font-size:13.5px;color:#4b5563;margin-top:12px;line-height:1.5">Nothing was measured before this step yet. Enter your sizes in an earlier step (with the <span class="mq-calc-ico" aria-label="calculator"></span> calculator), or close this and type your lin ft.</div>`}
+      <div style="position:sticky;bottom:-1rem;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:10px 0 2px;border-top:1px solid #f1f5f9">
+        <div style="font-size:15px;color:#111">Total: <b>${mqEdgeR2(total)} lin ft</b></div>
+        <div style="display:flex;gap:8px">${any ? `<button type="button" onclick="mqEdgeClear()" style="font-size:13px;border:1px solid #d1d5db;background:#fff;border-radius:9px;padding:8px 12px;cursor:pointer;font-family:inherit">Clear</button>` : ''}<button type="button" onclick="${any ? 'mqEdgeDone()' : 'mqEdgeClose()'}" style="font-size:14px;font-weight:700;border:none;background:#2563eb;color:#fff;border-radius:9px;padding:9px 16px;cursor:pointer;font-family:inherit">${any ? 'Done' : 'OK'}</button></div>
+      </div></div>`;
+    document.getElementById('mq-edge-modal').innerHTML = card;
+    c.srcs = srcs; c.used = used;
+  }
+  const mqEdgePieceSig = k => { const c = _mqEdgeCur; const [target, idx] = k.split('#'); const src = (c.srcs || []).find(s => s.target === target); const pc = src && src.pieces.find(x => String(x.i) === idx); return pc ? mqEdgeSig(pc) : ''; };
+  window.mqEdgeTap = function(k, si) { const c = _mqEdgeCur; if (!c) return; const v = c.picks[k] || { sig: mqEdgePieceSig(k), e: [0, 0, 0, 0] }; v.e[si] = v.e[si] ? 0 : 1; c.picks[k] = v; mqEdgeRender(); };
+  window.mqEdgeAll = function(k, on) { const c = _mqEdgeCur; if (!c) return; c.picks[k] = { sig: mqEdgePieceSig(k), e: [0, 1, 2, 3].map(si => on && !c.used[k + ':' + si] ? 1 : 0) }; mqEdgeRender(); };
+  window.mqEdgeEvery = function() { const c = _mqEdgeCur; if (!c) return; (c.srcs || []).forEach(src => src.pieces.forEach(pc => { const k = `${src.target}#${pc.i}`; c.picks[k] = { sig: mqEdgeSig(pc), e: [0, 1, 2, 3].map(si => c.used[k + ':' + si] ? 0 : 1) }; })); mqEdgeRender(); };
+  window.mqEdgeClear = function() { const c = _mqEdgeCur; if (!c) return; c.picks = {}; mqEdgeRender(); };
+  window.mqEdgeDone = function() {
+    const c = _mqEdgeCur; if (!c) return;
+    const hit = mqCcFind(c.itemId); const { cat, it } = hit;
+    let total = 0; const live = {};
+    (c.srcs || []).forEach(src => src.pieces.forEach(pc => { const k = `${src.target}#${pc.i}`; const v = c.picks[k]; if (!v || !v.e.some(Boolean)) return; live[k] = { sig: mqEdgeSig(pc), e: v.e }; v.e.forEach((on, si) => { if (on) total += si % 2 ? pc.hf : pc.wf; }); }));
+    total = mqEdgeR2(total);
+    mqEdgeSet(c.p, it.id, Object.keys(live).length ? { picks: live, tot: total } : null);
+    const box = document.getElementById(mqEdgeTarget(c.p, cat, it));
+    if (box) { box.value = total; box.dispatchEvent(new Event('input', { bubbles: true })); box.dispatchEvent(new Event('change', { bubbles: true })); }
+    if (cat.answer !== 'one') { const card = document.getElementById(`mq-${c.p}-ccc-${it.id}`); if (card) card.classList.toggle('on', total > 0); }
+    const p = c.p; mqEdgeClose();
+    try { window.mqCcSync(p); } catch(e) {}
+  };
+
   function mqCcCardHTML(p, cat, it) {
     const safeName = mqCcEsc(it.name);
     const thumb = it.photoUrl
@@ -3569,7 +3819,7 @@
           <button class="mq-qty-btn" type="button" aria-label="More" onclick="event.stopPropagation();mqCcAdj('${p}','${it.id}',1)">+</button>
           ${it.entry ? calcBtn(`mq-${p}-ccq-${it.id}`, it.entry, it.name) : ''}
         </div>
-        <span style="font-size:11px;font-weight:600;color:#6b7280">${mqCcEsc(it.unit || 'quantity')}</span>${instHtml}`
+        <span style="font-size:11px;font-weight:600;color:#6b7280">${mqCcEsc(it.unit || 'quantity')}</span>${it.edges ? mqEdgeCtlHTML(p, cat, it) : ''}${instHtml}`
       : `<input type="checkbox" id="mq-${p}-cck-${it.id}" style="display:none"/>
         <button type="button" class="mq-cc-add" id="mq-${p}-cckb-${it.id}" onclick="event.stopPropagation();mqCcToggle('${p}','${it.id}')">+ Add</button>${instHtml}`;
     return `<div class="mq-spec-item mq-cc-card${!vars.length && !it.inst && !auto ? ' mq-spec-compact' : ''}" id="mq-${p}-ccc-${it.id}" data-cc-item="${it.id}">
@@ -3598,7 +3848,7 @@
         const mimg = cat.img ? `<img class="mq-cc-mimg" src="${mqCcEsc(cat.img)}" alt="" loading="lazy" onerror="this.style.display='none'" onclick="window.mqPhotoLightbox && window.mqPhotoLightbox(this.src, ${mqCcEsc(JSON.stringify(cat.name))})" style="display:block;width:100%;max-width:420px;max-height:280px;object-fit:contain;border-radius:10px;border:1px solid #e5e7eb;background:#f9fafb;margin:0 0 14px;cursor:zoom-in"/>` : '';
         // A countertop step's box is built right in (no Measurements screen to move it from).
         const ctm = cat.qt === 'ct' ? (window._mqCtMeasures || []).find(m => m.id === cat.meas) : !cat.qt ? (window._mqCabMeasures || []).find(m => m.id === cat.meas) : null;
-        body = `${mimg}<div class="mq-grid3 mq-cc-measstep" id="mq-${p}-ccm-${cat.id}">${ctm ? mqMeasFieldHTML(p, ctm) : ''}</div>${ctm ? '<div class="mq-meas-calchint" style="font-size:13px;color:#2563eb;font-weight:600;margin:12px 0 0;line-height:1.45">🧮 Tap the calculator to add multiple sections and convert mm, inches or feet.</div>' : ''}`;
+        body = `${mimg}<div class="mq-grid3 mq-cc-measstep" id="mq-${p}-ccm-${cat.id}">${ctm ? mqMeasFieldHTML(p, ctm) : ''}</div>${ctm ? '<div class="mq-meas-calchint" style="font-size:13px;color:#2563eb;font-weight:600;margin:12px 0 0;line-height:1.45"><span class="mq-calc-ico" aria-label="calculator"></span> Tap the calculator to add multiple sections and convert mm, inches or feet.</div>' : ''}`;
       } else if (cat.answer === 'one') {
         const opts = cat.items.map(it => ({
           value: it.id, label: it.name, photoUrl: it.photoUrl, featured: it.featured, icon: '✨', price: it.rate,
@@ -3626,6 +3876,7 @@
             ${cat.items.some(i => i.entry === 'linear') ? `<span id="mq-${p}-ccqc-linear-${cat.id}" style="display:none">${calcBtn(`mq-${p}-ccq-${cat.id}`, 'linear', cat.name)}</span>` : ''}
             <span id="mq-${p}-ccqu-${cat.id}" style="font-size:12px;font-weight:600;color:#6b7280"></span>
           </div>
+          ${cat.items.filter(i => i.edges).map(i => `<div class="mq-edge-one" data-edge-item="${i.id}" style="display:none">${mqEdgeCtlHTML(p, cat, i)}</div>`).join('')}
           ${cat.items.some(i => i.inst) ? `<div id="mq-${p}-ccsiw-${cat.id}" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">
             <label class="mq-label" style="margin:0">Installation</label>
             <select id="mq-${p}-ccsi-${cat.id}" class="mq-cc-si" style="margin:0" onclick="event.stopPropagation()" onchange="mqCcSiTouched('${p}','${cat.id}')"><option value="supply">Supply only</option><option value="install">Supply + install</option></select>
@@ -3645,7 +3896,7 @@
       return `<div class="mq-sec mq-cc-sec" id="mq-${key}-sec" data-mq-cc="${cat.id}" onclick="mqOpenIfClosed('${key}')">
         ${collapsibleHeader(key, mqCcEsc(cat.name))}
         ${cat.description && !window._mqFxOn ? `<div style="font-size:13px;color:#4b5563;margin-bottom:10px;line-height:1.5">${mqCcEsc(cat.description)}</div>` : ''}
-        <div id="mq-${key}-body" style="display:none">${body}${(looseAt[cat.id] || []).length ? `<div class="mq-grid3" style="margin-top:14px">${looseAt[cat.id].map(m => mqMeasFieldHTML(p, m)).join('')}</div><div class="mq-meas-calchint" style="font-size:13px;color:#2563eb;font-weight:600;margin:12px 0 0;line-height:1.45">🧮 Tap the calculator to add multiple sections and convert mm, inches or feet.</div>` : ''}
+        <div id="mq-${key}-body" style="display:none">${body}${(looseAt[cat.id] || []).length ? `<div class="mq-grid3" style="margin-top:14px">${looseAt[cat.id].map(m => mqMeasFieldHTML(p, m)).join('')}</div><div class="mq-meas-calchint" style="font-size:13px;color:#2563eb;font-weight:600;margin:12px 0 0;line-height:1.45"><span class="mq-calc-ico" aria-label="calculator"></span> Tap the calculator to add multiple sections and convert mm, inches or feet.</div>` : ''}
           <div class="mq-cc-req" id="mq-${p}-ccreq-${cat.id}" style="display:none">${cat.kind === 'meas' ? 'Please enter a number to continue.' : cat.answer === 'one' ? 'Please choose an option to continue.' : 'Please add at least one option to continue.'}</div>
         </div>
       </div>`;
@@ -3829,7 +4080,7 @@
       let ns = document.getElementById(`mq-${key}-sec`);
       if (!ns) {
         const tmp = document.createElement('div');
-        tmp.innerHTML = `<div class="mq-sec mq-measat-sec" id="mq-${key}-sec" style="display:none" onclick="mqOpenIfClosed('${key}')">${collapsibleHeader(key, 'Measurements')}<div style="font-size:13px;color:#4b5563;margin-bottom:10px;line-height:1.5">📐 Enter your measurements — your estimate is worked out from these.</div><div id="mq-${key}-body" style="display:none"><div class="mq-cc-measguide"></div><div class="mq-grid3"></div><div class="mq-meas-calchint" style="font-size:13px;color:#2563eb;font-weight:600;margin:12px 0 0;line-height:1.45">🧮 Tap the calculator to add multiple sections and convert mm, inches or feet.</div></div></div>`;
+        tmp.innerHTML = `<div class="mq-sec mq-measat-sec" id="mq-${key}-sec" style="display:none" onclick="mqOpenIfClosed('${key}')">${collapsibleHeader(key, 'Measurements')}<div style="font-size:13px;color:#4b5563;margin-bottom:10px;line-height:1.5">📐 Enter your measurements — your estimate is worked out from these.</div><div id="mq-${key}-body" style="display:none"><div class="mq-cc-measguide"></div><div class="mq-grid3"></div><div class="mq-meas-calchint" style="font-size:13px;color:#2563eb;font-weight:600;margin:12px 0 0;line-height:1.45"><span class="mq-calc-ico" aria-label="calculator"></span> Tap the calculator to add multiple sections and convert mm, inches or feet.</div></div></div>`;
         ns = tmp.firstElementChild;
       }
       if (step.nextElementSibling !== ns) step.after(ns);
@@ -3921,6 +4172,7 @@
     if (!(p === 'c' || p === 'b' || p === 'ct' || mqIsQt(p))) return;
     const cats = mqCcCatsFor(p);
     if (!cats.length) return;
+    try { mqEdgeRecheck(p); } catch(e) { console.warn('edges', e); }
     mqCcHookPickers();
     const before = window.mqGetVisibleSections ? window.mqGetVisibleSections(p).map(s => s.id).join('|') : '';
     // Whatever the customer is typing in keeps the cursor even if a step moves.
@@ -4306,7 +4558,7 @@
         // shop sees every answer.
         if (!c && it.later) lines.push({ label: it.name, cost: 0, included: true }); // priced by a later step
         else if (!c) lines.push({ label: `${it.how === 'flat' ? it.name : `${it.name} (${mqCcQtyLabel(it, qty)})`} — included`, cost: 0, included: true });
-        else lines.push({ label: (it.how === 'flat' ? it.name : `${it.name} (${mqCcQtyLabel(it, qty)})`) + sfx, cost: c });
+        else lines.push({ label: (it.how === 'flat' ? it.name : `${it.name} (${mqCcQtyLabel(it, qty)})`) + sfx + (it.edges ? mqEdgeDesc(p, it.id) : ''), cost: c });
       }
       if (doInst) {
         const ih = it.inst.how;
@@ -4502,7 +4754,7 @@
     const loose = (window._mqCtMeasures || []).filter(m => used.has(m.id) && !ctCats.some(c => c.kind === 'meas' && c.meas === m.id));
     if (!loose.length) return '';
     const key = `${p}-ctmeas`;
-    return `<div class="mq-sec" id="mq-${key}-sec" data-mq-ctmeas="1" onclick="mqOpenIfClosed('${key}')">${collapsibleHeader(key, 'Countertop measurements')}<div style="font-size:13px;color:#4b5563;margin-bottom:10px;line-height:1.5">📐 Enter these measurements — your countertop estimate uses them.</div><div id="mq-${key}-body" style="display:none"><div class="mq-grid3">${loose.map(m => mqMeasFieldHTML(p, m)).join('')}</div><div class="mq-meas-calchint" style="font-size:13px;color:#2563eb;font-weight:600;margin:12px 0 0;line-height:1.45">🧮 Tap the calculator to add multiple sections and convert mm, inches or feet.</div></div></div>`;
+    return `<div class="mq-sec" id="mq-${key}-sec" data-mq-ctmeas="1" onclick="mqOpenIfClosed('${key}')">${collapsibleHeader(key, 'Countertop measurements')}<div style="font-size:13px;color:#4b5563;margin-bottom:10px;line-height:1.5">📐 Enter these measurements — your countertop estimate uses them.</div><div id="mq-${key}-body" style="display:none"><div class="mq-grid3">${loose.map(m => mqMeasFieldHTML(p, m)).join('')}</div><div class="mq-meas-calchint" style="font-size:13px;color:#2563eb;font-weight:600;margin:12px 0 0;line-height:1.45"><span class="mq-calc-ico" aria-label="calculator"></span> Tap the calculator to add multiple sections and convert mm, inches or feet.</div></div></div>`;
   }
   // One measurement box (label, number, calculator) — same look as a quote
   // type's Measurements screen.
@@ -4521,7 +4773,7 @@
             ${ms.map(m => `<div class="mq-field" id="mq-${p}-measf-${m.id}"><label class="mq-label" style="display:block;margin-bottom:8px">${mqCcEsc(m.label)}${m.label.toLowerCase().includes(m.unit.toLowerCase()) ? '' : ` (${mqCcEsc(m.unit)})`}</label>
               <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><div style="position:relative;display:inline-block"><input type="number" class="mq-linft-input" id="mq-${p}-meas-${m.id}" value="0" min="0" step="any" onclick="this.select()" style="text-align:center;width:130px;padding-right:${m.type === 'count' ? '8' : '40'}px"/>${m.type === 'count' ? '' : `<span style="position:absolute;right:6px;top:50%;transform:translateY(-50%);color:#9ca3af;font-size:13px;font-weight:600;pointer-events:none">${m.type === 'sqft' ? 'sq ft' : 'ft'}</span>`}</div>${m.type === 'count' ? (mqUnitEntry(m.unit) ? calcBtn(`mq-${p}-meas-${m.id}`, mqUnitEntry(m.unit), m.label) : '') : calcBtn(`mq-${p}-meas-${m.id}`, m.type === 'sqft' ? 'sqft' : 'linear', m.label)}</div>
             </div>`).join('')}
-          </div><div class="mq-meas-calchint" style="font-size:13px;color:#2563eb;font-weight:600;margin:12px 0 0;line-height:1.45">🧮 Tap the calculator to add multiple sections and convert mm, inches or feet.</div></div>
+          </div><div class="mq-meas-calchint" style="font-size:13px;color:#2563eb;font-weight:600;margin:12px 0 0;line-height:1.45"><span class="mq-calc-ico" aria-label="calculator"></span> Tap the calculator to add multiple sections and convert mm, inches or feet.</div></div>
         </div>`;
   }
   // Project types of a quote type ticked on any active countertop material
