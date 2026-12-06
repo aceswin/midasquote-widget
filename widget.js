@@ -4558,7 +4558,7 @@
         // A free pick (e.g. "Main floor") still shows on the quote, so the
         // shop sees every answer.
         if (!c && it.later) lines.push({ label: it.name, cost: 0, included: true }); // priced by a later step
-        else if (!c) lines.push({ label: `${it.how === 'flat' ? it.name : `${it.name} (${mqCcQtyLabel(it, qty)})`} — included`, cost: 0, included: true });
+        else if (!c) lines.push({ label: `${it.how === 'flat' ? it.name : `${it.name} (${mqCcQtyLabel(it, qty)})`}${it.edges ? mqEdgeDesc(p, it.id) : ''} — no extra charge`, cost: 0, included: true });
         else lines.push({ label: (it.how === 'flat' ? it.name : `${it.name} (${mqCcQtyLabel(it, qty)})`) + sfx + (it.edges ? mqEdgeDesc(p, it.id) : ''), cost: c });
       }
       if (doInst) {
