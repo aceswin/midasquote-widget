@@ -6681,6 +6681,7 @@ window.mqphGoToWizard = function() {
             ${fig('option', 'The option box. Change anything on the left and watch the preview on the right.')}
             ${li([
               `<b>What it’s priced on</b> — flat, per item, per sq ft or lin ft, one of your quote’s measurements, a percentage, or “a later step prices it” (just a choice, no price).`,
+              `<b>Per linear ft — customer taps the edges</b> — for edging, eavestroughs, borders or trim. If an earlier step asks for sq ft (e.g. glass pieces or a roof), customers enter their sizes there with the calculator. Then, on this option, they tap <b>Tap my edges</b>, see each piece drawn out and tap the sides they want — we add up the lin ft. Pick which sizes it uses under <b>Use the sq ft sizes from</b>. Your quote shows exactly which edges they picked.`,
               `<b>Work it out from a job you know</b> — enter a past job’s size and cost, and the price is worked out for you.`,
               `<b>Minimum charge</b> — so small jobs never come in too low.`,
               `<b>Offer installation</b> — customers choose Supply only or Supply + install, priced however you like.`,
@@ -7541,9 +7542,12 @@ window.mqphGoToWizard = function() {
             <div class="mqph-field" id="mqcc-item-meas-wrap"><label>Which measurement?</label><select id="mqcc-item-meas" onchange="mqccItemHowChanged()"></select><div style="font-size:11.5px;color:#6b7280;margin-top:4px">The customer enters it once in the quote's Measurements step. Add or change measurements on Project types → this quote → Measurements.</div></div>
             <div class="mqph-field" id="mqcc-item-pctcc-wrap"><label>Which category?</label><select id="mqcc-item-pctcc" onchange="mqccItemHowChanged()"></select></div>
             <div class="mqph-field" id="mqcc-item-edges-wrap" style="display:none;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:10px 12px">
-              <label style="display:flex;gap:8px;align-items:flex-start;font-weight:700;color:#0c4a6e;cursor:pointer;margin:0"><input type="checkbox" id="mqcc-item-edges-on" onchange="mqccItemHowChanged()" style="margin-top:3px"/><span>📐 Let customers tap the edges of the sizes they entered earlier<span style="display:block;font-weight:400;font-size:12px;color:#475569;margin-top:2px">Great for edging, eavestroughs, borders, trim. We draw each piece they sized with the 🧮 calculator in an earlier sq ft step and they tap the sides they want. They can still just type their lin ft.</span></span></label>
-              <div id="mqcc-item-edges-more" style="display:none;margin:10px 0 0 24px">
-                <label style="font-size:12.5px;font-weight:600">Use the sizes from</label><select id="mqcc-item-edges-from" style="margin-bottom:8px"></select>
+              <input type="checkbox" id="mqcc-item-edges-on" style="display:none"/>
+              <div style="font-weight:700;color:#0c4a6e;font-size:13.5px">📐 How it works</div>
+              <div style="font-size:12.5px;color:#475569;line-height:1.5;margin:3px 0 0">Earlier in the quote, the customer enters the sizes of their pieces (e.g. 4 ft × 7 ft) with the calculator. Here, we draw those pieces and they just tap the sides they want — we add up the lin ft. They can still type their own number. Great for edging, eavestroughs, borders and trim.</div>
+              <div id="mqcc-item-edges-more" style="display:none;margin:12px 0 0">
+                <label style="font-size:12.5px;font-weight:700">Use the sq ft sizes from</label><select id="mqcc-item-edges-from" style="margin-bottom:4px"></select>
+                <div style="font-size:11.5px;color:#64748b;margin:0 0 10px;line-height:1.4">Only options priced per sq ft (and sq ft measurements) can be picked here.</div>
                 <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer;margin:0"><input type="checkbox" id="mqcc-item-edges-one" checked style="margin-top:2px"/><span>Each edge can only get one choice in this step <span style="color:#64748b">(e.g. an edge can be polished OR beveled — untick for things like eavestrough + drip edge on the same edge)</span></span></label>
               </div>
             </div>
@@ -8521,14 +8525,18 @@ window.mqphGoToWizard = function() {
     mqccTieLoad('item', (inQt || inCt) ? null : cfg.tie);
     { // Dec 6: tap-your-edges source list (earlier sq ft steps / options in this quote)
       const fs = document.getElementById('mqcc-item-edges-from');
-      const opts = [['any', 'Any sq ft they entered before this step']];
+      const opts = [['any', 'Any sq ft option or measurement before this step']];
       mqccCats().filter(cc => cc.id !== cid && (cc.qt || '') === (c.qt || '')).forEach(cc => {
         const sq = lineItems.filter(x => x.fields && x.fields['Category'] === cc.id && mqccCfg(x).how === 'sqft' && !(mqccCfg(x).variants || []).length);
         const mOk = cc.kind === 'meas' && (mqccMeasFind(cc.meas) || {}).type === 'sqft';
-        if (mOk) opts.push(['cat:' + cc.id, `The “${cc.name}” step`]);
-        if (sq.length) { opts.push(['cat:' + cc.id, `Any sq ft option in “${cc.name}”`]); if (sq.length > 1) sq.forEach(x => opts.push(['items:' + x.id, `Only “${x.fields['Name']}” (in ${cc.name})`])); }
+        if (mOk) opts.push(['cat:' + cc.id, `Step: “${cc.name}”`]);
+        if (sq.length) { opts.push(['cat:' + cc.id, sq.length > 1 ? `Step: “${cc.name}” — any of its sq ft options` : `Option: “${sq[0].fields['Name']}” (step “${cc.name}”)`]); if (sq.length > 1) sq.forEach(x => opts.push(['items:' + x.id, `Option: “${x.fields['Name']}” (step “${cc.name}”) only`])); }
       });
-      mqccMeasOf(c.qt || '').filter(m => m.type === 'sqft').forEach(m => opts.push(['meas:' + m.id, `The “${m.label}” measurement`]));
+      mqccMeasOf(c.qt || '').filter(m => m.type === 'sqft').forEach(m => opts.push(['meas:' + m.id, `Measurement: “${m.label}”`]));
+      // the choice in "What it's priced on", right after per lin ft
+      const hs = document.getElementById('mqcc-item-how');
+      if (hs && !hs.querySelector('option[value="lft_edges"]')) { const lo = hs.querySelector('option[value="lft"]'); if (lo) { const o = document.createElement('option'); o.value = 'lft_edges'; o.textContent = 'Per linear ft — customer taps the edges of sq ft sizes entered earlier'; lo.after(o); } }
+      if (hs && cfg.how === 'lft' && cfg.edges) hs.value = 'lft_edges';
       fs.innerHTML = opts.map(o => `<option value="${mqccEsc(o[0])}">${mqccEsc(o[1])}</option>`).join('');
       const ec = cfg.edges && typeof cfg.edges === 'object' ? cfg.edges : null;
       document.getElementById('mqcc-item-edges-on').checked = !!ec;
@@ -8579,8 +8587,12 @@ window.mqphGoToWizard = function() {
     if (how === 'meas') return mqccMeasUnit(mqccMeasFind(document.getElementById('mqcc-item-meas').value)).replace(/s$/, '');
     return (MQCC_HOW[how] && MQCC_HOW[how].per) || 'unit';
   }
+  // Dec 6 (Jordan): "tap the edges" is its own choice in "What it's priced
+  // on" — underneath it's a per-lin-ft option with edges switched on.
+  const mqccItemHowRaw = () => (document.getElementById('mqcc-item-how') || {}).value || '';
+  const mqccItemHowVal = () => { const v = mqccItemHowRaw(); return v === 'lft_edges' ? 'lft' : v; };
   window.mqccItemHowChanged = function() {
-    const how = document.getElementById('mqcc-item-how').value;
+    const how = mqccItemHowVal();
     { const hs = document.getElementById('mqcc-item-how'), o = hs.options[hs.selectedIndex], ms = document.getElementById('mqcc-item-meas');
       if (o && o.dataset.meas && ms && ms.value !== o.dataset.meas) ms.value = o.dataset.meas; }
     const isPct = MQCC_PCT.includes(how);
@@ -8588,8 +8600,7 @@ window.mqphGoToWizard = function() {
     { const ln = document.getElementById('mqcc-item-later-note'); if (ln) ln.style.display = later ? 'block' : 'none'; }
     mqccShow('mqcc-item-rate-wrap', !later);
     mqccShow('mqcc-item-unit-wrap', how === 'each');
-    mqccShow('mqcc-item-edges-wrap', how === 'lft');
-    { const on = how === 'lft' && document.getElementById('mqcc-item-edges-on').checked; const mo = document.getElementById('mqcc-item-edges-more'); if (mo) mo.style.display = on ? '' : 'none'; }
+    { const ed = mqccItemHowRaw() === 'lft_edges'; mqccShow('mqcc-item-edges-wrap', ed); document.getElementById('mqcc-item-edges-on').checked = ed; const mo = document.getElementById('mqcc-item-edges-more'); if (mo) mo.style.display = ed ? '' : 'none'; }
     mqccShow('mqcc-item-src-wrap', how === 'opt');
     mqccShow('mqcc-item-meas-wrap', how === 'meas' && !(document.getElementById('mqcc-item-meas').value)); // only when there's nothing to pick yet
     mqccShow('mqcc-item-pctcc-wrap', how === 'pct_cc');
@@ -8671,7 +8682,7 @@ window.mqphGoToWizard = function() {
     if (typeof mqccDraftItemPreview === 'function') { try { mqccDraftItemPreview(); } catch (e) {} }
   };
   window.mqccCalc = function() {
-    const how = document.getElementById('mqcc-item-how').value;
+    const how = mqccItemHowVal();
     const a = parseFloat(document.getElementById('mqcc-calc-a').value);
     const b = parseFloat(document.getElementById('mqcc-calc-b').value);
     const out = document.getElementById('mqcc-calc-out');
@@ -8747,7 +8758,7 @@ window.mqphGoToWizard = function() {
     if (lineItems.some(r => r.fields && r.fields['Category'] === ed.cid && r.id !== ed.id && (r.fields['Name'] || '').trim().toLowerCase() === name.toLowerCase())) {
       alert('This category already has an option with that name — photos are matched by name, so each one needs its own.'); return;
     }
-    const how = document.getElementById('mqcc-item-how').value;
+    const how = mqccItemHowVal();
     const varOn = getComputedStyle(document.getElementById('mqcc-item-var-wrap')).display !== 'none';
     const vars = varOn ? mqccVarDraft.filter(v => String(v.label || '').trim()) : [];
     if (varOn && mqccVarDraft.some(v => !String(v.label || '').trim())) { alert('Give every variant a name (or remove the empty ones).'); return; }
@@ -8775,7 +8786,7 @@ window.mqphGoToWizard = function() {
       proOnly: document.getElementById('mqcc-item-pro').checked,
     };
     if (how === 'later') cfg.later = true;
-    if (how === 'lft' && document.getElementById('mqcc-item-edges-on').checked) cfg.edges = { from: document.getElementById('mqcc-item-edges-from').value || 'any', one: document.getElementById('mqcc-item-edges-one').checked };
+    if (how === 'lft' && mqccItemHowRaw() === 'lft_edges') cfg.edges = { from: document.getElementById('mqcc-item-edges-from').value || 'any', one: document.getElementById('mqcc-item-edges-one').checked };
     if (how === 'opt') cfg.src = src;
     if (how === 'meas') cfg.meas = measPick;
     if (how === 'pct_cc') cfg.pctCc = document.getElementById('mqcc-item-pctcc').value;
@@ -9767,7 +9778,7 @@ window.mqphGoToWizard = function() {
   window.mqccCheck = function() {
     const el = document.getElementById('mqcc-item-check');
     if (!el) return;
-    const how = document.getElementById('mqcc-item-how').value;
+    const how = mqccItemHowVal();
     const rate = parseFloat(document.getElementById('mqcc-item-rate').value);
     if (isNaN(rate)) { el.style.display = 'none'; return; }
     const min = how === 'flat' ? 0 : (parseFloat(document.getElementById('mqcc-item-min').value) || 0);
