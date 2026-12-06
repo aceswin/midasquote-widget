@@ -12803,6 +12803,15 @@
       #mq-fx-chooser .mq-fx-card-arrow{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 8px -2px rgba(0,0,0,.3)}
       #mq-fx-chooser .mq-fx-cardwrap:has(.mq-fx-card:hover),#mq-fx-chooser .mq-fx-cardwrap:has(.mq-fx-card:focus-visible){transform:translateY(-5px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -3px 0 rgba(0,0,0,.18),0 2px 4px rgba(15,23,42,.10),0 14px 24px -8px rgba(15,23,42,.28),0 34px 54px -22px rgba(15,23,42,.45),0 0 0 4px var(--mq-card-tint,#e5e7eb)}
       #mq-fx-chooser .mq-fx-cardwrap:active{transform:translateY(-1px)}
+      /* Rounded glass over the front: a curved highlight arcing across the top
+         (like light on a domed lens), a thin bright rim, and the sides falling
+         away into shade so the face reads as gently convex. */
+      #mq-fx-chooser .mq-fx-cardwrap::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;
+        background:radial-gradient(140% 70% at 50% -18%,rgba(255,255,255,.34) 0%,rgba(255,255,255,.12) 38%,rgba(255,255,255,0) 62%),
+          linear-gradient(90deg,rgba(0,0,0,.14) 0%,rgba(0,0,0,0) 9%,rgba(0,0,0,0) 91%,rgba(0,0,0,.14) 100%);
+        box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 2px 1px rgba(255,255,255,.35),inset 0 -10px 18px -12px rgba(0,0,0,.35)}
+      #mq-fx-chooser .mq-fx-cardwrap::before{background:linear-gradient(180deg,rgba(255,255,255,.06) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.10) 100%)}
+      #mq-fx-chooser .mq-fx-cardwrap:has(.mq-fx-card:hover)::after{background:radial-gradient(140% 70% at 50% -18%,rgba(255,255,255,.42) 0%,rgba(255,255,255,.15) 38%,rgba(255,255,255,0) 62%),linear-gradient(90deg,rgba(0,0,0,.14) 0%,rgba(0,0,0,0) 9%,rgba(0,0,0,0) 91%,rgba(0,0,0,.14) 100%)}
       /* A card with no "N project types" bar (one project type): its photo fills
          that space, so every card's header stays the same height (Jordan, Nov 2026). */
       @media (min-width:700px){#mq-fx-chooser .mq-fx-cardwrap.mq-fx-solo .mq-fx-card-photo{flex:1 0 auto;margin-top:0}}
