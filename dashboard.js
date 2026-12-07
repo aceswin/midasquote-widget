@@ -16877,7 +16877,10 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     if (subWrap) subWrap.style.display = mode === 'custom' ? 'block' : 'none';
     const subInput = el('mq-showroom-subhead-input');
     if (subInput && document.activeElement !== subInput) {
-      subInput.value = (window._mqShowroomSettings && window._mqShowroomSettings.customSubheading) || '';
+      const st0 = window._mqShowroomSettings || {};
+      // Dec 6 (Jordan): the builder's line (heroSub) wins — the old field only
+      // shows for shops that never used the builder.
+      subInput.value = Array.isArray(st0.layout) || typeof st0.heroSub === 'string' ? (st0.heroSub || '') : (st0.customSubheading || '');
     }
   }
 
@@ -16995,6 +16998,9 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     window._mqShowroomSettings = window._mqShowroomSettings || { order: [], names: {}, hidden: {} };
     mqSrbEnsureSaved();
     window._mqShowroomSettings.heroSub = input.value.trim();
+    // Clearing it means "back to the default line" — wipe the old copy too,
+    // so it can't come back.
+    window._mqShowroomSettings.customSubheading = input.value.trim();
     try { await mqSaveShowroomSettings(); showMsg('mq-showroom-msg', '✓ Saved.'); window.mqRefreshShowroomPreview(); }
     catch(e) { showMsg('mq-showroom-msg', 'Error saving — please try again.', 'error'); }
   };
@@ -17067,7 +17073,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     if (!Array.isArray(st.layout)) {
       st.heroKind = mqSrbHeroKind();
       if (typeof st.srFilterBar !== 'boolean') st.srFilterBar = mqSrbFilterBarOn();
-      if (st.mode === 'custom' && st.customSubheading && !st.heroSub) st.heroSub = st.customSubheading;
+      if (st.mode === 'custom' && st.customSubheading && typeof st.heroSub !== 'string') st.heroSub = st.customSubheading;
       st.layout = mqSrbLayout().map(e => Object.assign({}, e));
       st.layoutV = 1;
     }
