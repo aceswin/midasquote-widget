@@ -475,7 +475,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         </div>
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">Deleting leads</div>
-          <p style="margin:0"><strong>One lead:</strong> the red Delete button at the end of its row.<br><strong>Several:</strong> tick the boxes on the left of each row (the box in the header ticks every row shown — it follows the status filter), then <strong>🗑️ Delete selected</strong>.<br><strong>All:</strong> <strong>🗑️ Clear all leads</strong>.<br>Deleting can't be undone. The ✦ AI Assistant can also find leads with no name or email and delete them for you after you confirm.</p>
+          <p style="margin:0"><strong>One lead:</strong> the red Delete button at the end of its row.<br><strong>Several:</strong> tick the boxes on the left of each row (the box in the header ticks every row shown — it follows the status filter), then <strong>🗑️ Delete selected</strong>.<br><strong>All:</strong> <strong>🗑️ Clear all leads</strong>.<br>Deleting can't be undone. ✦ Midas, your AI assistant, can also find leads with no name or email and delete them for you after you confirm.</p>
         </div>
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">New-lead emails</div>
@@ -981,7 +981,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           <p style="margin:0">📋 <strong>Current plan</strong> (and your free trial end date while on a trial) · 💳 <strong>Payment method</strong> · 🧾 <strong>Invoices</strong> · 🔒 <strong>Account security</strong> · ⚠️ <strong>Cancel subscription</strong>.</p>
         </div>
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
-          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">✦ AI Assistant help</div>
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">✦ Midas (AI assistant) help</div>
           <p style="margin:0">Free accounts get a one-time amount of AI help; paid plans get a fresh amount every month. The bar at the top of the assistant shows what's left. When it runs out you can add more with a small one-time payment. AI pictures are bought in packs of 20.</p>
         </div>
       `
@@ -1568,19 +1568,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <div style="background:#fff;border-radius:16px;max-width:480px;width:100%;max-height:80vh;overflow-y:auto;padding:2rem;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.25)">
         <div style="font-size:40px;margin-bottom:12px">👋</div>
         <div style="font-size:21px;font-weight:800;color:#111;margin-bottom:10px">Welcome to MidasQuote!</div>
-        <div style="font-size:15px;color:#4b5563;line-height:1.7;margin-bottom:1.5rem;text-align:left">
-          This dashboard is best viewed on a desktop or laptop — some tabs and tools aren't set up for a phone or small tablet screen yet, so managing your shop from a computer will be a smoother experience.
-          <br><br>
-          Every tab has a ${window.mqUiChip('help')} button in the top-right corner — click it any time you're not sure what something does. It walks through everything on that specific page, so you're never stuck guessing.
-          <br><br>
-          Want the bigger picture instead? ${window.mqUiChip('guide')} under ${window.mqUiChip('account')} covers every part of the dashboard in one place, organized by topic — good for a first read-through before you dive in.
-          <br><br>
-          Start doing something new? Tick it any time in Business info → <strong>🧭 What does your business do?</strong> and its ready-made quote is added. <strong>🗂️ Quote types</strong> right below lets you switch any quote off without deleting it.
-          <br><br>
-          Take your time exploring — there's no rush, and almost everything here autosaves as you go.
-          <br><br>
-          <strong>Support &amp; suggestions</strong><br>
-          MidasQuote is constantly improving with your help. Please don't be shy to share ideas that would make MidasQuote better for your shop — every single suggestion is taken seriously and implemented if possible.
+        <div style="font-size:15px;color:#374151;line-height:1.6;margin-bottom:1.4rem;text-align:left">
+          <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px"><span style="font-size:20px;line-height:1.4;width:26px;text-align:center;flex-shrink:0"><span style="color:#e2bf63">✦</span></span><div><strong>Stuck? Ask Midas.</strong> Midas is your AI assistant — click ${window.mqUiChip('midas')} at the bottom right. Tell it what you sell and your prices in plain words, and it sets up your quote for you. It can also answer questions and take you to the right page.</div></div>
+          <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px"><span style="font-size:20px;line-height:1.4;width:26px;text-align:center;flex-shrink:0">❓</span><div>Every page has a ${window.mqUiChip('help')} button at the top right that explains that page.</div></div>
+          <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px"><span style="font-size:20px;line-height:1.4;width:26px;text-align:center;flex-shrink:0">💻</span><div>Use a computer. Some pages don’t fit a phone yet.</div></div>
+          <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px"><span style="font-size:20px;line-height:1.4;width:26px;text-align:center;flex-shrink:0">💾</span><div>Almost everything saves by itself.</div></div>
+          <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px"><span style="font-size:20px;line-height:1.4;width:26px;text-align:center;flex-shrink:0">💡</span><div>Got an idea to make MidasQuote better? Tell us — we read every one.</div></div>
         </div>
         <button onclick="mqCloseWelcomeModal()" style="width:100%;padding:13px;background:#1a1a1a;color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit">Got it, let's go!</button>
       </div>`;
@@ -2473,6 +2466,7 @@ window.logoutMember = async function () {
     const base = 'display:inline-flex;align-items:center;gap:6px;padding:1px 10px;border-radius:8px;color:#111;white-space:nowrap;font-size:14px;line-height:1.75;vertical-align:baseline;font-family:inherit';
     if (kind === 'help') return `<span class="mq-ui-chip" style="${base};background:#fff;border:1px solid #e3e5e9;font-weight:700;box-shadow:0 1px 2px rgba(15,23,42,.05)"><span style="color:#4b5563;display:inline-flex">${mqtSvg('help', 15)}</span>Need help?</span>`;
     if (kind === 'guide') return `<span class="mq-ui-chip" style="${base};background:#f3f4f6;border:1px solid #eceef1;font-weight:500"><span style="color:#4b5563;display:inline-flex">${mqtSvg('book', 15)}</span>Help guide</span>`;
+    if (kind === 'midas') return `<span class="mq-ui-chip" style="${base};background:linear-gradient(135deg,#111827,#374151);border:1px solid #111827;color:#fff;font-weight:600;border-radius:999px"><span style="color:#e2bf63">✦</span>Ask Midas</span>`;
     if (kind === 'account') return `<span class="mq-ui-chip" style="${base};background:#fff;border:1px solid #e3e5e9;font-weight:600"><span style="color:#a67c2e;display:inline-flex">${mqtSvg('user', 15)}</span>Account &amp; help</span>`;
     return '';
   };
@@ -24335,7 +24329,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
 .mq-ai-ideas button{border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:6px 10px;font:12.5px Inter,system-ui,sans-serif;cursor:pointer;color:#111827}
 .mq-ai-ideas button:hover{border-color:#e2bf63}
 .mq-ai-note{font-size:11px;color:#9ca3af;text-align:center;padding:0 12px 8px;background:#fff}
-@media (max-width:600px){#mq-ai-launch{bottom:78px;right:12px;padding:10px 14px;gap:6px}#mq-ai-launch .mq-ai-lbl{display:none}#mq-ai-launch::after{content:'AI';font-weight:700;font-size:14px;letter-spacing:.02em}}`;
+@media (max-width:600px){#mq-ai-launch{bottom:78px;right:12px;padding:10px 14px;gap:6px}#mq-ai-launch .mq-ai-lbl{display:none}#mq-ai-launch::after{content:'Midas';font-weight:700;font-size:14px;letter-spacing:.02em}}`;
     document.head.appendChild(st);
   }
   async function mqAiInit() {
@@ -24347,12 +24341,12 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     mqAiCss();
     const b = document.createElement('button');
     b.id = 'mq-ai-launch'; b.type = 'button';
-    b.innerHTML = '<span class="mq-ai-spark">✦</span><span class="mq-ai-lbl">AI Assistant</span>';
+    b.innerHTML = '<span class="mq-ai-spark">✦</span><span class="mq-ai-lbl">Ask Midas</span>';
     b.onclick = () => mqAiToggle(true);
     document.body.appendChild(b);
     const p = document.createElement('div');
     p.id = 'mq-ai-panel';
-    p.innerHTML = `<div class="mq-ai-head"><b><span>✦</span> MidasQuote AI Assistant</b><button type="button" onclick="mqAiIdeas()" title="Things I can do for you">💡 Ideas</button><button type="button" onclick="mqAiNew()">New chat</button><button type="button" onclick="mqAiToggle(false)" aria-label="Close">✕</button></div>
+    p.innerHTML = `<div class="mq-ai-head"><b><span>✦</span> Midas <span style="font-weight:500;opacity:.7">· your AI assistant</span></b><button type="button" onclick="mqAiIdeas()" title="Things I can do for you">💡 Ideas</button><button type="button" onclick="mqAiNew()">New chat</button><button type="button" onclick="mqAiToggle(false)" aria-label="Close">✕</button></div>
       <div class="mq-ai-meter" id="mq-ai-meter">Loading…</div>
       <div class="mq-ai-body" id="mq-ai-body"></div>
       <div id="mq-ai-ideas" class="mq-ai-ideas"></div>
@@ -24384,7 +24378,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     if (document.getElementById('mq-ai-intro')) return;
     const d = document.createElement('div');
     d.id = 'mq-ai-intro';
-    d.innerHTML = `<div style="font-weight:700;font-size:15px;margin-bottom:6px"><span style="color:#e2bf63">✦</span> Meet your AI Assistant</div>
+    d.innerHTML = `<div style="font-weight:700;font-size:15px;margin-bottom:6px"><span style="color:#e2bf63">✦</span> Meet Midas, your AI assistant</div>
       <div style="font-size:13.5px;line-height:1.5;color:#374151;margin-bottom:8px">It knows MidasQuote inside out and can:</div>
       <ul style="margin:0 0 12px;padding-left:18px;font-size:13.5px;line-height:1.55;color:#111827">
         <li><b>Set up your pricing</b> — just describe your steps and prices</li>
@@ -24457,7 +24451,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const html = [];
     const visible = MQAI.msgs.filter(m => !m._hidden);
     if (!visible.length) {
-      html.push(`<div class="mq-ai-m a"><p>Hi! I'm your MidasQuote AI Assistant. Ask me how anything works, or tell me what you'd like done — for example <em>"Step 1 asks what type of flooring: hardwood $8.50/sq ft, vinyl $5.25, carpet $4"</em> — and I'll set it up for you to check.</p><p style="font-size:13px;color:#6b7280">📸 Easier to show me? Send a screenshot: on Windows press <strong>Windows + Shift + S</strong>, drag over the part of the screen, then click in the message box and press <strong>Ctrl + V</strong> (Mac: <strong>Cmd + Ctrl + Shift + 4</strong>, then <strong>Cmd + V</strong>). Or tap 📎 to send a photo.</p><p>Or pick a job:</p></div>
+      html.push(`<div class="mq-ai-m a"><p>Hi! I'm Midas, your AI assistant. Ask me how anything works, or tell me what you'd like done — for example <em>"Step 1 asks what type of flooring: hardwood $8.50/sq ft, vinyl $5.25, carpet $4"</em> — and I'll set it up for you to check.</p><p style="font-size:13px;color:#6b7280">📸 Easier to show me? Send a screenshot: on Windows press <strong>Windows + Shift + S</strong>, drag over the part of the screen, then click in the message box and press <strong>Ctrl + V</strong> (Mac: <strong>Cmd + Ctrl + Shift + 4</strong>, then <strong>Cmd + V</strong>). Or tap 📎 to send a photo.</p><p>Or pick a job:</p></div>
         <div class="mq-ai-sugg">${mqAiJobs().slice(0, 6).map(j => `<button type="button" onclick="mqAiSend(${mqEscHtml(JSON.stringify(j[2]))})">${mqEscHtml(j[1])}</button>`).join('')}</div>`);
     }
     MQAI.msgs.forEach((m, mi) => {
