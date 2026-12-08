@@ -652,7 +652,7 @@
       #midasquote-widget .mq-spec-item{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;transition:all 0.15s;flex:0 0 280px;min-width:0}
       /* Cards get a defined edge — hairline border + soft shadow (Jordan, Nov 2026). */
       #midasquote-widget .mq-spec-item{border-color:#e3e5e9;border-radius:12px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 4px 14px rgba(16,24,40,.08)}
-      #midasquote-widget .mq-spec-item.on{box-shadow:0 0 0 2px ${boxBorder},0 4px 14px rgba(16,24,40,.08)}
+      #midasquote-widget .mq-spec-item.on{box-shadow:0 0 0 2px ${bcLine},0 4px 14px rgba(16,24,40,.08)}
       /* Simple cards (just a + Add or a counter — no variants, install choice
          or notes) are product cards: photo across the top, name + description,
          button pinned to the bottom so every card in a row lines up. */
