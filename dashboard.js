@@ -3027,7 +3027,7 @@ ${W} .mqs2-fhead{position:static}
                 🗂️ Quote types
               </div>
               <div id="mq-shopsec-tabs-body" style="display:none">
-              <div class="mq-hint" style="display:block;margin-bottom:1rem">Choose which quote types show on your widget. Whatever's left automatically shifts over to fill the space — at least one tab must stay visible. With 4 or more, customers get arrows to slide through them.</div>
+              <div class="mq-hint" style="display:block;margin-bottom:1rem">Choose which quote types show on your widget. Whatever's left automatically shifts over to fill the space — at least one tab must stay visible. With 4 or more, customers get arrows to slide through them. <br><strong>💲 Show price live:</strong> customers watch their price build from the first step, and at the end they can email themselves the detailed quote or ask you to contact them — more people finish, but fewer leave their details. Off (normal): they give their contact info, then see their estimate — best for getting leads.</div>
               <div class="mq-toggle-row" style="margin-bottom:1rem">
                 <div>
                   <div style="font-size:13px;font-weight:500;color:#111">Show "Full project quote" tab</div>
@@ -16327,7 +16327,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     const hiddenQ = qtsAll.filter(q => notOff.has(q.id));
     const cats = mqCustomCatsOf(shopRec);
     const editing = window._mqQtEditing || '';
-    list.innerHTML = qts.map(q => {
+    list.innerHTML = mqLiveBuiltinRow(shopRec.fields) + qts.map(q => {
       const nRooms = mqQtRoomsOf(q.id).length;
       const nSteps = cats.filter(c => c.qt === q.id).length;
       const on = q.on !== false;
@@ -16360,7 +16360,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
         </div>
         <div class="mq-toggle${on ? ' on' : ''}" title="${on ? 'Showing' : 'Hidden'}" onclick="mqQtToggle('${q.id}')"></div>
       </div>`;
-    }).join('') + mqLiveBuiltinRow(shopRec.fields) + (hiddenQ.length ? `<div style="font-size:12px;color:#6b7280;line-height:1.5;margin:.25rem 0 .75rem">🔕 Not listed because you don't offer that trade: <strong>${hiddenQ.map(q => mqEscHtml(q.name)).join(', ')}</strong>. Tick the trade under "What does your business do?" to bring ${hiddenQ.length === 1 ? 'it' : 'them'} back, with everything you set up.</div>` : '');
+    }).join('') + (hiddenQ.length ? `<div style="font-size:12px;color:#6b7280;line-height:1.5;margin:.25rem 0 .75rem">🔕 Not listed because you don't offer that trade: <strong>${hiddenQ.map(q => mqEscHtml(q.name)).join(', ')}</strong>. Tick the trade under "What does your business do?" to bring ${hiddenQ.length === 1 ? 'it' : 'them'} back, with everything you set up.</div>` : '');
     if (editing) { const inp = el('mq-qt-rename-' + editing); if (inp) { inp.focus(); inp.select(); } }
     if (window.mqRenderBizTypes) window.mqRenderBizTypes();
     // The Pricing tab's "Built-in cabinet pricing" switches were removed
@@ -16601,13 +16601,24 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     const q = mqQuoteTypesOf(window._mqShopRecord.fields).find(x => x.id === id);
     mqQtUpdate(id, { livePrice: !!checked }, checked ? `✓ "${q ? q.name : ''}" now shows the price live as customers go. At the end they can email themselves the quote or ask you to contact them.` : `✓ "${q ? q.name : ''}" shows the price at the end, after their contact info.`);
   };
+  // Dec 7 (Jordan): Cabinets & Countertops sit in the quote list like any
+  // other quote, with the same "💲 Show price live" tick in the same place.
   function mqLiveBuiltinRow(f) {
     const biz = mqBizOf(f) || {}; const lp = mqTabsCfgOf(f).livePriceBuiltin || {};
     const rows = [];
-    if (biz.cab) rows.push(['cab', 'Cabinets quotes (Cabinets only &amp; Cabinets + countertops)']);
-    if (biz.ct) rows.push(['ct', 'Countertops only']);
-    if (!rows.length) return '';
-    return `<div style="border:1px dashed #d1d5db;border-radius:10px;padding:10px 12px;margin:0 0 .75rem;font-size:12.5px;color:#374151"><div style="font-weight:700;margin-bottom:6px">💲 Show the price live as customers go</div>${rows.map(([k, l]) => `<label style="display:flex;align-items:center;gap:7px;cursor:pointer;margin-top:4px"><input type="checkbox" ${lp[k] ? 'checked' : ''} onchange="mqLiveBuiltinSet('${k}',this.checked)" style="width:14px;height:14px;accent-color:#1a1a1a"/> ${l}</label>`).join('')}<div style="color:#6b7280;margin-top:6px;line-height:1.45">Off (normal): customers give their contact info, then see their estimate — best for getting leads. On: they watch the price build from the first step, and at the end they can email themselves the detailed quote or ask you to contact them — more people finish, but fewer leave their details.</div></div>`;
+    if (biz.cab) rows.push(['cab', 'cabinet', biz.ct ? 'Cabinets only · Cabinets + countertops' : 'Cabinets', 'MidasQuote’s ready-made cabinet quote']);
+    if (biz.ct) rows.push(['ct', 'counter', 'Countertops only', 'MidasQuote’s ready-made countertop quote']);
+    return rows.map(([k, icon, name, sub]) => `<div class="mq-toggle-row" style="margin-bottom:.75rem;align-items:center;gap:10px;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px">
+        <span style="width:36px;height:36px;border-radius:8px;background:#fbf3df;color:#8a6510;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">${mqQtIconSvg(icon, 20)}</span>
+        <div style="flex:1;min-width:0">
+          <div><span style="font-size:13.5px;font-weight:600;color:#111">${name}</span></div>
+          <div style="font-size:12px;color:#6b7280;margin-top:2px">${sub} — turned on or off under “What does your business do?”</div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:12px">
+            <a href="#" onclick="event.preventDefault();mqGoTo('pricing')" style="color:#1d4ed8;font-weight:600;text-decoration:none">Set up in Pricing →</a>
+            <label title="Customers see their price build as they go (no contact form first). At the end they can email themselves the detailed quote or ask you to contact them." style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:#374151"><input type="checkbox" ${lp[k] ? 'checked' : ''} onchange="mqLiveBuiltinSet('${k}',this.checked)" style="width:14px;height:14px;accent-color:#1a1a1a"/> 💲 Show price live</label>
+          </div>
+        </div>
+      </div>`).join('');
   }
   window.mqLiveBuiltinSet = async function(k, on) {
     const f = window._mqShopRecord.fields; const lp = Object.assign({}, mqTabsCfgOf(f).livePriceBuiltin || {}); lp[k] = !!on;
