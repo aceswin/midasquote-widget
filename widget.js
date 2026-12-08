@@ -4799,6 +4799,8 @@
     const list = (cfg && Array.isArray(cfg.quoteTypes)) ? cfg.quoteTypes : [];
     // Dec 5 (Jordan): the Countertops quote's own measurements.
     window._mqCtMeasures = mqQtMeasClean(cfg && cfg.ctQuote && cfg.ctQuote.measures);
+    // Dec 6 (Jordan): quotes that show the price live from the first step.
+    window._mqLiveCfg = { qt: list.filter(q => q && q.livePrice).map(q => q.id), cab: !!(cfg && cfg.livePriceBuiltin && cfg.livePriceBuiltin.cab), ct: !!(cfg && cfg.livePriceBuiltin && cfg.livePriceBuiltin.ct) };
     window._mqCabMeasures = mqQtMeasClean(cfg && cfg.cabQuote && cfg.cabQuote.measures);
     const cats = window._mqCustomCats || [];
     return list
@@ -8556,6 +8558,9 @@
     window.mqTogTallCabNone=()=>{};
 
     window.mqShowLead=cb=>{
+      // Live-price quote: no contact form — they already watched the price;
+      // the results screen offers to email the detailed quote instead.
+      if (window.mqPriceLive && window.mqPriceLive(window._mqActiveTabPrefix)) { cb({ name: '', email: '', phone: '', _isSkip: true }); return; }
       // Adding another quote to an estimate they already gave their details
       // for: don't ask again — the updated lead goes out with the same details.
       if ((window._mqQuoteCart||[]).length && window._mqSessionLead) { cb(Object.assign({}, window._mqSessionLead)); return; }
@@ -11541,7 +11546,34 @@
     } catch (e) { /* mid-edit DOM state can briefly be inconsistent — just skip this tick */ }
   }
   let _mqStickyDebounce = null;
+  // ── Live price (Dec 6, Jordan) ──────────────────────────────────────────
+  // A quote set to "show price live" starts the running price as soon as a
+  // project type is picked (same live card / bar a normal quote gets after
+  // its first Calculate), and its final step skips the contact form — the
+  // results screen offers "Email me my detailed quote" instead.
+  function mqPriceLive(p) {
+    if (!p) return false;
+    const L = window._mqLiveCfg || {};
+    if (p === 'c' || p === 'b') return !!L.cab;
+    if (p === 'ct') return !!L.ct;
+    const q = (window._mqQuoteTypes || []).find(x => x.prefix === p);
+    return !!(q && (L.qt || []).includes(q.id));
+  }
+  window.mqPriceLive = mqPriceLive;
+  function mqLiveMaybeStart() {
+    const p = window._mqActiveTabPrefix;
+    if (!p || window._mqStickyPrefix === p || !mqPriceLive(p)) return;
+    if (window.mqRoomCheck && !window.mqRoomCheck(p, false)) return; // pick a project type first
+    window._mqStickyPrefix = p; window._mqStickyDismissed = false;
+    try { mqSetupStickyBar(); if (window.mqFxPlaceBar) window.mqFxPlaceBar(); } catch (e) {}
+    mqLiveRecalcSticky();
+    const bar = document.getElementById('mq-sticky-bar'); if (bar) bar.classList.add('show');
+    try { mqAdjustWidgetBottomPadding(); } catch (e) {}
+    try { if (typeof mqFxSyncSticky === 'function') mqFxSyncSticky(); } catch (e) {}
+  }
+  window.mqLiveMaybeStart = mqLiveMaybeStart;
   function mqScheduleLiveRecalc() {
+    try { mqLiveMaybeStart(); } catch (e) {}
     if (!window._mqStickyPrefix || window._mqStickyDismissed) return;
     clearTimeout(_mqStickyDebounce);
     _mqStickyDebounce = setTimeout(mqLiveRecalcSticky, 250);
@@ -12468,7 +12500,9 @@
       let cta = res.querySelector(':scope > .mq-fx-cta');
       if (!cta) { cta = document.createElement('div'); cta.className = 'mq-fx-cta'; }
       cta.style.cssText = `--cta-a:${bc};--cta-b:${mix(0.35)};--cta-fg:${fg};--cta-sh:${bc}66;--cta-tint:${bc}12;--cta-line:${bc}33`;
-      const html = `<div class="mq-fx-cta-txt"><div class="mq-fx-cta-h">Ready for the next step?</div><div class="mq-fx-cta-sub">Talk it through with ${shopName} — free, no obligation.</div></div>
+      const live = window.mqPriceLive && window.mqPriceLive(prefix);
+      const html = `<div class="mq-fx-cta-txt"><div class="mq-fx-cta-h">${live ? 'Want this in writing?' : 'Ready for the next step?'}</div><div class="mq-fx-cta-sub">${live ? `Get your detailed quote by email, or talk it through with ${shopName} — free, no obligation.` : `Talk it through with ${shopName} — free, no obligation.`}</div></div>
+        ${live ? `<div class="mq-fx-cta-row" style="margin-bottom:10px"><button type="button" class="mq-fx-cta-btn mq-fx-cta-pri" style="flex:1 1 100%" onclick="mqEmailMyQuote()">📧 Email me my detailed quote <span class="mq-fx-cta-arr">→</span></button></div>` : ''}
         <div class="mq-fx-cta-row"><button type="button" class="mq-fx-cta-btn ${finLink ? 'mq-fx-cta-sec' : 'mq-fx-cta-pri'}" onclick="mqShowConsultModal()">📅 Book a consultation <span class="mq-fx-cta-arr">→</span></button>${second}</div>`;
       if (cta._mqHtml !== html) { cta.innerHTML = html; cta._mqHtml = html; }
       const fin = res.querySelector(':scope > .mq-financing-box');

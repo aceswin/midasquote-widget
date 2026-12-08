@@ -3022,6 +3022,61 @@ ${W} .mqs2-fhead{position:static}
             </div>
 
             <div class="mq-card">
+              <div class="mq-card-title" onclick="mqToggleShopSection('tabs')" style="cursor:pointer;user-select:none">
+                <span id="mq-shopsec-tabs-chevron" style="font-size:11px;color:#6b7280;display:inline-block;transition:transform 0.15s">▶</span>
+                🗂️ Quote types
+              </div>
+              <div id="mq-shopsec-tabs-body" style="display:none">
+              <div class="mq-hint" style="display:block;margin-bottom:1rem">Choose which quote types show on your widget. Whatever's left automatically shifts over to fill the space — at least one tab must stay visible. With 4 or more, customers get arrows to slide through them.</div>
+              <div class="mq-toggle-row" style="margin-bottom:1rem">
+                <div>
+                  <div style="font-size:13px;font-weight:500;color:#111">Show "Full project quote" tab</div>
+                  <div style="font-size:12px;color:#6b7280;margin-top:2px">Cabinets + countertops together, in one combined quote</div>
+                </div>
+                <div class="mq-toggle on" id="mq-tab-both-toggle" onclick="mqToggleWidgetTab('both')"></div>
+              </div>
+              <div class="mq-toggle-row" style="margin-bottom:1rem">
+                <div>
+                  <div style="font-size:13px;font-weight:500;color:#111">Show "Cabinets only" tab</div>
+                </div>
+                <div class="mq-toggle on" id="mq-tab-cabinets-toggle" onclick="mqToggleWidgetTab('cabinets')"></div>
+              </div>
+              <div class="mq-toggle-row" style="margin-bottom:1rem">
+                <div>
+                  <div style="font-size:13px;font-weight:500;color:#111">Show "Countertops only" tab</div>
+                </div>
+                <div class="mq-toggle on" id="mq-tab-countertops-toggle" onclick="mqToggleWidgetTab('countertops')"></div>
+              </div>
+              <div id="mq-qt-block" style="border-top:1px solid #f0f0f0;margin:1.25rem 0 1rem;padding-top:1rem">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+                  <div style="font-size:13px;font-weight:700;color:#111">Your own quote types</div>
+                  <div style="font-size:12px;color:#6b7280">Name it here, then set it up in Project types</div>
+                </div>
+                <div class="mq-hint" style="display:block;margin-bottom:.75rem" data-mq-gen="Add a quote of your own, like Painting or Flooring. Each one gets its own tab (or card) on your widget. Its project types live in &lt;strong&gt;Project types&lt;/strong&gt;, and its steps are the custom pricing categories you give it on the &lt;strong&gt;Pricing&lt;/strong&gt; tab.">Add a quote of your own, like Refacing or Closets. Each one gets its own tab (or card) on your widget. Its project types live in <strong>Project types</strong>, and its steps are the custom pricing categories you give it on the <strong>Pricing</strong> tab.</div>
+                <div id="mq-qt-list"></div>
+                <div id="mq-qt-add-closed"><button type="button" class="mq-btn mq-btn-sm" onclick="mqQtShowAdd(true)">+ Add a quote type</button></div>
+                <div id="mq-qt-add-open" style="display:none;border:1.5px solid #d7a42e;background:#fffdf7;border-radius:10px;padding:12px;margin-top:4px">
+                  <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:4px">Name</label>
+                  <input type="text" id="mq-qt-add-name" maxlength="40" placeholder="e.g. Refacing" data-mq-gen-ph="e.g. Painting" onkeydown="if(event.key==='Enter'){event.preventDefault();mqQtAdd();}" style="width:100%;max-width:320px;font-size:13px;padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;font-family:inherit"/>
+                  <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#111;cursor:pointer;margin-top:10px">
+                    <input type="checkbox" id="mq-qt-add-pro" style="width:16px;height:16px;flex-shrink:0;accent-color:#1a1a1a"/> Pro only <span style="font-size:12px;color:#6b7280">(shows in MidasQuote Pro, not on your website widget)</span>
+                  </label>
+                  <div style="font-size:12px;color:#6b7280;line-height:1.5;margin-top:8px">That's all here. It gets its own section in Project types (cover photos, "How to measure", price adjustments), and you give it steps on the Pricing tab.</div>
+                  <div style="display:flex;gap:8px;margin-top:10px">
+                    <button type="button" class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqQtAdd()">Add quote type</button>
+                    <button type="button" class="mq-btn mq-btn-sm" onclick="mqQtShowAdd(false)">Cancel</button>
+                  </div>
+                </div>
+              </div>
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#111;cursor:pointer">
+                <input type="checkbox" id="mq-tabs-applypro-toggle" onchange="mqToggleWidgetTabsApplyPro(this.checked)" style="width:16px;height:16px;flex-shrink:0;accent-color:#1a1a1a"/>
+                Apply to MidasQuote Pro too
+              </label>
+              <div class="mq-hint" style="display:block;margin-top:4px">Unchecked, MidasQuote Pro always keeps showing all three built-in tabs regardless of what's hidden above. (Your own quote types follow their own on/off switch everywhere.)</div>
+              </div>
+            </div>
+
+            <div class="mq-card">
               <div class="mq-card-title" onclick="mqToggleShopSection('business')" style="cursor:pointer;user-select:none">
                 <span id="mq-shopsec-business-chevron" style="font-size:11px;color:#6b7280;display:inline-block;transition:transform 0.15s">▶</span>
                 🏢 Contact &amp; details
@@ -3303,60 +3358,6 @@ ${W} .mqs2-fhead{position:static}
               </div>
             </div>
 
-            <div class="mq-card">
-              <div class="mq-card-title" onclick="mqToggleShopSection('tabs')" style="cursor:pointer;user-select:none">
-                <span id="mq-shopsec-tabs-chevron" style="font-size:11px;color:#6b7280;display:inline-block;transition:transform 0.15s">▶</span>
-                🗂️ Quote types
-              </div>
-              <div id="mq-shopsec-tabs-body" style="display:none">
-              <div class="mq-hint" style="display:block;margin-bottom:1rem">Choose which quote types show on your widget. Whatever's left automatically shifts over to fill the space — at least one tab must stay visible. With 4 or more, customers get arrows to slide through them.</div>
-              <div class="mq-toggle-row" style="margin-bottom:1rem">
-                <div>
-                  <div style="font-size:13px;font-weight:500;color:#111">Show "Full project quote" tab</div>
-                  <div style="font-size:12px;color:#6b7280;margin-top:2px">Cabinets + countertops together, in one combined quote</div>
-                </div>
-                <div class="mq-toggle on" id="mq-tab-both-toggle" onclick="mqToggleWidgetTab('both')"></div>
-              </div>
-              <div class="mq-toggle-row" style="margin-bottom:1rem">
-                <div>
-                  <div style="font-size:13px;font-weight:500;color:#111">Show "Cabinets only" tab</div>
-                </div>
-                <div class="mq-toggle on" id="mq-tab-cabinets-toggle" onclick="mqToggleWidgetTab('cabinets')"></div>
-              </div>
-              <div class="mq-toggle-row" style="margin-bottom:1rem">
-                <div>
-                  <div style="font-size:13px;font-weight:500;color:#111">Show "Countertops only" tab</div>
-                </div>
-                <div class="mq-toggle on" id="mq-tab-countertops-toggle" onclick="mqToggleWidgetTab('countertops')"></div>
-              </div>
-              <div id="mq-qt-block" style="border-top:1px solid #f0f0f0;margin:1.25rem 0 1rem;padding-top:1rem">
-                <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-                  <div style="font-size:13px;font-weight:700;color:#111">Your own quote types</div>
-                  <div style="font-size:12px;color:#6b7280">Name it here, then set it up in Project types</div>
-                </div>
-                <div class="mq-hint" style="display:block;margin-bottom:.75rem" data-mq-gen="Add a quote of your own, like Painting or Flooring. Each one gets its own tab (or card) on your widget. Its project types live in &lt;strong&gt;Project types&lt;/strong&gt;, and its steps are the custom pricing categories you give it on the &lt;strong&gt;Pricing&lt;/strong&gt; tab.">Add a quote of your own, like Refacing or Closets. Each one gets its own tab (or card) on your widget. Its project types live in <strong>Project types</strong>, and its steps are the custom pricing categories you give it on the <strong>Pricing</strong> tab.</div>
-                <div id="mq-qt-list"></div>
-                <div id="mq-qt-add-closed"><button type="button" class="mq-btn mq-btn-sm" onclick="mqQtShowAdd(true)">+ Add a quote type</button></div>
-                <div id="mq-qt-add-open" style="display:none;border:1.5px solid #d7a42e;background:#fffdf7;border-radius:10px;padding:12px;margin-top:4px">
-                  <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:4px">Name</label>
-                  <input type="text" id="mq-qt-add-name" maxlength="40" placeholder="e.g. Refacing" data-mq-gen-ph="e.g. Painting" onkeydown="if(event.key==='Enter'){event.preventDefault();mqQtAdd();}" style="width:100%;max-width:320px;font-size:13px;padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;font-family:inherit"/>
-                  <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#111;cursor:pointer;margin-top:10px">
-                    <input type="checkbox" id="mq-qt-add-pro" style="width:16px;height:16px;flex-shrink:0;accent-color:#1a1a1a"/> Pro only <span style="font-size:12px;color:#6b7280">(shows in MidasQuote Pro, not on your website widget)</span>
-                  </label>
-                  <div style="font-size:12px;color:#6b7280;line-height:1.5;margin-top:8px">That's all here. It gets its own section in Project types (cover photos, "How to measure", price adjustments), and you give it steps on the Pricing tab.</div>
-                  <div style="display:flex;gap:8px;margin-top:10px">
-                    <button type="button" class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqQtAdd()">Add quote type</button>
-                    <button type="button" class="mq-btn mq-btn-sm" onclick="mqQtShowAdd(false)">Cancel</button>
-                  </div>
-                </div>
-              </div>
-              <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#111;cursor:pointer">
-                <input type="checkbox" id="mq-tabs-applypro-toggle" onchange="mqToggleWidgetTabsApplyPro(this.checked)" style="width:16px;height:16px;flex-shrink:0;accent-color:#1a1a1a"/>
-                Apply to MidasQuote Pro too
-              </label>
-              <div class="mq-hint" style="display:block;margin-top:4px">Unchecked, MidasQuote Pro always keeps showing all three built-in tabs regardless of what's hidden above. (Your own quote types follow their own on/off switch everywhere.)</div>
-              </div>
-            </div>
           </div>
 
           <!-- ROOM TYPES -->
@@ -6897,6 +6898,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
       // Built-in cabinet steps switched off on the Pricing tab (Phase 3).
       if (parsed && Array.isArray(parsed.builtinOff)) cfg.builtinOff = parsed.builtinOff.filter(x => typeof x === 'string');
       if (parsed && Array.isArray(parsed.quoteTypes)) cfg.quoteTypes = parsed.quoteTypes.filter(q => q && /^qt_[a-z0-9]+$/i.test(String(q.id || '')));
+      if (parsed && parsed.livePriceBuiltin && typeof parsed.livePriceBuiltin === 'object') cfg.livePriceBuiltin = parsed.livePriceBuiltin;
     } catch(e) { /* keep defaults */ }
     return cfg;
   }
@@ -16351,13 +16353,14 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
             <a href="#" onclick="event.preventDefault();mqQtOpenInRooms('${q.id}')" style="color:#1d4ed8;font-weight:600;text-decoration:none">Set up in Project types →</a>
             ${editing === q.id ? '' : `<a href="#" onclick="event.preventDefault();mqQtRename('${q.id}')" style="color:#374151;text-decoration:none">Rename</a>`}
             <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:#374151"><input type="checkbox" ${q.proOnly ? 'checked' : ''} onchange="mqQtSetPro('${q.id}',this.checked)" style="width:14px;height:14px;accent-color:#1a1a1a"/> Pro only</label>
+            <label title="Customers see their price build as they go (no contact form first). At the end they can email themselves the detailed quote or ask you to contact them." style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:#374151"><input type="checkbox" ${q.livePrice ? 'checked' : ''} onchange="mqQtSetLive('${q.id}',this.checked)" style="width:14px;height:14px;accent-color:#1a1a1a"/> 💲 Show price live</label>
             ${mqQtPackFor(q) ? `<a href="#" onclick="event.preventDefault();mqQtResetToPack('${q.id}')" style="color:#92400e;text-decoration:none" title="Wipe this quote and set it up fresh from MidasQuote's starter pack">↺ Reset to starter pack</a>` : ''}
             <a href="#" onclick="event.preventDefault();mqQtDelete('${q.id}')" style="color:#b91c1c;text-decoration:none">Delete</a>
           </div>
         </div>
         <div class="mq-toggle${on ? ' on' : ''}" title="${on ? 'Showing' : 'Hidden'}" onclick="mqQtToggle('${q.id}')"></div>
       </div>`;
-    }).join('') + (hiddenQ.length ? `<div style="font-size:12px;color:#6b7280;line-height:1.5;margin:.25rem 0 .75rem">🔕 Not listed because you don't offer that trade: <strong>${hiddenQ.map(q => mqEscHtml(q.name)).join(', ')}</strong>. Tick the trade under "What does your business do?" to bring ${hiddenQ.length === 1 ? 'it' : 'them'} back, with everything you set up.</div>` : '');
+    }).join('') + mqLiveBuiltinRow(shopRec.fields) + (hiddenQ.length ? `<div style="font-size:12px;color:#6b7280;line-height:1.5;margin:.25rem 0 .75rem">🔕 Not listed because you don't offer that trade: <strong>${hiddenQ.map(q => mqEscHtml(q.name)).join(', ')}</strong>. Tick the trade under "What does your business do?" to bring ${hiddenQ.length === 1 ? 'it' : 'them'} back, with everything you set up.</div>` : '');
     if (editing) { const inp = el('mq-qt-rename-' + editing); if (inp) { inp.focus(); inp.select(); } }
     if (window.mqRenderBizTypes) window.mqRenderBizTypes();
     // The Pricing tab's "Built-in cabinet pricing" switches were removed
@@ -16590,6 +16593,27 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
       return;
     }
     mqQtUpdate(id, turningOff ? { on: false } : { on: true, offByTrade: undefined }, turningOff ? `✓ "${q.name}" hidden from your widget.` : `✓ "${q.name}" is showing on your widget.`);
+  };
+  // ── Live price (Dec 6, Jordan) ── per quote type: show the price building
+  // from the first step (no contact form first); at the end customers can
+  // email themselves the detailed quote or ask to be contacted.
+  window.mqQtSetLive = function(id, checked) {
+    const q = mqQuoteTypesOf(window._mqShopRecord.fields).find(x => x.id === id);
+    mqQtUpdate(id, { livePrice: !!checked }, checked ? `✓ "${q ? q.name : ''}" now shows the price live as customers go. At the end they can email themselves the quote or ask you to contact them.` : `✓ "${q ? q.name : ''}" shows the price at the end, after their contact info.`);
+  };
+  function mqLiveBuiltinRow(f) {
+    const biz = mqBizOf(f) || {}; const lp = mqTabsCfgOf(f).livePriceBuiltin || {};
+    const rows = [];
+    if (biz.cab) rows.push(['cab', 'Cabinets quotes (Cabinets only &amp; Cabinets + countertops)']);
+    if (biz.ct) rows.push(['ct', 'Countertops only']);
+    if (!rows.length) return '';
+    return `<div style="border:1px dashed #d1d5db;border-radius:10px;padding:10px 12px;margin:0 0 .75rem;font-size:12.5px;color:#374151"><div style="font-weight:700;margin-bottom:6px">💲 Show the price live as customers go</div>${rows.map(([k, l]) => `<label style="display:flex;align-items:center;gap:7px;cursor:pointer;margin-top:4px"><input type="checkbox" ${lp[k] ? 'checked' : ''} onchange="mqLiveBuiltinSet('${k}',this.checked)" style="width:14px;height:14px;accent-color:#1a1a1a"/> ${l}</label>`).join('')}<div style="color:#6b7280;margin-top:6px;line-height:1.45">Off (normal): customers give their contact info, then see their estimate — best for getting leads. On: they watch the price build from the first step, and at the end they can email themselves the detailed quote or ask you to contact them — more people finish, but fewer leave their details.</div></div>`;
+  }
+  window.mqLiveBuiltinSet = async function(k, on) {
+    const f = window._mqShopRecord.fields; const lp = Object.assign({}, mqTabsCfgOf(f).livePriceBuiltin || {}); lp[k] = !!on;
+    try { await mqSaveTabsCfg({ livePriceBuiltin: lp }); showMsg('mq-shop-msg', on ? '✓ Price now shows live as customers go.' : '✓ Price shows at the end, after their contact info.'); }
+    catch (e) { showMsg('mq-shop-msg', 'Error saving — please try again.', 'error'); }
+    mqRenderQuoteTypes();
   };
   window.mqQtSetPro = function(id, checked) {
     const q = mqQuoteTypesOf(window._mqShopRecord.fields).find(x => x.id === id);
