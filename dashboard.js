@@ -15231,6 +15231,9 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
         if (!unticking && mqTradeHasPack(t) && (!mine.size || empty.length === mine.size)) {
           if (empty.length) await mqSaveTabsCfg({ quoteTypes: mqQuoteTypesOf(window._mqShopRecord.fields).filter(q => !empty.includes(q.id)) });
           mqRenderBizTypes(); await mqApplyTradePack(t, { auto: true }); mqRenderBizTypes();
+        } else if (!unticking && mqTradeHasPack(t) && mine.size) {
+          // Already set up before — add any quotes added to the pack since.
+          mqRenderBizTypes(); await mqApplyTradePack(t, { auto: true, missingOnly: true }); mqRenderBizTypes();
         }
       }
       catch(e) { showMsg('mq-shop-msg', 'Error saving.', 'error'); }
@@ -15480,8 +15483,17 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     showMsg(msgId, `Setting up ${many ? qNames.length + ' quotes' : '"' + qNames[0] + '"'}… this takes a few seconds.`);
     let body = null;
     try { body = await mqTradePackLoad(t); } catch(e) { body = null; }
-    const quotes = mqPackQuotes(body);
+    let quotes = mqPackQuotes(body);
     if (!quotes.length) { showMsg(msgId, 'Couldn’t load that starter pack right now. Refresh and try again.', 'error'); return; }
+    // Dec 7 (Jordan): a shop that already has some of this pack's quotes
+    // (e.g. quotes added to the pack later) only gets the ones it's missing.
+    if (opts.missingOnly) {
+      const nm = v => String(v || '').trim().toLowerCase();
+      const have = new Set(mqQuoteTypesOf(shopRec.fields).filter(q => q.trade === t.id || q.packName).map(q => nm(q.packName || q.name)));
+      mqQuoteTypesOf(shopRec.fields).forEach(q => have.add(nm(q.name)));
+      quotes = quotes.filter(q => !have.has(nm(q.qt.name)));
+      if (!quotes.length) return;
+    }
     const names = [];
     window._mqPackShort = 0;
     try {
