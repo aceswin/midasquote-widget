@@ -10847,6 +10847,12 @@
       const r = window._mqCalcCountertop('ct');
       return { prefix, low: r.low, high: r.high, total: r.total, lines: r.lines, quoteType: 'Countertops', roomLabel: '' };
     }
+    // Dec 7 (Jordan): your own quote types (glass, windows…) — this fell
+    // through to Cabinets, so "Email me a copy" sent a $0 Cabinets quote.
+    if (mqIsQt(prefix) && window._mqCalcQt) {
+      const r = window._mqCalcQt(prefix);
+      return { prefix, low: r.low, high: r.high, total: r.total, lines: r.lines, quoteType: r.qtName, roomLabel: r.cartLabel };
+    }
     const r = window._mqCalcCabinet('c');
     return { prefix, low: r.low, high: r.high, total: r.total, lines: r.lines, quoteType: 'Cabinets', roomLabel: r.roomLabel };
   }
@@ -12509,6 +12515,10 @@
       const anchor = (fin && fin.style.display !== 'none') ? fin : (res.querySelector(':scope > .mq-addq-box') || res.querySelector(':scope > .mq-line-items'));
       if (anchor && anchor.nextElementSibling !== cta) anchor.after(cta);
       else if (!anchor && !cta.parentNode) res.appendChild(cta);
+      // Dec 7 (Jordan): the "Ballpark estimate only…" note sits right above
+      // the buttons, so nobody reads the price as final before asking for it.
+      const disc = res.querySelector('.mq-disclaimer[id$="-disclaimer"]');
+      if (live && disc && cta.parentNode && cta.previousElementSibling !== disc) { cta.before(disc); disc.style.margin = '1rem 0 10px'; } // live-price quotes only
     });
   }
   window.mqFxResultCta = mqFxResultCta;
