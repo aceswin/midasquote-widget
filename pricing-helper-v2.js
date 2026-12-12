@@ -6468,6 +6468,15 @@ window.mqphGoToWizard = function() {
   // Mirrors dashboard.js's mqComputeTabScope -- same 'Hidden widget tabs'
   // field, same {hidden, applyToPro} shape, just re-implemented here since
   // this file is loaded as its own separate script, not a shared module.
+  function mqccTabsFor(k) {
+    let hid = []; try { const o = JSON.parse(mqccShopFields()['Hidden widget tabs'] || '{}'); if (o && Array.isArray(o.hidden)) hid = o.hidden; } catch (e) {}
+    const sc = mqphComputeTabScope();
+    const both = !sc.countertopsOnly && !sc.cabinetsOnly && !hid.includes('both');
+    const t = k === 'ct' ? [!hid.includes('countertops') && 'Countertops', both && 'Cabinets + countertops'] : [!hid.includes('cabinets') && 'Cabinets', both && 'Cabinets + countertops'];
+    const out = t.filter(Boolean);
+    return out.length ? out : [k === 'ct' ? 'Countertops' : 'Cabinets'];
+  }
+  function mqccTabsTxt(k) { const t = mqccTabsFor(k); return t.length === 1 ? `your ${t[0]} quote` : `your ${t.join(' and ')} quotes`; }
   function mqphComputeTabScope() {
     let hidden = [];
     try {
@@ -7251,7 +7260,9 @@ window.mqphGoToWizard = function() {
     const ctOffered = !mqphComputeTabScope().cabinetsOnly;
     const groupKeys = ['', ...(ctOffered || cats.some(c => c.qt === 'ct') ? ['ct'] : []), ...qtsAll.filter(q => !qtsOff.has(q.id)).map(q => q.id), '__gone'];
     const offNames = qtsAll.filter(q => qtsOff.has(q.id)).map(q => q.name);
-    const groupLabel = k => k === 'ct' ? 'Countertops (Countertops only &amp; Cabinets + countertops)' : k === '' ? 'Cabinets (Cabinets only &amp; Cabinets + countertops)' : (k === '__gone' ? 'A deleted quote type — not showing anywhere' : '🗂️ ' + mqccEsc(mqccQtName(k)) + ((qtsAll.find(q => q.id === k) || {}).on === false ? ' <span style="font-weight:700;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:1px 8px;letter-spacing:0;text-transform:none">Off — not on your widget yet</span>' : ''));
+    // Dec 11 (Jordan): only name the tabs this shop actually has -- a
+    // countertops-only shop shouldn't read about cabinets here.
+    const groupLabel = k => k === 'ct' ? (mqccTabsFor('ct').length > 1 ? 'Countertops (Countertops only &amp; Cabinets + countertops)' : 'Countertops') : k === '' ? (mqccTabsFor('').length > 1 ? 'Cabinets (Cabinets only &amp; Cabinets + countertops)' : 'Cabinets') : (k === '__gone' ? 'A deleted quote type — not showing anywhere' : '🗂️ ' + mqccEsc(mqccQtName(k)) + ((qtsAll.find(q => q.id === k) || {}).on === false ? ' <span style="font-weight:700;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:1px 8px;letter-spacing:0;text-transform:none">Off — not on your widget yet</span>' : ''));
     const blockOf = (c, ci, stepNo) => {
       const key = c.id;
       const allItems = mqccItems(c.id);
@@ -7356,8 +7367,8 @@ window.mqphGoToWizard = function() {
           // never add one while filtered. It now shows whenever the filter
           // includes Cabinets.
           if (!list.length && !(k === '' && mqccIsCab() && (!mqccFActive() || mqccFKey() === '')) && !(k === 'ct' && ctOffered && (!mqccFActive() || mqccFKey() === 'ct'))) return '';
-          if (k === 'ct') return `<div data-mqcc-group="ct">` + head + (list.length ? list.map(c => blockOf(c, cats.indexOf(c))).join('') + footBtn : `<div style="font-size:12px;color:#6b7280;margin:4px 0 8px">No countertop steps yet — click <strong>+ New step</strong> to add one, e.g. old countertop removal, plumbing disconnect or delivery. It shows on your Countertops and Cabinets + countertops tabs.</div>`) + `</div>`;
-          return `<div data-mqcc-group="${k}">` + head + (list.length ? list.map(c => blockOf(c, cats.indexOf(c))).join('') + footBtn : `<div style="font-size:12px;color:#6b7280;margin:4px 0 8px">No cabinet steps yet — click <strong>+ New step</strong> to add one (it shows on your Cabinets and Cabinets + countertops tabs).</div>`) + `</div>`;
+          if (k === 'ct') return `<div data-mqcc-group="ct">` + head + (list.length ? list.map(c => blockOf(c, cats.indexOf(c))).join('') + footBtn : `<div style="font-size:12px;color:#6b7280;margin:4px 0 8px">No countertop steps yet — click <strong>+ New step</strong> to add one, e.g. old countertop removal, plumbing disconnect or delivery. It shows on ${mqccTabsTxt('ct')}.</div>`) + `</div>`;
+          return `<div data-mqcc-group="${k}">` + head + (list.length ? list.map(c => blockOf(c, cats.indexOf(c))).join('') + footBtn : `<div style="font-size:12px;color:#6b7280;margin:4px 0 8px">No cabinet steps yet — click <strong>+ New step</strong> to add one (it shows on ${mqccTabsTxt('')}).</div>`) + `</div>`;
         }).join('')
       : cats.filter(mqccFStepOk).map(c => blockOf(c, cats.indexOf(c))).join('') + (cats.length ? `<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="mqph-btn mqph-btn-primary mqph-btn-sm mqcc-ns-foot" data-g="__flat" onclick="mqccOpenCat(null)">+ New step</button></div>` : '');
 
@@ -7708,8 +7719,8 @@ window.mqphGoToWizard = function() {
     const qOff = typeof window.mqQtsNotOffered === 'function' ? window.mqQtsNotOffered(mqccShopFields()) : new Set();
     const qtsPick = qts.filter(q => q.id === curQt || !qOff.has(q.id));
     const ctOk = !mqphComputeTabScope().cabinetsOnly || curQt === 'ct';
-    qtSel.innerHTML = (noCab && curQt ? '' : (mqphComputeTabScope().countertopsOnly && curQt !== '' ? '' : `<option value="">Cabinets (Cabinets only and Cabinets + countertops)</option>`))
-      + (ctOk ? `<option value="ct">Countertops (Countertops only and Cabinets + countertops)</option>` : '')
+    qtSel.innerHTML = (noCab && curQt ? '' : (mqphComputeTabScope().countertopsOnly && curQt !== '' ? '' : `<option value="">${mqccTabsFor('').length > 1 ? 'Cabinets (Cabinets only and Cabinets + countertops)' : 'Cabinets'}</option>`))
+      + (ctOk ? `<option value="ct">${mqccTabsFor('ct').length > 1 ? 'Countertops (Countertops only and Cabinets + countertops)' : 'Countertops'}</option>` : '')
       + qtsPick.map(q => `<option value="${q.id}">${mqccEsc(q.name)}${q.on === false ? ' (turned off)' : ''}${q.proOnly ? ' — Pro only' : ''}</option>`).join('')
       + (curQt && curQt !== 'ct' && !qts.some(q => q.id === curQt) ? `<option value="${mqccEsc(curQt)}">A deleted quote type (not showing anywhere)</option>` : '');
     qtSel.value = curQt;
@@ -7919,7 +7930,7 @@ window.mqphGoToWizard = function() {
     const meas = kind === 'meas';
     const show = (id, on) => { const e = document.getElementById(id); if (e) e.style.setProperty('display', on ? '' : 'none', 'important'); };
     show('mqcc-cat-kind-wrap', true); // Dec 5: every quote (Cabinets & Countertops too)
-    { const n = document.getElementById('mqcc-cat-rooms-ctnote'); if (n) n.style.display = qt === 'ct' ? '' : 'none'; }
+    { const n = document.getElementById('mqcc-cat-rooms-ctnote'); if (n) n.style.display = qt === 'ct' && mqccTabsFor('ct').length > 1 ? '' : 'none'; }
     document.querySelectorAll('.mqcc-kind').forEach(b => b.classList.toggle('on', b.dataset.kind === kind));
     show('mqcc-cat-measf', meas);
     show('mqcc-cat-answer-wrap', !meas);
