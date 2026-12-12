@@ -1881,8 +1881,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     mqTipsModal('mq-pricing-tips-modal', '💰', 'Set your prices', [
       ['💡', '<strong>This is the most important page.</strong> Your customers’ quotes are worked out from the prices you set here.'],
       [MQ_TIPS_MIDAS, `<strong>Easiest way: Ask Midas.</strong> Click ${window.mqUiChip('midas')} and tell it your prices in plain words, like <em>“${c.cab ? 'shaker doors are $45 each' : c.ct ? 'quartz is $85 a square foot' : 'my basic option is $12 a square foot'}”</em>. Midas sets it up for you to check.`],
-      c.cab ? ['🪵', '<strong>Cabinets:</strong> run the pricing wizard first with just 3–5 box materials, door styles and drawers. Include your cheapest box material, because the others are priced from it. Add the rest later with the <strong>“+ Add”</strong> buttons.'] : null,
-      c.ct ? ['🪨', '<strong>Countertops:</strong> add each countertop material you sell and its price.'] : null,
+      c.cab && mqStarterNoteKinds().includes('cab') ? ['🪵', '<strong>Cabinets:</strong> we filled in sample prices and photos to start you off. Change the prices to what you charge.'] : c.cab ? ['🪵', '<strong>Cabinets:</strong> run the pricing wizard first with just 3–5 box materials, door styles and drawers. Include your cheapest box material, because the others are priced from it. Add the rest later with the <strong>“+ Add”</strong> buttons.'] : null,
+      c.ct ? ['🪨', mqStarterNoteKinds().includes('ct') ? '<strong>Countertops:</strong> we filled in sample materials and prices to start you off. Change them to yours.' : '<strong>Countertops:</strong> add each countertop material you sell and its price.'] : null,
       c.qts.length ? ['🧩', `<strong>Your other quotes</strong> (${c.list}) have their own steps lower on this page. Change a price, add an option, or add a new step any time.`] : null,
       ['❓', `Stuck? Press ${window.mqUiChip('help')} at the top right, or email <a href="mailto:support@midasquote.com" style="color:#111;font-weight:600;text-decoration:underline;text-decoration-color:#c9a45c;text-underline-offset:3px">support@midasquote.com</a>. We’re happy to help.`],
     ], 'mqClosePricingTipsModal');
@@ -15252,10 +15252,15 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
         seeded = await mqEnsureCountertopDefaults(shopRec);
         if (seeded && window._mqRooms) { window._mqRooms = [...window._mqRooms, ...defaultCountertopRoomTypes()]; }
       }
+      // Dec 11: a shop with no prices of its own yet gets the starter pricing.
+      let starter = false;
+      if ((cab && id === 'cabinetry') || (ct && id === 'countertops')) {
+        try { starter = await mqStarterApply(id === 'cabinetry' ? 'cab' : 'ct'); } catch (e) { console.warn('starter pricing', e); }
+      }
       const label = id === 'cabinetry' ? 'Cabinetry' : 'Countertops';
       const on = id === 'cabinetry' ? cab : ct;
       showMsg('mq-shop-msg', on
-        ? `✓ ${label} is back on your widget.` + (seeded ? ' Default countertop project types added.' : '')
+        ? (starter ? `✓ ${label} added, with sample prices and photos to start you off. Change the prices to yours on the Pricing tab.` + (window._mqStarterShort ? ` (${window._mqStarterShort} couldn't be saved — Airtable was busy.)` : '') : `✓ ${label} is back on your widget.` + (seeded ? ' Default countertop project types added.' : ''))
         : `✓ ${label} turned off. Its quote is hidden from your widget.` + (removedCt ? ' The Countertops step was taken out of your quote types too.' : ''));
       if (window._mqRooms) renderRoomsList();
       mqRenderQuoteTypes();
@@ -15594,6 +15599,293 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
   }
   window.mqApplyTradePack = mqApplyTradePack;
 
+  // ── Starter pricing for the built-in Cabinets / Countertops quotes ──
+  // Dec 11 (Jordan): "is there anyway that i could make one of my shops
+  // cabinet or countertops pricing and image a quote type that shops could
+  // start with?" The admin saves a shop's built-in cabinet (or countertop)
+  // setup -- prices, photos, custom steps, specialty items, project-type
+  // pictures -- to the library; a shop that ticks Cabinetry / Countertops
+  // with no prices of its own yet gets a copy, plus a "sample prices" note
+  // on Pricing until it changes one.
+  const MQ_STARTER_CATS = { cab: ['material', 'door', 'drawer', 'hinge', 'install', 'trim', 'tall_cabinet', 'drawer_config', 'zone'], ct: ['countertop'] };
+  const MQ_STARTER_CORE = { cab: ['material', 'door', 'drawer', 'hinge'], ct: ['countertop'] };
+  const MQ_STARTER_PHOTO_CATS = { cab: ['material', 'door', 'drawer', 'hinge', 'install', 'trim', 'trim_crown', 'trim_valance', 'tall_cabinet', 'drawer_config', 'zone', 'island'], ct: ['countertop'] };
+  const MQ_STARTER_LABEL = { cab: 'cabinet', ct: 'countertop' };
+  const mqStarterCcOf = (kind, c) => c && (kind === 'cab' ? !c.qt : c.qt === 'ct');
+  const mqStarterRoomOf = (kind, r) => r && !r.forQt && (kind === 'cab' ? !r.forCountertops : r.forCountertops === true);
+  // Every stored field except the shop link and Airtable's own lookups.
+  function mqStarterCopyFields(f) {
+    const o = {};
+    Object.keys(f || {}).forEach(k => {
+      const v = f[k];
+      if (/^shop$/i.test(k) || /\(lookup\)|\(from /i.test(k) || v === null || v === undefined || v === '') return;
+      if (Array.isArray(v) && v.length && v.every(x => typeof x === 'string' && /^rec[A-Za-z0-9]{14}$/.test(x))) return;
+      if (Array.isArray(v) && v.some(x => x && typeof x === 'object')) return; // attachments / collaborators
+      o[k] = v;
+    });
+    return o;
+  }
+  // Creates a record; a field Airtable won't take (computed / unknown in
+  // this base) is dropped and remembered, and a busy moment gets retries.
+  async function mqStarterCreate(table, fields, bad) {
+    let busy = 0;
+    for (let k = 0; k < 12; k++) {
+      const f = Object.assign({}, fields); bad.forEach(b => delete f[b]);
+      try { const r = await atCreate(table, f); if (r && r.id) return r; }
+      catch (e) {
+        const m = String(e && e.message || '').match(/(?:Unknown field name|Field)\s*:?\s*\\*"([^"\\]+)\\*"/);
+        if (m && m[1] && !bad.has(m[1]) && m[1] in f) { bad.add(m[1]); continue; }
+        if (++busy >= 3) { console.warn('starter: not created', table, fields && (fields.Name || fields['Item name']), e); return null; }
+        await new Promise(r => setTimeout(r, 1200 * busy));
+      }
+    }
+    return null;
+  }
+  async function mqStarterSnapshot(kind) {
+    const shopRec = window._mqShopRecord;
+    const f = shopRec.fields, tok = f['Shop token'];
+    const builtin = new Set(MQ_STARTER_CATS[kind]);
+    const rawCats = mqJsonObj(f['Custom categories'], []);
+    const cats = (Array.isArray(rawCats) ? rawCats : []).filter(c => mqStarterCcOf(kind, c));
+    const ccIds = new Set(cats.map(c => c.id));
+    const li = await atGet(CONFIG.LINE_ITEMS_TABLE, `FIND("${tok}", ARRAYJOIN({Shop token (lookup)}))`);
+    const items = li.filter(r => builtin.has(r.fields['Category']) || ccIds.has(r.fields['Category'])).map(r => ({ id: r.id, fields: mqStarterCopyFields(r.fields) }));
+    let rooms = mqJsonObj(f['Room types'], []); if (!Array.isArray(rooms) || !rooms.length) rooms = defaultRoomTypes();
+    rooms = rooms.filter(r => mqStarterRoomOf(kind, r));
+    const roomIds = new Set(rooms.map(r => r.id));
+    const sp = await atGet(CONFIG.SPECIALTY_TABLE, `FIND("${tok}", ARRAYJOIN({Shop token (lookup)}))`);
+    const specs = sp.filter(r => { const ids = mqRoomIdsOf(r.fields['Visible rooms']); return kind === 'cab' ? (!ids.length || ids.some(id => roomIds.has(id))) : ids.some(id => roomIds.has(id)); })
+      .map(r => ({ id: r.id, fields: mqPick(r.fields, MQ_SPEC_COPY_FIELDS) }));
+    const pfx = [...MQ_STARTER_PHOTO_CATS[kind], ...ccIds].map(c => 'li_' + c + '_');
+    const keyOk = k => pfx.some(p => k.startsWith(p)) || (kind === 'ct' && k.startsWith('addon_')) || specs.some(sx => k === 'spec_' + sx.id || k.startsWith('spec_' + sx.id + '_v'));
+    const subset = field => { const m = mqJsonObj(f[field], {}); const o = {}; Object.keys(m).forEach(k => { if (keyOk(k)) o[k] = m[k]; }); return o; };
+    const sub2 = field => { const m = mqJsonObj(f[field], {}); const o = {}; Object.keys(m).forEach(k => { if (builtin.has(k) || ccIds.has(k)) o[k] = m[k]; }); return o; };
+    const raw = mqJsonObj(f['Hidden widget tabs'], {});
+    const tabs = kind === 'cab' ? { cabQuote: raw.cabQuote, builtinOff: raw.builtinOff } : { ctQuote: raw.ctQuote };
+    const deletedRooms = Array.isArray(raw.deletedRooms) ? raw.deletedRooms : [];
+    const shopFields = {};
+    if (kind === 'cab') ['Island panel styles', 'Island panel install rates'].forEach(k => { if (f[k]) shopFields[k] = f[k]; });
+    const pr = window._mqPricingRecord;
+    const photos = subset('Photos');
+    return {
+      kind, items, cats, rooms, specs, tabs, shopFields, deletedRooms,
+      pricing: pr && pr.fields ? mqStarterCopyFields(pr.fields) : null,
+      photos, hidden: subset('Hidden'), featured: subset('Featured items'),
+      catRooms: sub2('Category rooms'), pickerLabels: sub2('Category picker labels'),
+      meta: { from: f['Shop name'] || '', at: new Date().toLocaleDateString('en-CA'), prices: items.length, steps: cats.length, specs: specs.length, photos: Object.keys(photos).length, rooms: rooms.length },
+    };
+  }
+  async function mqStarterLoad(kind) { try { const r = await mqLibBigLoad('builtin', kind); return r && r.value; } catch (e) { console.warn('starter load', e); return null; } }
+
+  // Shop side: copies the starter in, if the shop has no prices of its own.
+  async function mqStarterApply(kind) {
+    const shopRec = window._mqShopRecord;
+    if (!shopRec) return false;
+    const f = shopRec.fields, tok = f['Shop token'];
+    const ccNow = mqJsonObj(f['Custom categories'], []);
+    if (Array.isArray(ccNow) && ccNow.some(c => mqStarterCcOf(kind, c))) return false;
+    const li = await atGet(CONFIG.LINE_ITEMS_TABLE, `FIND("${tok}", ARRAYJOIN({Shop token (lookup)}))`);
+    if (li.some(r => MQ_STARTER_CORE[kind].includes(r.fields['Category']))) return false;
+    const snap = await mqStarterLoad(kind);
+    if (!snap || !Array.isArray(snap.items) || !snap.items.length) return false;
+    showMsg('mq-shop-msg', `Adding sample ${MQ_STARTER_LABEL[kind]} prices and photos… this takes a few seconds.`);
+    const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const have = new Set(li.map(r => r.fields['Category']));
+    const catMap = {}; MQ_STARTER_CATS[kind].forEach(c => { catMap[c] = c; });
+    (snap.cats || []).forEach(c => { catMap[c.id] = rid('cc_'); });
+    const bad = new Set(), itemMap = {}, created = [];
+    let short = 0;
+    for (const it of snap.items) {
+      const cat = it.fields.Category;
+      if (!catMap[cat]) continue;
+      if (cat === 'zone' && have.has('zone')) continue; // the shop's own travel zones win
+      const fields = Object.assign({}, it.fields, { shop: [shopRec.id], Category: catMap[cat] });
+      const rec = await mqStarterCreate(CONFIG.LINE_ITEMS_TABLE, fields, bad);
+      if (rec && rec.id) { itemMap[it.id] = rec.id; created.push({ id: rec.id, fields }); } else short++;
+    }
+    // Links between options: "only if", "price from", tap-edges sources, linked door styles.
+    const mapList = s => String(s).split(',').map(x => itemMap[x.trim()] || '').filter(Boolean).join(',');
+    for (const r of created) {
+      const upd = {};
+      const c = mqJsonObj(r.fields['Custom pricing'], null);
+      if (c) {
+        let ch = false;
+        if (c.showIf && itemMap[c.showIf]) { c.showIf = itemMap[c.showIf]; ch = true; }
+        if (c.src && itemMap[c.src]) { c.src = itemMap[c.src]; ch = true; }
+        if (c.pctCc && catMap[c.pctCc] && catMap[c.pctCc] !== c.pctCc) { c.pctCc = catMap[c.pctCc]; ch = true; }
+        if (c.edges && typeof c.edges.from === 'string') {
+          const fr = c.edges.from;
+          if (fr.startsWith('cat:') && catMap[fr.slice(4)] && catMap[fr.slice(4)] !== fr.slice(4)) { c.edges.from = 'cat:' + catMap[fr.slice(4)]; ch = true; }
+          if (fr.startsWith('items:')) { c.edges.from = 'items:' + mapList(fr.slice(6)); ch = true; }
+        }
+        if (ch) upd['Custom pricing'] = JSON.stringify(c);
+      }
+      const ld = mqJsonObj(r.fields['Linked door style'], null);
+      if (Array.isArray(ld) && ld.length) upd['Linked door style'] = JSON.stringify(ld.map(x => itemMap[x] || x));
+      if (Object.keys(upd).length) { try { await atUpdate(CONFIG.LINE_ITEMS_TABLE, r.id, upd); } catch (e) { console.warn('starter link', e); } }
+    }
+    // Specialty items: the starter's replace the 4 example cabinet extras.
+    const specMap = {};
+    if ((snap.specs || []).length) {
+      try {
+        const sp = await atGet(CONFIG.SPECIALTY_TABLE, `FIND("${tok}", ARRAYJOIN({Shop token (lookup)}))`);
+        const ex = new Set(DEFAULT_SPECIALTY_ITEMS.map(d => d.name.toLowerCase()));
+        for (const r of sp) if (kind === 'cab' && ex.has(String(r.fields['Item name'] || '').toLowerCase()) && !Number(r.fields['Price'] || 0) && !mqRoomIdsOf(r.fields['Visible rooms']).length) await atDelete(CONFIG.SPECIALTY_TABLE, r.id);
+      } catch (e) { console.warn('starter specs cleanup', e); }
+      for (const sx of snap.specs) {
+        const rec = await mqStarterCreate(CONFIG.SPECIALTY_TABLE, Object.assign({}, sx.fields, { Shop: [shopRec.id] }), new Set());
+        if (rec && rec.id) specMap[sx.id] = rec.id;
+      }
+    }
+    // Shop fields: project types (same ids, so "shows for" links still match), steps, photos.
+    const newKey = k => {
+      for (const old in catMap) if (catMap[old] !== old && k.startsWith('li_' + old + '_')) return 'li_' + catMap[old] + '_' + k.slice(('li_' + old + '_').length);
+      for (const old in specMap) { if (k === 'spec_' + old) return 'spec_' + specMap[old]; if (k.startsWith('spec_' + old + '_v')) return 'spec_' + specMap[old] + k.slice(('spec_' + old).length); }
+      return k.startsWith('spec_') ? null : k;
+    };
+    const merge = (field, src) => { const m = mqJsonObj(f[field], {}); let ch = false; Object.keys(src || {}).forEach(k => { const nk = newKey(k); if (nk && !(nk in m)) { m[nk] = src[k]; ch = true; } }); return ch ? JSON.stringify(m) : null; };
+    const mergeCat = (field, src) => { const m = mqJsonObj(f[field], {}); let ch = false; Object.keys(src || {}).forEach(k => { const nk = catMap[k] || k; if (!(nk in m)) { m[nk] = src[k]; ch = true; } }); return ch ? JSON.stringify(m) : null; };
+    let rooms = window._mqRooms || mqJsonObj(f['Room types'], []); if (!Array.isArray(rooms) || !rooms.length) rooms = defaultRoomTypes();
+    let gone = [];
+    if ((snap.rooms || []).length) {
+      const keep = new Set(snap.rooms.map(r => r.id));
+      // Project types the starter doesn't have stay away (MidasQuote's
+      // defaults would otherwise add them back on the next load).
+      gone = [...rooms.filter(r => mqStarterRoomOf(kind, r)).map(r => r.id), ...(snap.deletedRooms || [])].filter(id => id && !keep.has(id));
+      const others = rooms.filter(r => !mqStarterRoomOf(kind, r));
+      rooms = kind === 'cab' ? [...snap.rooms, ...others] : [...others, ...snap.rooms];
+    }
+    let cats = mqJsonObj(f['Custom categories'], []); if (!Array.isArray(cats)) cats = [];
+    cats = [...cats, ...(snap.cats || []).map(c => {
+      const nc = Object.assign({}, c, { id: catMap[c.id] });
+      if (typeof c.after === 'string' && c.after.startsWith('cc:')) nc.after = catMap[c.after.slice(3)] ? 'cc:' + catMap[c.after.slice(3)] : '';
+      if (c.showIf) nc.showIf = itemMap[c.showIf] || '';
+      return nc;
+    })];
+    const upd = { 'Room types': JSON.stringify(rooms), 'Custom categories': JSON.stringify(cats) };
+    [['Photos', snap.photos], ['Hidden', snap.hidden], ['Featured items', snap.featured]].forEach(([k, src]) => { const v = merge(k, src); if (v) upd[k] = v; });
+    [['Category rooms', snap.catRooms], ['Category picker labels', snap.pickerLabels]].forEach(([k, src]) => { const v = mergeCat(k, src); if (v) upd[k] = v; });
+    Object.keys(snap.shopFields || {}).forEach(k => { if (!f[k]) upd[k] = snap.shopFields[k]; });
+    try { await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, upd); }
+    catch (e) { // a field this base doesn't have yet -- save the rest
+      Object.keys(snap.shopFields || {}).forEach(k => delete upd[k]);
+      await atUpdate(CONFIG.SHOPS_TABLE, shopRec.id, upd);
+    }
+    Object.assign(shopRec.fields, upd);
+    // Measurements / switched-off built-in steps + the "sample prices" note.
+    const raw = mqJsonObj(shopRec.fields['Hidden widget tabs'], {});
+    const tch = { starterNote: Object.assign({}, raw.starterNote || {}, { [kind]: true }) };
+    if (gone.length) tch.deletedRooms = [...new Set([...(Array.isArray(raw.deletedRooms) ? raw.deletedRooms : []), ...gone])];
+    Object.keys(snap.tabs || {}).forEach(k => { if (snap.tabs[k] !== undefined && raw[k] === undefined) tch[k] = snap.tabs[k]; });
+    try { await mqSaveTabsCfg(tch); } catch (e) { console.warn('starter tabs', e); }
+    // Older shop-wide prices (tax, install rates…) the widget still falls back on.
+    if (snap.pricing && !window._mqPricingRecord) {
+      try {
+        const ex = await loadPricing(f['Shop name'] || '');
+        if (!ex) { const pr = await mqStarterCreate(CONFIG.PRICING_TABLE, Object.assign({}, snap.pricing, { Shop: [shopRec.id] }), new Set()); if (pr) window._mqPricingRecord = pr; }
+        else window._mqPricingRecord = ex;
+      } catch (e) { console.warn('starter pricing record', e); }
+    }
+    // Everything redraws from what was just saved.
+    window._mqLineItems = null; window._mqSpecItemsList = null; window._mqSpecRecords = null;
+    if (window._mqLastFetchTimes) Object.keys(window._mqLastFetchTimes).forEach(k => { window._mqLastFetchTimes[k] = 0; });
+    if (window._mqRooms) { window._mqRooms = rooms; try { renderRoomsList(); } catch (e) {} }
+    try { const hc = document.getElementById('mq-pricing-helper-v2'); if (hc && hc.dataset.loaded && window.mqph2Init) window.mqph2Init(shopRec, window._mqPricingRecord); } catch (e) {}
+    try { const specs = await loadSpecialty(tok); if (document.getElementById('mq-spec-list')) renderSpecialty(specs, shopRec); } catch (e) {}
+    mqStarterNoteRender();
+    window._mqStarterShort = short;
+    return true;
+  }
+  window.mqStarterApply = mqStarterApply;
+
+  // "Sample prices" note on the Pricing tab.
+  function mqStarterNoteKinds() {
+    const n = mqJsonObj(((window._mqShopRecord || {}).fields || {})['Hidden widget tabs'], {}).starterNote || {};
+    return ['cab', 'ct'].filter(k => n[k]);
+  }
+  function mqStarterNoteRender() {
+    const host = document.getElementById('mq-pricing-helper-v2');
+    if (!host || !host.parentNode) return;
+    let box = document.getElementById('mq-starter-note');
+    const kinds = mqStarterNoteKinds();
+    if (!kinds.length) { if (box) box.remove(); return; }
+    if (!box) { box = document.createElement('div'); box.id = 'mq-starter-note'; }
+    // Right under the page title, above the "Show only…" filter and video.
+    const anchor = (host.parentNode && host.parentNode.querySelector(':scope > .mq-pricing-intro')) || host;
+    if (box.nextElementSibling !== anchor) anchor.parentNode.insertBefore(box, anchor);
+    const what = kinds.map(k => MQ_STARTER_LABEL[k]).join(' and ');
+    box.style.cssText = 'display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#fffbeb;border:1.5px solid #fcd34d;border-radius:12px;padding:14px 16px;margin:0 0 16px;font-size:14.5px;color:#78350f;line-height:1.5';
+    box.innerHTML = `<span style="font-size:22px">👋</span><div style="flex:1;min-width:240px"><strong>These are sample ${what} prices</strong> to get you started. Change them to what you charge before you share your quote.</div><button type="button" class="mq-btn mq-btn-sm" onclick="mqStarterNoteDone()" style="background:#fff;border-color:#f59e0b;color:#78350f;font-weight:600">✓ I’ve changed them</button>`;
+  }
+  window.mqStarterNoteRender = mqStarterNoteRender;
+  window.mqStarterNoteDone = async function () {
+    const b = document.getElementById('mq-starter-note'); if (b) b.remove();
+    if (!mqStarterNoteKinds().length) return;
+    try { await mqSaveTabsCfg({ starterNote: null }); } catch (e) { console.warn('starter note', e); }
+  };
+  // Changing a price on the Pricing tab clears the note by itself.
+  (function () {
+    const api = window.mqDashApi; if (!api || api._mqStarterWrapped) return;
+    const up = api.atUpdate;
+    const priceKeys = ['Rate', 'Price', 'Install rate', 'Minimum price', 'Install price', 'Install minimum price', 'Countertop removal rate'];
+    api.atUpdate = async function (table, id, fields) {
+      const r = await up.apply(this, arguments);
+      try { if (table === CONFIG.LINE_ITEMS_TABLE && fields && priceKeys.some(k => k in fields) && mqStarterNoteKinds().length) window.mqStarterNoteDone(); } catch (e) {}
+      return r;
+    };
+    api._mqStarterWrapped = true;
+  })();
+
+  // Admin (Templates → Business types & starter packs).
+  async function mqStarterAdminHtml() {
+    const row = async kind => {
+      const s = await mqStarterLoad(kind);
+      const m = s && s.meta;
+      const icon = kind === 'cab' ? '🪵' : '🪨', name = kind === 'cab' ? 'Cabinetry' : 'Countertops';
+      return `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px dashed #e5e7eb">
+        <span style="font-size:20px">${icon}</span>
+        <div style="flex:1;min-width:220px"><div style="font-size:13.5px;font-weight:700;color:#111">${name}</div>
+        <div style="font-size:12px;color:${m ? '#15803d' : '#6b7280'}">${m ? `Starter saved ${mqEscHtml(m.at || '')} from "${mqEscHtml(m.from || '')}": ${m.prices} prices, ${m.photos} photos, ${m.steps} steps, ${m.specs} specialty items, ${m.rooms} project types` : 'No starter yet — new shops start with empty prices.'}</div></div>
+        <button type="button" class="mq-btn mq-btn-sm mq-btn-primary" onclick="mqStarterSave('${kind}')">${m ? 'Update from this shop' : 'Save this shop as the starter'}</button>
+        ${m ? `<button type="button" class="mq-btn mq-btn-sm mq-btn-danger" onclick="mqStarterRemove('${kind}')">Remove</button>` : ''}
+      </div>`;
+    };
+    return `<div id="mq-starter-admin" style="border:1.5px solid #e2bf63;background:#fffdf7;border-radius:10px;padding:10px 12px;margin-bottom:14px">
+      <div style="font-size:13.5px;font-weight:800;color:#111">⭐ Starter pricing for Cabinets &amp; Countertops</div>
+      <div style="font-size:12px;color:#6b7280;line-height:1.5;margin:2px 0 6px">Saves <strong>this shop’s</strong> prices, photos, custom steps, specialty items and project type pictures. A shop that ticks Cabinetry or Countertops with no prices of its own yet gets a copy, with a “sample prices” note on Pricing. Shops that already have prices are never changed.</div>
+      ${await row('cab')}${await row('ct')}
+    </div>`;
+  }
+  window.mqStarterAdminRender = async function () {
+    const box = document.getElementById('mq-trades-admin');
+    if (!box || !window._mqIsAdminShop) return;
+    let html = '';
+    try { html = await mqStarterAdminHtml(); } catch (e) { html = `<div id="mq-starter-admin" style="font-size:12px;color:#b91c1c">Couldn’t load the starter pricing: ${mqEscHtml(String(e.message || e))}</div>`; }
+    const old = document.getElementById('mq-starter-admin');
+    if (old) old.outerHTML = html; else box.insertAdjacentHTML('afterbegin', html);
+  };
+  window.mqStarterSave = async function (kind) {
+    const name = kind === 'cab' ? 'cabinet' : 'countertop';
+    if (!confirm(`Save this shop's ${name} prices, photos, steps, specialty items and project type pictures as the starter for new shops?\n\nShops that already have ${name} prices aren't changed.`)) return;
+    showMsg('mq-templates-msg', 'Saving starter pricing…');
+    try {
+      const snap = await mqStarterSnapshot(kind);
+      if (!snap.items.some(it => MQ_STARTER_CORE[kind].includes(it.fields.Category))) { showMsg('mq-templates-msg', `This shop has no ${name} prices yet — set them up on Pricing first.`, 'error'); return; }
+      await mqLibBigSave('builtin', kind, snap);
+      showMsg('mq-templates-msg', `✓ ${kind === 'cab' ? 'Cabinetry' : 'Countertops'} starter saved: ${snap.meta.prices} prices, ${snap.meta.photos} photos, ${snap.meta.steps} steps, ${snap.meta.specs} specialty items.`);
+      window.mqStarterAdminRender();
+    } catch (e) { showMsg('mq-templates-msg', 'Couldn’t save the starter: ' + String(e.message || e), 'error'); }
+  };
+  window.mqStarterRemove = async function (kind) {
+    if (!confirm(`Remove the ${kind === 'cab' ? 'Cabinetry' : 'Countertops'} starter? New shops will start with empty prices again. Shops that already got it keep their copy.`)) return;
+    try {
+      const vs = await mqLibBigVersions('builtin', kind);
+      for (const x of vs) for (const id of x.ids) await mqLibDelete(id);
+      showMsg('mq-templates-msg', '✓ Starter removed.');
+      window.mqStarterAdminRender();
+    } catch (e) { showMsg('mq-templates-msg', 'Couldn’t remove it: ' + String(e.message || e), 'error'); }
+  };
+
   // ── Restore missing options from the starter pack (Nov 2026) ──
   // For a quote that came from a starter pack: puts back any option a step
   // is missing (matched by step name, in order, and option name), with its
@@ -15777,6 +16069,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     if (!box) return;
     await mqLoadTradeCatalog(true);
     if ((window._mqTradeCatalog || []).some(t => t && t.pack)) await mqTradeMovePacks();
+    setTimeout(() => { try { window.mqStarterAdminRender(); } catch (e) {} }, 0);
     const esc = mqEscHtml;
     const myQts = mqQuoteTypesOf((window._mqShopRecord || {}).fields || {});
     const editing = window._mqTradeEditing || '';
@@ -26843,6 +27136,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       // still read pricing-helper-v2.js's own cached (and possibly stale)
       // shopRecord instead of whatever window._mqShopRecord currently is.
       mqApplyEstimatorTabScopeToPricing();
+      try { mqStarterNoteRender(); } catch (e) {}
       if (window._mqShopRecord && !window._mqShopRecord.fields['Pricing tips popup seen']) {
         window.mqShowPricingTipsModal();
       }
