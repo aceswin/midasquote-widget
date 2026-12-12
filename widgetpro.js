@@ -10286,6 +10286,20 @@
         const cab = calcCabinet('b'), ct = calcCountertop('b');
         est = { projectType: 'Cabinets + Countertops', lines: [...cab.lines.filter(l=>!l.bold), ...ct.lines.filter(l=>!l.bold)], total: cab.total + ct.total };
       }
+      // Dec 12 (Jordan): every section of the quote goes on the proposal --
+      // the other project types / quote types already in the basket, then
+      // the one on screen -- each under its own header.
+      const cart = (window._mqQuoteCart || []).filter(e => e && (e.total || 0) > 0 && (e.lines || []).length);
+      if (cart.length) {
+        const clean = ls => (ls || []).filter(l => l && !l.bold && !l.header && !l.head);
+        const secs = cart.map(e => ({ label: e.label || 'Section', lines: clean(e.lines), total: e.total || 0 }));
+        if (est.lines.length && est.total > 0) secs.push({ label: est.projectType, lines: clean(est.lines), total: est.total });
+        est = {
+          projectType: secs.map(x => x.label).join(' + '),
+          lines: secs.flatMap(x => [{ head: true, label: x.label }, ...x.lines]),
+          total: secs.reduce((t, x) => t + x.total, 0),
+        };
+      }
       if (!est.lines.length || !(est.total > 0)) { alert('Add some measurements or selections first — the proposal is built from the live quote.'); return; }
       window._mqLastEstimate = Object.assign(window._mqLastEstimate || {}, { [prefix]: est });
       window.mqOpenProposalModal(prefix);
@@ -11712,7 +11726,7 @@
         // / mqGenerateProposal) — filtering here too means a future producer
         // of _mqLastEstimate that forgets the filter can't silently double
         // every quote's subtotal on the generated proposal again.
-        lines: est.lines.filter(l => !l.bold).map(l => ({ label: l.label, cost: l.cost })),
+        lines: est.lines.filter(l => !l.bold).map(l => l.head ? { head: true, label: l.label } : { label: l.label, cost: l.cost }),
         photos: [],
       };
       // Reopened from My Proposals: same customer/job/template, and saving
