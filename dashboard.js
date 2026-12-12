@@ -15681,15 +15681,22 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     if (!Array.isArray(rooms) || !rooms.length) rooms = defaultRoomTypes();
     return rooms.filter(r => r && r.id);
   }
+  // Only the project types the shop actually offers (Dec 11, Jordan: a glass
+  // shop was listing the standard cabinet project types it doesn't use).
+  function mqmaShownRooms(s) {
+    let biz = { cab: true, ct: true }; try { biz = mqBizOf(s.fields); } catch (e) {}
+    const qts = {}; mqQuoteTypesOf(s.fields).forEach(q => { qts[q.id] = q; });
+    return mqmaRooms(s).filter(r => r.forQt ? (qts[r.forQt] && !qts[r.forQt].offByTrade && !qts[r.forQt].packEdit) : r.forCountertops ? biz.ct : biz.cab);
+  }
   function mqMeasAdminDraw() {
     const list = document.getElementById('mqma-list'); if (!list) return;
     const shops = window._mqmaShops || [];
     const e = mqEscHtml;
     if (!shops.length) { list.innerHTML = '<div style="font-size:13px;color:#6b7280">No shops found.</div>'; return; }
     list.innerHTML = shops.map(s => {
-      const rooms = mqmaRooms(s);
+      const rooms = mqmaShownRooms(s);
       const qts = {}; mqQuoteTypesOf(s.fields).forEach(q => { qts[q.id] = q.name; });
-      const groupOf = r => r.forQt ? '🗂️ ' + (qts[r.forQt] || 'Quote type') : r.forCountertops ? '🪨 Countertops' : '🪵 Cabinets';
+      const groupOf = r => r.forQt ? (qts[r.forQt] || 'Quote type') : r.forCountertops ? 'Countertops' : 'Cabinets';
       const open = window._mqmaOpen.has(s.id);
       const ticked = rooms.filter(r => window._mqmaTick.has(s.id + '|' + r.id)).length;
       let body = '';
@@ -15705,7 +15712,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
                 <button type="button" class="mq-btn mq-btn-sm mq-btn-danger" style="padding:2px 8px" title="Remove" onclick="mqMeasAdminRemove('${s.id}','${e(r.id)}',${i})">✕</button>
                 <button type="button" class="mq-btn mq-btn-sm" style="padding:2px 8px;${i === sh.list.length - 1 ? 'opacity:.25;pointer-events:none' : ''}" ${i === sh.list.length - 1 ? 'disabled' : ''} title="Move right" onclick="mqMeasAdminMove('${s.id}','${e(r.id)}',${i},1)">▶</button>
               </div></div>`).join('');
-          const tag = sh.from === 'default' && sh.list.length ? '<span style="font-size:10.5px;font-weight:700;color:#6b7280;background:#f3f4f6;border-radius:999px;padding:1px 7px">MidasQuote standard</span>' : sh.from === 'pack' ? '<span style="font-size:10.5px;font-weight:700;color:#8a6510;background:#fbf3df;border-radius:999px;padding:1px 7px">starter pack</span>' : '';
+          const tag = sh.from === 'default' && sh.list.length ? '<span style="font-size:10.5px;font-weight:700;color:#6b7280;background:#f3f4f6;border-radius:999px;padding:1px 7px;white-space:nowrap">MidasQuote standard</span>' : sh.from === 'pack' ? '<span style="font-size:10.5px;font-weight:700;color:#8a6510;background:#fbf3df;border-radius:999px;padding:1px 7px">starter pack</span>' : '';
           return head + `<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid #f3f4f6;${r.active === false ? 'opacity:.55' : ''}">
             <input type="checkbox" ${window._mqmaTick.has(key) ? 'checked' : ''} onchange="mqMeasAdminTick('${s.id}','${e(r.id)}',this.checked)" style="width:17px;height:17px;margin-top:3px;flex-shrink:0"/>
             <div style="width:150px;flex-shrink:0;font-size:13px;font-weight:600;color:#111">${e(r.name || r.id)} ${tag}${r.active === false ? '<div style="font-size:11px;font-weight:400;color:#6b7280">switched off</div>' : ''}${r.hideMeasureGuide ? '<div style="font-size:11px;font-weight:600;color:#b45309">guide hidden on this one</div>' : ''}</div>
@@ -15713,12 +15720,12 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
               <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">${tiles || '<span style="font-size:12px;color:#9ca3af;padding:6px 0">No pictures or videos</span>'}</div>
               <div style="display:flex;gap:6px;margin-top:4px"><input id="mqma-add-${s.id}-${e(r.id)}" placeholder="+ add a picture or video link" style="font-size:12px;padding:5px 8px;border:1px solid #d1d5db;border-radius:6px;flex:1;max-width:360px" onkeydown="if(event.key==='Enter')mqMeasAdminAddOne('${s.id}','${e(r.id)}')"/><button type="button" class="mq-btn mq-btn-sm" onclick="mqMeasAdminAddOne('${s.id}','${e(r.id)}')">Add</button></div>
             </div></div>`;
-        }).join('');
+        }).join('') || '<div style="font-size:12.5px;color:#6b7280;padding:8px 0 2px">No project types switched on for what this shop offers.</div>';
       }
       return `<div style="border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff">
         <div style="display:flex;align-items:center;gap:10px;cursor:pointer" onclick="mqMeasAdminToggle('${s.id}')">
           <span style="display:inline-block;transition:transform .15s;transform:rotate(${open ? 90 : 0}deg);color:#6b7280">▶</span>
-          <div style="flex:1;font-size:14px;font-weight:700;color:#111">${e(s.fields['Shop name'])}${s.fields['Plan'] === 'Demo' ? ' <span style="font-size:11px;font-weight:700;color:#b45309;background:#fef3c7;border-radius:999px;padding:1px 8px" title="The free Demo plan only shows MidasQuote’s standard / starter-pack pictures, not ones saved here">Free Demo plan — saved pictures &amp; videos won’t show</span>' : ''} <span style="font-size:12px;font-weight:400;color:#6b7280">· ${rooms.length} project types${ticked ? ` · <b style="color:#b45309">${ticked} ticked</b>` : ''}</span></div>
+          <div style="flex:1;font-size:14px;font-weight:700;color:#111">${e(s.fields['Shop name'])}${s.fields['Plan'] === 'Demo' ? ' <span style="font-size:11px;font-weight:700;color:#b45309;background:#fef3c7;border-radius:999px;padding:1px 8px" title="The free Demo plan only shows MidasQuote’s standard / starter-pack pictures, not ones saved here">Free Demo plan — saved pictures &amp; videos won’t show</span>' : ''} <span style="font-size:12px;font-weight:400;color:#6b7280">· ${rooms.length} project type${rooms.length === 1 ? "" : "s"}${ticked ? ` · <b style="color:#b45309">${ticked} ticked</b>` : ''}</span></div>
           <button type="button" class="mq-btn mq-btn-sm" onclick="event.stopPropagation();mqMeasAdminTickShop('${s.id}')">Tick all in shop</button>
         </div>${body}</div>`;
     }).join('');
@@ -15726,11 +15733,11 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
   }
   window.mqMeasAdminToggle = id => { const o = window._mqmaOpen; o.has(id) ? o.delete(id) : o.add(id); mqMeasAdminDraw(); };
   window.mqMeasAdminTick = (sid, rid, on) => { const k = sid + '|' + rid; on ? window._mqmaTick.add(k) : window._mqmaTick.delete(k); mqMeasAdminDraw(); };
-  window.mqMeasAdminTickShop = sid => { const s = (window._mqmaShops || []).find(x => x.id === sid); if (!s) return; const rs = mqmaRooms(s); const all = rs.every(r => window._mqmaTick.has(sid + '|' + r.id)); rs.forEach(r => all ? window._mqmaTick.delete(sid + '|' + r.id) : window._mqmaTick.add(sid + '|' + r.id)); mqMeasAdminDraw(); };
-  window.mqMeasAdminTickAll = on => { (window._mqmaShops || []).forEach(s => mqmaRooms(s).forEach(r => on ? window._mqmaTick.add(s.id + '|' + r.id) : window._mqmaTick.delete(s.id + '|' + r.id))); mqMeasAdminDraw(); };
+  window.mqMeasAdminTickShop = sid => { const s = (window._mqmaShops || []).find(x => x.id === sid); if (!s) return; const rs = mqmaShownRooms(s); const all = rs.every(r => window._mqmaTick.has(sid + '|' + r.id)); rs.forEach(r => all ? window._mqmaTick.delete(sid + '|' + r.id) : window._mqmaTick.add(sid + '|' + r.id)); mqMeasAdminDraw(); };
+  window.mqMeasAdminTickAll = on => { (window._mqmaShops || []).forEach(s => mqmaShownRooms(s).forEach(r => on ? window._mqmaTick.add(s.id + '|' + r.id) : window._mqmaTick.delete(s.id + '|' + r.id))); mqMeasAdminDraw(); };
   window.mqMeasAdminTickName = () => {
     const q = ((document.getElementById('mqma-tickname') || {}).value || '').trim().toLowerCase(); if (!q) return;
-    let n = 0; (window._mqmaShops || []).forEach(s => mqmaRooms(s).forEach(r => { if (String(r.name || '').toLowerCase().includes(q)) { window._mqmaTick.add(s.id + '|' + r.id); window._mqmaOpen.add(s.id); n++; } }));
+    let n = 0; (window._mqmaShops || []).forEach(s => mqmaShownRooms(s).forEach(r => { if (String(r.name || '').toLowerCase().includes(q)) { window._mqmaTick.add(s.id + '|' + r.id); window._mqmaOpen.add(s.id); n++; } }));
     showMsg('mq-templates-msg', n ? `✓ Ticked ${n} project type${n === 1 ? '' : 's'} named “${q}”.` : `No project types named “${q}”.`, n ? undefined : 'error');
     mqMeasAdminDraw();
   };
