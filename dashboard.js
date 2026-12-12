@@ -3967,6 +3967,11 @@ ${W} .mqs2-fhead{position:static}
               <div id="mq-trades-admin"><div class="mq-loading">Loading...</div></div>
             </div>
             <div class="mq-card" style="margin-bottom:1.5rem">
+              <div class="mq-card-title">📏 How to measure — every shop</div>
+              <p style="font-size:13px;color:#6b7280;margin-bottom:1rem">See each shop’s how-to-measure pictures and videos for every project type. Add your video to many project types at once, and move or remove pictures. Changes show on that shop’s widget straight away.</p>
+              <div id="mq-meas-admin"><div class="mq-loading">Loading...</div></div>
+            </div>
+            <div class="mq-card" style="margin-bottom:1.5rem">
               <div class="mq-card-title">🧩 Premade steps</div>
               <p style="font-size:13px;color:#6b7280;margin-bottom:1rem">Ready-made priced steps (like “Paint finish” or “Number of coats”) that any shop can drop into one of its quotes from <strong>Pricing → 🧩 Premade steps</strong>. Build the step in this shop on the Pricing tab, then save it here. Saving again updates it; shops that already added it keep their copy.</p>
               <div id="mq-steplib-admin"><div class="mq-loading">Loading...</div></div>
@@ -15599,6 +15604,190 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
   }
   window.mqApplyTradePack = mqApplyTradePack;
 
+  // ── Admin: how-to-measure pictures & videos across shops (Dec 11, Jordan) ──
+  // "give me a spot in admin where i can see the how to measure images for
+  // each shop and its project types and can add in also the how to measure
+  // video and arrange their images and video as i see needed". Each project
+  // type's guide is its measureImage + measureImages (a video link is just
+  // one more entry -- the widget already plays YouTube/Vimeo/Loom/mp4).
+  const MQMA_WIDGET_DEFAULT_KEYS = ['kitchen', 'bathroom', 'laundry', 'garage', 'commercial', 'other'];
+  function mqmaDefaults(r) {
+    if (!r) return [];
+    if (r.forCountertops) return mqDefaultMeasureImageUrlsFor(r.id, r.name, true);
+    const id = String(r.id || '').toLowerCase(), nm = String(r.name || '').toLowerCase();
+    for (const k of ['refacing', 'repainting', 'restaining']) if (id === k || nm.includes(k)) return ['https://aceswin.github.io/midasquote-widget/measure-guides/' + k + '.jpg'];
+    if (MQMA_WIDGET_DEFAULT_KEYS.includes(id) || MQMA_WIDGET_DEFAULT_KEYS.some(k => k !== 'other' && nm.includes(k))) return mqDefaultMeasureImageUrlsFor(r.id, r.name, false);
+    return [];
+  }
+  // What the widget shows for this project type right now, and where it comes from.
+  function mqmaShown(r) {
+    const own = [r.measureImage, ...(Array.isArray(r.measureImages) ? r.measureImages : [])].map(u => String(u || '').trim()).filter(Boolean);
+    if (own.length) return { list: own, from: 'own' };
+    const pack = Array.isArray(r.packMeasure) ? r.packMeasure.map(u => String(u || '').trim()).filter(Boolean) : [];
+    if (pack.length) return { list: pack, from: 'pack' };
+    return { list: r.forQt ? [] : mqmaDefaults(r), from: 'default' };
+  }
+  function mqmaThumb(u) {
+    const e = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const yt = String(u).match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/i);
+    if (yt) return `<div style="position:relative;width:100%;height:100%"><img src="https://img.youtube.com/vi/${yt[1]}/mqdefault.jpg" style="width:100%;height:100%;object-fit:cover"/><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;text-shadow:0 1px 4px rgba(0,0,0,.6)">▶️</span></div>`;
+    if (mqIsVideoUrl(u)) return `<div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#111;color:#fff;font-size:10px;gap:2px"><span style="font-size:22px">🎥</span>${e((String(u).match(/\/\/(?:www\.)?([^/]+)/) || [])[1] || 'video')}</div>`;
+    return `<img src="${e(u)}" style="width:100%;height:100%;object-fit:cover" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'⚠️ broken',style:'font-size:11px;color:#b91c1c'}))"/>`;
+  }
+  window.mqMeasAdminRender = function () {
+    const box = document.getElementById('mq-meas-admin');
+    if (!box || box.dataset.ready) return;
+    box.dataset.ready = '1';
+    box.setAttribute('data-mq-nodirty', '1'); box.setAttribute('data-mq-autosave', '1'); // saves itself -- not part of "Save all changes"
+    const inp = 'font-size:13px;padding:7px 10px;border:1px solid #d1d5db;border-radius:8px;font-family:inherit';
+    box.innerHTML = `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+        <input id="mqma-q" placeholder="Shop name has… (blank = every shop)" style="${inp};flex:1;min-width:220px" onkeydown="if(event.key==='Enter')mqMeasAdminLoad()"/>
+        <button type="button" class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqMeasAdminLoad()">Show shops</button>
+      </div>
+      <div id="mqma-bulk" style="display:none;background:#fffbeb;border:1.5px solid #fcd34d;border-radius:10px;padding:12px;margin-bottom:12px">
+        <div style="font-size:13px;font-weight:700;color:#78350f;margin-bottom:6px">➕ Add a video or picture to many project types at once</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input id="mqma-url" placeholder="Paste a YouTube / Vimeo / Loom link or a picture link" style="${inp};flex:1;min-width:260px"/>
+          <select id="mqma-pos" style="${inp}"><option value="first">Put it first</option><option value="last">Put it last</option></select>
+          <button type="button" class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqMeasAdminBulk()">Add to ticked (<span id="mqma-n">0</span>)</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:12px;color:#78350f">
+          Tick: <input id="mqma-tickname" placeholder="every project type named…" style="${inp};padding:5px 8px;font-size:12px;width:200px" onkeydown="if(event.key==='Enter')mqMeasAdminTickName()"/>
+          <button type="button" class="mq-btn mq-btn-sm" onclick="mqMeasAdminTickName()">Tick</button>
+          <button type="button" class="mq-btn mq-btn-sm" onclick="mqMeasAdminTickAll(true)">Tick all</button>
+          <button type="button" class="mq-btn mq-btn-sm" onclick="mqMeasAdminTickAll(false)">Untick all</button>
+        </div>
+        <div style="font-size:11.5px;color:#92400e;margin-top:6px">Adding to a project type that still shows MidasQuote’s standard pictures keeps those pictures and adds yours next to them.</div>
+      </div>
+      <div id="mqma-list"></div>`;
+  };
+  window.mqMeasAdminLoad = async function () {
+    const list = document.getElementById('mqma-list'); if (!list) return;
+    const q = ((document.getElementById('mqma-q') || {}).value || '').trim();
+    list.innerHTML = '<div class="mq-loading">Loading shops…</div>';
+    try {
+      const esc2 = v => String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+      const shops = await atGet(CONFIG.SHOPS_TABLE, q ? `AND({Shop name} != "${MASTER_TEMPLATE_SHOP_NAME}", FIND(LOWER("${esc2(q)}"), LOWER({Shop name})))` : `{Shop name} != "${MASTER_TEMPLATE_SHOP_NAME}"`);
+      window._mqmaShops = (shops || []).filter(s => s && s.fields && s.fields['Shop name']).sort((a, b) => String(a.fields['Shop name']).localeCompare(String(b.fields['Shop name'])));
+      window._mqmaTick = new Set();
+      window._mqmaOpen = window._mqmaOpen || new Set();
+      document.getElementById('mqma-bulk').style.display = window._mqmaShops.length ? '' : 'none';
+      mqMeasAdminDraw();
+    } catch (e) { list.innerHTML = `<div style="color:#b91c1c;font-size:13px">Couldn’t load shops: ${mqEscHtml(String(e.message || e))}</div>`; }
+  };
+  function mqmaRooms(s) {
+    let rooms = mqJsonObj(s.fields['Room types'], []);
+    if (!Array.isArray(rooms) || !rooms.length) rooms = defaultRoomTypes();
+    return rooms.filter(r => r && r.id);
+  }
+  function mqMeasAdminDraw() {
+    const list = document.getElementById('mqma-list'); if (!list) return;
+    const shops = window._mqmaShops || [];
+    const e = mqEscHtml;
+    if (!shops.length) { list.innerHTML = '<div style="font-size:13px;color:#6b7280">No shops found.</div>'; return; }
+    list.innerHTML = shops.map(s => {
+      const rooms = mqmaRooms(s);
+      const qts = {}; mqQuoteTypesOf(s.fields).forEach(q => { qts[q.id] = q.name; });
+      const groupOf = r => r.forQt ? '🗂️ ' + (qts[r.forQt] || 'Quote type') : r.forCountertops ? '🪨 Countertops' : '🪵 Cabinets';
+      const open = window._mqmaOpen.has(s.id);
+      const ticked = rooms.filter(r => window._mqmaTick.has(s.id + '|' + r.id)).length;
+      let body = '';
+      if (open) {
+        let last = '';
+        body = rooms.map(r => {
+          const g = groupOf(r); const head = g !== last ? `<div style="font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#6b7280;margin:12px 0 4px">${e(g)}</div>` : ''; last = g;
+          const sh = mqmaShown(r); const key = s.id + '|' + r.id;
+          const tiles = sh.list.map((u, i) => `<div style="flex:0 0 auto;width:116px">
+              <div style="width:116px;height:78px;border-radius:8px;overflow:hidden;background:#f3f4f6;border:1px solid #e5e7eb;cursor:pointer" title="${e(u)}" onclick="window.open('${e(u).replace(/'/g, '%27')}','_blank')">${mqmaThumb(u)}</div>
+              <div style="display:flex;justify-content:space-between;margin-top:3px">
+                <button type="button" class="mq-btn mq-btn-sm" style="padding:2px 8px;${i === 0 ? 'opacity:.25;pointer-events:none' : ''}" ${i === 0 ? 'disabled' : ''} title="Move left" onclick="mqMeasAdminMove('${s.id}','${e(r.id)}',${i},-1)">◀</button>
+                <button type="button" class="mq-btn mq-btn-sm mq-btn-danger" style="padding:2px 8px" title="Remove" onclick="mqMeasAdminRemove('${s.id}','${e(r.id)}',${i})">✕</button>
+                <button type="button" class="mq-btn mq-btn-sm" style="padding:2px 8px;${i === sh.list.length - 1 ? 'opacity:.25;pointer-events:none' : ''}" ${i === sh.list.length - 1 ? 'disabled' : ''} title="Move right" onclick="mqMeasAdminMove('${s.id}','${e(r.id)}',${i},1)">▶</button>
+              </div></div>`).join('');
+          const tag = sh.from === 'default' && sh.list.length ? '<span style="font-size:10.5px;font-weight:700;color:#6b7280;background:#f3f4f6;border-radius:999px;padding:1px 7px">MidasQuote standard</span>' : sh.from === 'pack' ? '<span style="font-size:10.5px;font-weight:700;color:#8a6510;background:#fbf3df;border-radius:999px;padding:1px 7px">starter pack</span>' : '';
+          return head + `<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid #f3f4f6;${r.active === false ? 'opacity:.55' : ''}">
+            <input type="checkbox" ${window._mqmaTick.has(key) ? 'checked' : ''} onchange="mqMeasAdminTick('${s.id}','${e(r.id)}',this.checked)" style="width:17px;height:17px;margin-top:3px;flex-shrink:0"/>
+            <div style="width:150px;flex-shrink:0;font-size:13px;font-weight:600;color:#111">${e(r.name || r.id)} ${tag}${r.active === false ? '<div style="font-size:11px;font-weight:400;color:#6b7280">switched off</div>' : ''}${r.hideMeasureGuide ? '<div style="font-size:11px;font-weight:600;color:#b45309">guide hidden on this one</div>' : ''}</div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">${tiles || '<span style="font-size:12px;color:#9ca3af;padding:6px 0">No pictures or videos</span>'}</div>
+              <div style="display:flex;gap:6px;margin-top:4px"><input id="mqma-add-${s.id}-${e(r.id)}" placeholder="+ add a picture or video link" style="font-size:12px;padding:5px 8px;border:1px solid #d1d5db;border-radius:6px;flex:1;max-width:360px" onkeydown="if(event.key==='Enter')mqMeasAdminAddOne('${s.id}','${e(r.id)}')"/><button type="button" class="mq-btn mq-btn-sm" onclick="mqMeasAdminAddOne('${s.id}','${e(r.id)}')">Add</button></div>
+            </div></div>`;
+        }).join('');
+      }
+      return `<div style="border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff">
+        <div style="display:flex;align-items:center;gap:10px;cursor:pointer" onclick="mqMeasAdminToggle('${s.id}')">
+          <span style="display:inline-block;transition:transform .15s;transform:rotate(${open ? 90 : 0}deg);color:#6b7280">▶</span>
+          <div style="flex:1;font-size:14px;font-weight:700;color:#111">${e(s.fields['Shop name'])}${s.fields['Plan'] === 'Demo' ? ' <span style="font-size:11px;font-weight:700;color:#b45309;background:#fef3c7;border-radius:999px;padding:1px 8px" title="The free Demo plan only shows MidasQuote’s standard / starter-pack pictures, not ones saved here">Free Demo plan — saved pictures &amp; videos won’t show</span>' : ''} <span style="font-size:12px;font-weight:400;color:#6b7280">· ${rooms.length} project types${ticked ? ` · <b style="color:#b45309">${ticked} ticked</b>` : ''}</span></div>
+          <button type="button" class="mq-btn mq-btn-sm" onclick="event.stopPropagation();mqMeasAdminTickShop('${s.id}')">Tick all in shop</button>
+        </div>${body}</div>`;
+    }).join('');
+    const n = document.getElementById('mqma-n'); if (n) n.textContent = window._mqmaTick.size;
+  }
+  window.mqMeasAdminToggle = id => { const o = window._mqmaOpen; o.has(id) ? o.delete(id) : o.add(id); mqMeasAdminDraw(); };
+  window.mqMeasAdminTick = (sid, rid, on) => { const k = sid + '|' + rid; on ? window._mqmaTick.add(k) : window._mqmaTick.delete(k); mqMeasAdminDraw(); };
+  window.mqMeasAdminTickShop = sid => { const s = (window._mqmaShops || []).find(x => x.id === sid); if (!s) return; const rs = mqmaRooms(s); const all = rs.every(r => window._mqmaTick.has(sid + '|' + r.id)); rs.forEach(r => all ? window._mqmaTick.delete(sid + '|' + r.id) : window._mqmaTick.add(sid + '|' + r.id)); mqMeasAdminDraw(); };
+  window.mqMeasAdminTickAll = on => { (window._mqmaShops || []).forEach(s => mqmaRooms(s).forEach(r => on ? window._mqmaTick.add(s.id + '|' + r.id) : window._mqmaTick.delete(s.id + '|' + r.id))); mqMeasAdminDraw(); };
+  window.mqMeasAdminTickName = () => {
+    const q = ((document.getElementById('mqma-tickname') || {}).value || '').trim().toLowerCase(); if (!q) return;
+    let n = 0; (window._mqmaShops || []).forEach(s => mqmaRooms(s).forEach(r => { if (String(r.name || '').toLowerCase().includes(q)) { window._mqmaTick.add(s.id + '|' + r.id); window._mqmaOpen.add(s.id); n++; } }));
+    showMsg('mq-templates-msg', n ? `✓ Ticked ${n} project type${n === 1 ? '' : 's'} named “${q}”.` : `No project types named “${q}”.`, n ? undefined : 'error');
+    mqMeasAdminDraw();
+  };
+  // Saves one shop's project types with new guide lists ({roomId: [urls]}).
+  async function mqmaSave(sid, lists) {
+    const s = (window._mqmaShops || []).find(x => x.id === sid); if (!s) return false;
+    // Fresh copy first, so a change the shop just made isn't overwritten.
+    try { const fr = await atGet(CONFIG.SHOPS_TABLE, `RECORD_ID() = "${sid}"`); if (fr && fr[0]) s.fields = fr[0].fields; } catch (e) {}
+    const rooms = mqmaRooms(s).map(r => {
+      if (!(r.id in lists)) return r;
+      const l = lists[r.id].map(u => String(u || '').trim()).filter(Boolean);
+      return Object.assign({}, r, { measureImage: l[0] || '', measureImages: l.slice(1) });
+    });
+    const json = JSON.stringify(rooms);
+    await atUpdate(CONFIG.SHOPS_TABLE, sid, { 'Room types': json });
+    s.fields['Room types'] = json;
+    // Your own shop: the Project types page updates too.
+    if (window._mqShopRecord && window._mqShopRecord.id === sid) { window._mqShopRecord.fields['Room types'] = json; if (window._mqRooms) { window._mqRooms = rooms; try { renderRoomsList(); } catch (e) {} } }
+    return true;
+  }
+  const mqmaRoom = (sid, rid) => { const s = (window._mqmaShops || []).find(x => x.id === sid); return s ? mqmaRooms(s).find(r => r.id === rid) : null; };
+  async function mqmaEdit(sid, rid, fn, okMsg) {
+    const r = mqmaRoom(sid, rid); if (!r) return;
+    const l = mqmaShown(r).list.slice();
+    fn(l);
+    try { await mqmaSave(sid, { [rid]: l }); showMsg('mq-templates-msg', okMsg || '✓ Saved.'); }
+    catch (e) { showMsg('mq-templates-msg', 'Couldn’t save: ' + String(e.message || e), 'error'); }
+    mqMeasAdminDraw();
+  }
+  window.mqMeasAdminMove = (sid, rid, i, d) => mqmaEdit(sid, rid, l => { const j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; }, '✓ Order saved.');
+  window.mqMeasAdminRemove = (sid, rid, i) => mqmaEdit(sid, rid, l => { l.splice(i, 1); }, '✓ Removed.');
+  window.mqMeasAdminAddOne = (sid, rid) => {
+    const el2 = document.getElementById(`mqma-add-${sid}-${rid}`); const u = ((el2 || {}).value || '').trim();
+    if (!/^https?:\/\//i.test(u)) { showMsg('mq-templates-msg', 'Paste a full link that starts with https://', 'error'); return; }
+    return mqmaEdit(sid, rid, l => { if (!l.includes(u)) l.push(u); }, '✓ Added.');
+  };
+  window.mqMeasAdminBulk = async function () {
+    const u = ((document.getElementById('mqma-url') || {}).value || '').trim();
+    const first = ((document.getElementById('mqma-pos') || {}).value || 'first') === 'first';
+    if (!/^https?:\/\//i.test(u)) { showMsg('mq-templates-msg', 'Paste a full link that starts with https://', 'error'); return; }
+    const by = {}; [...window._mqmaTick].forEach(k => { const i = k.indexOf('|'); (by[k.slice(0, i)] = by[k.slice(0, i)] || []).push(k.slice(i + 1)); });
+    const sids = Object.keys(by);
+    if (!sids.length) { showMsg('mq-templates-msg', 'Tick the project types to add it to first.', 'error'); return; }
+    const total = sids.reduce((n, s) => n + by[s].length, 0);
+    if (!confirm(`Add this ${mqIsVideoUrl(u) ? 'video' : 'picture'} to ${total} project type${total === 1 ? '' : 's'} in ${sids.length} shop${sids.length === 1 ? '' : 's'}?`)) return;
+    let done = 0, skipped = 0, failed = 0;
+    for (const sid of sids) {
+      const lists = {};
+      by[sid].forEach(rid => { const r = mqmaRoom(sid, rid); if (!r) return; const l = mqmaShown(r).list.slice(); if (l.includes(u)) { skipped++; return; } first ? l.unshift(u) : l.push(u); lists[rid] = l; });
+      if (!Object.keys(lists).length) continue;
+      showMsg('mq-templates-msg', `Saving… ${done} of ${total}`);
+      try { await mqmaSave(sid, lists); done += Object.keys(lists).length; } catch (e) { failed += Object.keys(lists).length; console.warn('meas admin', sid, e); }
+    }
+    showMsg('mq-templates-msg', `✓ Added to ${done} project type${done === 1 ? '' : 's'}.` + (skipped ? ` ${skipped} already had it.` : '') + (failed ? ` ⚠️ ${failed} couldn’t be saved — try again.` : ''), failed ? 'error' : undefined);
+    mqMeasAdminDraw();
+  };
+
   // ── Starter pricing for the built-in Cabinets / Countertops quotes ──
   // Dec 11 (Jordan): "is there anyway that i could make one of my shops
   // cabinet or countertops pricing and image a quote type that shops could
@@ -27167,6 +27356,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       if (window.mqTvAdminRender) window.mqTvAdminRender();
       if (window.mqTradeAdminRender) window.mqTradeAdminRender();
       if (window.mqStepLibAdminRender) window.mqStepLibAdminRender();
+      if (window.mqMeasAdminRender) window.mqMeasAdminRender();
     }
     if (page === 'pricing') {
       const helperContainer = document.getElementById('mq-pricing-helper-v2');
