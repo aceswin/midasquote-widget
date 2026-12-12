@@ -1783,32 +1783,50 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     el.style.boxShadow = on ? '0 0 0 3px rgba(37,99,235,0.45)' : '';
   };
 
-  window.mqShowSpecialtyTipsModal = function() {
-    let modal = document.getElementById('mq-specialty-tips-modal');
+  // Dec 11 (Jordan): the first-visit tab popups used to be written for
+  // cabinet + countertop shops only. They now build their lines from what
+  // the shop actually offers (Business info ticks + its own quote types),
+  // stay short, and point at Midas.
+  function mqTipsCtx() {
+    const f = (window._mqShopRecord || {}).fields || {};
+    let biz = { cab: true, ct: true };
+    try { biz = mqBizOf(f); } catch (e) {}
+    let qts = [];
+    try { qts = mqQuoteTypesOf(f).filter(q => q && q.on !== false && !q.offByTrade && !q.proOnly).map(q => String(q.name || '').trim()).filter(Boolean); } catch (e) {}
+    const esc = v => v.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const list = qts.slice(0, 3).map(esc).join(', ') + (qts.length > 3 ? '…' : '');
+    return { cab: !!biz.cab, ct: !!biz.ct, qts, list };
+  }
+  function mqTipsModal(id, icon, title, rows, closeFn) {
+    let modal = document.getElementById(id);
     if (!modal) {
       modal = document.createElement('div');
-      modal.id = 'mq-specialty-tips-modal';
+      modal.id = id;
       modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:100001;display:flex;align-items:center;justify-content:center;padding:1.5rem;font-family:Inter,-apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif';
       document.body.appendChild(modal);
     }
+    const row = ([ico, txt]) => `<div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px"><span style="font-size:20px;line-height:1.4;width:26px;text-align:center;flex-shrink:0">${ico}</span><div>${txt}</div></div>`;
     modal.innerHTML = `
       <div style="background:#fff;border-radius:16px;max-width:480px;width:100%;max-height:80vh;overflow-y:auto;padding:2rem;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.25)">
-        <div style="font-size:40px;margin-bottom:12px">⭐</div>
-        <div style="font-size:21px;font-weight:800;color:#111;margin-bottom:10px">First time here?</div>
-        <div style="font-size:15px;color:#4b5563;line-height:1.7;margin-bottom:1.5rem;text-align:left">
-          You'll notice we've pre-added some items for you. These are here to serve as an example of how specialty items can be used, and to pre-populate items for shops that offer refacing, restaining, or repainting services.
-          <br><br>
-          A quick heads-up: specialty item lists get messy fast once you start adding a lot of them. It's worth organizing items into <strong>categories</strong> (using the Category column) right from the start — categorized items group together neatly instead of turning into one long, hard-to-scan list.
-          <br><br>
-          Once you've got more than a few, the easiest way to find one again is with the tools above the table: <strong>Filter by project type</strong>, <strong>Filter by category</strong>, or <strong>Search by name</strong>.
-          <br><br>
-          Thinking in metric? Once an item is priced per lin ft or per sq ft, a <strong>"Use metric?"</strong> calculator appears right beside the price — type your rate per linear or square metre and it converts automatically.
-          <br><br>
-          If you ever get stuck, the ${window.mqUiChip('help')} button in the top-right corner always has more info.
-        </div>
-        <button onclick="mqCloseSpecialtyTipsModal()" style="width:100%;padding:13px;background:#1a1a1a;color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit">Got it, thanks!</button>
+        <div style="font-size:40px;margin-bottom:12px">${icon}</div>
+        <div style="font-size:21px;font-weight:800;color:#111;margin-bottom:16px">${title}</div>
+        <div style="font-size:15px;color:#374151;line-height:1.6;margin-bottom:1.2rem;text-align:left">${rows.filter(Boolean).map(row).join('')}</div>
+        <button onclick="${closeFn}()" style="width:100%;padding:13px;background:#1a1a1a;color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit">Got it, thanks!</button>
       </div>`;
     modal.style.display = 'flex';
+  }
+  const MQ_TIPS_MIDAS = '<span style="color:#e2bf63">✦</span>';
+  const MQ_TIPS_HELP = () => ['❓', `Stuck? Press ${window.mqUiChip('help')} at the top right. It explains everything on this page.`];
+
+  window.mqShowSpecialtyTipsModal = function() {
+    const c = mqTipsCtx();
+    mqTipsModal('mq-specialty-tips-modal', '⭐', 'Specialty items', [
+      ['➕', '<strong>Extras your customers can add to their quote</strong> — upgrades, add-ons, fees, anything that isn’t part of your main steps.'],
+      c.cab ? ['🪵', 'We added a few cabinet extras to start you off, like a garbage pullout and a lazy susan. Change the prices, or delete the ones you don’t sell.'] : null,
+      [MQ_TIPS_MIDAS, `<strong>Easiest way: Ask Midas.</strong> Click ${window.mqUiChip('midas')} and type something like <em>“add a rush job fee for $150”</em>. Midas sets it up for you.`],
+      ['🗂️', 'Got lots of items? Give them a <strong>Category</strong> so they group together instead of one long list.'],
+      MQ_TIPS_HELP(),
+    ], 'mqCloseSpecialtyTipsModal');
   };
   window.mqCloseSpecialtyTipsModal = function() {
     const modal = document.getElementById('mq-specialty-tips-modal');
@@ -1828,31 +1846,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // LINKED_CABINET_CATS below). Same dismiss-once-on-the-shop-record
   // pattern as the other first-visit popups.
   window.mqShowProductsTipsModal = function() {
-    let modal = document.getElementById('mq-products-tips-modal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'mq-products-tips-modal';
-      modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:100001;display:flex;align-items:center;justify-content:center;padding:1.5rem;font-family:Inter,-apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif';
-      document.body.appendChild(modal);
-    }
-    modal.innerHTML = `
-      <div style="background:#fff;border-radius:16px;max-width:480px;width:100%;max-height:80vh;overflow-y:auto;padding:2rem;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.25)">
-        <div style="font-size:40px;margin-bottom:12px">📦</div>
-        <div style="font-size:21px;font-weight:800;color:#111;margin-bottom:10px">First time here?</div>
-        <div style="font-size:15px;color:#4b5563;line-height:1.7;margin-bottom:1.5rem;text-align:left">
-          <strong>This is where you add photos</strong> for the materials, doors, hinges, drawers, countertops, trim, and specialty items you've configured elsewhere — these are what customers actually see on the widget instead of a generic icon. Click <em>"📤 Upload a photo"</em> on any item to use your own, or click <em>"📷 Choose from library"</em> to pick one of our curated photos instead — no need to find or shoot a photo yourself for every item.
-          <br><br>
-          You can also remove any item from any project type here — just uncheck it under that item's project types.
-          <br><br>
-          Want to remove a whole section at once instead? Each category (like Box Materials) has its own control at the top that starts out reading <strong>"Visible for all project types"</strong> — click it open, uncheck a project type, and it switches to <strong>"Hidden for: ..."</strong>, hiding every item in that category for it in one click. For example, uncheck <strong>Refacing</strong> under Box Materials, since a refacing job reuses the customer's existing box and doesn't need new materials priced.
-          <br><br>
-          One thing to know: <strong>Box Materials, Door Styles, and Drawer Configurations are connected.</strong> Remove one of these from a project type, and all three come out together — they always work as a set for cabinet pricing, so there's no way to keep just one.
-          <br><br>
-          Be sure to check out the ${window.mqUiChip('help')} button in the top-right corner for more info on this tab.
-        </div>
-        <button onclick="mqCloseProductsTipsModal()" style="width:100%;padding:13px;background:#1a1a1a;color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit">Got it, thanks!</button>
-      </div>`;
-    modal.style.display = 'flex';
+    const c = mqTipsCtx();
+    mqTipsModal('mq-products-tips-modal', '📦', 'Add your photos', [
+      ['📸', '<strong>Customers see these photos on your quote</strong> instead of a plain icon. Photos sell!'],
+      ['📤', 'On any item, click <em>“📤 Upload a photo”</em> to use your own, or <em>“📷 Choose from library”</em> to pick one of ours.'],
+      [MQ_TIPS_MIDAS, `No photo? Click ${window.mqUiChip('midas')} and ask Midas to make one for you.`],
+      ['🙈', 'Don’t offer an item for a certain project type? Untick that project type under the item and customers won’t see it there.'],
+      c.cab ? ['🪵', '<strong>Cabinets:</strong> box materials, door styles and drawers go together. Hide one from a project type and all three hide.'] : null,
+      MQ_TIPS_HELP(),
+    ], 'mqCloseProductsTipsModal');
   };
   window.mqCloseProductsTipsModal = function() {
     const modal = document.getElementById('mq-products-tips-modal');
@@ -1875,29 +1877,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // the Shops table, same as 'Specialty tips popup seen' / 'Products tips
   // popup seen').
   window.mqShowPricingTipsModal = function() {
-    let modal = document.getElementById('mq-pricing-tips-modal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'mq-pricing-tips-modal';
-      modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:100001;display:flex;align-items:center;justify-content:center;padding:1.5rem;font-family:Inter,-apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif';
-      document.body.appendChild(modal);
-    }
-    modal.innerHTML = `
-      <div style="background:#fff;border-radius:16px;max-width:480px;width:100%;max-height:80vh;overflow-y:auto;padding:2rem;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.25)">
-        <div style="font-size:40px;margin-bottom:12px">💰</div>
-        <div style="font-size:21px;font-weight:800;color:#111;margin-bottom:10px">First time here?</div>
-        <div style="font-size:15px;color:#4b5563;line-height:1.7;margin-bottom:1.5rem;text-align:left">
-          <strong>The Pricing tab is the heart of the widget</strong> — without it, the only items shown on the widget are your specialty items.
-          <br><br>
-          Run the pricing wizard first, using only a few of the basic items you sell — no more than 3–5 for each category (<strong>Box Materials, Door Styles, Drawer Configurations</strong>). Be sure to include your cheapest box material (e.g. White Melamine) — it'll automatically become the baseline material the rest of your quotes are priced against.
-          <br><br>
-          You can always add more items later using the <strong>"+ Add"</strong> buttons for each category. Once you've also set up <strong>Crown Moulding</strong>, <strong>Valance</strong> (if you offer them), <strong>Tall Cabinets</strong>, and <strong>countertops</strong>, your widget will really start to take shape.
-          <br><br>
-          If you get stuck, the ${window.mqUiChip('help')} button in the top-right corner always has more info — or email us any time at <a href="mailto:support@midasquote.com" style="color:#111;font-weight:600;text-decoration:underline;text-decoration-color:#c9a45c;text-underline-offset:3px">support@midasquote.com</a>, we're happy to help.
-        </div>
-        <button onclick="mqClosePricingTipsModal()" style="width:100%;padding:13px;background:#1a1a1a;color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit">Got it, thanks!</button>
-      </div>`;
-    modal.style.display = 'flex';
+    const c = mqTipsCtx();
+    mqTipsModal('mq-pricing-tips-modal', '💰', 'Set your prices', [
+      ['💡', '<strong>This is the most important page.</strong> Your customers’ quotes are worked out from the prices you set here.'],
+      [MQ_TIPS_MIDAS, `<strong>Easiest way: Ask Midas.</strong> Click ${window.mqUiChip('midas')} and tell it your prices in plain words, like <em>“${c.cab ? 'shaker doors are $45 each' : c.ct ? 'quartz is $85 a square foot' : 'my basic option is $12 a square foot'}”</em>. Midas sets it up for you to check.`],
+      c.cab ? ['🪵', '<strong>Cabinets:</strong> run the pricing wizard first with just 3–5 box materials, door styles and drawers. Include your cheapest box material, because the others are priced from it. Add the rest later with the <strong>“+ Add”</strong> buttons.'] : null,
+      c.ct ? ['🪨', '<strong>Countertops:</strong> add each countertop material you sell and its price.'] : null,
+      c.qts.length ? ['🧩', `<strong>Your other quotes</strong> (${c.list}) have their own steps lower on this page. Change a price, add an option, or add a new step any time.`] : null,
+      ['❓', `Stuck? Press ${window.mqUiChip('help')} at the top right, or email <a href="mailto:support@midasquote.com" style="color:#111;font-weight:600;text-decoration:underline;text-decoration-color:#c9a45c;text-underline-offset:3px">support@midasquote.com</a>. We’re happy to help.`],
+    ], 'mqClosePricingTipsModal');
   };
   window.mqClosePricingTipsModal = function() {
     const modal = document.getElementById('mq-pricing-tips-modal');
