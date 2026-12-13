@@ -760,7 +760,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">🧾 Invoices</div>
           <p style="margin:0 0 0.7rem">In MidasQuote Pro, open <strong>My Proposals &amp; Invoices</strong> and click <strong>🧾 Make invoice</strong> on any proposal. Everything carries over: the customer, the description and every line. Change or add lines, enter what they’ve already paid (like the deposit), then click <strong>Create Invoice</strong>. You can also pick <strong>🧾 Invoice</strong> at the top when you make a new one straight from a quote.</p>
           <p style="margin:0 0 0.7rem">Each invoice gets the next number by itself (INV-1001, INV-1002…). It opens as a page you can print or save as a PDF to send. In My Proposals &amp; Invoices it shows as <strong>Unpaid</strong>, <strong>Partly paid</strong> or <strong>Paid</strong>. Click <strong>✓ Mark paid</strong> when the money comes in.</p>
-          <p style="margin:0">Set it up once at the top of this page: the number, when payment is due, how customers pay you (e-transfer, cheque…) and a note for the bottom. The logo, colours and tax % come from one of your proposal templates.</p>
+          <p style="margin:0 0 0.7rem">Set it up once at the top of this page: the number, when payment is due, how customers pay you (e-transfer, cheque…) and a note for the bottom. The logo, colours and tax % come from one of your proposal templates. The <strong>Live preview</strong> beside the settings shows how your invoices will look as you change them.</p>
+          <p style="margin:0">Deleted or changed a line by mistake? Click <strong>↶ Undo</strong> under the line items to step back one change at a time, or <strong>⟲ Back to the start</strong> to put the lines back how they were when you opened the invoice.</p>
         </div>
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">🔢 Invoice numbers</div>
@@ -2664,7 +2665,7 @@ window.logoutMember = async function () {
   }
   // Header row on every page: title + description left, buttons right.
   function mqtVideoHidden(key) { return mqTvHidden(key); }
-  function mqtVideoLabel(btn) { const k = btn.dataset.video; btn.style.display = mqTvUrls(k).length ? '' : 'none'; btn.innerHTML = mqtVideoHidden(k) ? mqtSvg('play', 14) + 'Watch video' : mqtSvg('x', 14) + 'Hide video'; }
+  function mqtVideoLabel(btn) { const k = btn.dataset.video; if (mqTvUrls(k).length) btn.style.removeProperty('display'); else btn.style.setProperty('display', 'none', 'important'); btn.innerHTML = mqtVideoHidden(k) ? mqtSvg('play', 14) + 'Watch video' : mqtSvg('x', 14) + 'Hide video'; }
   window.mqtToggleVideo = async function (key) {
     if (mqtVideoHidden(key)) {
       const p = window.mqReshowTrainingVideo(key);
@@ -9515,7 +9516,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     const box = document.getElementById('mq-inv-box'); if (!box) return;
     const c = mqInvCfg, e = mqEscHtml;
     const lab = 'font-size:13px;font-weight:600;color:#111;display:block;margin:12px 0 4px';
-    box.innerHTML = `
+    box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:20px;align-items:start"><div style="min-width:0">
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px">
         <div><label style="${lab}">Title at the top</label><input class="mq-input" type="text" value="${e(c.title)}" oninput="mqInvSet('title',this.value)" placeholder="Invoice"/></div>
         <div><label style="${lab}">Payment due</label><select class="mq-input" onchange="mqInvSet('due',+this.value)">${[[0, 'On receipt'], [7, 'In 7 days'], [14, 'In 14 days'], [15, 'In 15 days'], [30, 'In 30 days'], [45, 'In 45 days'], [60, 'In 60 days']].map(([v, t]) => `<option value="${v}" ${+c.due === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
@@ -9542,14 +9543,85 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
       <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#111;margin-top:12px;cursor:pointer"><input type="checkbox" ${c.prices !== false ? 'checked' : ''} onchange="mqInvSet('prices',this.checked)" style="width:16px;height:16px"/> Show each item’s price on invoices</label>
       <label style="${lab};margin-top:16px">Printed copies</label>
       <div style="font-size:12px;color:#6b7280;margin-bottom:6px">When you print an invoice you can tick which copies to print. Each one gets its name across the page, like a watermark. Rename them however you like, or leave one blank to drop it.</div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">${[0, 1, 2].map(k => `<input class="mq-input" type="text" value="${e((c.copies || [])[k] || '')}" oninput="mqInvCopy(${k},this.value)" placeholder="${['Customer copy', 'Office copy', 'Government copy'][k]}"/>`).join('')}</div>`;
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">${[0, 1, 2].map(k => `<input class="mq-input" type="text" value="${e((c.copies || [])[k] || '')}" oninput="mqInvCopy(${k},this.value)" placeholder="${['Customer copy', 'Office copy', 'Government copy'][k]}"/>`).join('')}</div>
+      </div>
+      <div class="mq-prop-follow" style="min-width:0;position:relative;align-self:start;will-change:transform">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+          <span style="font-size:11.5px;font-weight:700;color:#374151">Live preview <span style="font-weight:400;color:#9ca3af">(sample customer &amp; items)</span></span>
+          <button type="button" class="mq-btn mq-btn-sm" onclick="mqInvPreviewFull()">👁 Full size</button>
+        </div>
+        <div id="mq-inv-preview" style="background:#fff;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,0.06);padding:22px 20px;max-height:calc((100vh - var(--mq-stick-top,220px) - 56px) / 0.78);min-height:320px;overflow:auto;zoom:0.78;color:#111;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif">${mqInvPreviewHtml()}</div>
+      </div></div>`;
+    setTimeout(mqStickTopSync, 0);
   }
+  // Dec 13 (Jordan): live preview of the invoice, like proposal templates.
+  // Same layout MidasQuote Pro prints (mqInvoiceBodyHtml in widgetpro.js),
+  // with a sample customer and items.
+  function mqInvPreviewHtml() {
+    const c = mqInvCfg, esc = mqPropEscapeHtml;
+    const t = mqInvTpls.find(x => x.id === c.tpl) || mqInvTpls[0];
+    const f = (t && t.fields) || {};
+    const shop = (window._mqShopRecord || {}).fields || {};
+    const accent = f['Accent colour'] || '#1a3a6b';
+    const lhS = mqLhParse(f['Letterhead settings']), sec = mqPropSec(lhS);
+    const lines = mqPropIsCab()
+      ? [{ head: true, label: 'Cabinets', cost: 0 }, { label: 'Upper cabinets — Maple Shaker', cost: 1850 }, { label: 'Base cabinets — Maple Shaker', cost: 2100 }, { head: true, label: 'Install', cost: 0 }, { label: 'Installation & haul-away', cost: 650 }]
+      : [{ label: 'Materials', cost: 1850 }, { label: 'Labour', cost: 1200 }, { label: 'Installation & clean-up', cost: 450 }];
+    const sub = lines.reduce((a, l) => a + (+l.cost || 0), 0), tax = sub * ((+f['Tax percent'] || 0) / 100), total = sub + tax;
+    const paid = Math.round(total * 0.25), bal = total - paid;
+    const money = v => `${CUR()}${(+v || 0).toFixed(2)}`;
+    const pre = x => esc(x).replace(/\n/g, '<br>');
+    const d = new Date(), iso = x => x.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    const dueTxt = +c.due ? iso(new Date(d.getTime() + (+c.due) * 864e5)) : 'On receipt';
+    const row = (a, b, strong) => `<tr><td style="padding:2px 14px 2px 0;color:#6b7280;font-size:13px;white-space:nowrap">${a}</td><td style="padding:2px 0;font-size:13px;text-align:right;${strong ? 'font-weight:700;color:#111' : 'color:#111'}">${b}</td></tr>`;
+    const items = mqPropBuildItemsHtml(lines, c.prices !== false, accent, lhS.itemsRadius == null ? 10 : lhS.itemsRadius, sec);
+    const head = mqLhHeaderHtml(shop, accent, Object.assign({}, lhS, { title: '', date: false }), iso(d), esc, false);
+    return head + `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap;margin:4px 0 22px">
+        <div style="min-width:200px">
+          <div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#6b7280;font-weight:700;margin-bottom:4px">Bill to</div>
+          <div style="font-size:16px;font-weight:700;color:#111">Jane Smith</div>
+          <div style="font-size:13px;color:#374151">123 Main St, Anytown</div>
+          <div style="font-size:13px;color:#374151">(555) 123-4567</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:28px;font-weight:800;color:${accent};letter-spacing:.02em;margin-bottom:6px">${esc(c.title || 'Invoice')}</div>
+          <table style="margin-left:auto;border-collapse:collapse">
+            ${row('Invoice #', esc(mqInvFmt(c)), true)}${row('Date', esc(iso(d)))}${row('Due', esc(dueTxt), true)}${row('Job', 'Sample job')}
+          </table>
+          ${c.taxno ? `<div style="font-size:12px;color:#6b7280;margin-top:6px">${esc(c.taxno)}</div>` : ''}
+        </div>
+      </div>
+      <div style="font-size:14px;color:#374151;line-height:1.6;margin:0 0 18px">Your description of the work goes here.</div>
+      ${items}
+      <div style="margin:22px 0 0 auto;max-width:340px">
+        <div style="display:flex;justify-content:space-between;padding:4px 0;font-size:14px;color:#374151"><span>Subtotal</span><span>${money(sub)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;font-size:14px;color:#374151"><span>Tax${f['Tax percent'] ? ` (${f['Tax percent']}%)` : ''}</span><span>${money(tax)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0 4px;font-size:16px;font-weight:700;color:#111;border-top:1px solid #e5e7eb;margin-top:4px"><span>Total</span><span>${money(total)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;font-size:14px;color:#166534"><span>Paid</span><span>−${money(paid)}</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;margin-top:10px;background:${accent};border-radius:10px;color:#fff;font-size:18px;font-weight:800"><span>Balance due</span><span>${money(bal)}</span></div>
+      </div>
+      ${c.pay ? `<div style="margin:26px 0 0;border:1px solid #e5e7eb;border-left:4px solid ${accent};border-radius:10px;padding:14px 16px"><div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#6b7280;font-weight:700;margin-bottom:6px">How to pay</div><div style="font-size:14px;color:#111;line-height:1.6">${pre(c.pay)}</div></div>` : ''}
+      ${c.notes ? `<div style="margin:20px 0 0;font-size:13.5px;color:#4b5563;line-height:1.6;text-align:center">${pre(c.notes)}</div>` : ''}`
+      + mqLhFooterHtml(lhS, esc);
+  }
+  let mqInvPvT = null;
+  function mqInvPreviewRefresh() {
+    clearTimeout(mqInvPvT);
+    mqInvPvT = setTimeout(() => { const b = document.getElementById('mq-inv-preview'); if (b) b.innerHTML = mqInvPreviewHtml(); }, 120);
+  }
+  window.mqInvPreviewFull = function () {
+    const win = window.open('', '_blank');
+    if (!win) { alert('Please allow pop-ups to see this preview.'); return; }
+    win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Invoice preview</title><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:#111;background:#f3f4f6;margin:0;padding:40px 20px}.w{max-width:720px;margin:0 auto}.c{background:#fff;border-radius:16px;box-shadow:0 4px 24px rgba(0,0,0,.08);padding:40px 36px}</style></head><body><div class="w"><div style="background:#eff6ff;border:1px solid #93c5fd;color:#1e3a8a;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:16px">👁 <strong>Preview only</strong> — sample customer and items, so you can see how your invoices look. Nothing here is saved or real.</div><div class="c">${mqInvPreviewHtml()}</div></div></body></html>`);
+    win.document.close();
+  };
   let mqInvT = null;
   window.mqInvCopy = (k, v) => { const c = Array.isArray(mqInvCfg.copies) ? mqInvCfg.copies.slice(0, 3) : []; while (c.length < 3) c.push(''); c[k] = v; mqInvSet('copies', c); };
   const mqInvPrevHtml = () => `Your next invoice will be <strong>${mqEscHtml(mqInvFmt(mqInvCfg))}</strong>, then <strong>${mqEscHtml(mqInvFmt(mqInvCfg, (+mqInvCfg.next || 0) + 1))}</strong>.`;
   window.mqInvSet = (k, v, isNext) => {
     mqInvCfg[k] = v; if (isNext) mqInvNextTouched = true;
     const pv = document.getElementById('mq-inv-next-prev'); if (pv) pv.innerHTML = mqInvPrevHtml();
+    mqInvPreviewRefresh();
     clearTimeout(mqInvT);
     mqInvT = setTimeout(async () => {
       try {
@@ -9563,6 +9635,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
         const ni = document.getElementById('mq-inv-next');
         if (ni && document.activeElement !== ni && String(ni.value) !== String(mqInvCfg.next)) ni.value = mqInvCfg.next;
         const pv2 = document.getElementById('mq-inv-next-prev'); if (pv2) pv2.innerHTML = mqInvPrevHtml();
+        mqInvPreviewRefresh();
         showMsg('mq-inv-msg', '✓ Invoice settings saved.');
       } catch (e) { showMsg('mq-inv-msg', 'Couldn’t save invoice settings — check your connection.', 'error'); }
     }, 800);
@@ -24775,7 +24848,13 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       return;
     }
     if (!shopRecord) {
-      container.innerHTML = '<div class="mq-loading" style="padding:4rem;text-align:center;color:#dc2626">Shop not found. Please contact support at support@midasquote.com</div>';
+      // Dec 13 (Jordan): opening another shop with ?shop=… only works when
+      // you're logged in with an admin account -- say that instead of
+      // "Shop not found", which sounded like the shop was gone.
+      const viaLink = !!new URLSearchParams(window.location.search).get('shop');
+      container.innerHTML = viaLink
+        ? '<div style="padding:4rem 1.5rem;text-align:center;color:#111;font-size:14px;line-height:1.7;max-width:560px;margin:0 auto"><div style="font-size:16px;font-weight:700;margin-bottom:6px">Couldn’t open this shop</div>Opening another shop’s dashboard with a <code>?shop=</code> link only works when you’re logged in with an <strong>admin</strong> account. If you are, check the shop token at the end of the link matches the shop’s <strong>Shop token</strong> in Airtable.<br><a href="/dashboard" style="color:#1a1a1a;font-weight:700">Go to my own dashboard</a></div>'
+        : '<div class="mq-loading" style="padding:4rem;text-align:center;color:#dc2626">Shop not found. Please contact support at support@midasquote.com</div>';
       return;
     }
 

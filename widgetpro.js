@@ -11712,10 +11712,9 @@
         const ta = document.getElementById('mq-prop-desc'); if (ta) { ta.value = st.description; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 320) + 'px'; }
       } else {
         const label = String(x.x || '').trim() || String(x.t || '').trim();
+        mqPropSnap();
         st.lines.push({ label, cost: parseFloat(x.p) || 0 });
-        const box = document.getElementById('mq-prop-lines');
-        if (box) { const t = (window._mqProposalTemplates || []).find(z => z.id === st.templateId) || (window._mqProposalTemplates || [])[0]; box.innerHTML = mqPropLinesHtml(st, t ? t.fields : {}); }
-        window.mqUpdateProposalSummary();
+        mqPropLinesRefresh();
       }
       st.snipOpen = '';
       ['desc', 'line'].forEach(m => { const el = document.getElementById('mq-snip-panel-' + m); if (el) el.innerHTML = ''; });
@@ -11973,6 +11972,7 @@
       const st = window._mqProposalState; if (!st || !st.invFilledFrom) return;
       const p = (window._mqSavedProposals || []).find(x => x.id === st.invFilledFrom); if (!p) return;
       if (st.lines.length && !confirm('Replace the line items with the ones from that proposal?')) return;
+      mqPropSnap();
       st.lines = mqParseSavedLineItems(p.fields['Line items'], p.fields['Job name'], p.fields['Subtotal'] || p.fields['Total']);
       st.invLinesUsed = true;
       mqRenderProposalModalBody();
@@ -12197,6 +12197,7 @@
 
       const template = templates.find(t => t.id === state.templateId) || templates[0];
       state.templateId = template.id;
+      if (!state._start) state._start = mqPropLinesCopy(state.lines);
       const f = template.fields;
       const subtotal = state.lines.reduce((sum, l) => sum + (parseFloat(l.cost) || 0), 0);
       const taxAmt = subtotal * ((f['Tax percent'] || 0) / 100);
@@ -12249,6 +12250,7 @@
             <button onclick="mqAddProposalLine()" style="font-size:12px;color:#2563eb;background:none;border:none;cursor:pointer;font-weight:600;padding:4px 0">+ Add a line</button>
             <button onclick="mqAddProposalHeader()" style="font-size:12px;color:#2563eb;background:none;border:none;cursor:pointer;font-weight:600;padding:4px 0">+ Add a header</button>
             <button onclick="mqSnipToggle('line')" style="font-size:12px;color:#2563eb;background:none;border:none;cursor:pointer;font-weight:600;padding:4px 0">📋 + Add a saved description</button>
+            ${isInv ? `<span id="mq-prop-undo" style="display:flex;gap:6px;margin-left:auto">${mqPropUndoHtml(state)}</span>` : ''}
           </div>
           <div id="mq-snip-panel-line">${state.snipOpen === 'line' ? mqSnipPanelHtml('line') : ''}</div>
         </div>
@@ -12289,7 +12291,9 @@
       window._mqProposalState[field] = value;
     };
     window.mqProposalLineChanged = function(i, field, value) {
+      mqPropSnap(i + ':' + field);
       window._mqProposalState.lines[i][field] = field === 'cost' ? (parseFloat(value) || 0) : value;
+      mqPropUndoRefresh();
     };
 
     // Recomputes subtotal/tax/total/deposit and updates just those text
@@ -12323,6 +12327,46 @@
     // Line rows (Dec 2026): items and section headers, reorderable. Only
     // this list re-renders on a move/add/remove, so the rest of the form
     // (and the scroll position) stays put.
+    // Dec 13 (Jordan): "if someone accidentally deletes line items… have a
+    // undo button". Every change to the lines saves a copy first; ↶ Undo
+    // steps back one change, "Back to the start" puts the lines back how
+    // they were when the invoice was opened (and can be undone too).
+    function mqPropLinesCopy(L) { return JSON.parse(JSON.stringify(L || [])); }
+    function mqPropSnap(typing) {
+      const st = window._mqProposalState; if (!st) return;
+      if (!st._start) st._start = mqPropLinesCopy(st.lines);
+      st._hist = st._hist || [];
+      if (typing) { // one undo step per burst of typing in the same box
+        if (st._typeKey === typing && Date.now() - (st._typeAt || 0) < 1500) { st._typeAt = Date.now(); return; }
+        st._typeKey = typing; st._typeAt = Date.now();
+      } else st._typeKey = '';
+      const snap = JSON.stringify(st.lines || []);
+      if (st._hist[st._hist.length - 1] !== snap) st._hist.push(snap);
+      if (st._hist.length > 60) st._hist.shift();
+    }
+    function mqPropUndoHtml(st) {
+      if (!st || st.docType !== 'invoice') return '';
+      const can = !!(st._hist && st._hist.length);
+      const changed = !!st._start && JSON.stringify(st._start) !== JSON.stringify(st.lines || []);
+      const b = (on, click, lbl, tip) => `<button type="button" onclick="${click}" ${on ? '' : 'disabled'} title="${tip}" style="font-size:12px;font-weight:600;padding:5px 10px;border-radius:8px;font-family:inherit;border:1px solid ${on ? '#d1d5db' : '#eef0f2'};background:#fff;color:${on ? '#111' : '#c4c7cc'};cursor:${on ? 'pointer' : 'default'}">${lbl}</button>`;
+      return b(can, 'mqPropUndo()', '↶ Undo', 'Undo your last change to the line items')
+        + b(changed, 'mqPropBackToStart()', '⟲ Back to the start', 'Put the line items back how they were when you opened this invoice');
+    }
+    function mqPropUndoRefresh() {
+      const el = document.getElementById('mq-prop-undo');
+      if (el) el.innerHTML = mqPropUndoHtml(window._mqProposalState);
+    }
+    window.mqPropUndo = function () {
+      const st = window._mqProposalState; if (!st || !st._hist || !st._hist.length) return;
+      st.lines = JSON.parse(st._hist.pop()); st._typeKey = '';
+      mqPropLinesRefresh();
+    };
+    window.mqPropBackToStart = function () {
+      const st = window._mqProposalState; if (!st || !st._start) return;
+      mqPropSnap();
+      st.lines = mqPropLinesCopy(st._start); st._typeKey = '';
+      mqPropLinesRefresh();
+    };
     function mqPropTplSec() {
       const st = window._mqProposalState || {};
       const t = (window._mqProposalTemplates || []).find(x => x.id === st.templateId) || (window._mqProposalTemplates || [])[0];
@@ -12347,6 +12391,7 @@
       const box = document.getElementById('mq-prop-lines');
       if (!box) { mqRenderProposalModalBody(); return; }
       box.innerHTML = mqPropLinesHtml(window._mqProposalState);
+      mqPropUndoRefresh();
       if (focusIdx != null) {
         const inp = box.querySelector(`.mq-prop-line[data-i="${focusIdx}"] input`);
         if (inp && !(window.matchMedia && matchMedia('(pointer:coarse)').matches)) inp.focus();
@@ -12354,20 +12399,24 @@
       mqUpdateProposalSummary();
     }
     window.mqRemoveProposalLine = function(i) {
+      mqPropSnap();
       window._mqProposalState.lines.splice(i, 1);
       mqPropLinesRefresh();
     };
     window.mqAddProposalLine = function() {
+      mqPropSnap();
       window._mqProposalState.lines.push({ label: '', cost: 0 });
       mqPropLinesRefresh(window._mqProposalState.lines.length - 1);
     };
     window.mqAddProposalHeader = function() {
+      mqPropSnap();
       window._mqProposalState.lines.push({ head: true, label: '', cost: 0 });
       mqPropLinesRefresh(window._mqProposalState.lines.length - 1);
     };
     window.mqMoveProposalLine = function(i, d) {
       const L = window._mqProposalState.lines, j = i + d;
       if (j < 0 || j >= L.length) return;
+      mqPropSnap();
       [L[i], L[j]] = [L[j], L[i]];
       mqPropLinesRefresh();
     };
@@ -12404,7 +12453,7 @@
         document.removeEventListener('pointerup', up);
         document.removeEventListener('pointercancel', up);
         const L = window._mqProposalState.lines;
-        if (to !== from) { const [x] = L.splice(from, 1); L.splice(to, 0, x); }
+        if (to !== from) { mqPropSnap(); const [x] = L.splice(from, 1); L.splice(to, 0, x); }
         mqPropLinesRefresh();
       };
       document.addEventListener('pointermove', move);
