@@ -1542,7 +1542,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const b = mqBizOf(window._mqShopRecord.fields);
     const ok = b.set && (b.cab || b.ct || b.trades.length > 0);
     go.disabled = !ok; go.style.opacity = ok ? '1' : '.4';
-    if (note) note.textContent = ok ? '✓ Your quotes are set up. Tick more or carry on.' : 'Pick at least one to continue.';
+    if (note && !/Quote types/.test(note.textContent)) note.textContent = ok ? '✓ Your quotes are set up. Tick more or carry on.' : 'Pick at least one to continue.';
   };
   window.mqWelcomePickDone = function() {
     const b = window._mqShopRecord && mqBizOf(window._mqShopRecord.fields);
@@ -15117,6 +15117,8 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
         const inf = t.qtName && mqTradeHasPack(t) ? mqPackInfoNorm(mqTradePackInfo(t)) : null;
         const lbl = inf ? (Array.isArray(inf.quotes) && inf.quotes.length > 1 ? `+ Add ${mqEscHtml(t.label)} quotes` : `+ Add a ${mqEscHtml((inf.quotes && inf.quotes[0] && inf.quotes[0].name) || t.qtName)} quote`) : (t.qtName ? `+ Add a ${mqEscHtml(t.qtName)} quote` : '+ Add a quote type');
         status = `<span class="mqb-warn">Not set up yet</span>${inf ? `<small>Comes set up: ${mqEscHtml(mqTradePackSummary(mqTradePackInfo(t)))}</small>` : ''}`;
+        // Welcome screen: your own quote is made after this, on Business info.
+        if (!t.qtName && document.getElementById('mq-welcome-pick') && document.getElementById('mq-welcome-pick').contains(tradesEl)) status = '<span class="mqb-warn">You’ll set this up next</span><small>After Continue: Business info → Quote types</small>';
         action = `<button type="button" class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqBizAddQt('${t.id}')">${lbl}</button>`;
       }
       const ic = t.id === 'other' ? 'sparkle' : t.icon;
@@ -16760,6 +16762,18 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
   window.mqBizAddQt = async function(tradeId) {
     const t = [...MQ_BIZ_FIXED, ...mqTradeEntries()].find(x => x.id === tradeId);
     if (!t) return;
+    // Dec 12 (Jordan): on the first welcome screen the Quote types section
+    // is hidden behind the popup, so this button looked dead. Say where it
+    // gets set up instead.
+    const wp = document.getElementById('mq-welcome-pick');
+    if (!t.qtName && wp && wp.offsetParent && wp.contains(el('mq-biz-trades'))) {
+      const note = el('mq-welcome-pick-note');
+      if (note) {
+        note.innerHTML = '👍 You’ll set up your own quote right after this. Press <strong>Continue</strong>, then go to <strong>Business info → 🗂️ Quote types</strong> and click <strong>+ Add a quote type</strong>.';
+        note.style.cssText = 'font-size:13px;color:#78350f;background:#fffbeb;border:1.5px solid #fcd34d;border-radius:10px;padding:8px 12px;flex:1;min-width:180px;line-height:1.45';
+      }
+      return;
+    }
     if (!t.qtName) {
       mqOpenShopSection('tabs');
       mqQtShowAdd(true);
