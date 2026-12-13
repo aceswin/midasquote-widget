@@ -2514,7 +2514,7 @@ window.logoutMember = async function () {
     ${P}{background:#f6f7f9!important;color:#1f2328;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif!important;-webkit-font-smoothing:antialiased}
     ${P} *:not([style*="font-family"]):not(code):not(pre):not(kbd):not(textarea.mq-mono):not(.mq-mono){font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif!important}
     /* Dec 13: the invoice preview uses the font the shop picked (How it looks → Lettering). */
-    ${P} #mq-inv-preview#mq-inv-preview *:not([style*="font-family"]){font-family:inherit!important}
+    ${P} #mq-inv-preview#mq-inv-preview *:not([style*="font-family"]), ${P} .mq-doc-pv.mq-doc-pv *:not([style*="font-family"]){font-family:inherit!important}
     ${P} .mq-layout, ${P} .mq-content{background:transparent!important;background-image:none!important}
     ${P} .mq-content{max-width:1180px!important;width:100%!important;margin:0 auto!important;padding:28px 24px 120px!important;box-sizing:border-box}
     /* top bar */
@@ -9708,9 +9708,9 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     }
   // Live preview of the invoice (Dec 13): the same renderer MidasQuote Pro
   // uses, with a sample customer and items.
-  function mqInvPreviewHtml() {
-    const c = mqInvCfg, esc = mqPropEscapeHtml;
-    const t = mqInvTpls.find(x => x.id === c.tpl) || mqInvTpls[0];
+  function mqInvPreviewHtml(c0, tpls0) {
+    const c = c0 || mqInvCfg, esc = mqPropEscapeHtml, tplList = tpls0 || mqInvTpls;
+    const t = tplList.find(x => x.id === c.tpl) || tplList[0];
     const f = (t && t.fields) || {};
     const shop = (window._mqShopRecord || {}).fields || {};
     const lhS = mqLhParse(f['Letterhead settings']);
@@ -26012,12 +26012,15 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       if (cab) { const adj = [['materialAdjPct', 'base materials'], ['upperMaterialAdjPct', 'upper materials'], ['installAdjPct', 'install'], ['totalAdjPct', 'total'], ['islandMaterialAdjPct', 'islands']].filter(([k]) => Number(r[k])).map(([k, l]) => `${l} ${Number(r[k]) > 0 ? '+' : ''}${r[k]}%`); if (adj.length) ex.push('adjustments: ' + adj.join(', ')); ex.push(r.showIslandButton ? `"+ Add island" button ON${r.islandAllowDoubleRow ? ' (double-row allowed)' : ' (single-row only)'}` : 'island button OFF'); }
       return `    · ${r.name}: ${ex.join('; ')}${r.description ? ' — "' + String(r.description).slice(0, 80) + '"' : ''}`;
     };
+    // Dec 13: invoices, proposal templates and saved descriptions.
+    if (String(inp.focus || '').trim().toLowerCase() === 'documents') return await mqAiDocsSetup();
     const focusRaw = String(inp.focus || '').trim();
     const focus = focusRaw ? focusRaw.toLowerCase() : (qts.length > 4 ? 'overview' : 'all');
     const fq = qts.find(q => q.id === focusRaw || q.name.toLowerCase() === focus);
     const want = k => focus === 'all' || focus === k || (fq && fq.id === k);
     if (focus === 'overview' || (focus !== 'all' && !want('cabinets') && !want('countertops') && !want('specialty') && !fq)) {
       lines.push(`\nOVERVIEW (one line per quote). For full detail of one, call get_shop_setup again with focus = its id, or "cabinets", "countertops", "specialty":`);
+      lines.push(`  • Invoices, proposal templates & saved descriptions: call get_shop_setup with focus "documents".`);
       if (biz.cab) lines.push(`  • Cabinets (existing_id "") — ${rooms.filter(r => r && !r.forQt && !r.forCountertops).length} project types, ${li.filter(r => ['material', 'door', 'drawer', 'hinge', 'install', 'zone', 'trim', 'tall_cabinet'].includes(r.fields.Category)).length} built-in price items, ${cats.filter(c => !c.qt).length} custom steps. For cabinet prices, islands, drawers, install etc. call get_shop_setup with focus "cabinets".`);
       if (biz.ct) lines.push(`  • Countertops (existing_id "ct") — ${rooms.filter(r => r && r.forCountertops).length} project types, ${li.filter(r => r.fields.Category === 'countertop').length} materials, ${cats.filter(c => c.qt === 'ct').length} custom steps`);
       qts.forEach(q => { const mine = cats.filter(c => c.qt === q.id); lines.push(`  • ${q.name} (id "${q.id}")${q.on === false ? ' — OFF' : ''}${q.proOnly ? ' — Pro only' : ''}${q.trade ? ' — trade ' + tradeLabel(q.trade) : ''}: ${rooms.filter(r => r && r.forQt === q.id).length} project types, ${mine.length} steps, ${li.filter(r => mine.some(c => c.id === r.fields.Category)).length} options, ${(q.measures || []).length} measurements`); });
@@ -26786,6 +26789,195 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         for (const id of p.ids) { try { await atUpdate(CONFIG.LEADS_TABLE, id, { Status: p.to }); const r = window._mqLeads.find(x => x.id === id); if (r) r.fields.Status = p.to; n++; } catch (e) {} }
         try { renderStats(window._mqLeads); el('mq-recent-leads').innerHTML = renderLeads(window._mqLeads, 5); mqFilterLeads(); } catch (e) {}
         return { msg: `✓ ${n} lead${n === 1 ? '' : 's'} marked ${p.to}.`, result: `DONE: ${n} leads marked ${p.to}.` };
+      },
+    },
+  });
+
+
+  // ===================== Midas: invoices & proposals (Dec 13) =====================
+  // Jordan: "he should be able to set up invoice templates for people and
+  // proposals.. maybe a shop will want to upload their existing ones and he
+  // could copy them". Every change goes through a card with a live preview.
+  async function mqAiDocsSetup() {
+    const tok = (window._mqShopRecord.fields || {})['Shop token'];
+    let inv = {}, snips = [], tpls = [];
+    try { inv = Object.assign({}, MQ_INV_DEFAULTS, (await mqInvRowGet(MQ_INV_NAME)).body || {}); } catch (e) {}
+    try { snips = (await mqInvRowGet(MQ_SNIP_NAME)).body.snips || []; } catch (e) {}
+    try { tpls = await loadProposalTemplates(tok); } catch (e) {}
+    const L = mqInvLook(inv), raw = inv.look || {};
+    const tplName = (tpls.find(t => t.id === inv.tpl) || tpls[0] || { fields: {} }).fields['Template name'] || '(none)';
+    const out = ['DOCUMENTS'];
+    out.push(`\nINVOICE SETTINGS: title "${inv.title}", due ${+inv.due ? 'in ' + inv.due + ' days' : 'on receipt'}, numbers ${mqInvFmt(inv)} next (prefix "${inv.prefix}", next ${inv.next}, zeros ${inv.digits || 0}, suffix "${inv.suffix || ''}"), tax # "${inv.taxno || ''}", show item prices ${inv.prices !== false}, logo/letterhead/colour/tax % from proposal template "${tplName}", copies: ${(inv.copies || []).filter(Boolean).join(' / ') || 'none'}.`);
+    out.push(`  How to pay: ${JSON.stringify(inv.pay || '')}\n  Bottom note: ${JSON.stringify(inv.notes || '')}`);
+    const style = Object.keys(MQ_INV_PRESETS).find(k => Object.entries(MQ_INV_PRESETS[k].look).every(([a, b]) => L[a] === b)) || 'custom';
+    const shown = L.order.filter(k => L.hide[k] == null ? k !== 'sign' : !L.hide[k]);
+    out.push(`INVOICE LOOK: style ${style}; colour ${L.accent || '(from template)'}; font ${L.font}; top ${L.header}${L.header !== 'tpl' ? ` (logo ${L.logoSize}px, details ${JSON.stringify(L.details || '')})` : ''}; title ${L.titleSize}px ${L.titleAlign}; bill-to box ${!!L.infoBox}; items ${L.items}; qty columns ${!!L.qty}; balance ${L.totals}; sections shown in order: ${shown.join(', ')}; terms ${JSON.stringify(L.terms || '')}; small print ${JSON.stringify(L.footer || '')}; renamed words: ${JSON.stringify(raw.labels || {})}.`);
+    out.push(`\nPROPOSAL TEMPLATES (${tpls.length}):`);
+    const dflt = mqLhDefaults();
+    tpls.forEach(t => {
+      const f = t.fields, lh = mqLhParse(f['Letterhead settings']);
+      const diff = Object.fromEntries(Object.entries(lh).filter(([k, v]) => JSON.stringify(dflt[k]) !== JSON.stringify(v)));
+      out.push(`- "${f['Template name']}": colour ${f['Accent colour'] || '#1a3a6b'}, tax ${f['Tax percent'] || 0}%, deposit ${f['Deposit value'] || 0}${f['Deposit type'] === 'Flat amount' ? ' flat' : '%'}, item prices ${f['Show item prices'] !== false ? 'shown' : 'hidden'}; letterhead changes from default: ${JSON.stringify(diff)}\n  BODY:\n${String(f['Body'] || '').slice(0, 4000).split('\n').map(x => '    ' + x).join('\n')}`);
+    });
+    out.push(`\nSAVED DESCRIPTIONS (${snips.length}):` + (snips.length ? '\n' + snips.map(x => `- "${x.t || 'Untitled'}"${x.p !== '' && x.p != null ? ' $' + x.p : ''}: ${String(x.x || '').slice(0, 300)}`).join('\n') : ' none'));
+    return out.join('\n');
+  }
+  // "👁 See it big" opens the preview full size in its own window.
+  window._mqAiPv = window._mqAiPv || {};
+  window.mqAiDocPvOpen = k => {
+    const h = window._mqAiPv[k]; if (!h) return;
+    const w = window.open('', '_blank'); if (!w) { alert('Please allow pop-ups to see the preview.'); return; }
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Preview</title><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:#111;background:#f3f4f6;margin:0;padding:40px 20px}.w{max-width:720px;margin:0 auto}.c{background:#fff;border-radius:16px;box-shadow:0 4px 24px rgba(0,0,0,.08);padding:40px 36px}</style></head><body><div class="w"><div style="background:#eff6ff;border:1px solid #93c5fd;color:#1e3a8a;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:16px">👁 <strong>Preview only</strong> — sample customer and items. Nothing is saved until you click Save in the chat.</div><div class="c">${h}</div></div></body></html>`);
+    w.document.close();
+  };
+  const mqAiDocPv = html => { let k = 0; for (const c of String(html)) k = (k * 31 + c.charCodeAt(0)) | 0; k = 'p' + (k >>> 0).toString(36); window._mqAiPv[k] = html; return `<div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:11.5px;font-weight:700;color:#374151">Preview <span style="font-weight:400;color:#9ca3af">(sample customer &amp; items)</span></span><button type="button" onclick="mqAiDocPvOpen('${k}')" style="font-size:12px;font-weight:700;padding:5px 10px;border:1px solid #d1d5db;border-radius:8px;background:#fff;cursor:pointer;font-family:inherit">👁 See it big</button></div><div class="mq-doc-pv" style="margin-top:4px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;padding:14px;max-height:380px;overflow:auto;zoom:.62;color:#111">${html}</div>`; };
+  const mqAiShort = v => { const t = typeof v === 'boolean' ? (v ? 'on' : 'off') : (v == null || v === '' ? '(empty)' : String(v)); return t.length > 70 ? t.slice(0, 67) + '…' : t; };
+  Object.assign(MQAI_ACT, {
+    propose_invoice_setup: {
+      title: '🧾 Invoices',
+      async prep(inp) {
+        const tok = (window._mqShopRecord.fields || {})['Shop token'];
+        const cur = Object.assign({}, MQ_INV_DEFAULTS, (await mqInvRowGet(MQ_INV_NAME)).body || {});
+        const tpls = await loadProposalTemplates(tok);
+        const set = {}, look = Object.assign({}, cur.look || {}), rows = [], warn = [];
+        const S = inp.settings || {}, LK = inp.look || {};
+        const M = { title: ['title', 'Title'], due_days: ['due', 'Payment due (days)'], prefix: ['prefix', 'Numbers start with'], next_number: ['next', 'Next number'], zeros: ['digits', 'Zeros in front'], suffix: ['suffix', 'Numbers end with'], tax_number: ['taxno', 'Tax / business #'], how_to_pay: ['pay', 'How to pay'], bottom_note: ['notes', 'Note at the bottom'], show_item_prices: ['prices', 'Show item prices'], copies: ['copies', 'Printed copies'] };
+        Object.entries(S).forEach(([k, v]) => {
+          if (k === 'proposal_template') { const t = tpls.find(x => mqAiNm(x.fields['Template name']) === mqAiNm(v)); if (!t) { warn.push(`No proposal template called "${v}".`); return; } if (t.id !== cur.tpl) { set.tpl = t.id; rows.push(['Logo, colours & tax from', (tpls.find(x => x.id === cur.tpl) || tpls[0] || { fields: {} }).fields['Template name'] || '', t.fields['Template name']]); } return; }
+          const m = M[k]; if (!m) { warn.push(`I can't set "${k}".`); return; }
+          if (k === 'next_number') { v = Math.max(1, parseInt(v, 10) || 0); if (!v) return; }
+          if (k === 'copies') v = (Array.isArray(v) ? v : []).slice(0, 3).map(x => String(x || ''));
+          if (JSON.stringify(cur[m[0]]) === JSON.stringify(v)) return;
+          set[m[0]] = v; rows.push([m[1], mqAiShort(Array.isArray(cur[m[0]]) ? cur[m[0]].filter(Boolean).join(' / ') : cur[m[0]]), mqAiShort(Array.isArray(v) ? v.filter(Boolean).join(' / ') : v)]);
+        });
+        const L0 = mqInvLook(cur);
+        if (LK.style) { const pr = MQ_INV_PRESETS[LK.style]; if (pr) { Object.assign(look, pr.look); rows.push(['Style', '', pr.label]); } else warn.push(`Unknown style "${LK.style}".`); }
+        const LM = { colour: ['accent', 'Main colour'], font: ['font', 'Lettering'], top: ['header', 'Top of the invoice'], logo_size: ['logoSize', 'Logo size'], your_details: ['details', 'Your details'], title_size: ['titleSize', 'Title size'], title_position: ['titleAlign', 'Title position'], bill_to_box: ['infoBox', 'Bill to in a box'], items: ['items', 'Line items'], qty_columns: ['qty', 'Qty & Unit price'], balance: ['totals', 'Balance due'], terms: ['terms', 'Terms'], small_print: ['footer', 'Small print'] };
+        Object.entries(LK).forEach(([k, v]) => {
+          if (k === 'style') return;
+          if (k === 'sections') {
+            const ok = (Array.isArray(v) ? v : []).filter(x => MQ_INV_LOOK.order.includes(x));
+            if (!ok.length) { warn.push('Sections list was empty.'); return; }
+            look.order = ok.concat(MQ_INV_LOOK.order.filter(x => !ok.includes(x)));
+            look.hide = Object.fromEntries(MQ_INV_LOOK.order.map(x => [x, !ok.includes(x)]));
+            rows.push(['Sections', L0.order.filter(x => L0.hide[x] == null ? x !== 'sign' : !L0.hide[x]).map(x => MQ_INV_SECTIONS[x]).join(', '), ok.map(x => MQ_INV_SECTIONS[x]).join(', ')]);
+            return;
+          }
+          if (k === 'words') {
+            const lb = Object.assign({}, look.labels || {});
+            Object.entries(v || {}).forEach(([w, t]) => { if (!MQ_INV_LABELS[w]) { warn.push(`Unknown word "${w}".`); return; } t = String(t || '').trim(); if ((lb[w] || '') === t) return; rows.push([`Word: “${MQ_INV_LABELS[w]}”`, lb[w] || MQ_INV_LABELS[w], t || MQ_INV_LABELS[w]]); if (t) lb[w] = t; else delete lb[w]; });
+            look.labels = lb; return;
+          }
+          const m = LM[k]; if (!m) { warn.push(`I can't set "${k}".`); return; }
+          if (k === 'colour' && v && !/^#[0-9a-f]{6}$/i.test(v)) { warn.push('Colour must look like #1a3a6b.'); return; }
+          if (k === 'logo_size') v = Math.min(140, Math.max(30, +v || 60));
+          if (JSON.stringify(look[m[0]]) === JSON.stringify(v) && !LK.style) return;
+          look[m[0]] = v; rows.push([m[1], mqAiShort(L0[m[0]]), mqAiShort(v)]);
+        });
+        const lookChanged = JSON.stringify(look) !== JSON.stringify(cur.look || {});
+        if (lookChanged) set.look = look;
+        const preview = mqInvPreviewHtml(Object.assign({}, cur, set), tpls);
+        return { set, rows, warn, preview };
+      },
+      html: p => mqAiRowsHtml(p) + (p.fatal || !(p.rows || []).length ? '' : mqAiDocPv(p.preview)),
+      btn: p => mqAiBtn(p, (p.rows || []).length ? '✓ Save invoice settings' : ''),
+      async apply(p) {
+        const fresh = await mqInvRowGet(MQ_INV_NAME); // keep numbers Pro used since
+        if (fresh.id) mqInvRows.inv = fresh;
+        const cfg = Object.assign({}, MQ_INV_DEFAULTS, fresh.body || {}, p.set);
+        await mqInvRowPut(MQ_INV_NAME, 'inv', cfg);
+        mqInvCfg = cfg; mqInvNextTouched = false;
+        try { if (document.getElementById('mq-inv-box')) { mqInvRender(); } } catch (e) {}
+        return { msg: '✓ Invoice settings saved.', result: 'DONE: ' + p.rows.map(r => r[0] + ' → ' + r[2]).join('; ') + '. Tell them they can see it on the Invoices tab (live preview).' };
+      },
+    },
+
+    propose_proposal_template: {
+      title: '📄 Proposal template',
+      async prep(inp) {
+        const tok = (window._mqShopRecord.fields || {})['Shop token'];
+        const tpls = await loadProposalTemplates(tok);
+        const act = inp.action || 'edit';
+        let t = null;
+        if (act !== 'create') { t = tpls.find(x => mqAiNm(x.fields['Template name']) === mqAiNm(inp.template || inp.name)); if (!t) return { fatal: `No proposal template called "${inp.template || inp.name || ''}". Templates: ${tpls.map(x => x.fields['Template name']).join(', ')}` }; }
+        if (act === 'delete') return { act, id: t.id, name: t.fields['Template name'], rows: [['Delete template', t.fields['Template name'], '(deleted — can\'t be undone)']], warn: tpls.length <= 1 ? ['This is their only template — Pro needs at least one.'] : [] };
+        const base = act === 'create' ? { 'Template name': 'New template', 'Size category': 'Standard', 'Accent colour': '#1a3a6b', 'Show item prices': true, 'Deposit type': 'Percent', 'Deposit value': 0, 'Tax percent': 0, 'Body': mqPropStd() } : Object.assign({}, t.fields);
+        const upd = {}, rows = [], warn = [];
+        const F = { name: ['Template name', 'Name'], colour: ['Accent colour', 'Colour'], tax_percent: ['Tax percent', 'Tax %'], deposit_type: ['Deposit type', 'Deposit type'], deposit_value: ['Deposit value', 'Deposit'], show_item_prices: ['Show item prices', 'Show item prices'], body: ['Body', 'Text'] };
+        Object.entries(F).forEach(([k, [fld, lab]]) => {
+          if (inp[k] == null) return; let v = inp[k];
+          if (k === 'colour' && !/^#[0-9a-f]{6}$/i.test(v)) { warn.push('Colour must look like #1a3a6b.'); return; }
+          if (k === 'name' && act === 'create' && tpls.some(x => mqAiNm(x.fields['Template name']) === mqAiNm(v))) { warn.push(`There's already a template called "${v}".`); return; }
+          if (act !== 'create' && JSON.stringify(base[fld]) === JSON.stringify(v)) return;
+          upd[fld] = v; rows.push([lab, act === 'create' ? '' : (k === 'body' ? `${String(base[fld] || '').split('\n').length} lines` : mqAiShort(base[fld])), k === 'body' ? `new text, ${String(v).split('\n').length} lines` : mqAiShort(v)]);
+        });
+        if (inp.body != null && !/\{items(_plain(_light)?)?\}/.test(inp.body)) warn.push('The text has no {items} — the line items won\'t show.');
+        if (inp.letterhead) {
+          const lh = mqLhParse(base['Letterhead settings']), lh0 = Object.assign({}, lh);
+          const LM = { layout: 'layout', logo: 'logo', logo_size: 'logoSize', logo_beside_name: 'logoBeside', name: 'nameOn', name_size: 'nameSize', city_phone: 'cityPhone', extra_lines: 'lines', title: 'title', date: 'date', rule: 'rule', footer: 'footer', footer_align: 'footerAlign', footer_line: 'footerRule', section_bg: 'secBg', section_text: 'secText', section_subtotals: 'secSub', items_corners: 'itemsRadius' };
+          const LB = { layout: 'Letterhead layout', logo: 'Logo', logoSize: 'Logo size', logoBeside: 'Logo beside name', nameOn: 'Shop name', nameSize: 'Name size', cityPhone: 'City & phone', lines: 'Lines under name', title: 'Title', date: 'Date', rule: 'Line under letterhead', footer: 'Footer', footerAlign: 'Footer alignment', footerRule: 'Line above footer', secBg: 'Section header colour', secText: 'Section header text', secSub: 'Section subtotals', itemsRadius: 'Item list corners' };
+          Object.entries(inp.letterhead).forEach(([k, v]) => {
+            const key = LM[k]; if (!key) { warn.push(`I can't set letterhead "${k}".`); return; }
+            if ((key === 'secBg' || key === 'secText') && v && !/^#[0-9a-f]{6}$/i.test(v)) { warn.push(`${LB[key]} must look like #1a3a6b.`); return; }
+            if (JSON.stringify(lh[key]) === JSON.stringify(v)) return;
+            lh[key] = v; rows.push([LB[key], mqAiShort(lh0[key]), mqAiShort(v)]);
+          });
+          if (JSON.stringify(lh) !== JSON.stringify(lh0)) upd['Letterhead settings'] = JSON.stringify(lh);
+        }
+        if (act === 'create' && !rows.length) rows.push(['New template', '', base['Template name']]);
+        const merged = Object.assign({}, base, upd);
+        let preview = '';
+        try { preview = mqPropPreviewInnerHTML({ id: '_mqai', fields: merged }, null); } catch (e) {}
+        return { act, id: t && t.id, name: merged['Template name'], create: act === 'create' ? merged : null, upd, rows, warn, preview, n: tpls.length };
+      },
+      html: p => mqAiRowsHtml(p) + (p.fatal || p.act === 'delete' || !(p.rows || []).length ? '' : mqAiDocPv(p.preview)),
+      btn: p => p.fatal || !(p.rows || []).length ? '' : (p.act === 'delete' ? `🗑 Delete “${p.name}”` : p.act === 'create' ? '✓ Create template' : '✓ Save template'),
+      async apply(p) {
+        const shopRec = window._mqShopRecord;
+        if (p.act === 'delete') await atDelete(CONFIG.PROPOSAL_TEMPLATES_TABLE, p.id);
+        else if (p.act === 'create') await atCreate(CONFIG.PROPOSAL_TEMPLATES_TABLE, Object.assign({}, p.create, { 'Shop': [shopRec.id], 'Sort order': p.n }));
+        else await atUpdate(CONFIG.PROPOSAL_TEMPLATES_TABLE, p.id, p.upd);
+        try {
+          const templates = await loadProposalTemplates(shopRec.fields['Shop token']);
+          mqInvTpls = templates;
+          if (document.getElementById('mq-prop-list')) renderProposalTemplates(templates, shopRec);
+          if (document.getElementById('mq-inv-box')) mqInvRender();
+        } catch (e) {}
+        return { msg: p.act === 'delete' ? '✓ Template deleted.' : '✓ Template saved.', result: `DONE: ${p.act} "${p.name}": ` + p.rows.map(r => r[0] + ' → ' + r[2]).join('; ') + '. They can see it on the Proposals tab.' };
+      },
+    },
+
+    propose_saved_descriptions: {
+      title: '✍️ Saved descriptions',
+      async prep(inp) {
+        const cur = ((await mqInvRowGet(MQ_SNIP_NAME)).body.snips || []).map(x => Object.assign({}, x));
+        const rows = [], warn = [];
+        const find = n => cur.find(x => mqAiNm(x.t) === mqAiNm(n));
+        (inp.delete || []).forEach(n => { const x = find(n); if (!x) { warn.push(`No saved description called "${n}".`); return; } x._del = true; rows.push(['Delete', x.t, '(deleted)']); });
+        (inp.edit || []).forEach(e => {
+          const x = find(e.name); if (!x) { warn.push(`No saved description called "${e.name}".`); return; }
+          if (e.new_name != null && e.new_name !== x.t) { rows.push([`“${x.t}” name`, x.t, e.new_name]); x.t = e.new_name; }
+          if (e.text != null && e.text !== x.x) { rows.push([`“${x.t}” text`, mqAiShort(x.x), mqAiShort(e.text)]); x.x = e.text; }
+          if (e.price != null) { const pv = +e.price < 0 ? '' : String(+e.price); if (pv !== String(x.p ?? '')) { rows.push([`“${x.t}” price`, x.p === '' || x.p == null ? '(none)' : '$' + x.p, pv ? '$' + pv : '(none)']); x.p = pv; } }
+        });
+        (inp.add || []).forEach((a, k) => {
+          if (find(a.name)) { warn.push(`"${a.name}" already exists — use edit.`); return; }
+          cur.push({ id: 's' + Date.now().toString(36) + k, t: String(a.name || ''), x: String(a.text || ''), p: a.price != null && +a.price >= 0 ? String(+a.price) : '' });
+          rows.push(['Add', '', `${a.name}${a.price != null && +a.price >= 0 ? ' ($' + a.price + ')' : ''}: ${mqAiShort(a.text)}`]);
+        });
+        return { list: cur, rows, warn };
+      },
+      html: p => mqAiRowsHtml(p), btn: p => mqAiBtn(p),
+      async apply(p) {
+        if (mqSnipBusy) await mqSnipFlush();
+        // Re-read so anything typed on the page since isn't lost.
+        const fresh = ((await mqInvRowGet(MQ_SNIP_NAME)).body.snips || []);
+        const byId = new Map(p.list.map(x => [x.id, x]));
+        let out = fresh.filter(x => !(byId.get(x.id) || {})._del).map(x => byId.has(x.id) ? Object.assign({}, x, { t: byId.get(x.id).t, x: byId.get(x.id).x, p: byId.get(x.id).p }) : x);
+        p.list.filter(x => !x._del && !fresh.some(f => f.id === x.id)).forEach(x => out.push({ id: x.id, t: x.t, x: x.x, p: x.p }));
+        await mqInvRowPut(MQ_SNIP_NAME, 'snip', { snips: out });
+        mqSnips = out; try { mqSnipRender(); } catch (e) {}
+        return { msg: '✓ Saved descriptions updated.', result: 'DONE: ' + p.rows.map(r => r[0] + ' ' + r[2]).join('; ') + '. They show under 📋 Saved descriptions in MidasQuote Pro, and on the Invoices and Proposals tabs.' };
       },
     },
   });
