@@ -753,11 +753,44 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         <p style="margin-top:1.1rem">Everything on this tab autosaves the moment you change it — there's no "Save" button to remember here.</p>
       `
     },
+    invoices: {
+      title: 'Invoices',
+      body: `
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">🧾 Invoices</div>
+          <p style="margin:0 0 0.7rem">In MidasQuote Pro, open <strong>My Proposals &amp; Invoices</strong> and click <strong>🧾 Make invoice</strong> on any proposal. Everything carries over: the customer, the description and every line. Change or add lines, enter what they’ve already paid (like the deposit), then click <strong>Create Invoice</strong>. You can also pick <strong>🧾 Invoice</strong> at the top when you make a new one straight from a quote.</p>
+          <p style="margin:0 0 0.7rem">Each invoice gets the next number by itself (INV-1001, INV-1002…). It opens as a page you can print or save as a PDF to send. In My Proposals &amp; Invoices it shows as <strong>Unpaid</strong>, <strong>Partly paid</strong> or <strong>Paid</strong>. Click <strong>✓ Mark paid</strong> when the money comes in.</p>
+          <p style="margin:0">Set it up once at the top of this page: the number, when payment is due, how customers pay you (e-transfer, cheque…) and a note for the bottom. The logo, colours and tax % come from one of your proposal templates.</p>
+        </div>
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">🔢 Invoice numbers</div>
+          <p style="margin:0">Pick what your numbers start with, the next number, how many zeros go in front and an optional ending. Type <code>{YYYY}</code> or <code>{YY}</code> to put the year in, so <code>{YYYY}-</code> with 4 zeros gives 2026-0001. The preview shows your next two numbers.</p>
+        </div>
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">🖨 Customer, office and government copies</div>
+          <p style="margin:0">When an invoice opens, tick the copies you want under <strong>Print copies</strong> and click <strong>Print ticked copies</strong> (or get them as one PDF). Each copy prints on its own page with its name across it. Rename the copies under <strong>Printed copies</strong> on this page.</p>
+        </div>
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">🔴 Reminders</div>
+          <p style="margin:0 0 0.7rem">The red number on <strong>My Proposals &amp; Invoices</strong> in MidasQuote Pro counts what still needs doing: proposals with <strong>No invoice yet</strong>, invoices <strong>Not sent yet</strong>, and invoices <strong>Sent but not paid</strong>. Making an invoice from a proposal moves it along by itself, and <strong>Paid</strong> clears it.</p>
+          <p style="margin:0">Change any status by hand with the little box on each one, e.g. <strong>Invoiced elsewhere</strong> or <strong>Not going ahead</strong> for a proposal, or <strong>Partly paid</strong> for an invoice.</p>
+        </div>
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">＋ From scratch</div>
+          <p style="margin:0">No quote needed: in <strong>My Proposals &amp; Invoices</strong> click <strong>＋ New proposal</strong> or <strong>＋ New invoice</strong>. On an invoice, <strong>Fill in from a proposal</strong> copies the customer, job, description and deposit in one click.</p>
+        </div>
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">✍️ Saved descriptions</div>
+          <p style="margin:0">Write the descriptions of work you use over and over once, under <strong>✍️ Saved descriptions</strong> on this page. They work on proposals too. When you make a proposal or an invoice in MidasQuote Pro, click <strong>📋 Saved descriptions</strong> under the Description box to drop one in. Or click <strong>📋 + Add a saved description</strong> under the line items to add it as a line, with its price if you gave it one.</p>
+        </div>
+      `,
+    },
     proposals: {
       title: 'Proposals',
       body: `
         <p>Once you get MidasQuote honed in, you can generate fast, printable PDF proposals — designed to your specifications — right from <strong>MidasQuote Pro</strong>.</p>
         <p>You start with three ready-made templates — <strong>Simple</strong>, <strong>Standard</strong>, and <strong>Large Project</strong> — but you can rewrite any of them completely, or add as many of your own as you'd like.</p>
+
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">The Body box is the whole proposal</div>
           <p style="margin:0">Write it exactly like you'd write your own — your own wording, your own layout, your own order. Nothing is fixed except the branded header at the very top (your logo, shop name, accent colour, and the date) — everything below that is entirely yours to write.</p>
@@ -1139,11 +1172,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // since MQ_HELP_CONTENT.templates itself is untouched — it's only
   // excluded from this guide's tab order.
   // ============================================================
-  const MQ_HELP_GUIDE_ORDER = ['gettingstarted','overview','leads','shop','rooms','pricing','specialty','products','embed','midasquotepro','marketing','showroom','google','proposals','billing'];
+  const MQ_HELP_GUIDE_ORDER = ['gettingstarted','overview','leads','shop','rooms','pricing','specialty','products','embed','midasquotepro','marketing','showroom','google','proposals','invoices','billing'];
   const MQ_HELP_GUIDE_ICONS = {
     gettingstarted:'🚀', overview:'📊', leads:'👥', shop:'🏪', rooms:'🚪', pricing:'💰',
     specialty:'⭐', products:'📦', showroom:'🖼️', embed:'🔗', midasquotepro:'📱', marketing:'📣',
-    proposals:'📄', billing:'💳',
+    proposals:'📄', invoices:'🧾', billing:'💳',
   };
   let mqHelpActiveTopic = null;
 
@@ -1172,7 +1205,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ['Get started', ['gettingstarted']],
     ['Set up your estimator', ['shop', 'rooms', 'pricing', 'specialty', 'products', 'embed']],
     ['Leads & quotes', ['overview', 'leads']],
-    ['MidasQuote Pro', ['midasquotepro', 'proposals']],
+    ['MidasQuote Pro', ['midasquotepro', 'proposals', 'invoices']],
     ['Marketing', ['marketing', 'showroom', 'google']],
     ['Account', ['billing']],
   ];
@@ -2184,7 +2217,7 @@ window.logoutMember = async function () {
   const MQ_TV_PAGES = [
     ['overview', 'Dashboard'], ['leads', 'Leads'], ['shop', 'Business info'], ['rooms', 'Project types'], ['pricing', 'Pricing'],
     ['islandPanel', 'Pricing → Island panels'], ['specialty', 'Specialty items'], ['products', 'My products'], ['embed', 'Embed code'],
-    ['marketing', 'Design Studio'], ['showroom', 'Showroom'], ['pro', 'MidasQuote Pro'], ['proposals', 'Proposals'], ['billing', 'Billing'], ['support', 'Support'],
+    ['marketing', 'Design Studio'], ['showroom', 'Showroom'], ['pro', 'MidasQuote Pro'], ['proposals', 'Proposals'], ['invoices', 'Invoices'], ['billing', 'Billing'], ['support', 'Support'],
   ];
   // Pages whose markup already places the video (others get it right under the page header).
   const MQ_TV_INLINE = ['shop', 'rooms', 'specialty', 'products', 'pricing', 'islandPanel'];
@@ -2463,7 +2496,7 @@ window.logoutMember = async function () {
     '🎛': 'layout', '🗂': 'layers', '🌐': 'globe', '🧩': 'code', '💡': 'bulb', '📱': 'phone', '⚡': 'zap', '🏷': 'tag', '🖼': 'image', '🧾': 'receipt',
     '⚠': 'alert', '⭐': 'star', '🪵': 'box', '🚪': 'door', '🗄': 'drawers', '🔧': 'wrench', '🛠': 'wrench', '🚗': 'car', '👑': 'crown', '🏆': 'trophy',
     '🏛': 'columns', '✨': 'sparkles', '📦': 'box', '📸': 'camera', '📷': 'camera', '🙈': 'eyeoff', '🖱': 'pointer', '📏': 'ruler', '🎯': 'target',
-    '👥': 'users', '📊': 'chart', '📄': 'file', '💬': 'chat', '📖': 'book', '🏝': 'island', '🌴': 'island', '🪨': 'stone', '🎁': 'gift', '💰': 'tag', '🧱': 'box', '🛒': 'tag',
+    '👥': 'users', '📊': 'chart', '📄': 'file', '💬': 'chat', '✍': 'pen', '📖': 'book', '🏝': 'island', '🌴': 'island', '🪨': 'stone', '🎁': 'gift', '💰': 'tag', '🧱': 'box', '🛒': 'tag',
   };
   const MQT_EMOJI_RE = /^[\s ]*((?:\p{Extended_Pictographic}|[☀-➿])️?(?:‍(?:\p{Extended_Pictographic})️?)*)[\s ]*/u;
   // Repeated id = stronger selector, so this layer wins over the older
@@ -2590,7 +2623,7 @@ window.logoutMember = async function () {
   }
   // Menu: outline icons instead of glyphs/emojis.
   const MQT_GROUP_ICON = { overview: 'home', setup: 'gear', leads: 'users', pro: 'zap', marketing: 'palette', account: 'user' };
-  const MQT_PAGE_ICON = { google: 'globe', showroom: 'image', overview: 'chart', leads: 'users', pro: 'zap', proposals: 'file', marketing: 'palette', billing: 'card', helpguide: 'book', support: 'chat', templates: 'wrench' };
+  const MQT_PAGE_ICON = { google: 'globe', showroom: 'image', overview: 'chart', leads: 'users', pro: 'zap', proposals: 'file', invoices: 'receipt', marketing: 'palette', billing: 'card', helpguide: 'book', support: 'chat', templates: 'wrench' };
   function mqtStripLead(el) {
     // Drops the leading glyph/emoji (and &nbsp;) from an element's first text.
     for (const n of el.childNodes) {
@@ -2916,6 +2949,7 @@ ${W} .mqs2-fhead{position:static}
             <div class="mq-nav-item" data-mq-group="leads" onclick="mqNav('leads',this)">👥 &nbsp; Leads</div>
             <div class="mq-nav-item" data-mq-group="pro" id="mq-nav-pro" onclick="mqNav('pro',this)">⚡ &nbsp; MidasQuote Pro</div>
             <div class="mq-nav-item" data-mq-group="pro" onclick="mqNav('proposals',this)">📄 &nbsp; Proposals</div>
+            <div class="mq-nav-item" data-mq-group="pro" onclick="mqNav('invoices',this)">🧾 &nbsp; Invoices</div>
             <div class="mq-nav-item" data-mq-group="marketing" onclick="mqNav('marketing',this)">🎨 &nbsp; Design Studio</div>
             <div class="mq-nav-item" data-mq-group="marketing" onclick="mqNav('showroom',this)">🖼️ &nbsp; Showroom</div>
             <div class="mq-nav-item" data-mq-group="marketing" onclick="mqNav('google',this)">🌐 &nbsp; Google listing</div>
@@ -5334,6 +5368,22 @@ ${W} .mqs2-fhead{position:static}
               <button class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqAddProposalTemplate()">+ New template</button>
             </div>
             <div id="mq-prop-list"><div class="mq-loading">Loading proposal templates...</div></div>
+          </div>
+          <div class="mq-page" id="mq-page-invoices">
+            <button class="mq-help-btn" onclick="mqShowHelp('invoices')"><span class="mq-help-badge">?</span> Need help?</button>
+            <div class="mq-page-title">Invoices</div>
+            <div class="mq-page-sub">Set up your invoices once. Your team makes them in MidasQuote Pro, from a proposal or straight from a quote.</div>
+            <div id="mq-inv-msg"></div>
+            <div class="mq-card" style="margin-top:0" data-mq-nodirty="1" data-mq-autosave="1">
+              <div class="mq-card-title">🧾 Invoice settings</div>
+              <p style="font-size:13px;color:#6b7280;margin:0 0 4px;line-height:1.5">In MidasQuote Pro, turn any proposal into an invoice from <strong>My Proposals &amp; Invoices</strong>, or make one straight from a quote. Everything here saves by itself.</p>
+              <div id="mq-inv-box"><div class="mq-loading">Loading...</div></div>
+            </div>
+            <div class="mq-card" style="margin-top:1.5rem" data-mq-nodirty="1" data-mq-autosave="1">
+              <div class="mq-card-title">✍️ Saved descriptions</div>
+              <p style="font-size:13px;color:#6b7280;margin:0 0 12px;line-height:1.5">Write your descriptions of work once. In MidasQuote Pro, click <strong>📋 Saved descriptions</strong> on any invoice <em>or proposal</em> to drop one in. Add a price and it can go in as a line item too.</p>
+              <div id="mq-snip-box"><div class="mq-loading">Loading...</div></div>
+            </div>
           </div>
 
         </div>
@@ -9382,6 +9432,140 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     if (typeof window.mqFilterSpecTable === 'function') window.mqFilterSpecTable();
     if (typeof window.mqRefreshCategoryOrderBox === 'function') window.mqRefreshCategoryOrderBox();
     if (typeof window.mqRefreshItemOrderBox === 'function') window.mqRefreshItemOrderBox();
+  };
+
+
+  // ── Invoices + Saved descriptions (Dec 13, Jordan) ───────────────────
+  // "one thing i hate at our shop is our invoices are on paper still and i
+  // have to rewrite the description of work every time. it would be awesome
+  // to be able to just prewrite them and then slap them onto invoices and
+  // proposals in a click." Both live as the shop's own rows in the Proposal
+  // templates table (no "v" in Body, so Design Studio ignores them; Pro
+  // reads them with the templates):
+  //   MQSTUDIO:__snippets  {snips:[{id,t,x,p}]}      saved descriptions
+  //   MQSTUDIO:__invoice   {title,prefix,next,due,pay,notes,tpl,prices}
+  // The proxy hands out invoice numbers from "next" when Pro saves one.
+  const MQ_SNIP_NAME = 'MQSTUDIO:__snippets', MQ_INV_NAME = 'MQSTUDIO:__invoice';
+  const MQ_INV_DEFAULTS = { title: 'Invoice', prefix: 'INV-', next: 1001, digits: 0, suffix: '', due: 14, pay: '', notes: 'Thank you for your business!', tpl: '', prices: true, taxno: '', copies: ['Customer copy', 'Office copy', 'Government copy'] };
+  // Same format the proxy uses: {YYYY}/{YY} = this year, digits = zero-padding.
+  function mqInvFmt(c, n) {
+    const y = String(new Date().getFullYear());
+    const yr = t => String(t == null ? '' : t).split('{YYYY}').join(y).split('{YY}').join(y.slice(2));
+    const dg = Math.min(10, Math.max(0, parseInt(c.digits, 10) || 0));
+    return yr(c.prefix == null ? 'INV-' : c.prefix) + String(n == null ? c.next : n).padStart(dg, '0') + yr(c.suffix || '');
+  }
+  const mqInvRows = { snip: null, inv: null };
+  let mqSnips = [], mqInvCfg = Object.assign({}, MQ_INV_DEFAULTS), mqInvNextTouched = false, mqInvTpls = [];
+  async function mqInvRowGet(name) {
+    const tok = String((window._mqShopRecord?.fields || {})['Shop token'] || '').replace(/"/g, '');
+    const rows = await atGet(CONFIG.PROPOSAL_TEMPLATES_TABLE, `AND(FIND("${tok}", ARRAYJOIN({Shop token (lookup)})), {Template name} = "${name}")`);
+    const r = (rows || [])[0]; let b = {};
+    try { b = JSON.parse((r && r.fields['Body']) || '{}') || {}; } catch (e) { b = {}; }
+    return { id: r ? r.id : null, body: b };
+  }
+  async function mqInvRowPut(name, key, body) {
+    const shopRec = window._mqShopRecord; if (!shopRec) return;
+    const json = JSON.stringify(body);
+    const row = mqInvRows[key];
+    if (row && row.id) await atUpdate(CONFIG.PROPOSAL_TEMPLATES_TABLE, row.id, { 'Body': json });
+    else { const rec = await atCreate(CONFIG.PROPOSAL_TEMPLATES_TABLE, { 'Shop': [shopRec.id], 'Template name': name, 'Body': json }); mqInvRows[key] = { id: rec && rec.id, body }; }
+  }
+  window.mqInvSetupLoad = async function () {
+    const sb = document.getElementById('mq-snip-box'), ib = document.getElementById('mq-inv-box');
+    if (!sb && !ib) return;
+    try {
+      const [s, i, tpls] = await Promise.all([mqInvRowGet(MQ_SNIP_NAME), mqInvRowGet(MQ_INV_NAME), loadProposalTemplates((window._mqShopRecord?.fields || {})['Shop token'])]);
+      mqInvRows.snip = s; mqInvRows.inv = i; mqInvTpls = tpls || [];
+      mqSnips = Array.isArray(s.body.snips) ? s.body.snips : [];
+      mqInvCfg = Object.assign({}, MQ_INV_DEFAULTS, i.body || {});
+      mqInvNextTouched = false;
+    } catch (e) { console.warn('invoice setup load', e); }
+    mqSnipRender(); mqInvRender();
+  };
+  // ---- Saved descriptions ----
+  function mqSnipRender() {
+    const box = document.getElementById('mq-snip-box'); if (!box) return;
+    const e = mqEscHtml;
+    box.innerHTML = (mqSnips.length ? mqSnips.map((sn, i) => `
+      <div style="border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fff">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+          <input class="mq-input" type="text" value="${e(sn.t || '')}" placeholder="Short name, e.g. Kitchen reface — standard" oninput="mqSnipSet(${i},'t',this.value)" style="flex:1;font-weight:600"/>
+          <input class="mq-input" type="number" step="0.01" min="0" value="${sn.p != null && sn.p !== '' ? e(sn.p) : ''}" placeholder="Price (optional)" oninput="mqSnipSet(${i},'p',this.value)" style="width:140px"/>
+          <button type="button" class="mq-btn mq-btn-sm" title="Move up" ${i === 0 ? 'disabled style="opacity:.3"' : ''} onclick="mqSnipMove(${i},-1)">▲</button>
+          <button type="button" class="mq-btn mq-btn-sm mq-btn-danger" title="Delete" onclick="mqSnipDel(${i})">✕</button>
+        </div>
+        <textarea class="mq-input" rows="3" placeholder="The description of the work, written once. e.g. Remove existing doors and drawer fronts, install new shaker doors, soft-close hinges and new hardware. Clean up and haul away old doors." oninput="mqSnipSet(${i},'x',this.value)" style="width:100%;resize:vertical;font-family:inherit">${e(sn.x || '')}</textarea>
+      </div>`).join('') : '<div style="font-size:13px;color:#6b7280;margin-bottom:10px">No saved descriptions yet.</div>')
+      + '<button type="button" class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqSnipAdd()">+ Add a saved description</button>';
+  }
+  let mqSnipT = null;
+  function mqSnipSave() {
+    clearTimeout(mqSnipT);
+    mqSnipT = setTimeout(async () => {
+      try { await mqInvRowPut(MQ_SNIP_NAME, 'snip', { snips: mqSnips }); showMsg('mq-inv-msg', '✓ Saved descriptions saved.'); }
+      catch (e) { showMsg('mq-inv-msg', 'Couldn’t save your descriptions — check your connection.', 'error'); }
+    }, 700);
+  }
+  window.mqSnipAdd = () => { mqSnips.push({ id: 's' + Date.now().toString(36), t: '', x: '', p: '' }); mqSnipRender(); const all = document.querySelectorAll('#mq-snip-box input.mq-input'); const last = all[all.length - 2]; if (last) last.focus(); };
+  window.mqSnipSet = (i, k, v) => { if (!mqSnips[i]) return; mqSnips[i][k] = v; mqSnipSave(); };
+  window.mqSnipDel = i => { if (!mqSnips[i]) return; if ((mqSnips[i].t || mqSnips[i].x) && !confirm(`Delete “${mqSnips[i].t || 'this description'}”?`)) return; mqSnips.splice(i, 1); mqSnipRender(); mqSnipSave(); };
+  window.mqSnipMove = (i, d) => { const j = i + d; if (j < 0 || j >= mqSnips.length) return; [mqSnips[i], mqSnips[j]] = [mqSnips[j], mqSnips[i]]; mqSnipRender(); mqSnipSave(); };
+  // ---- Invoice settings ----
+  function mqInvRender() {
+    const box = document.getElementById('mq-inv-box'); if (!box) return;
+    const c = mqInvCfg, e = mqEscHtml;
+    const lab = 'font-size:13px;font-weight:600;color:#111;display:block;margin:12px 0 4px';
+    box.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px">
+        <div><label style="${lab}">Title at the top</label><input class="mq-input" type="text" value="${e(c.title)}" oninput="mqInvSet('title',this.value)" placeholder="Invoice"/></div>
+        <div><label style="${lab}">Payment due</label><select class="mq-input" onchange="mqInvSet('due',+this.value)">${[[0, 'On receipt'], [7, 'In 7 days'], [14, 'In 14 days'], [15, 'In 15 days'], [30, 'In 30 days'], [45, 'In 45 days'], [60, 'In 60 days']].map(([v, t]) => `<option value="${v}" ${+c.due === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      </div>
+      <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:4px 14px 12px;margin-top:14px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 14px">
+          <div><label style="${lab}">Starts with</label><input class="mq-input" type="text" value="${e(c.prefix)}" oninput="mqInvSet('prefix',this.value)" placeholder="INV-"/></div>
+          <div><label style="${lab}">Next number</label><input id="mq-inv-next" class="mq-input" type="number" min="1" step="1" value="${e(c.next)}" oninput="mqInvSet('next',Math.max(1,parseInt(this.value)||1),true)"/></div>
+          <div><label style="${lab}">Zeros in front</label><select class="mq-input" onchange="mqInvSet('digits',+this.value)">${[[0, 'None (7)'], [3, '3 digits (007)'], [4, '4 digits (0007)'], [5, '5 digits (00007)'], [6, '6 digits (000007)']].map(([v, t]) => `<option value="${v}" ${+c.digits === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+          <div><label style="${lab}">Ends with <span style="font-weight:400;color:#6b7280">(optional)</span></label><input class="mq-input" type="text" value="${e(c.suffix)}" oninput="mqInvSet('suffix',this.value)" placeholder="e.g. -MS"/></div>
+        </div>
+        <div id="mq-inv-next-prev" style="font-size:13px;color:#374151;margin-top:10px">Your next invoice will be <strong>${e(mqInvFmt(c))}</strong>, then <strong>${e(mqInvFmt(c, (+c.next || 0) + 1))}</strong>.</div>
+        <div style="font-size:12px;color:#6b7280;margin-top:4px">Want the year in it? Type <code>{YYYY}</code> (2026) or <code>{YY}</code> (26), e.g. <code>{YYYY}-</code> with 4 zeros gives ${e(mqInvFmt({ prefix: '{YYYY}-', next: 1, digits: 4 }))}.</div>
+      </div>
+      <label style="${lab}">Tax / business number <span style="font-weight:400;color:#6b7280">(optional, shows under your invoice number)</span></label>
+      <input class="mq-input" type="text" value="${e(c.taxno)}" oninput="mqInvSet('taxno',this.value)" placeholder="e.g. GST/HST # 12345 6789 RT0001"/>
+      <label style="${lab}">How to pay you</label>
+      <textarea class="mq-input" rows="3" oninput="mqInvSet('pay',this.value)" placeholder="e.g. E-transfer to payments@yourshop.com (auto-deposit), or cheque payable to Your Shop Ltd." style="width:100%;resize:vertical;font-family:inherit">${e(c.pay)}</textarea>
+      <label style="${lab}">Note at the bottom</label>
+      <textarea class="mq-input" rows="2" oninput="mqInvSet('notes',this.value)" placeholder="e.g. Thank you for your business! 2% per month on overdue balances." style="width:100%;resize:vertical;font-family:inherit">${e(c.notes)}</textarea>
+      <label style="${lab}">Logo, colours and tax %</label>
+      <select class="mq-input" onchange="mqInvSet('tpl',this.value)">${mqInvTpls.length ? mqInvTpls.map((t, k) => `<option value="${t.id}" ${(c.tpl ? c.tpl === t.id : k === 0) ? 'selected' : ''}>Same as my “${e(t.fields['Template name'] || 'Untitled')}” proposal template</option>`).join('') : '<option value="">Make a proposal template first</option>'}</select>
+      <div style="font-size:12px;color:#6b7280;margin-top:4px">You can pick a different one when you make each invoice.</div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#111;margin-top:12px;cursor:pointer"><input type="checkbox" ${c.prices !== false ? 'checked' : ''} onchange="mqInvSet('prices',this.checked)" style="width:16px;height:16px"/> Show each item’s price on invoices</label>
+      <label style="${lab};margin-top:16px">Printed copies</label>
+      <div style="font-size:12px;color:#6b7280;margin-bottom:6px">When you print an invoice you can tick which copies to print. Each one gets its name across the page, like a watermark. Rename them however you like, or leave one blank to drop it.</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">${[0, 1, 2].map(k => `<input class="mq-input" type="text" value="${e((c.copies || [])[k] || '')}" oninput="mqInvCopy(${k},this.value)" placeholder="${['Customer copy', 'Office copy', 'Government copy'][k]}"/>`).join('')}</div>`;
+  }
+  let mqInvT = null;
+  window.mqInvCopy = (k, v) => { const c = Array.isArray(mqInvCfg.copies) ? mqInvCfg.copies.slice(0, 3) : []; while (c.length < 3) c.push(''); c[k] = v; mqInvSet('copies', c); };
+  const mqInvPrevHtml = () => `Your next invoice will be <strong>${mqEscHtml(mqInvFmt(mqInvCfg))}</strong>, then <strong>${mqEscHtml(mqInvFmt(mqInvCfg, (+mqInvCfg.next || 0) + 1))}</strong>.`;
+  window.mqInvSet = (k, v, isNext) => {
+    mqInvCfg[k] = v; if (isNext) mqInvNextTouched = true;
+    const pv = document.getElementById('mq-inv-next-prev'); if (pv) pv.innerHTML = mqInvPrevHtml();
+    clearTimeout(mqInvT);
+    mqInvT = setTimeout(async () => {
+      try {
+        // MidasQuote Pro may have used numbers since this page loaded --
+        // keep the newest "next" unless the owner typed one.
+        const fresh = await mqInvRowGet(MQ_INV_NAME);
+        if (fresh.id) mqInvRows.inv = fresh;
+        if (!mqInvNextTouched && fresh.body && fresh.body.next) mqInvCfg.next = fresh.body.next;
+        await mqInvRowPut(MQ_INV_NAME, 'inv', mqInvCfg);
+        mqInvNextTouched = false;
+        const ni = document.getElementById('mq-inv-next');
+        if (ni && document.activeElement !== ni && String(ni.value) !== String(mqInvCfg.next)) ni.value = mqInvCfg.next;
+        const pv2 = document.getElementById('mq-inv-next-prev'); if (pv2) pv2.innerHTML = mqInvPrevHtml();
+        showMsg('mq-inv-msg', '✓ Invoice settings saved.');
+      } catch (e) { showMsg('mq-inv-msg', 'Couldn’t save invoice settings — check your connection.', 'error'); }
+    }, 800);
   };
 
   async function loadProposalTemplates(shopToken) {
@@ -27355,6 +27539,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         window.mqShowSpecialtyTipsModal();
       }
     }
+    if (page === 'invoices' && window._mqShopRecord && window.mqInvSetupLoad) window.mqInvSetupLoad();
     if (page === 'proposals') {
       const propList = document.getElementById('mq-prop-list');
       if (propList && window._mqShopRecord && mqShouldRefetch('proposals')) {

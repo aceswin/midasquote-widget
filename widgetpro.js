@@ -4790,7 +4790,7 @@
         </div>
         <div class="mq-header-actions">
           ${shop['Show showroom'] !== 'Hide' && shop['Shop token'] ? `<a href="${showroomHref}" target="_blank" style="font-size:13px;font-weight:600;color:#fff;text-decoration:none;background:#0f2a52;border-radius:8px;padding:7px 14px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px;transition:opacity 0.15s;box-shadow:0 8px 24px rgba(0,0,0,0.30),0 2px 6px rgba(0,0,0,0.15)" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">🖼️ See our showroom</a>` : ''}
-          <button onclick="mqOpenProposalsList()" style="font-size:13px;font-weight:600;color:#fff;border:none;background:#0f2a52;border-radius:8px;padding:7px 14px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit;transition:opacity 0.15s;box-shadow:0 8px 24px rgba(0,0,0,0.30),0 2px 6px rgba(0,0,0,0.15)" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">📄 My Proposals</button>
+          <button id="mq-myprops-btn" onclick="mqOpenProposalsList()" style="position:relative;font-size:13px;font-weight:600;color:#fff;border:none;background:#0f2a52;border-radius:8px;padding:7px 14px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit;transition:opacity 0.15s;box-shadow:0 8px 24px rgba(0,0,0,0.30),0 2px 6px rgba(0,0,0,0.15)" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">📄 My Proposals &amp; Invoices</button>
           <button id="mq-pro-leads-btn" onclick="mqOpenLeadsList()" style="font-size:13px;font-weight:600;color:#fff;border:none;background:#0f2a52;border-radius:8px;padding:7px 14px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit;transition:opacity 0.15s;box-shadow:0 8px 24px rgba(0,0,0,0.30),0 2px 6px rgba(0,0,0,0.15)" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">📥 Customer quotes</button>
         </div>
       </div>
@@ -11650,6 +11650,345 @@
     // and "Edit Proposal" (reopening a saved one from My Proposals) — only
     // the title differs; #mq-proposal-modal-body is filled in afterward by
     // mqRenderProposalModalBody() either way.
+
+    // ── Invoices + Saved descriptions (Dec 13, Jordan) ─────────────────
+    // The proposal window doubles as the invoice window (📄 Proposal /
+    // 🧾 Invoice at the top). Saved descriptions and invoice settings come
+    // from the shop's own "MQSTUDIO:__snippets" / "MQSTUDIO:__invoice" rows,
+    // which arrive with the templates.
+    function mqPropTplsFrom(j) {
+      const all = (j && j.templates) || [];
+      window._mqProposalTemplates = all.filter(t => !String((t.fields || {})['Template name'] || '').startsWith('MQSTUDIO:'));
+      const row = n => all.find(t => (t.fields || {})['Template name'] === n);
+      const body = r => { try { return JSON.parse((r && r.fields['Body']) || '{}') || {}; } catch (e) { return {}; } };
+      const sn = body(row('MQSTUDIO:__snippets'));
+      window._mqSnips = Array.isArray(sn.snips) ? sn.snips.filter(x => x && (String(x.t || '').trim() || String(x.x || '').trim())) : [];
+      window._mqInvCfg = Object.assign({ title: 'Invoice', prefix: 'INV-', next: 1001, digits: 0, suffix: '', due: 14, pay: '', notes: 'Thank you for your business!', tpl: '', prices: true, taxno: '', copies: ['Customer copy', 'Office copy', 'Government copy'] }, body(row('MQSTUDIO:__invoice')));
+    }
+    // Same number format as the proxy and dashboard.
+    function mqInvFmt(c, n, iso) {
+      const y = String(iso || new Date().getFullYear()).slice(0, 4);
+      const yr = t => String(t == null ? '' : t).split('{YYYY}').join(y).split('{YY}').join(y.slice(2));
+      const dg = Math.min(10, Math.max(0, parseInt(c.digits, 10) || 0));
+      return yr(c.prefix == null ? 'INV-' : c.prefix) + String(n == null ? (c.next || 1001) : n).padStart(dg, '0') + yr(c.suffix || '');
+    }
+    const mqIsoToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    function mqIsoAdd(iso, days) { const [y, m, d] = String(iso || mqIsoToday()).split('-').map(Number); const t = new Date(y, (m || 1) - 1, d || 1); t.setDate(t.getDate() + (+days || 0)); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; }
+    function mqIsoNice(iso) { if (!iso) return ''; const [y, m, d] = String(iso).split('-').map(Number); if (!y) return String(iso); return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); }
+    function mqPropNums(state, f) {
+      const subtotal = state.lines.reduce((sum, l) => sum + (l.head ? 0 : (parseFloat(l.cost) || 0)), 0);
+      const tax = subtotal * ((f['Tax percent'] || 0) / 100);
+      const total = subtotal + tax;
+      const paid = Math.max(0, parseFloat((state.inv || {}).paid) || 0);
+      return { subtotal, tax, total, paid, balance: Math.max(0, total - paid) };
+    }
+    function mqInvState(extra) {
+      const c = window._mqInvCfg || {};
+      return Object.assign({ number: '', date: mqIsoToday(), dueDays: +c.due || 0, paid: 0, from: '' }, extra || {});
+    }
+    // Saved descriptions list: 'desc' drops the text into Description,
+    // 'line' adds it as a line item (with its price, if it has one).
+    function mqSnipPanelHtml(mode) {
+      const sn = window._mqSnips || [];
+      const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      if (!sn.length) return `<div style="font-size:12.5px;color:#6b7280;background:#f9fafb;border:1px dashed #d1d5db;border-radius:8px;padding:10px 12px;margin-top:6px;line-height:1.5">No saved descriptions yet. Write them once in your dashboard under <strong>Invoices → ✍️ Saved descriptions</strong>, then they show here.</div>`;
+      return `<div style="border:1px solid #e5e7eb;border-radius:10px;margin-top:6px;max-height:240px;overflow-y:auto;background:#fff">${sn.map((x, i) => `
+        <button type="button" onclick="mqSnipUse('${mode}',${i})" style="display:block;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid #f3f4f6;padding:9px 12px;cursor:pointer;font-family:inherit">
+          <div style="display:flex;justify-content:space-between;gap:10px"><strong style="font-size:13px;color:#111">${esc(x.t || 'Untitled')}</strong>${x.p !== '' && x.p != null && !isNaN(parseFloat(x.p)) ? `<span style="font-size:12.5px;color:#374151;font-weight:600">${CUR()}${parseFloat(x.p).toFixed(2)}</span>` : ''}</div>
+          ${x.x ? `<div style="font-size:12px;color:#6b7280;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.x)}</div>` : ''}
+        </button>`).join('')}</div>
+        <div style="font-size:11.5px;color:#6b7280;margin-top:4px">${mode === 'desc' ? 'Click one to add it to the description.' : 'Click one to add it as a line.'}</div>`;
+    }
+    window.mqSnipToggle = function (mode) {
+      const st = window._mqProposalState; if (!st) return;
+      st.snipOpen = st.snipOpen === mode ? '' : mode;
+      ['desc', 'line'].forEach(m => { const el = document.getElementById('mq-snip-panel-' + m); if (el) el.innerHTML = st.snipOpen === m ? mqSnipPanelHtml(m) : ''; });
+    };
+    window.mqSnipUse = function (mode, i) {
+      const st = window._mqProposalState, x = (window._mqSnips || [])[i]; if (!st || !x) return;
+      if (mode === 'desc') {
+        const add = String(x.x || x.t || '').trim();
+        st.description = (st.description || '').trim() ? st.description.replace(/\s+$/, '') + '\n\n' + add : add;
+        const ta = document.getElementById('mq-prop-desc'); if (ta) { ta.value = st.description; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 320) + 'px'; }
+      } else {
+        const label = String(x.x || '').trim() || String(x.t || '').trim();
+        st.lines.push({ label, cost: parseFloat(x.p) || 0 });
+        const box = document.getElementById('mq-prop-lines');
+        if (box) { const t = (window._mqProposalTemplates || []).find(z => z.id === st.templateId) || (window._mqProposalTemplates || [])[0]; box.innerHTML = mqPropLinesHtml(st, t ? t.fields : {}); }
+        window.mqUpdateProposalSummary();
+      }
+      st.snipOpen = '';
+      ['desc', 'line'].forEach(m => { const el = document.getElementById('mq-snip-panel-' + m); if (el) el.innerHTML = ''; });
+    };
+    window.mqPropSetDoc = function (type) {
+      const st = window._mqProposalState; if (!st) return;
+      if (st.editingIsInvoice && type !== 'invoice') return; // an invoice stays an invoice
+      st.docType = type === 'invoice' ? 'invoice' : 'proposal';
+      if (st.docType === 'invoice') {
+        st.inv = st.inv || mqInvState();
+        if (!window._mqSavedProposals) window.mqInvBadgeLoad().then(() => { if (window._mqProposalState === st && st.docType === 'invoice') mqRenderProposalModalBody(); });
+        const c = window._mqInvCfg || {};
+        const tpl = (window._mqProposalTemplates || []).find(t => t.id === c.tpl);
+        if (tpl && !st.tplPicked) st.templateId = tpl.id;
+        if (!st.invPricesSet) { st.showPrices = c.prices !== false; st.invPricesSet = true; }
+      }
+      const shell = document.querySelector('#mq-proposal-modal > div');
+      const titleEl = shell && shell.firstElementChild && shell.firstElementChild.firstElementChild;
+      if (titleEl) titleEl.textContent = st.docType === 'invoice' ? (st.editingIsInvoice ? '✏️ Edit Invoice' : '🧾 Create Invoice') : (st.editingProposalId ? '✏️ Edit Proposal' : '📄 Create Proposal');
+      mqRenderProposalModalBody();
+    };
+    window.mqPropInvSet = function (k, v) {
+      const st = window._mqProposalState; if (!st) return;
+      st.inv = st.inv || mqInvState();
+      st.inv[k] = v;
+      if (k === 'dueDays' || k === 'date') { const el = document.getElementById('mq-inv-due-on'); if (el) el.textContent = +st.inv.dueDays ? 'Due ' + mqIsoNice(mqIsoAdd(st.inv.date, st.inv.dueDays)) : 'Due on receipt'; }
+      window.mqUpdateProposalSummary();
+    };
+    function mqInvBlockHtml(st) {
+      const inv = st.inv || mqInvState();
+      const c = window._mqInvCfg || {};
+      const box = 'width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;font-family:inherit;box-sizing:border-box';
+      const lab = 'font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px';
+      return `<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px 14px;margin-bottom:14px">
+        <div style="font-size:13px;font-weight:700;color:#166534;margin-bottom:8px">🧾 ${inv.number ? `Invoice ${String(inv.number).replace(/</g, '&lt;')}` : `Invoice number: ${String(mqInvFmt(c, null, inv.date)).replace(/</g, '&lt;')} <span style="font-weight:400;color:#4b5563">(given when you create it)</span>`}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div><label style="${lab}">Invoice date</label><input type="date" value="${inv.date || mqIsoToday()}" onchange="mqPropInvSet('date',this.value)" style="${box}"/></div>
+          <div><label style="${lab}">Payment due</label><select onchange="mqPropInvSet('dueDays',+this.value)" style="${box}">${[[0, 'On receipt'], [7, 'In 7 days'], [14, 'In 14 days'], [15, 'In 15 days'], [30, 'In 30 days'], [45, 'In 45 days'], [60, 'In 60 days']].map(([v, t]) => `<option value="${v}" ${+inv.dueDays === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+            <div id="mq-inv-due-on" style="font-size:11.5px;color:#4b5563;margin-top:3px">${+inv.dueDays ? 'Due ' + mqIsoNice(mqIsoAdd(inv.date, inv.dueDays)) : 'Due on receipt'}</div></div>
+        </div>
+        ${mqInvFillHtml(st)}
+        <div style="margin-top:10px"><label style="${lab}">Already paid <span style="font-weight:400;color:#6b7280">(deposit or earlier payments)</span></label>
+          <input type="number" min="0" step="0.01" value="${(+inv.paid || 0) ? (+inv.paid).toFixed(2) : ''}" placeholder="0.00" oninput="mqPropInvSet('paid',this.value)" style="${box};max-width:200px"/></div>
+        ${c.pay ? '' : `<div style="font-size:11.5px;color:#92400e;margin-top:8px">💡 Add how customers pay you (e-transfer, cheque…) in your dashboard under <strong>Invoices → 🧾 Invoice settings</strong>.</div>`}
+      </div>`;
+    }
+    // The invoice page itself (frozen into "Rendered body" like proposals).
+    function mqInvoiceBodyHtml(st, f, n, accent, numberText) {
+      const esc = mqEscapeHtml;
+      const c = window._mqInvCfg || {};
+      const inv = st.inv || mqInvState();
+      const lhSec = (() => { try { return mqLhParse(f['Letterhead settings']); } catch (e) { return {}; } })();
+      const sec = mqPropSec(lhSec);
+      const items = mqBuildProposalItemsHtml(st.lines, st.showPrices, accent, lhSec.itemsRadius == null ? 10 : lhSec.itemsRadius, sec);
+      const due = +inv.dueDays ? mqIsoNice(mqIsoAdd(inv.date, inv.dueDays)) : 'On receipt';
+      const row = (a, b, strong) => `<tr><td style="padding:2px 14px 2px 0;color:#6b7280;font-size:13px;white-space:nowrap">${a}</td><td style="padding:2px 0;font-size:13px;text-align:right;${strong ? 'font-weight:700;color:#111' : 'color:#111'}">${b}</td></tr>`;
+      const money = v => `${CUR()}${(+v || 0).toFixed(2)}`;
+      const pre = t => esc(t).replace(/\n/g, '<br>');
+      return `<div class="mq-keep" style="display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap;margin:4px 0 22px">
+          <div style="min-width:200px">
+            <div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#6b7280;font-weight:700;margin-bottom:4px">Bill to</div>
+            <div style="font-size:16px;font-weight:700;color:#111">${esc(st.customerName.trim())}</div>
+            ${st.customerAddress ? `<div style="font-size:13px;color:#374151">${esc(st.customerAddress)}</div>` : ''}
+            ${st.customerPhone ? `<div style="font-size:13px;color:#374151">${esc(st.customerPhone)}</div>` : ''}
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:28px;font-weight:800;color:${accent};letter-spacing:.02em;margin-bottom:6px">${esc(c.title || 'Invoice')}</div>
+            <table style="margin-left:auto;border-collapse:collapse">
+              ${row('Invoice #', esc(numberText), true)}
+              ${row('Date', esc(mqIsoNice(inv.date)))}
+              ${row('Due', esc(due), true)}
+              ${st.jobName ? row('Job', esc(st.jobName)) : ''}
+            </table>
+            ${c.taxno ? `<div style="font-size:12px;color:#6b7280;margin-top:6px">${esc(c.taxno)}</div>` : ''}
+          </div>
+        </div>
+        ${st.description ? `<div style="font-size:14px;color:#374151;line-height:1.6;margin:0 0 18px">${pre(st.description)}</div>` : ''}
+        ${items}
+        <div class="mq-keep" style="margin:22px 0 0 auto;max-width:340px">
+          <div style="display:flex;justify-content:space-between;padding:4px 0;font-size:14px;color:#374151"><span>Subtotal</span><span>${money(n.subtotal)}</span></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0;font-size:14px;color:#374151"><span>Tax${f['Tax percent'] ? ` (${f['Tax percent']}%)` : ''}</span><span>${money(n.tax)}</span></div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0 4px;font-size:16px;font-weight:700;color:#111;border-top:1px solid #e5e7eb;margin-top:4px"><span>Total</span><span>${money(n.total)}</span></div>
+          ${n.paid > 0 ? `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:14px;color:#166534"><span>Paid</span><span>−${money(n.paid)}</span></div>` : ''}
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;margin-top:10px;background:${accent};border-radius:10px;color:#fff;font-size:18px;font-weight:800"><span>Balance due</span><span>${money(n.balance)}</span></div>
+        </div>
+        ${c.pay ? `<div class="mq-keep" style="margin:26px 0 0;border:1px solid #e5e7eb;border-left:4px solid ${accent};border-radius:10px;padding:14px 16px"><div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#6b7280;font-weight:700;margin-bottom:6px">How to pay</div><div style="font-size:14px;color:#111;line-height:1.6">${pre(c.pay)}</div></div>` : ''}
+        ${c.notes ? `<div style="margin:20px 0 0;font-size:13.5px;color:#4b5563;line-height:1.6;text-align:center">${pre(c.notes)}</div>` : ''}`;
+    }
+    async function mqGenerateInvoice() {
+      const state = window._mqProposalState;
+      const templates = window._mqProposalTemplates || [];
+      const template = templates.find(t => t.id === state.templateId) || templates[0];
+      if (!template) return;
+      const f = template.fields;
+      if (state.photosBusy > 0) { alert('Photos are still uploading — give them a moment, then try again.'); return; }
+      if (!state.customerName || !state.customerName.trim()) { alert("Please enter the customer's name before creating the invoice."); return; }
+      const printWin = window.open('', '_blank');
+      if (!printWin) { alert('Please allow pop-ups to view/print this invoice.'); return; }
+      printWin.document.write('<!DOCTYPE html><html><body style="font-family:sans-serif;color:#6b7280;padding:40px;text-align:center">Preparing your invoice...</body></html>');
+      printWin.document.close();
+      state.inv = state.inv || mqInvState();
+      const n = mqPropNums(state, f);
+      const accent = f['Accent colour'] || '#1a3a6b';
+      const lh = Object.assign({}, mqLhParse(f['Letterhead settings']), { title: '', date: false }); // the invoice has its own title + dates
+      const numberText = state.inv.number || '{{MQ_INV_NO}}';
+      let rendered = '<!--mq-lh1-->'
+        + mqLhHeaderHtml(window._mqShopData || {}, accent, lh, mqIsoNice(state.inv.date), mqEscapeHtml, true)
+        + mqInvoiceBodyHtml(state, f, n, accent, numberText)
+        + ((state.photos || []).length ? `<div style="font-size:15px;font-weight:700;color:#111827;margin:22px 0 10px">Photos</div>` + mqFmtPhotos('n=2', state.photos) : '')
+        + mqLhFooterHtml(mqLhParse(f['Letterhead settings']), mqEscapeHtml)
+        + ((state.photos || []).length ? `<!--mq-photos:${encodeURIComponent(JSON.stringify(state.photos.map(p => ({ url: p.url, cap: p.cap || '' }))))}-->` : '');
+      if (rendered.length > 95000) rendered = rendered.replace(/>\s+</g, '><').replace(/\s{2,}/g, ' ');
+      const status = n.balance <= 0.004 && n.total > 0 ? 'Paid' : (n.paid > 0 ? 'Partly paid' : 'Unpaid');
+      const payload = {
+        shopToken,
+        customerName: state.customerName.trim(), customerAddress: state.customerAddress || '', customerPhone: state.customerPhone || '',
+        jobName: state.jobName || '', description: state.description || '',
+        templateUsed: f['Template name'] || '',
+        quoteInputs: (() => { try { if (state.prefix) { const q = JSON.stringify(window.mqBuildQuoteInputs()); return q.length <= 99000 ? q : ''; } const old = (window._mqSavedProposals || []).find(x => x.id === (state.editingProposalId || state.inv.from)); return (old && old.fields['Quote inputs']) || ''; } catch (e) { return ''; } })(),
+        projectType: state.projectType || '',
+        lineItems: state.lines, showPrices: !!state.showPrices,
+        subtotal: n.subtotal, deposit: n.paid, tax: n.tax, total: n.total,
+        renderedBody: rendered.length <= 99000 ? rendered : '',
+        accentColour: accent,
+        invoice: { number: state.inv.number || '', date: state.inv.date, due: +state.inv.dueDays ? mqIsoAdd(state.inv.date, state.inv.dueDays) : state.inv.date, paid: n.paid, status, paidDate: status === 'Paid' ? mqIsoToday() : '', from: state.inv.from || '', balance: n.balance, sent: state.inv.sent || '' },
+      };
+      let saveFailed = false, finalHtml = rendered, msg = '';
+      try {
+        const res = await fetchWithRetry(`${CONFIG.PROXY_WORKER}/save-proposal`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const j = await res.json();
+        if (!j || !j.ok) { saveFailed = true; msg = (j && j.message) || ''; }
+        else {
+          finalHtml = j.renderedBody || rendered.split('{{MQ_INV_NO}}').join(j.invoiceNumber || '');
+          if (window._mqInvCfg && !state.inv.number) window._mqInvCfg.next = (+window._mqInvCfg.next || 1001) + 1;
+          state.inv.number = j.invoiceNumber || state.inv.number;
+        }
+      } catch (e) { console.error('Failed to save invoice', e); saveFailed = true; }
+      finalHtml = finalHtml.split('{{MQ_INV_NO}}').join('—');
+      // Editing an invoice saves a fresh copy (same number), then removes the old one.
+      if (!saveFailed && state.editingIsInvoice && state.editingProposalId) {
+        try {
+          await fetchWithRetry(`${CONFIG.PROXY_WORKER}/delete-proposal`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shopToken, proposalId: state.editingProposalId }) });
+          window._mqSavedProposals = (window._mqSavedProposals || []).filter(p => p.id !== state.editingProposalId);
+        } catch (e) { console.error('Saved the edited invoice, but failed to remove the old version', e); }
+      }
+      if (saveFailed && msg) alert('The invoice couldn’t be saved: ' + msg);
+      mqOpenProposalPrintView(printWin, { shop: window._mqShopData || {}, customerName: payload.customerName, accent, renderedBodyHtml: finalHtml, saveFailed, docLabel: 'Invoice', copies: (window._mqInvCfg || {}).copies });
+      mqCloseProposalModal();
+      if (!saveFailed) window.mqInvBadgeLoad();
+    }
+    window.mqGenerateInvoice = mqGenerateInvoice;
+    // My Proposals → 🧾 on a proposal: an invoice with everything from it.
+    window.mqInvoiceFromProposal = async function (id) {
+      const p = (window._mqSavedProposals || []).find(x => x.id === id);
+      if (!p) return;
+      await window.mqEditProposal(id);
+      const st = window._mqProposalState; if (!st) return;
+      st.editingProposalId = null; // keeps the proposal -- the invoice is a new record
+      st.editingIsInvoice = false;
+      st.inv = mqInvState({ from: id, paid: parseFloat(p.fields['Deposit']) || 0 });
+      window.mqPropSetDoc('invoice');
+    };
+    window.mqInvoiceMark = async function (id, status, event) {
+      if (event) event.stopPropagation();
+      const p = (window._mqSavedProposals || []).find(x => x.id === id); if (!p) return;
+      let inv = {}; try { inv = JSON.parse(p.fields['Invoice data'] || '{}') || {}; } catch (e) {}
+      const total = +p.fields['Total'] || 0;
+      const body = { shopToken, proposalId: id, status, paid: status === 'Paid' ? total : (status === 'Unpaid' ? 0 : inv.paid), paidDate: status === 'Paid' ? mqIsoToday() : '' };
+      try {
+        const res = await fetchWithRetry(`${CONFIG.PROXY_WORKER}/invoice-status`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const j = await res.json();
+        if (!j || !j.ok) throw new Error((j && j.error) || 'not saved');
+        p.fields['Invoice data'] = (j.fields && j.fields['Invoice data']) || JSON.stringify(Object.assign(inv, { status, paid: body.paid, paidDate: body.paidDate }));
+      } catch (e) { alert('Couldn’t update this invoice — check your connection and try again.'); }
+      const s = document.getElementById('mq-proposals-search');
+      mqRenderProposalsListBody(s ? s.value : '');
+      mqInvBadge();
+    };
+    window.mqPropListTab = function (t) { window._mqPropListTab = t; const s = document.getElementById('mq-proposals-search'); mqRenderProposalsListBody(s ? s.value : ''); };
+    function mqInvOf(p) { try { const o = JSON.parse((p.fields || {})['Invoice data'] || ''); return o && o.number ? o : null; } catch (e) { return null; } }
+    window.mqInvOf = mqInvOf;
+    // Dec 13 (Jordan): a red badge on "My Proposals & Invoices" while any
+    // invoice is still unpaid -- marking it paid makes it go away.
+    function mqInvBadge() {
+      const btn = document.getElementById('mq-myprops-btn'); if (!btn) return;
+      const all = window._mqSavedProposals || [];
+      const todo = all.map(p => ({ p, st: window.mqDocState(p) })).filter(x => x.st.todo);
+      let b = document.getElementById('mq-inv-badge');
+      if (!todo.length) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement('span'); b.id = 'mq-inv-badge'; btn.appendChild(b); }
+      const n = k => todo.filter(x => x.st.k === k).length;
+      const late = todo.filter(x => { const i = mqInvOf(x.p); return i && i.due && i.due < mqIsoToday(); }).length;
+      const parts = [[n('none'), 'proposal', 'with no invoice yet'], [n('notsent'), 'invoice', 'not sent yet'], [n('sent') + n('partly'), 'invoice', 'sent but not paid']].filter(x => x[0]);
+      b.textContent = todo.length;
+      b.title = parts.map(([c, w, t]) => `${c} ${w}${c === 1 ? '' : 's'} ${t}`).join(' · ') + (late ? ` · ${late} overdue` : '');
+      b.style.cssText = 'position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#dc2626;color:#fff;font-size:11.5px;font-weight:800;line-height:20px;text-align:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);pointer-events:none';
+    }
+    window.mqInvBadge = mqInvBadge;
+    window.mqInvBadgeLoad = async function () {
+      try {
+        const [res, tr] = await Promise.all([
+          fetchWithRetry(`${CONFIG.PROXY_WORKER}/proposals?shop=${encodeURIComponent(shopToken)}`, {}),
+          window._mqInvCfg ? null : fetchWithRetry(`${CONFIG.PROXY_WORKER}/proposal-templates?shop=${encodeURIComponent(shopToken)}`, {}).catch(() => null),
+        ]);
+        const j = await res.json();
+        if (j && Array.isArray(j.proposals)) window._mqSavedProposals = j.proposals;
+        if (tr) { try { mqPropTplsFrom(await tr.json()); } catch (e) {} }
+      } catch (e) { /* the badge just waits for the next try */ }
+      mqInvBadge();
+    };
+    // Dec 13 (Jordan): a proposal or invoice from scratch -- no quote needed.
+    window.mqNewBlankDoc = async function (type) {
+      mqCloseProposalsList();
+      mqRenderProposalModalShell(type === 'invoice' ? '🧾 Create Invoice' : '📄 Create Proposal');
+      try {
+        const res = await fetchWithRetry(`${CONFIG.PROXY_WORKER}/proposal-templates?shop=${encodeURIComponent(shopToken)}`, {});
+        mqPropTplsFrom(await res.json());
+      } catch (e) { console.error('Failed to load proposal templates', e); window._mqProposalTemplates = []; }
+      const t0 = (window._mqProposalTemplates || [])[0];
+      window._mqProposalState = {
+        prefix: null, editingProposalId: null, projectType: '', blank: true,
+        templateId: t0 ? t0.id : null,
+        customerName: '', customerAddress: '', customerPhone: '', jobName: '', description: '',
+        showPrices: t0 ? t0.fields['Show item prices'] !== false : true,
+        waiveDeposit: false,
+        lines: [{ label: '', cost: 0 }],
+        photos: [], docType: 'proposal',
+      };
+      if (type === 'invoice') window.mqPropSetDoc('invoice'); else mqRenderProposalModalBody();
+    };
+    window.mqInvoiceSent = async function (id, on, event) {
+      if (event) event.stopPropagation();
+      const p = (window._mqSavedProposals || []).find(x => x.id === id); if (!p) return;
+      try {
+        const res = await fetchWithRetry(`${CONFIG.PROXY_WORKER}/invoice-status`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shopToken, proposalId: id, sent: on ? mqIsoToday() : '' }) });
+        const j = await res.json();
+        if (!j || !j.ok) throw new Error((j && j.error) || 'not saved');
+        if (j.fields && j.fields['Invoice data']) p.fields['Invoice data'] = j.fields['Invoice data'];
+      } catch (e) { alert('Couldn’t update this invoice — check your connection and try again.'); }
+      const s = document.getElementById('mq-proposals-search');
+      mqRenderProposalsListBody(s ? s.value : '');
+      mqInvBadge();
+    };
+    // Invoice made straight from a quote: fill the customer in from a proposal.
+    window.mqInvFillFrom = function (id) {
+      const st = window._mqProposalState; if (!st || !id) return;
+      const p = (window._mqSavedProposals || []).find(x => x.id === id); if (!p) return;
+      const f = p.fields || {};
+      Object.assign(st, { customerName: f['Customer name'] || st.customerName, customerAddress: f['Customer address'] || '', customerPhone: f['Customer phone'] || '', jobName: f['Job name'] || '', description: f['Description'] || st.description });
+      st.inv = st.inv || mqInvState();
+      st.inv.from = id; st.inv.paid = parseFloat(f['Deposit']) || 0; st.invFilledFrom = id;
+      mqRenderProposalModalBody();
+    };
+    window.mqInvUseLines = function () {
+      const st = window._mqProposalState; if (!st || !st.invFilledFrom) return;
+      const p = (window._mqSavedProposals || []).find(x => x.id === st.invFilledFrom); if (!p) return;
+      if (st.lines.length && !confirm('Replace the line items with the ones from that proposal?')) return;
+      st.lines = mqParseSavedLineItems(p.fields['Line items'], p.fields['Job name'], p.fields['Subtotal'] || p.fields['Total']);
+      st.invLinesUsed = true;
+      mqRenderProposalModalBody();
+    };
+    function mqInvFillHtml(st) {
+      if (st.editingIsInvoice || (st.inv && st.inv.from && !st.invFilledFrom)) return '';
+      const props = (window._mqSavedProposals || []).filter(p => !mqInvOf(p));
+      if (!props.length) return '';
+      const esc = v => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+      const box = 'width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;font-family:inherit;box-sizing:border-box;background:#fff';
+      return `<div style="margin-top:10px"><label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px">Fill in from a proposal <span style="font-weight:400;color:#6b7280">(name, address, phone, job, description, deposit)</span></label>
+        <select onchange="mqInvFillFrom(this.value)" style="${box}"><option value="">— Pick a proposal —</option>${props.slice(0, 60).map(p => `<option value="${p.id}" ${st.invFilledFrom === p.id ? 'selected' : ''}>${esc(p.fields['Customer name'] || 'Unnamed')}${p.fields['Job name'] ? ' — ' + esc(p.fields['Job name']) : ''} (${new Date(p.createdTime).toLocaleDateString()})</option>`).join('')}</select>
+        ${st.invFilledFrom && !st.invLinesUsed ? `<button type="button" onclick="mqInvUseLines()" style="margin-top:6px;font-size:12.5px;font-weight:600;color:#166534;background:#fff;border:1px solid #86efac;border-radius:8px;padding:5px 10px;cursor:pointer;font-family:inherit">Use that proposal’s line items too</button>` : ''}
+        ${st.invLinesUsed ? `<div style="font-size:11.5px;color:#166534;margin-top:5px">✓ Using that proposal’s line items.</div>` : ''}</div>`;
+    }
+
     function mqRenderProposalModalShell(titleText) {
       let modal = document.getElementById('mq-proposal-modal');
       if (!modal) {
@@ -11701,7 +12040,7 @@
       try {
         const res = await fetchWithRetry(`${CONFIG.PROXY_WORKER}/proposal-templates?shop=${encodeURIComponent(shopToken)}`, {});
         const j = await res.json();
-        window._mqProposalTemplates = (j.templates || []).filter(t => !String((t.fields || {})['Template name'] || '').startsWith('MQSTUDIO:'));
+        mqPropTplsFrom(j);
       } catch(e) { console.error('Failed to load proposal templates', e); window._mqProposalTemplates = []; }
 
       window._mqProposalState = {
@@ -11730,6 +12069,7 @@
         // every quote's subtotal on the generated proposal again.
         lines: est.lines.filter(l => !l.bold).map(l => l.head ? { head: true, label: l.label } : { label: l.label, cost: l.cost }),
         photos: [],
+        docType: 'proposal',
       };
       // Reopened from My Proposals: same customer/job/template, and saving
       // replaces that proposal (same as ✏️ Edit) unless they choose a new one.
@@ -11788,7 +12128,7 @@
       try {
         const res = await fetchWithRetry(`${CONFIG.PROXY_WORKER}/proposal-templates?shop=${encodeURIComponent(shopToken)}`, {});
         const j = await res.json();
-        window._mqProposalTemplates = (j.templates || []).filter(t => !String((t.fields || {})['Template name'] || '').startsWith('MQSTUDIO:'));
+        mqPropTplsFrom(j);
       } catch(e) { console.error('Failed to load proposal templates', e); window._mqProposalTemplates = []; }
 
       const templates = window._mqProposalTemplates || [];
@@ -11820,7 +12160,20 @@
         waiveDeposit: templateHasDeposit && savedDeposit === 0,
         lines: mqParseSavedLineItems(f['Line items'], f['Job name'], f['Subtotal'] || f['Total']),
         photos: mqPropPhotosFromSaved(f['Rendered body']),
+        docType: 'proposal',
       };
+      // Dec 13: an invoice reopens as an invoice, keeping its number.
+      const inv0 = mqInvOf(p);
+      if (inv0) {
+        const st = window._mqProposalState;
+        const days = inv0.due && inv0.date ? Math.round((new Date(inv0.due + 'T12:00') - new Date(inv0.date + 'T12:00')) / 864e5) : 0;
+        st.docType = 'invoice'; st.editingIsInvoice = true; st.invPricesSet = true; st.tplPicked = true;
+        st.waiveDeposit = false;
+        st.inv = mqInvState({ number: inv0.number, date: inv0.date || mqIsoToday(), dueDays: Math.max(0, days || 0), paid: +inv0.paid || 0, from: inv0.from || '', sent: inv0.sent || '' });
+        const shell = document.querySelector('#mq-proposal-modal > div');
+        const titleEl = shell && shell.firstElementChild && shell.firstElementChild.firstElementChild;
+        if (titleEl) titleEl.textContent = '✏️ Edit Invoice';
+      }
       mqRenderProposalModalBody();
     };
 
@@ -11851,9 +12204,14 @@
       const rawDepositAmt = f['Deposit type'] === 'Flat amount' ? (f['Deposit value'] || 0) : total * ((f['Deposit value'] || 0) / 100);
       const depositAmt = state.waiveDeposit ? 0 : rawDepositAmt;
 
+      const isInv = state.docType === 'invoice';
+      const nn = mqPropNums(state, f);
+      const segBtn = (t, lbl) => `<button type="button" onclick="mqPropSetDoc('${t}')" ${state.editingIsInvoice && t !== 'invoice' ? 'disabled' : ''} style="flex:1;padding:9px 10px;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:${state.editingIsInvoice && t !== 'invoice' ? 'default' : 'pointer'};font-family:inherit;background:${(isInv ? 'invoice' : 'proposal') === t ? '#1a1a1a' : 'transparent'};color:${(isInv ? 'invoice' : 'proposal') === t ? '#fff' : (state.editingIsInvoice ? '#c4c4c4' : '#374151')}">${lbl}</button>`;
       body.innerHTML = `
+        <div style="display:flex;gap:4px;background:#f3f4f6;border-radius:10px;padding:4px;margin-bottom:14px">${segBtn('proposal', '📄 Proposal')}${segBtn('invoice', '🧾 Invoice')}</div>
+        ${isInv ? mqInvBlockHtml(state) : ''}
         <div style="margin-bottom:12px">
-          <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px">Template</label>
+          <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px">${isInv ? 'Logo, colours &amp; tax from' : 'Template'}</label>
           <select onchange="mqProposalTemplateChosen(this.value)" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:14px">
             ${templates.map(t => `<option value="${t.id}" ${t.id===template.id?'selected':''}>${(t.fields['Template name']||'Untitled').replace(/"/g,'&quot;')}</option>`).join('')}
           </select>
@@ -11875,8 +12233,10 @@
           <input type="text" value="${(state.jobName||'').replace(/"/g,'&quot;')}" oninput="mqProposalFieldChanged('jobName',this.value)" placeholder="e.g. Kitchen reface" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:14px"/>
         </div>
         <div style="margin-bottom:14px">
-          <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px">Description <span style="font-weight:400;color:#9ca3af">(wherever {description} is placed in the template)</span></label>
-          <textarea rows="2" oninput="mqProposalFieldChanged('description',this.value)" placeholder="e.g. Full kitchen reface, spoke to him at the counter" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;resize:vertical;font-family:inherit">${state.description.replace(/</g,'&lt;')}</textarea>
+          <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px">${isInv ? 'Description of work' : 'Description <span style="font-weight:400;color:#9ca3af">(wherever {description} is placed in the template)</span>'}</label>
+          <textarea rows="2" id="mq-prop-desc" oninput="mqProposalFieldChanged('description',this.value)" placeholder="e.g. Full kitchen reface, spoke to him at the counter" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;resize:vertical;font-family:inherit">${state.description.replace(/</g,'&lt;')}</textarea>
+          <button type="button" onclick="mqSnipToggle('desc')" style="margin-top:6px;font-size:12.5px;font-weight:600;color:#1d4ed8;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:5px 10px;cursor:pointer;font-family:inherit">📋 Saved descriptions</button>
+          <div id="mq-snip-panel-desc">${state.snipOpen === 'desc' ? mqSnipPanelHtml('desc') : ''}</div>
         </div>
 
         <div id="mq-prop-photos" style="border-top:1px solid #e5e7eb;padding-top:12px;margin-bottom:14px">${mqPropPhotosHtml(state)}</div>
@@ -11888,14 +12248,16 @@
           <div style="display:flex;gap:16px;flex-wrap:wrap">
             <button onclick="mqAddProposalLine()" style="font-size:12px;color:#2563eb;background:none;border:none;cursor:pointer;font-weight:600;padding:4px 0">+ Add a line</button>
             <button onclick="mqAddProposalHeader()" style="font-size:12px;color:#2563eb;background:none;border:none;cursor:pointer;font-weight:600;padding:4px 0">+ Add a header</button>
+            <button onclick="mqSnipToggle('line')" style="font-size:12px;color:#2563eb;background:none;border:none;cursor:pointer;font-weight:600;padding:4px 0">📋 + Add a saved description</button>
           </div>
+          <div id="mq-snip-panel-line">${state.snipOpen === 'line' ? mqSnipPanelHtml('line') : ''}</div>
         </div>
 
         <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;cursor:pointer;margin-bottom:14px">
-          <input type="checkbox" ${state.showPrices?'checked':''} onchange="mqProposalFieldChanged('showPrices',this.checked)" style="width:16px;height:16px;flex-shrink:0;accent-color:#1a1a1a"/> Show individual item prices on this proposal <span style="font-weight:400;color:#9ca3af">(just for this one — doesn't change the template's default)</span>
+          <input type="checkbox" ${state.showPrices?'checked':''} onchange="mqProposalFieldChanged('showPrices',this.checked)" style="width:16px;height:16px;flex-shrink:0;accent-color:#1a1a1a"/> Show individual item prices on this ${isInv ? 'invoice' : 'proposal'} <span style="font-weight:400;color:#9ca3af">(just for this one — doesn't change the template's default)</span>
         </label>
 
-        ${(f['Deposit value']||0) > 0 ? `
+        ${!isInv && (f['Deposit value']||0) > 0 ? `
         <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;cursor:pointer;margin-bottom:14px">
           <input type="checkbox" ${state.waiveDeposit?'checked':''} onchange="mqProposalFieldChanged('waiveDeposit',this.checked); mqRenderProposalModalBody()" style="width:16px;height:16px;flex-shrink:0;accent-color:#1a1a1a"/> Waive the deposit for this proposal <span style="font-weight:400;color:#9ca3af">(this template normally requires one — just skip it for this one customer)</span>
         </label>` : ''}
@@ -11904,16 +12266,20 @@
           <div style="display:flex;justify-content:space-between"><span>Subtotal</span><strong>${CUR()}<span id="mq-prop-subtotal-val">${subtotal.toFixed(2)}</span></strong></div>
           <div style="display:flex;justify-content:space-between"><span>Tax (${f['Tax percent']||0}%)</span><strong>${CUR()}<span id="mq-prop-tax-val">${taxAmt.toFixed(2)}</span></strong></div>
           <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:800;border-top:1px solid #e5e7eb;margin-top:6px;padding-top:6px"><span>Total</span><span>${CUR()}<span id="mq-prop-total-val">${total.toFixed(2)}</span></span></div>
+          ${isInv ? `
+          <div style="display:flex;justify-content:space-between;color:#166534;margin-top:4px"><span>Already paid</span><strong>−${CUR()}<span id="mq-inv-paid-val">${nn.paid.toFixed(2)}</span></strong></div>
+          <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:800;color:#111;margin-top:4px"><span>Balance due</span><span>${CUR()}<span id="mq-inv-bal-val">${nn.balance.toFixed(2)}</span></span></div>` : `
           <div style="display:flex;justify-content:space-between;color:#166534;margin-top:4px"><span>Deposit ${state.waiveDeposit?'(waived)':`(${f['Deposit type']==='Flat amount'?'flat rate':((f['Deposit value']||0)+'%')})`}</span><strong>${CUR()}<span id="mq-prop-deposit-val">${depositAmt.toFixed(2)}</span></strong></div>
-          <div style="font-size:11px;color:#9ca3af;margin-top:6px">These only actually show on the proposal wherever this template's Body uses the matching {tokens} — set up in the dashboard.</div>
+          <div style="font-size:11px;color:#9ca3af;margin-top:6px">These only actually show on the proposal wherever this template's Body uses the matching {tokens} — set up in the dashboard.</div>`}
         </div>
 
-        <button onclick="mqGenerateProposal()" style="width:100%;padding:13px;background:#1a1a1a;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit">${state.editingProposalId ? 'Save Changes →' : 'Generate Proposal →'}</button>
+        <button onclick="${isInv ? 'mqGenerateInvoice()' : 'mqGenerateProposal()'}" style="width:100%;padding:13px;background:${isInv ? '#166534' : '#1a1a1a'};color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit">${isInv ? (state.editingIsInvoice ? 'Save Invoice →' : 'Create Invoice →') : (state.editingProposalId ? 'Save Changes →' : 'Generate Proposal →')}</button>
       `;
     }
 
     window.mqProposalTemplateChosen = function(id) {
       window._mqProposalState.templateId = id;
+      window._mqProposalState.tplPicked = true;
       const newTemplate = (window._mqProposalTemplates || []).find(t => t.id === id);
       if (newTemplate) window._mqProposalState.showPrices = newTemplate.fields['Show item prices'] !== false;
       window._mqProposalState.waiveDeposit = false;
@@ -11949,6 +12315,10 @@
       if (taxEl) taxEl.textContent = taxAmt.toFixed(2);
       if (totalEl) totalEl.textContent = total.toFixed(2);
       if (depositEl) depositEl.textContent = depositAmt.toFixed(2);
+      const nn = mqPropNums(state, f);
+      const pv = document.getElementById('mq-inv-paid-val'), bv = document.getElementById('mq-inv-bal-val');
+      if (pv) pv.textContent = nn.paid.toFixed(2);
+      if (bv) bv.textContent = nn.balance.toFixed(2);
     };
     // Line rows (Dec 2026): items and section headers, reorderable. Only
     // this list re-renders on a move/add/remove, so the rest of the form
@@ -12587,6 +12957,8 @@
           return h;
         })(),
         accentColour: accent,
+        // Dec 13: an edited proposal keeps its reminder status.
+        pstatus: (() => { const old = (window._mqSavedProposals || []).find(x => x.id === state.editingProposalId); if (!old) return undefined; const m = mqPropMeta(old); return m.pstatus ? { pstatus: m.pstatus, invoice: m.invoice || '' } : undefined; })(),
       };
 
       let saveFailed = false;
@@ -12637,6 +13009,7 @@
       });
 
       mqCloseProposalModal();
+      if (!saveFailed && window.mqInvBadgeLoad) window.mqInvBadgeLoad(); // "No invoice yet" reminder
     };
 
     // Builds the actual printable page — opened in a new tab. The header
@@ -12693,14 +13066,21 @@
       const accent = opts.accent || '#1a3a6b';
       const logo = shop['Logo URL'] ? `<img src="${shop['Logo URL']}" crossorigin="anonymous" style="max-height:60px;max-width:220px;object-fit:contain"/>` : '';
       const hasOwnHeader = String(opts.renderedBodyHtml || '').indexOf('<!--mq-lh1-->') === 0;
-      const pdfFilename = 'proposal-' + (opts.customerName||'proposal').replace(/[^a-z0-9]/gi,'-').toLowerCase() + '.pdf';
+      const docLabel = opts.docLabel || 'Proposal';
+      const pdfFilename = docLabel.toLowerCase() + '-' + (opts.customerName||'proposal').replace(/[^a-z0-9]/gi,'-').toLowerCase() + '.pdf';
 
       return `<!DOCTYPE html>
-<html><head><meta charset="utf-8"/><title>Proposal — ${mqEscapeHtml(opts.customerName)}</title>
+<html><head><meta charset="utf-8"/><title>${docLabel} — ${mqEscapeHtml(opts.customerName)}</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; color:#111; background:#f3f4f6; margin:0; padding:40px 20px; }
   .mq-proposal-wrap { max-width:720px; margin:0 auto; }
+  /* Dec 13 (Jordan): Customer / Office / Government copies. */
+  #mq-copies-out { display:none; }
+  .mq-copy-page { position:relative; background:#fff; border-radius:16px; padding:40px 36px; overflow:hidden; }
+  .mq-copy-page + .mq-copy-page { margin-top:24px; }
+  .mq-wm { position:absolute; left:50%; top:42%; transform:translate(-50%,-50%) rotate(-30deg); font-size:76px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:rgba(17,24,39,.08); white-space:nowrap; pointer-events:none; z-index:5; }
+  .mq-copy-tag { position:absolute; top:12px; right:16px; font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#6b7280; border:1.5px solid #9ca3af; border-radius:6px; padding:3px 8px; z-index:6; }
   #mq-proposal-content { background:#fff; border-radius:16px; box-shadow:0 4px 24px rgba(0,0,0,0.08); padding:40px 36px; }
   @media print {
     @page { margin: 0.6in; }
@@ -12709,6 +13089,12 @@
     #mq-proposal-content { box-shadow:none; border-radius:0; padding:0; }
     .mq-keep { break-inside:avoid; page-break-inside:avoid; }
     #mq-proposal-content tr { break-inside:avoid; page-break-inside:avoid; }
+    body.mq-printing-copies #mq-proposal-content { display:none; }
+    body.mq-printing-copies #mq-copies-out { display:block; }
+    .mq-copy-page { border-radius:0; padding:0; break-after:page; page-break-after:always; }
+    .mq-copy-page:last-child { break-after:auto; page-break-after:auto; }
+    .mq-copy-page + .mq-copy-page { margin-top:0; }
+    .mq-wm { color:rgba(17,24,39,.09); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   }
 </style>
 </head><body>
@@ -12717,6 +13103,18 @@
   <div class="mq-no-print" style="margin-bottom:20px">
     <button id="mq-pdf-btn" onclick="mqDownloadProposalPdf()" style="width:100%;padding:12px;background:${accent};color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit">⬇ Download PDF</button>
   </div>
+  ${docLabel === 'Invoice' ? (() => {
+    const cps = (opts.copies && opts.copies.length ? opts.copies : ['Customer copy', 'Office copy', 'Government copy']).map(x => String(x || '').trim()).filter(Boolean);
+    return `<div class="mq-no-print" style="background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;margin-bottom:20px;font-size:14px">
+      <div style="font-weight:700;margin-bottom:8px">🖨 Print copies</div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px">${cps.map((c, i) => `<label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="mq-copy-cb" value="${mqEscapeHtml(c)}" ${i < 2 ? 'checked' : ''} style="width:17px;height:17px"/> ${mqEscapeHtml(c)}</label>`).join('')}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button onclick="mqPrintCopies()" style="padding:9px 16px;background:#111;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">🖨 Print ticked copies</button>
+        <button id="mq-copies-pdf-btn" onclick="mqCopiesPdf()" style="padding:9px 16px;background:#fff;color:#111;border:1px solid #d1d5db;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">⬇ PDF of ticked copies</button>
+      </div>
+      <div style="font-size:12px;color:#6b7280;margin-top:6px">Each copy prints on its own page with its name across it. The big button above saves one plain copy.</div>
+    </div>`; })() : ''}
+  <div id="mq-copies-out"></div>
   <div id="mq-proposal-content">
     ${hasOwnHeader ? '' : `    <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid ${accent};padding-bottom:16px;margin-bottom:24px">
       <div>
@@ -12740,6 +13138,38 @@
       const pagePx = el.offsetWidth * (10 / 7.5);
       el.querySelectorAll('.mq-keep').forEach(k => { if (k.offsetHeight > pagePx * 0.35) k.classList.remove('mq-keep'); });
       return el;
+    }
+    function mqBuildCopies() {
+      const labels = [...document.querySelectorAll('.mq-copy-cb:checked')].map(c => c.value);
+      if (!labels.length) { alert('Tick at least one copy to print.'); return null; }
+      const src = document.getElementById('mq-proposal-content');
+      const out = document.getElementById('mq-copies-out');
+      out.innerHTML = '';
+      labels.forEach(l => {
+        const page = document.createElement('div'); page.className = 'mq-copy-page';
+        const c = src.cloneNode(true); c.removeAttribute('id');
+        const wm = document.createElement('div'); wm.className = 'mq-wm'; wm.textContent = l;
+        const tag = document.createElement('div'); tag.className = 'mq-copy-tag'; tag.textContent = l;
+        page.appendChild(tag); page.appendChild(c); page.appendChild(wm);
+        out.appendChild(page);
+      });
+      return out;
+    }
+    function mqPrintCopies() {
+      if (!mqBuildCopies()) return;
+      document.body.classList.add('mq-printing-copies');
+      const done = () => { document.body.classList.remove('mq-printing-copies'); window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done);
+      window.print();
+      setTimeout(done, 1500);
+    }
+    function mqCopiesPdf() {
+      if (!window.html2pdf) { alert('Still loading — please wait a second and try again, or use Print instead.'); return; }
+      const out = mqBuildCopies(); if (!out) return;
+      const btn = document.getElementById('mq-copies-pdf-btn'); const t = btn.textContent; btn.textContent = 'Preparing PDF...'; btn.disabled = true;
+      out.style.display = 'block';
+      html2pdf().set({ margin: 0.5, filename: '${pdfFilename.replace('.pdf', '-copies.pdf')}', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }, pagebreak: { mode: ['css'], after: '.mq-copy-page', avoid: '.mq-keep' } })
+        .from(out).save().then(() => { out.style.display = ''; btn.textContent = t; btn.disabled = false; }).catch(() => { out.style.display = ''; btn.textContent = t; btn.disabled = false; });
     }
     function mqDownloadProposalPdf() {
       const el = document.getElementById('mq-proposal-content');
@@ -12796,11 +13226,17 @@
       }
       modal.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:520px;width:100%;padding:1.75rem;max-height:85vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,0.3);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem">
-          <div style="font-size:18px;font-weight:800;color:#111">📄 My Proposals</div>
+          <div style="font-size:18px;font-weight:800;color:#111">📄 My Proposals &amp; Invoices</div>
           <button onclick="mqCloseProposalsList()" style="background:none;border:none;font-size:24px;color:#9ca3af;cursor:pointer;line-height:1">&times;</button>
         </div>
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <button onclick="mqNewBlankDoc('proposal')" style="flex:1;padding:9px 10px;border:1px solid #d1d5db;background:#fff;border-radius:8px;font-size:13px;font-weight:700;color:#111;cursor:pointer;font-family:inherit">＋ New proposal</button>
+          <button onclick="mqNewBlankDoc('invoice')" style="flex:1;padding:9px 10px;border:1px solid #16a34a;background:#f0fdf4;border-radius:8px;font-size:13px;font-weight:700;color:#166534;cursor:pointer;font-family:inherit">＋ New invoice</button>
+        </div>
+        <div style="font-size:11.5px;color:#6b7280;margin:-4px 0 10px">Start from scratch, without a quote. Use 📋 Saved descriptions to fill it in fast.</div>
         <input type="text" id="mq-proposals-search" oninput="mqRenderProposalsListBody(this.value)" placeholder="🔍 Search by customer, job, or description" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;margin-bottom:1rem;font-family:inherit"/>
-        <div style="font-size:11px;color:#9ca3af;margin-bottom:10px;margin-top:-6px">Newest first</div>
+        <div id="mq-proposals-tabs" style="display:flex;gap:4px;background:#f3f4f6;border-radius:9px;padding:3px;margin-bottom:8px"></div>
+        <div style="font-size:11px;color:#9ca3af;margin-bottom:10px">Newest first</div>
         <div id="mq-proposals-list-body"><div style="text-align:center;padding:2rem;color:#6b7280">Loading...</div></div>
       </div>`;
       modal.style.display = 'flex';
@@ -12812,6 +13248,7 @@
       } catch(e) { console.error('Failed to load saved proposals', e); window._mqSavedProposals = []; }
 
       mqRenderProposalsListBody('');
+      mqInvBadge();
     };
 
     // Filters the already-fetched list client-side (customer name, job name,
@@ -12821,27 +13258,44 @@
       if (!body) return;
       const term = (searchTerm || '').trim().toLowerCase();
       const all = window._mqSavedProposals || [];
-      const list = term ? all.filter(p => {
+      // Dec 13: invoices live here too -- All / Proposals / Invoices.
+      const tab = window._mqPropListTab || 'all';
+      const nInv = all.filter(p => mqInvOf(p)).length;
+      const tabsEl = document.getElementById('mq-proposals-tabs');
+      if (tabsEl) {
+        const tb = (t, l) => `<button type="button" onclick="mqPropListTab('${t}')" style="flex:1;padding:7px 8px;border:none;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;background:${tab === t ? '#1a1a1a' : 'transparent'};color:${tab === t ? '#fff' : '#374151'}">${l}</button>`;
+        tabsEl.innerHTML = tb('all', 'All') + tb('proposals', '📄 Proposals') + tb('invoices', `🧾 Invoices${nInv ? ' (' + nInv + ')' : ''}`);
+      }
+      const list = all.filter(p => {
+        const inv = mqInvOf(p);
+        if (tab === 'invoices' && !inv) return false;
+        if (tab === 'proposals' && inv) return false;
+        if (!term) return true;
         const f = p.fields;
         return (f['Customer name']||'').toLowerCase().includes(term)
           || (f['Job name']||'').toLowerCase().includes(term)
-          || (f['Description']||'').toLowerCase().includes(term);
-      }) : all;
+          || (f['Description']||'').toLowerCase().includes(term)
+          || (inv && String(inv.number).toLowerCase().includes(term));
+      });
 
       if (!all.length) {
         body.innerHTML = `<div style="text-align:center;padding:1.5rem;color:#6b7280;font-size:14px">No proposals saved yet. Create one from an estimate to see it here.</div>`;
         return;
       }
       if (!list.length) {
-        body.innerHTML = `<div style="text-align:center;padding:1.5rem;color:#6b7280;font-size:14px">No proposals match "${searchTerm.replace(/</g,'&lt;')}".</div>`;
+        body.innerHTML = `<div style="text-align:center;padding:1.5rem;color:#6b7280;font-size:14px">${term ? `Nothing matches "${searchTerm.replace(/</g,'&lt;')}".` : tab === 'invoices' ? 'No invoices yet. Click <strong>🧾 Make invoice</strong> on a proposal, or pick 🧾 Invoice when you create one.' : 'No proposals here yet.'}</div>`;
         return;
       }
       body.innerHTML = list.map(p => {
         const f = p.fields;
         const date = new Date(p.createdTime).toLocaleDateString();
-        return `<div style="border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;margin-bottom:10px;position:relative">
+        const inv = mqInvOf(p);
+        const stCol = inv ? (inv.status === 'Paid' ? ['#dcfce7', '#166534'] : inv.status === 'Partly paid' ? ['#fef3c7', '#92400e'] : ['#fee2e2', '#991b1b']) : null;
+        const overdue = inv && inv.status !== 'Paid' && inv.due && inv.due < mqIsoToday();
+        return `<div style="border:1px solid ${inv ? '#bbf7d0' : '#e5e7eb'};border-radius:10px;padding:12px 14px;margin-bottom:10px;position:relative${inv ? ';background:#fbfffc' : ''}">
+          ${mqDocStatusHtml(p, inv, f)}
           <div onclick="mqReprintProposal('${p.id}')" style="cursor:pointer">
-            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;${inv ? '' : 'padding-right:52px'}">
               <div style="font-weight:700;font-size:14px">${(f['Customer name']||'Unnamed').replace(/</g,'&lt;')}</div>
               <div style="font-size:12px;color:#9ca3af;white-space:nowrap">${date}</div>
             </div>
@@ -12850,10 +13304,94 @@
             <div style="font-size:12px;color:#374151;margin-top:4px">${(f['Project type']||'').replace(/</g,'&lt;')}${f['Project type']&&f['Template used']?' · ':''}${(f['Template used']||'').replace(/</g,'&lt;')} · <strong>${CUR()}${(f['Total']||0).toFixed(2)}</strong></div>
           </div>
           ${(() => { const has = window.mqRqHas && window.mqRqHas(f); return `<button onclick="mqReopenProposalQuote('${p.id}')" ${has ? '' : 'disabled'} title="${has ? 'Load this quote back into MidasQuote Pro to tweak it' : 'Made before quotes were saved with proposals'}" style="margin-top:8px;padding:5px 10px;border-radius:8px;border:1px solid ${has ? '#2563eb' : '#e5e7eb'};background:${has ? '#eff6ff' : '#f9fafb'};color:${has ? '#1d4ed8' : '#9ca3af'};font-size:12.5px;font-weight:600;cursor:${has ? 'pointer' : 'default'};font-family:inherit">↩ Reopen quote</button>`; })()}
+          ${mqDocNextBtn(p, inv)}
           <button onclick="mqEditProposal('${p.id}')" title="Edit" style="position:absolute;top:9px;right:34px;background:none;border:none;color:#2563eb;font-size:14px;cursor:pointer;padding:2px 4px">✏️</button>
           <button onclick="mqDeleteProposal('${p.id}',event)" title="Delete" style="position:absolute;top:10px;right:10px;background:none;border:none;color:#dc2626;font-size:16px;cursor:pointer;padding:2px 4px">✕</button>
         </div>`;
       }).join('');
+    };
+
+
+    // ── Reminders (Dec 13, Jordan) ──
+    // Proposal made -> "No invoice yet" (until an invoice is made from it, or
+    // it's marked "Invoiced elsewhere" / "Not going ahead"). Invoice made ->
+    // "Not sent yet" -> "Sent" (unpaid) -> "Paid". Every step can be changed
+    // by hand. The red badge on My Proposals & Invoices counts what's left.
+    // Proposals from before this existed never start a reminder.
+    const MQ_REMIND_FROM = '2026-12-13';
+    function mqPropMeta(p) { try { return JSON.parse((p.fields || {})['Invoice data'] || '{}') || {}; } catch (e) { return {}; } }
+    function mqDocState(p) {
+      const inv = mqInvOf(p);
+      if (inv) {
+        if (inv.status === 'Paid') return { k: 'paid', todo: false };
+        if (!inv.sent) return { k: 'notsent', todo: true };
+        return { k: inv.status === 'Partly paid' ? 'partly' : 'sent', todo: true };
+      }
+      const m = mqPropMeta(p);
+      const ps = m.pstatus || '';
+      if (ps === 'invoiced' || ps === 'elsewhere' || ps === 'declined') return { k: ps, todo: false };
+      return { k: 'none', todo: String(p.createdTime || '') >= MQ_REMIND_FROM };
+    }
+    window.mqDocState = mqDocState;
+    function mqDocStatusHtml(p, inv, f) {
+      const st = mqDocState(p), m = mqPropMeta(p);
+      const esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const pill = (txt, bg, fg) => `<span style="font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;background:${bg};color:${fg}">${txt}</span>`;
+      // A small "Change ▾" box: the coloured pill already says where it's at.
+      const sel = (opts, cur) => `<select onclick="event.stopPropagation()" onchange="if(this.value)mqDocStatus('${p.id}',this.value)" title="Change the status" style="font-size:12px;padding:2px 4px;border:1px solid #d1d5db;border-radius:6px;background:#fff;color:#374151;font-family:inherit;cursor:pointer"><option value="" selected>Change ▾</option>${opts.filter(([v]) => v !== cur).map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`;
+      if (inv) {
+        const overdue = inv.status !== 'Paid' && inv.due && inv.due < mqIsoToday();
+        const p1 = st.k === 'paid' ? pill('✓ Paid' + (inv.paidDate ? ' ' + mqIsoNice(inv.paidDate) : ''), '#dcfce7', '#166534')
+          : st.k === 'notsent' ? pill('🔴 Not sent yet', '#fee2e2', '#991b1b')
+          : st.k === 'partly' ? pill(`Partly paid · ${CUR()}${(+inv.paid || 0).toFixed(2)}`, '#fef3c7', '#92400e')
+          : pill('📤 Sent ' + mqIsoNice(inv.sent) + ' · unpaid', '#dbeafe', '#1e40af');
+        return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 60px 6px 0"><span style="font-size:12.5px;font-weight:800;color:#166534">🧾 ${esc(inv.number)}</span>${p1}${overdue ? pill('overdue', '#fee2e2', '#991b1b') : ''}${inv.status !== 'Paid' && inv.due ? `<span style="font-size:11.5px;color:#6b7280">due ${mqIsoNice(inv.due)}</span>` : ''}
+          ${sel([['notsent', 'Not sent yet'], ['sent', 'Sent — unpaid'], ['partly', 'Partly paid…'], ['paid', 'Paid']], st.k)}</div>`;
+      }
+      const p1 = st.k === 'invoiced' ? pill('🧾 Invoiced' + (m.invoice ? ' · ' + esc(m.invoice) : ''), '#dcfce7', '#166534')
+        : st.k === 'elsewhere' ? pill('Invoiced elsewhere', '#f3f4f6', '#374151')
+        : st.k === 'declined' ? pill('Not going ahead', '#f3f4f6', '#6b7280')
+        : st.todo ? pill('🔴 No invoice yet', '#fee2e2', '#991b1b') : pill('No invoice yet', '#f3f4f6', '#6b7280');
+      return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 60px 6px 0">${p1}
+        ${sel([['none', 'No invoice yet'], ['invoiced', 'Invoice made'], ['elsewhere', 'Invoiced elsewhere'], ['declined', 'Not going ahead']], st.k)}</div>`;
+    }
+    function mqDocNextBtn(p, inv) {
+      const st = mqDocState(p);
+      const b = (on, txt, bd, bg, fg) => `<button onclick="${on}" style="margin:8px 0 0 6px;padding:5px 10px;border-radius:8px;border:1px solid ${bd};background:${bg};color:${fg};font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">${txt}</button>`;
+      if (inv) {
+        if (st.k === 'notsent') return b(`mqDocStatus('${p.id}','sent',event)`, '📤 Mark sent', '#2563eb', '#eff6ff', '#1d4ed8');
+        if (st.k === 'sent' || st.k === 'partly') return b(`mqDocStatus('${p.id}','paid',event)`, '✓ Mark paid', '#16a34a', '#16a34a', '#fff');
+        return '';
+      }
+      return st.k === 'invoiced' ? '' : b(`mqInvoiceFromProposal('${p.id}')`, '🧾 Make invoice', '#16a34a', '#f0fdf4', '#166534');
+    }
+    window.mqDocStatus = async function (id, v, event) {
+      if (event && event.stopPropagation) event.stopPropagation();
+      const p = (window._mqSavedProposals || []).find(x => x.id === id); if (!p) return;
+      const inv = mqInvOf(p);
+      let body;
+      if (!inv) body = { pstatus: v === 'none' ? '' : v };
+      else {
+        const total = +p.fields['Total'] || 0, today = mqIsoToday();
+        if (v === 'notsent') body = { status: 'Unpaid', paid: 0, sent: '' };
+        else if (v === 'sent') body = { status: 'Unpaid', paid: inv.status === 'Paid' ? 0 : (+inv.paid || 0), sent: inv.sent || today };
+        else if (v === 'paid') body = { status: 'Paid', paid: total, paidDate: today, sent: inv.sent || today };
+        else if (v === 'partly') {
+          const a = prompt(`How much has been paid so far? (Total ${CUR()}${total.toFixed(2)})`, (+inv.paid || 0) ? (+inv.paid).toFixed(2) : '');
+          const amt = parseFloat(String(a || '').replace(/[^0-9.]/g, ''));
+          if (a === null || !(amt > 0)) { const s0 = document.getElementById('mq-proposals-search'); mqRenderProposalsListBody(s0 ? s0.value : ''); return; }
+          body = amt >= total ? { status: 'Paid', paid: total, paidDate: today, sent: inv.sent || today } : { status: 'Partly paid', paid: amt, paidDate: today, sent: inv.sent || today };
+        } else return;
+      }
+      try {
+        const res = await fetchWithRetry(`${CONFIG.PROXY_WORKER}/invoice-status`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ shopToken, proposalId: id }, body)) });
+        const j = await res.json();
+        if (!j || !j.ok) throw new Error((j && j.error) || 'not saved');
+        if (j.fields && j.fields['Invoice data']) p.fields['Invoice data'] = j.fields['Invoice data'];
+      } catch (e) { alert('Couldn’t change the status — check your connection and try again.'); }
+      const s = document.getElementById('mq-proposals-search');
+      mqRenderProposalsListBody(s ? s.value : '');
+      mqInvBadge();
     };
 
     window.mqDeleteProposal = async function(id, event) {
@@ -12866,6 +13404,7 @@
         window._mqSavedProposals = (window._mqSavedProposals || []).filter(p => p.id !== id);
         const searchInput = document.getElementById('mq-proposals-search');
         mqRenderProposalsListBody(searchInput ? searchInput.value : '');
+        mqInvBadge();
       } catch(e) {
         console.error('Failed to delete proposal', e);
         alert('Could not delete this proposal — check your connection and try again.');
@@ -12893,11 +13432,14 @@
         customerName: f['Customer name'] || '',
         accent: f['Accent colour'] || '#1a3a6b',
         renderedBodyHtml: f['Rendered body'] || '',
+        docLabel: mqInvOf(p) ? 'Invoice' : 'Proposal',
+        copies: (window._mqInvCfg || {}).copies,
       });
     };
   }
 
   init();
+  setTimeout(() => { if (window.mqInvBadgeLoad && document.getElementById('mq-myprops-btn')) window.mqInvBadgeLoad(); }, 2500);
   mqInitMobileFontFix();
   mqInitBottomBounceAutoOpen();
 
