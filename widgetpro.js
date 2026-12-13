@@ -11766,6 +11766,127 @@
         ${c.pay ? '' : `<div style="font-size:11.5px;color:#92400e;margin-top:8px">💡 Add how customers pay you (e-transfer, cheque…) in your dashboard under <strong>Invoices → 🧾 Invoice settings</strong>.</div>`}
       </div>`;
     }
+    // ── Invoice look (Dec 13, Jordan) ─────────────────────────────────────
+    // "i may be gaining people that say use jobber and want their invoices
+    // to look the same". The whole invoice page is drawn here from the
+    // shop's look settings (MQSTUDIO:__invoice row → look). KEEP IDENTICAL in
+    // dashboard.js (live preview) and widgetpro.js (the real invoice).
+    // Defaults = how invoices looked before, so nothing changes until a shop
+    // picks a style.
+    const MQ_INV_LABELS = { billTo: 'Bill to', no: 'Invoice #', date: 'Date', due: 'Due', job: 'Job', item: 'Item', qty: 'Qty', unit: 'Unit price', amount: 'Amount', sub: 'Subtotal', tax: 'Tax', total: 'Total', paid: 'Paid', bal: 'Balance due', pay: 'How to pay', terms: 'Terms', sign: 'Customer signature' };
+    const MQ_INV_LOOK = { accent: '', font: 'system', header: 'tpl', logoSize: 60, details: '', titleSize: 28, titleAlign: 'right', infoBox: false, items: 'boxed', qty: false, totals: 'bar', order: ['desc', 'items', 'totals', 'pay', 'terms', 'notes', 'sign'], hide: {}, terms: '', footer: '', labels: {} };
+    const MQ_INV_FONTS = { system: "-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif", clean: "'Helvetica Neue',Helvetica,Arial,sans-serif", serif: "Georgia,'Times New Roman',serif", mono: "'Courier New',Courier,monospace" };
+    function mqInvLook(c) {
+      const l = Object.assign({}, MQ_INV_LOOK, (c && c.look) || {});
+      l.labels = Object.assign({}, MQ_INV_LABELS, ((c && c.look) || {}).labels || {});
+      l.hide = Object.assign({}, ((c && c.look) || {}).hide || {});
+      const ord = Array.isArray(l.order) ? l.order.filter(k => MQ_INV_LOOK.order.includes(k)) : [];
+      MQ_INV_LOOK.order.forEach(k => { if (!ord.includes(k)) ord.push(k); });
+      l.order = ord;
+      return l;
+    }
+    // d: { customerName, customerAddress, customerPhone, jobName, description,
+    //      lines, showPrices, numberText, dateText, dueText, sub, tax, taxPct,
+    //      total, paid, balance }
+    // H: { esc, money, shop, tplAccent, tplLh, lhHeader(accent, lh), lhFooter(lh), boxed(lines, showPrices, accent, radius, sec), sec }
+    function mqInvDocHtml(d, c, H) {
+      const L = mqInvLook(c), W = L.labels, esc = H.esc, money = H.money;
+      const accent = /^#[0-9a-f]{6}$/i.test(L.accent || '') ? L.accent : (H.tplAccent || '#1a3a6b');
+      const pre = t => esc(t).replace(/\n/g, '<br>');
+      const shop = H.shop || {}, tplLh = H.tplLh || {};
+      const grey = 'color:#6b7280';
+      // ---- top: your logo + details ----
+      let top = '';
+      if (L.header === 'tpl') top = H.lhHeader(accent, Object.assign({}, tplLh, { title: '', date: false }));
+      else {
+        const logo = shop['Logo URL'] ? `<img src="${shop['Logo URL']}" ${H.cors ? 'crossorigin="anonymous" ' : ''}style="max-height:${+L.logoSize || 60}px;max-width:${Math.round((+L.logoSize || 60) * 3.667)}px;object-fit:contain;display:block${L.header === 'center' ? ';margin:0 auto' : ''}"/>` : '';
+        const det = String(L.details || '').split('\n').map(x => x.trim()).filter(Boolean);
+        const lines = det.length ? det : [shop['City'], shop['Phone'], shop['Email']].filter(Boolean);
+        const band = L.header === 'band';
+        const txt = band ? 'color:#fff' : '';
+        const info = `<div style="font-size:17px;font-weight:800;${txt}${logo ? ';margin-top:8px' : ''}">${esc(shop['Shop name'] || '')}</div>${lines.map(x => `<div style="font-size:12.5px;${band ? 'color:rgba(255,255,255,.85)' : grey};line-height:1.5">${esc(x)}</div>`).join('')}`;
+        if (L.header === 'center') top = `<div style="text-align:center;padding-bottom:16px;margin-bottom:22px;border-bottom:2px solid ${accent}">${logo}${info}</div>`;
+        else if (band) top = `<div style="background:${accent};color:#fff;border-radius:10px;padding:18px 20px;margin-bottom:22px">${logo ? `<div style="display:inline-block;background:#fff;border-radius:8px;padding:6px 8px;margin-bottom:6px">${logo}</div>` : ''}${info}</div>`;
+        else top = `<div style="padding-bottom:16px;margin-bottom:22px;border-bottom:1px solid #e5e7eb">${logo}${info}</div>`;
+      }
+      // ---- invoice title + bill to + dates ----
+      const titleCol = L.header === 'band' && L.titleAlign !== 'left' ? '#111' : accent;
+      const row = (a, b, strong) => `<tr><td style="padding:2px 14px 2px 0;${grey};font-size:13px;white-space:nowrap;text-align:left">${esc(a)}</td><td style="padding:2px 0;font-size:13px;text-align:right;color:#111${strong ? ';font-weight:700' : ''}">${b}</td></tr>`;
+      const dates = `<table style="border-collapse:collapse;${L.titleAlign === 'left' ? '' : 'margin-left:auto'}">${row(W.no, esc(d.numberText), true)}${row(W.date, esc(d.dateText))}${row(W.due, esc(d.dueText), true)}${d.jobName ? row(W.job, esc(d.jobName)) : ''}</table>${c.taxno ? `<div style="font-size:12px;${grey};margin-top:6px">${esc(c.taxno)}</div>` : ''}`;
+      const title = `<div style="font-size:${+L.titleSize || 28}px;font-weight:800;color:${titleCol};letter-spacing:.02em;margin-bottom:6px">${esc(c.title || 'Invoice')}</div>`;
+      const bill = `<div style="min-width:200px${L.infoBox ? ';background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px' : ''}">
+          <div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;${grey};font-weight:700;margin-bottom:4px">${esc(W.billTo)}</div>
+          <div style="font-size:16px;font-weight:700;color:#111">${esc(d.customerName || '')}</div>
+          ${d.customerAddress ? `<div style="font-size:13px;color:#374151">${esc(d.customerAddress)}</div>` : ''}
+          ${d.customerPhone ? `<div style="font-size:13px;color:#374151">${esc(d.customerPhone)}</div>` : ''}
+        </div>`;
+      const head = L.titleAlign === 'left'
+        ? `<div class="mq-keep" style="margin:4px 0 22px">${title}<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap;margin-top:10px">${bill}<div>${dates}</div></div></div>`
+        : `<div class="mq-keep" style="display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap;margin:4px 0 22px">${bill}<div style="text-align:right">${title}${dates}</div></div>`;
+      // ---- line items ----
+      const items = () => {
+        if (L.items === 'boxed' && !L.qty) return H.boxed(d.lines, d.showPrices, accent, (tplLh.itemsRadius == null ? 10 : tplLh.itemsRadius), H.sec);
+        const sec = H.sec || { bg: '#e8edf5', tx: '#111827', sub: true };
+        const q = !!L.qty, p = d.showPrices !== false;
+        const cols = 1 + (q ? 2 : 0) + (p ? 1 : 0);
+        const striped = L.items === 'striped', boxed = L.items === 'boxed';
+        const th = `padding:9px 10px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;${boxed || striped ? `background:${accent};color:#fff` : `color:#374151;border-bottom:2px solid ${accent}`}`;
+        const num = 'text-align:right;white-space:nowrap';
+        let h = `<table style="width:100%;border-collapse:collapse;font-size:13.5px${boxed ? ';border:1px solid #e5e7eb' : ''}"><thead><tr><th style="${th};text-align:left">${esc(W.item)}</th>${q ? `<th style="${th};${num}">${esc(W.qty)}</th><th style="${th};${num}">${esc(W.unit)}</th>` : ''}${p ? `<th style="${th};${num}">${esc(W.amount)}</th>` : ''}</tr></thead><tbody>`;
+        let k = 0, secSum = null, secName = '';
+        const td = 'padding:9px 10px;border-bottom:1px solid #eef0f2;vertical-align:top';
+        const close = () => { if (secSum != null && sec.sub && p) h += `<tr><td colspan="${cols - 1}" style="${td};font-weight:700">${esc(secName)} subtotal</td><td style="${td};${num};font-weight:700">${money(secSum)}</td></tr>`; secSum = null; };
+        (d.lines || []).forEach(l => {
+          if (l.head) { close(); secSum = 0; secName = l.label || ''; h += `<tr><td colspan="${cols}" style="padding:8px 10px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;background:${sec.bg};color:${sec.tx}">${esc(l.label || '')}</td></tr>`; return; }
+          const cost = parseFloat(l.cost) || 0; if (secSum != null) secSum += cost;
+          const qty = l.qty != null && l.qty !== '' ? +l.qty : 1, unit = l.unit != null && l.unit !== '' ? +l.unit : cost;
+          const bg = striped && (k++ % 2) ? ';background:#f7f8fa' : '';
+          h += `<tr><td style="${td}${bg}">${pre(l.label || '')}</td>${q ? `<td style="${td};${num}${bg}">${+qty.toFixed(2)}</td><td style="${td};${num}${bg}">${money(unit)}</td>` : ''}${p ? `<td style="${td};${num}${bg}">${money(cost)}</td>` : ''}</tr>`;
+        });
+        close();
+        return h + '</tbody></table>';
+      };
+      // ---- totals ----
+      const totals = () => {
+        const r = (a, b, st) => `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:14px;${st || 'color:#374151'}"><span>${a}</span><span>${b}</span></div>`;
+        const bal = L.totals === 'plain'
+          ? `<div style="display:flex;justify-content:space-between;padding:10px 0 4px;margin-top:6px;border-top:2px solid ${accent};font-size:18px;font-weight:800;color:#111"><span>${esc(W.bal)}</span><span>${money(d.balance)}</span></div>`
+          : `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;margin-top:10px;background:${accent};border-radius:10px;color:#fff;font-size:18px;font-weight:800"><span>${esc(W.bal)}</span><span>${money(d.balance)}</span></div>`;
+        return `<div class="mq-keep" style="margin:22px 0 0 auto;max-width:340px">${r(esc(W.sub), money(d.sub))}${r(esc(W.tax) + (d.taxPct ? ` (${d.taxPct}%)` : ''), money(d.tax))}<div style="display:flex;justify-content:space-between;padding:8px 0 4px;font-size:16px;font-weight:700;color:#111;border-top:1px solid #e5e7eb;margin-top:4px"><span>${esc(W.total)}</span><span>${money(d.total)}</span></div>${d.paid > 0 ? r(esc(W.paid), '−' + money(d.paid), 'color:#166534') : ''}${bal}</div>`;
+      };
+      const box = (lbl, t) => `<div class="mq-keep" style="margin:24px 0 0;border:1px solid #e5e7eb;border-left:4px solid ${accent};border-radius:10px;padding:14px 16px"><div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;${grey};font-weight:700;margin-bottom:6px">${esc(lbl)}</div><div style="font-size:14px;color:#111;line-height:1.6">${pre(t)}</div></div>`;
+      const parts = {
+        desc: i => d.description ? `<div style="font-size:14px;color:#374151;line-height:1.6;margin:${i ? 18 : 0}px 0 18px">${pre(d.description)}</div>` : '',
+        items, totals,
+        pay: () => c.pay ? box(W.pay, c.pay) : '',
+        terms: () => L.terms ? box(W.terms, L.terms) : '',
+        notes: () => c.notes ? `<div style="margin:20px 0 0;font-size:13.5px;color:#4b5563;line-height:1.6;text-align:center">${pre(c.notes)}</div>` : '',
+        sign: () => `<div class="mq-keep" style="margin:36px 0 0;display:flex;gap:30px;flex-wrap:wrap"><div style="flex:1;min-width:200px;border-top:1px solid #111;padding-top:6px;font-size:12px;${grey}">${esc(W.sign)}</div><div style="width:160px;border-top:1px solid #111;padding-top:6px;font-size:12px;${grey}">${esc(W.date)}</div></div>`,
+      };
+      const defaultHidden = { sign: true }; // new sections start off
+      const shown = k => L.hide[k] == null ? !defaultHidden[k] : !L.hide[k];
+      const body = L.order.filter(shown).map((k, i) => parts[k](i)).join('');
+      const foot = L.footer ? `<div style="margin-top:28px;padding-top:12px;border-top:1px solid #d1d5db;text-align:center;font-size:11.5px;${grey};line-height:1.5">${pre(L.footer)}</div>` : (L.header === 'tpl' ? H.lhFooter(tplLh) : '');
+      return `<div style="font-family:${MQ_INV_FONTS[L.font] || MQ_INV_FONTS.system};color:#111">${top}${head}${body}${d.extraHtml || ''}${foot}</div>`;
+    }
+    // The whole invoice page for Pro (look settings from the dashboard).
+    function mqInvPageHtml(st, f, n, numberText) {
+      const c = window._mqInvCfg || {};
+      const inv = st.inv || mqInvState();
+      const lh = (() => { try { return mqLhParse(f['Letterhead settings']); } catch (e) { return {}; } })();
+      const photos = (st.photos || []).length ? `<div style="font-size:15px;font-weight:700;color:#111827;margin:22px 0 10px">Photos</div>` + mqFmtPhotos('n=2', st.photos) : '';
+      return mqInvDocHtml({
+        customerName: (st.customerName || '').trim(), customerAddress: st.customerAddress, customerPhone: st.customerPhone, jobName: st.jobName, description: st.description,
+        lines: st.lines, showPrices: st.showPrices, numberText, dateText: mqIsoNice(inv.date), dueText: +inv.dueDays ? mqIsoNice(mqIsoAdd(inv.date, inv.dueDays)) : 'On receipt',
+        sub: n.subtotal, tax: n.tax, taxPct: f['Tax percent'] || 0, total: n.total, paid: n.paid, balance: n.balance, extraHtml: photos,
+      }, c, {
+        esc: mqEscapeHtml, money: mqMoney, shop: window._mqShopData || {}, cors: true, tplAccent: f['Accent colour'] || '#1a3a6b', tplLh: lh, sec: mqPropSec(lh),
+        lhHeader: (accent, l) => mqLhHeaderHtml(window._mqShopData || {}, accent, l, mqIsoNice(inv.date), mqEscapeHtml, true),
+        lhFooter: l => mqLhFooterHtml(l, mqEscapeHtml),
+        boxed: (lines, sp, accent, r, sec) => mqBuildProposalItemsHtml(lines, sp, accent, r, sec),
+      });
+    }
+    function mqInvAccent(f) { const a = (mqInvLook(window._mqInvCfg || {}).accent || ''); return /^#[0-9a-f]{6}$/i.test(a) ? a : (f['Accent colour'] || '#1a3a6b'); }
     // The invoice page itself (frozen into "Rendered body" like proposals).
     function mqInvoiceBodyHtml(st, f, n, accent, numberText) {
       const esc = mqEscapeHtml;
@@ -11822,14 +11943,10 @@
       printWin.document.close();
       state.inv = state.inv || mqInvState();
       const n = mqPropNums(state, f);
-      const accent = f['Accent colour'] || '#1a3a6b';
-      const lh = Object.assign({}, mqLhParse(f['Letterhead settings']), { title: '', date: false }); // the invoice has its own title + dates
+      const accent = mqInvAccent(f);
       const numberText = state.inv.number || '{{MQ_INV_NO}}';
       let rendered = '<!--mq-lh1-->'
-        + mqLhHeaderHtml(window._mqShopData || {}, accent, lh, mqIsoNice(state.inv.date), mqEscapeHtml, true)
-        + mqInvoiceBodyHtml(state, f, n, accent, numberText)
-        + ((state.photos || []).length ? `<div style="font-size:15px;font-weight:700;color:#111827;margin:22px 0 10px">Photos</div>` + mqFmtPhotos('n=2', state.photos) : '')
-        + mqLhFooterHtml(mqLhParse(f['Letterhead settings']), mqEscapeHtml)
+        + mqInvPageHtml(state, f, n, numberText)
         + ((state.photos || []).length ? `<!--mq-photos:${encodeURIComponent(JSON.stringify(state.photos.map(p => ({ url: p.url, cap: p.cap || '' }))))}-->` : '');
       if (rendered.length > 95000) rendered = rendered.replace(/>\s+</g, '><').replace(/\s{2,}/g, ' ');
       const status = n.balance <= 0.004 && n.total > 0 ? 'Paid' : (n.paid > 0 ? 'Partly paid' : 'Unpaid');
@@ -12023,7 +12140,7 @@
     // already-parsed — and falls back to a single lump-sum line rather than
     // a blank, broken-looking editor if the field is missing or malformed.
     function mqParseSavedLineItems(raw, fallbackLabel, fallbackAmt) {
-      const keep = l => (l && l.head) ? { head: true, label: l.label || '', cost: 0 } : { label: l.label || '', cost: parseFloat(l.cost) || 0 };
+      const keep = l => (l && l.head) ? { head: true, label: l.label || '', cost: 0 } : Object.assign({ label: l.label || '', cost: parseFloat(l.cost) || 0 }, l.qty != null && l.qty !== '' ? { qty: +l.qty, unit: parseFloat(l.unit) || 0 } : {});
       if (Array.isArray(raw)) return raw.map(keep);
       if (typeof raw === 'string' && raw.trim()) {
         try {
@@ -12297,6 +12414,7 @@
     };
     window.mqProposalLineChanged = function(i, field, value) {
       mqPropSnap(i + ':' + field);
+      if (field === 'cost') { delete window._mqProposalState.lines[i].qty; delete window._mqProposalState.lines[i].unit; }
       window._mqProposalState.lines[i][field] = field === 'cost' ? (parseFloat(value) || 0) : value;
       mqPropUndoRefresh();
     };
@@ -12378,8 +12496,21 @@
       const t = (window._mqProposalTemplates || []).find(x => x.id === st.templateId) || (window._mqProposalTemplates || [])[0];
       try { return mqPropSec(mqLhParse(t && t.fields['Letterhead settings'])); } catch (e) { return mqPropSec(); }
     }
+    // Invoice look → "Qty × Unit price" columns: the invoice editor gets a
+    // Qty and a Unit price box per line; the line's amount = qty × unit.
+    function mqPropQtyMode(state) { return !!(state && state.docType === 'invoice' && mqInvLook(window._mqInvCfg || {}).qty); }
+    window.mqPropQtyChanged = function (i, field, value) {
+      const st = window._mqProposalState, l = st && st.lines[i]; if (!l) return;
+      mqPropSnap(i + ':' + field);
+      if (l.qty == null) { l.qty = 1; l.unit = parseFloat(l.cost) || 0; }
+      l[field] = parseFloat(value) || 0;
+      l.cost = mqC((+l.qty || 0) * (+l.unit || 0));
+      const a = document.getElementById('mq-prop-amt-' + i); if (a) a.textContent = mqMoney(l.cost);
+      mqPropUndoRefresh(); mqUpdateProposalSummary();
+    };
     function mqPropLinesHtml(state) {
       const sec = mqPropTplSec();
+      const qm = mqPropQtyMode(state);
       const n = state.lines.length;
       const arrow = (i, d, dis) => `<button type="button" onclick="mqMoveProposalLine(${i},${d})" ${dis ? 'disabled' : ''} title="Move ${d < 0 ? 'up' : 'down'}" style="display:block;background:none;border:none;padding:0 3px;height:15px;line-height:15px;font-size:10px;color:${dis ? '#d1d5db' : '#6b7280'};cursor:${dis ? 'default' : 'pointer'}">${d < 0 ? '▲' : '▼'}</button>`;
       return state.lines.map((l, i) => `
@@ -12387,6 +12518,11 @@
           <span class="mq-prop-grip" onpointerdown="mqPropDragStart(event,${i})" title="Drag to reorder" style="width:18px;flex-shrink:0;text-align:center;color:#6b7280;font-size:16px;cursor:grab;user-select:none;touch-action:none">⠿</span>
           ${l.head
             ? `<input type="text" value="${(l.label||'').replace(/"/g,'&quot;')}" oninput="mqProposalLineChanged(${i},'label',this.value)" placeholder="Header, e.g. Materials" style="flex:1;min-width:0;padding:7px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.03em;background:${sec.bg};color:${sec.tx}"/>`
+            : qm
+            ? `<span style="flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:5px;align-items:center"><input type="text" value="${(l.label||'').replace(/"/g,'&quot;')}" oninput="mqProposalLineChanged(${i},'label',this.value)" style="flex:1 1 100%;min-width:0;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:13px"/>
+          <label style="font-size:11px;color:#6b7280">Qty</label><input type="number" min="0" step="any" value="${l.qty != null ? l.qty : 1}" oninput="mqPropQtyChanged(${i},'qty',this.value)" style="width:58px;padding:5px 6px;border:1px solid #d1d5db;border-radius:6px;font-size:13px"/>
+          <label style="font-size:11px;color:#6b7280">× Unit price</label><input type="number" step="0.01" value="${l.unit != null ? l.unit : (parseFloat(l.cost) || 0)}" oninput="mqPropQtyChanged(${i},'unit',this.value)" style="width:84px;padding:5px 6px;border:1px solid #d1d5db;border-radius:6px;font-size:13px"/>
+          <span id="mq-prop-amt-${i}" style="margin-left:auto;font-size:13px;font-weight:700;color:#111">${mqMoney(l.cost)}</span></span>`
             : `<input type="text" value="${(l.label||'').replace(/"/g,'&quot;')}" oninput="mqProposalLineChanged(${i},'label',this.value)" style="flex:1;min-width:0;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:13px"/>
           <input type="number" value="${l.cost}" oninput="mqProposalLineChanged(${i},'cost',this.value); mqUpdateProposalSummary()" style="width:84px;flex-shrink:0;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:13px"/>`}
           <span style="display:flex;flex-direction:column;flex-shrink:0">${arrow(i, -1, i === 0)}${arrow(i, 1, i === n - 1)}</span>
