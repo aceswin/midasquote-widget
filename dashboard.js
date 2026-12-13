@@ -3010,6 +3010,10 @@ ${W} .mqs2-fhead{position:static}
               </div>
               <div id="mq-shopsec-tabs-body" style="display:none">
               <div class="mq-hint" style="display:block;margin-bottom:1rem">Choose which quote types show on your widget. Whatever's left automatically shifts over to fill the space — at least one tab must stay visible. With 4 or more, customers get arrows to slide through them. <br><strong>💲 Show price live:</strong> customers watch their price build from the first step, and at the end they can email themselves the detailed quote or ask you to contact them — more people finish, but fewer leave their details. Off (normal): they give their contact info, then see their estimate — best for getting leads.</div>
+              <!-- Dec 12 (Jordan): only for shops that do both cabinets and
+                   countertops -- that's the only time these three tabs exist. -->
+              <div id="mq-builtin-tabs" style="display:none;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px 4px;margin-bottom:1rem">
+                <div style="font-size:13px;font-weight:700;color:#111;margin-bottom:10px">Cabinet &amp; countertop tabs</div>
               <div class="mq-toggle-row" style="margin-bottom:1rem">
                 <div>
                   <div style="font-size:13px;font-weight:500;color:#111">Show "Full project quote" tab</div>
@@ -3028,6 +3032,15 @@ ${W} .mqs2-fhead{position:static}
                   <div style="font-size:13px;font-weight:500;color:#111">Show "Countertops only" tab</div>
                 </div>
                 <div class="mq-toggle on" id="mq-tab-countertops-toggle" onclick="mqToggleWidgetTab('countertops')"></div>
+              </div>
+                <div id="mq-applypro-wrap" style="display:none">
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#111;cursor:pointer">
+                <input type="checkbox" id="mq-tabs-applypro-toggle" onchange="mqToggleWidgetTabsApplyPro(this.checked)" style="width:16px;height:16px;flex-shrink:0;accent-color:#1a1a1a"/>
+                Hide them in MidasQuote Pro too
+              </label>
+              <div class="mq-hint" style="display:block;margin-top:4px">Ticked: a tab you switch off just above is hidden in MidasQuote Pro as well. Untick it to keep all of them in Pro, so you can still quote them in the store.</div>
+                </div>
+                <div style="height:10px"></div>
               </div>
               <div id="mq-qt-block" style="border-top:1px solid #f0f0f0;margin:1.25rem 0 1rem;padding-top:1rem">
                 <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px">
@@ -3050,11 +3063,6 @@ ${W} .mqs2-fhead{position:static}
                   </div>
                 </div>
               </div>
-              <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#111;cursor:pointer">
-                <input type="checkbox" id="mq-tabs-applypro-toggle" onchange="mqToggleWidgetTabsApplyPro(this.checked)" style="width:16px;height:16px;flex-shrink:0;accent-color:#1a1a1a"/>
-                Apply to MidasQuote Pro too
-              </label>
-              <div class="mq-hint" style="display:block;margin-top:4px">Unchecked, MidasQuote Pro always keeps showing all three built-in tabs regardless of what's hidden above. (Your own quote types follow their own on/off switch everywhere.)</div>
               </div>
             </div>
 
@@ -6603,7 +6611,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
       try {
         const parsed = f['Hidden widget tabs'] ? JSON.parse(f['Hidden widget tabs']) : null;
         if (parsed && Array.isArray(parsed.hidden)) tabsCfg.hidden = parsed.hidden;
-        if (parsed && parsed.applyToPro) tabsCfg.applyToPro = true;
+        if (!parsed || parsed.applyToPro !== false) tabsCfg.applyToPro = true; // Dec 12: on unless turned off
       } catch(e) { /* keep defaults */ }
       ['both','cabinets','countertops'].forEach(id => {
         const t = el('mq-tab-' + id + '-toggle');
@@ -6881,7 +6889,8 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
         off: Array.isArray(parsed.business.off) ? parsed.business.off.filter(t => t === 'cabinetry' || t === 'countertops') : [],
         industry: typeof parsed.business.industry === 'string' ? parsed.business.industry : '',
       };
-      if (parsed && parsed.applyToPro) cfg.applyToPro = true;
+      // Dec 12 (Jordan): on by default -- only a shop that unticked it has false.
+      if (!parsed || parsed.applyToPro !== false) cfg.applyToPro = true;
       // Built-in cabinet steps switched off on the Pricing tab (Phase 3).
       if (parsed && Array.isArray(parsed.builtinOff)) cfg.builtinOff = parsed.builtinOff.filter(x => typeof x === 'string');
       if (parsed && Array.isArray(parsed.quoteTypes)) cfg.quoteTypes = parsed.quoteTypes.filter(q => q && /^qt_[a-z0-9]+$/i.test(String(q.id || '')));
@@ -14707,6 +14716,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     }
     const mqBizOfBefore = mqBizOf(shopRec.fields);
     toggle.classList.toggle('on', willBeOn);
+    mqApplyProVis();
     const hidden = ALL_TAB_IDS.filter(id => !(el('mq-tab-' + id + '-toggle')?.classList.contains('on')));
     const applyToPro = !!(el('mq-tabs-applypro-toggle')?.checked);
     // The ticks stay as they were (switching a tab off doesn't mean the
@@ -14737,7 +14747,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
       mqApplyEstimatorTabScopeToPricing();
       mqApplyEstimatorTabScopeToSpecialty();
       if (window.mqRenderBizTypes) window.mqRenderBizTypes();
-    } catch(e) { toggle.classList.toggle('on', isOn); showMsg('mq-shop-msg', 'Error saving.', 'error'); }
+    } catch(e) { toggle.classList.toggle('on', isOn); mqApplyProVis(); showMsg('mq-shop-msg', 'Error saving.', 'error'); }
   };
   window.mqToggleWidgetTabsApplyPro = async function(checked) {
     const shopRec = window._mqShopRecord;
@@ -16824,6 +16834,8 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     const hiddenQ = qtsAll.filter(q => notOff.has(q.id));
     const cats = mqCustomCatsOf(shopRec);
     const editing = window._mqQtEditing || '';
+    try { const bz = mqBizOf(shopRec.fields) || {}; const bt = el('mq-builtin-tabs'); if (bt) bt.style.display = bz.cab && bz.ct ? '' : 'none'; } catch (e) {}
+    mqApplyProVis();
     list.innerHTML = mqLiveBuiltinRow(shopRec.fields) + qts.map(q => {
       const nRooms = mqQtRoomsOf(q.id).length;
       const nSteps = cats.filter(c => c.qt === q.id).length;
@@ -17100,6 +17112,14 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
   };
   // Dec 7 (Jordan): Cabinets & Countertops sit in the quote list like any
   // other quote, with the same "💲 Show price live" tick in the same place.
+  // Dec 12 (Jordan): the "Hide them in MidasQuote Pro too" tick only means
+  // something once one of the three tabs is switched off.
+  function mqApplyProVis() {
+    const w = el('mq-applypro-wrap'); if (!w) return;
+    const anyOff = ['both', 'cabinets', 'countertops'].some(id => { const t = el('mq-tab-' + id + '-toggle'); return t && !t.classList.contains('on'); });
+    w.style.display = anyOff ? '' : 'none';
+  }
+  window.mqApplyProVis = mqApplyProVis;
   function mqLiveBuiltinRow(f) {
     const biz = mqBizOf(f) || {}; const lp = mqTabsCfgOf(f).livePriceBuiltin || {};
     const rows = [];
