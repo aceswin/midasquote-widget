@@ -6300,23 +6300,17 @@
       if (!url) return null;
       const u = String(url).trim();
       let m;
-      // Autoplay note: every embed below gets `autoplay=1` PLUS that
-      // provider's own mute param. Real browsers (Chrome/Safari/Firefox)
-      // block autoplay-WITH-SOUND outright for a customer's first visit —
-      // there's no query param or attribute that overrides that, it's a
-      // platform policy, not something this codebase can flip on. Muted
-      // autoplay is the one thing that's actually guaranteed to work
-      // everywhere, so that's what ships — each provider's own player still
-      // shows a visible, one-tap unmute/volume control, so sound is always
-      // just one click away, never fully blocked.
+      // Dec 12 (Jordan): videos no longer autoplay muted. They wait for the
+      // customer to press play, and then play WITH sound (a click is what
+      // browsers need to allow sound).
       if ((m = u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/i))) {
-        return { embedSrc: `https://www.youtube.com/embed/${m[1]}?autoplay=1&mute=1` };
+        return { embedSrc: `https://www.youtube.com/embed/${m[1]}?rel=0&playsinline=1` };
       }
       if ((m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/i))) {
-        return { embedSrc: `https://player.vimeo.com/video/${m[1]}?autoplay=1&muted=1` };
+        return { embedSrc: `https://player.vimeo.com/video/${m[1]}` };
       }
       if ((m = u.match(/loom\.com\/share\/([a-zA-Z0-9]+)/i))) {
-        return { embedSrc: `https://www.loom.com/embed/${m[1]}?autoplay=1&muted=1` };
+        return { embedSrc: `https://www.loom.com/embed/${m[1]}` };
       }
       if (/\.(mp4|webm|mov|m4v)(\?.*)?(#.*)?$/i.test(u)) {
         return { directFile: true };
@@ -6339,8 +6333,9 @@
         // mqVideoEmbedInfo above). `controls` stays on, so the browser's
         // own native volume/unmute button is right there in the player —
         // sound is one tap away, not hidden behind anything custom-built.
-        v.autoplay = true;
-        v.muted = true;
+        // Dec 12 (Jordan): no autoplay -- the customer presses play and
+        // hears it (a click lets the browser play with sound).
+        v.preload = 'metadata';
         v.playsInline = true;
         v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000';
         holder.appendChild(v);
@@ -6513,6 +6508,12 @@
         roomName: room && room.name ? room.name : '',
         photos: (room && room.hideMeasureGuide) ? [] : allImages.filter(u => u && !mqVideoEmbedInfo(u))
       };
+      // Dec 12 (Jordan): his video "turned its sound off" while watching --
+      // rebuilding the guide reloads the video player. Nothing changed ->
+      // leave it alone so a playing video keeps going.
+      const gKey = JSON.stringify([roomId, allImages, customText, !!(room && room.hideMeasureGuide)]);
+      if (guideEl.dataset.mqKey === gKey && guideEl.childNodes.length) return;
+      guideEl.dataset.mqKey = gKey;
       guideEl.innerHTML = ''; // clear before rebuilding
       if (mqIsQt(prefix)) guideEl.dataset.empty = (!customText && !allImages.length) ? '1' : '';
       if (allImages.length > 1) {
