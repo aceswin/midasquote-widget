@@ -2513,6 +2513,8 @@ window.logoutMember = async function () {
     return `
     ${P}{background:#f6f7f9!important;color:#1f2328;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif!important;-webkit-font-smoothing:antialiased}
     ${P} *:not([style*="font-family"]):not(code):not(pre):not(kbd):not(textarea.mq-mono):not(.mq-mono){font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif!important}
+    /* Dec 13: the invoice preview uses the font the shop picked (How it looks → Lettering). */
+    ${P} #mq-inv-preview#mq-inv-preview *:not([style*="font-family"]){font-family:inherit!important}
     ${P} .mq-layout, ${P} .mq-content{background:transparent!important;background-image:none!important}
     ${P} .mq-content{max-width:1180px!important;width:100%!important;margin:0 auto!important;padding:28px 24px 120px!important;box-sizing:border-box}
     /* top bar */
@@ -5374,6 +5376,11 @@ ${W} .mqs2-fhead{position:static}
               <button class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqAddProposalTemplate()">+ New template</button>
             </div>
             <div id="mq-prop-list"><div class="mq-loading">Loading proposal templates...</div></div>
+            <div class="mq-card" style="margin-top:1.5rem" data-mq-nodirty="1" data-mq-autosave="1">
+              <div class="mq-card-title">✍️ Saved descriptions</div>
+              <p style="font-size:13px;color:#6b7280;margin:0 0 12px;line-height:1.5">Write your descriptions of work once. In MidasQuote Pro, click <strong>📋 Saved descriptions</strong> on any proposal <em>or invoice</em> to drop one in. Add a price and it can go in as a line item too. This is the same list as on the Invoices tab.</p>
+              <div id="mq-snip-box-p"><div class="mq-loading">Loading...</div></div>
+            </div>
           </div>
           <div class="mq-page" id="mq-page-invoices">
             <button class="mq-help-btn" onclick="mqShowHelp('invoices')"><span class="mq-help-badge">?</span> Need help?</button>
@@ -9464,12 +9471,36 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
   let mqSnips = [], mqInvCfg = Object.assign({}, MQ_INV_DEFAULTS), mqInvNextTouched = false, mqInvTpls = [];
   async function mqInvRowGet(name) {
     const tok = String((window._mqShopRecord?.fields || {})['Shop token'] || '').replace(/"/g, '');
-    const rows = await atGet(CONFIG.PROPOSAL_TEMPLATES_TABLE, `AND(FIND("${tok}", ARRAYJOIN({Shop token (lookup)})), {Template name} = "${name}")`);
-    const r = (rows || [])[0]; let b = {};
-    try { b = JSON.parse((r && r.fields['Body']) || '{}') || {}; } catch (e) { b = {}; }
-    return { id: r ? r.id : null, body: b };
+    const rows = (await atGet(CONFIG.PROPOSAL_TEMPLATES_TABLE, `AND(FIND("${tok}", ARRAYJOIN({Shop token (lookup)})), {Template name} = "${name}")`)) || [];
+    const bodyOf = r => { try { return JSON.parse((r && r.fields['Body']) || '{}') || {}; } catch (e) { return {}; } };
+    if (rows.length <= 1) return { id: rows[0] ? rows[0].id : null, body: bodyOf(rows[0]) };
+    // Dec 13 (Jordan: "i made a save description but i dont see it"): two
+    // rows of the same kind (two saves crossing) -- join them into one and
+    // remove the extra, so the dashboard and Pro always read the same thing.
+    let keep, body;
+    if (name === MQ_SNIP_NAME) {
+      rows.sort((a, b) => String(b.fields['Body'] || '').length - String(a.fields['Body'] || '').length);
+      const seen = new Set(), snips = [];
+      rows.forEach(r => (bodyOf(r).snips || []).forEach(x => { if (x && (!x.id || !seen.has(x.id))) { if (x.id) seen.add(x.id); snips.push(x); } }));
+      keep = rows[0]; body = Object.assign(bodyOf(keep), { snips });
+    } else {
+      rows.sort((a, b) => (parseInt(bodyOf(b).next, 10) || 0) - (parseInt(bodyOf(a).next, 10) || 0));
+      keep = rows[0]; body = bodyOf(keep);
+    }
+    try {
+      await atUpdate(CONFIG.PROPOSAL_TEMPLATES_TABLE, keep.id, { 'Body': JSON.stringify(body) });
+      for (const r of rows.slice(1)) await atDelete(CONFIG.PROPOSAL_TEMPLATES_TABLE, r.id);
+    } catch (e) { console.warn('could not tidy duplicate rows', e); }
+    return { id: keep.id, body };
   }
-  async function mqInvRowPut(name, key, body) {
+  // One save at a time per row, so two quick saves can't both create a row.
+  const mqInvPutQ = {};
+  function mqInvRowPut(name, key, body) {
+    const run = () => mqInvRowPutNow(name, key, body);
+    mqInvPutQ[key] = (mqInvPutQ[key] || Promise.resolve()).catch(() => {}).then(run);
+    return mqInvPutQ[key];
+  }
+  async function mqInvRowPutNow(name, key, body) {
     const shopRec = window._mqShopRecord; if (!shopRec) return;
     const json = JSON.stringify(body);
     const row = mqInvRows[key];
@@ -9477,9 +9508,10 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     else { const rec = await atCreate(CONFIG.PROPOSAL_TEMPLATES_TABLE, { 'Shop': [shopRec.id], 'Template name': name, 'Body': json }); mqInvRows[key] = { id: rec && rec.id, body }; }
   }
   window.mqInvSetupLoad = async function () {
-    const sb = document.getElementById('mq-snip-box'), ib = document.getElementById('mq-inv-box');
+    const sb = document.getElementById('mq-snip-box') || document.getElementById('mq-snip-box-p'), ib = document.getElementById('mq-inv-box');
     if (!sb && !ib) return;
     try {
+      if (mqSnipBusy) await mqSnipFlush(); // finish a save in progress first
       const [s, i, tpls] = await Promise.all([mqInvRowGet(MQ_SNIP_NAME), mqInvRowGet(MQ_INV_NAME), loadProposalTemplates((window._mqShopRecord?.fields || {})['Shop token'])]);
       mqInvRows.snip = s; mqInvRows.inv = i; mqInvTpls = tpls || [];
       mqSnips = Array.isArray(s.body.snips) ? s.body.snips : [];
@@ -9489,8 +9521,11 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     mqSnipRender(); mqInvRender();
   };
   // ---- Saved descriptions ----
+  // Dec 13: the same list shows on the Invoices AND Proposals tabs.
   function mqSnipRender() {
-    const box = document.getElementById('mq-snip-box'); if (!box) return;
+    ['mq-snip-box', 'mq-snip-box-p'].forEach(id => { const b = document.getElementById(id); if (b) mqSnipRenderIn(b); });
+  }
+  function mqSnipRenderIn(box) {
     const e = mqEscHtml;
     box.innerHTML = (mqSnips.length ? mqSnips.map((sn, i) => `
       <div style="border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fff">
@@ -9504,16 +9539,23 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
       </div>`).join('') : '<div style="font-size:13px;color:#6b7280;margin-bottom:10px">No saved descriptions yet.</div>')
       + '<button type="button" class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqSnipAdd()">+ Add a saved description</button>';
   }
-  let mqSnipT = null;
-  function mqSnipSave() {
-    clearTimeout(mqSnipT);
-    mqSnipT = setTimeout(async () => {
-      try { await mqInvRowPut(MQ_SNIP_NAME, 'snip', { snips: mqSnips }); showMsg('mq-inv-msg', '✓ Saved descriptions saved.'); }
-      catch (e) { showMsg('mq-inv-msg', 'Couldn’t save your descriptions — check your connection.', 'error'); }
-    }, 700);
+  let mqSnipT = null, mqSnipBusy = false;
+  const mqSnipMsgId = () => { const p = document.getElementById('mq-snip-box-p'); return p && p.offsetParent ? 'mq-prop-msg' : 'mq-inv-msg'; };
+  async function mqSnipFlush() {
+    clearTimeout(mqSnipT); mqSnipT = null;
+    try { await mqInvRowPut(MQ_SNIP_NAME, 'snip', { snips: mqSnips }); mqSnipBusy = false; showMsg(mqSnipMsgId(), '✓ Saved descriptions saved.'); }
+    catch (e) { showMsg(mqSnipMsgId(), 'Couldn’t save your descriptions — check your connection.', 'error'); }
   }
-  window.mqSnipAdd = () => { mqSnips.push({ id: 's' + Date.now().toString(36), t: '', x: '', p: '' }); mqSnipRender(); const all = document.querySelectorAll('#mq-snip-box input.mq-input'); const last = all[all.length - 2]; if (last) last.focus(); };
+  function mqSnipSave() {
+    mqSnipBusy = true;
+    clearTimeout(mqSnipT);
+    mqSnipT = setTimeout(mqSnipFlush, 700);
+  }
+  // Leaving the page right after typing still saves it.
+  window.addEventListener('pagehide', () => { if (mqSnipBusy) mqSnipFlush(); });
+  window.mqSnipAdd = () => { mqSnips.push({ id: 's' + Date.now().toString(36), t: '', x: '', p: '' }); mqSnipRender(); const host = ['mq-snip-box-p', 'mq-snip-box'].map(i => document.getElementById(i)).find(b => b && b.offsetParent) || document.getElementById('mq-snip-box'); const all = host ? host.querySelectorAll('input.mq-input') : []; const last = all[all.length - 2]; if (last) last.focus(); };
   window.mqSnipSet = (i, k, v) => { if (!mqSnips[i]) return; mqSnips[i][k] = v; mqSnipSave(); };
+  window.addEventListener('focusout', ev => { if (ev.target && ev.target.closest && ev.target.closest('#mq-snip-box, #mq-snip-box-p')) setTimeout(() => { const a = document.activeElement; if (!(a && a.closest && a.closest('#mq-snip-box, #mq-snip-box-p'))) mqSnipRender(); }, 0); });
   window.mqSnipDel = i => { if (!mqSnips[i]) return; if ((mqSnips[i].t || mqSnips[i].x) && !confirm(`Delete “${mqSnips[i].t || 'this description'}”?`)) return; mqSnips.splice(i, 1); mqSnipRender(); mqSnipSave(); };
   window.mqSnipMove = (i, d) => { const j = i + d; if (j < 0 || j >= mqSnips.length) return; [mqSnips[i], mqSnips[j]] = [mqSnips[j], mqSnips[i]]; mqSnipRender(); mqSnipSave(); };
   // ---- Invoice settings ----
@@ -27792,7 +27834,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         window.mqShowSpecialtyTipsModal();
       }
     }
-    if (page === 'invoices' && window._mqShopRecord && window.mqInvSetupLoad) window.mqInvSetupLoad();
+    if ((page === 'invoices' || page === 'proposals') && window._mqShopRecord && window.mqInvSetupLoad) window.mqInvSetupLoad();
     if (page === 'proposals') {
       const propList = document.getElementById('mq-prop-list');
       if (propList && window._mqShopRecord && mqShouldRefetch('proposals')) {

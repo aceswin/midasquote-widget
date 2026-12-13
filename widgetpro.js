@@ -11666,9 +11666,16 @@
       window._mqProposalTemplates = all.filter(t => !String((t.fields || {})['Template name'] || '').startsWith('MQSTUDIO:'));
       const row = n => all.find(t => (t.fields || {})['Template name'] === n);
       const body = r => { try { return JSON.parse((r && r.fields['Body']) || '{}') || {}; } catch (e) { return {}; } };
-      const sn = body(row('MQSTUDIO:__snippets'));
-      window._mqSnips = Array.isArray(sn.snips) ? sn.snips.filter(x => x && (String(x.t || '').trim() || String(x.x || '').trim())) : [];
-      window._mqInvCfg = Object.assign({ title: 'Invoice', prefix: 'INV-', next: 1001, digits: 0, suffix: '', due: 14, pay: '', notes: 'Thank you for your business!', tpl: '', prices: true, taxno: '', copies: ['Customer copy', 'Office copy', 'Government copy'] }, body(row('MQSTUDIO:__invoice')));
+      // Dec 13: a shop that ended up with two rows of the same kind gets
+      // both lists joined (saved descriptions) / the furthest-counted one (invoice).
+      const rowsOf = n => all.filter(t => (t.fields || {})['Template name'] === n).map(body);
+      const seen = new Set();
+      window._mqSnips = rowsOf('MQSTUDIO:__snippets').sort((a, b) => JSON.stringify(b).length - JSON.stringify(a).length)
+        .flatMap(b => Array.isArray(b.snips) ? b.snips : [])
+        .filter(x => x && (String(x.t || '').trim() || String(x.x || '').trim()) && !(x.id && seen.has(x.id)) && (seen.add(x.id), true));
+      const invRows = rowsOf('MQSTUDIO:__invoice').sort((a, b) => (parseInt(b.next, 10) || 0) - (parseInt(a.next, 10) || 0));
+      window._mqInvCfg = Object.assign({ title: 'Invoice', prefix: 'INV-', next: 1001, digits: 0, suffix: '', due: 14, pay: '', notes: 'Thank you for your business!', tpl: '', prices: true, taxno: '', copies: ['Customer copy', 'Office copy', 'Government copy'] }, invRows[0] || {});
+      void row;
     }
     // Same number format as the proxy and dashboard.
     function mqInvFmt(c, n, iso) {
