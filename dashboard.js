@@ -26081,6 +26081,42 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
             case 'rename_option': if (c.new_name && c.new_name.trim()) { ops.push({ t: 'li', id: op.id, set: { Name: c.new_name.trim().slice(0, 60) }, rename: [st.id, op.fields.Name, c.new_name.trim().slice(0, 60), mqJsonObj(op.fields['Custom pricing'], {})] }); rows.push([`Option in "${st.name}"`, op.fields.Name, c.new_name.trim()]); } break;
             case 'set_option_description': ops.push({ t: 'li', id: op.id, set: { Description: String(c.value || '').slice(0, 200) } }); rows.push([`"${op.fields.Name}" description`, op.fields.Description || '', String(c.value || '')]); break;
             case 'option_on': case 'option_off': { const on = c.action === 'option_on'; if ((op.fields.Active !== false) === on) break; ops.push({ t: 'li', id: op.id, set: { Active: on } }); rows.push([`"${op.fields.Name}"`, on ? 'off' : 'on', on ? 'on' : 'off']); break; }
+            // Dec 12 (Jordan): Midas can set "Only show this step if…" and
+            // which project types one option shows for (no more by hand).
+            case 'set_show_if': {
+              const optName = o => (li.find(r => r.id === o) || {}).fields?.Name || '';
+              const oldTxt = st.showIf ? (optName(st.showIf) ? `"${optName(st.showIf)}" is picked` : 'an option that was removed') : 'always shows';
+              if (!String(c.if_option || '').trim()) { if (!st.showIf) break; ops.push({ t: 'cat', id: st.id, set: { showIf: '' } }); rows.push([`"${st.name}" shows`, oldTxt, 'always']); break; }
+              const pool = c.if_step ? [findStep(c.if_step)].filter(Boolean) : cats.filter(x => x.id !== st.id);
+              if (c.if_step && !pool.length) { warn.push(`No step called "${c.if_step}".`); break; }
+              const ids = new Set(pool.filter(x => x.id !== st.id && x.kind !== 'meas').map(x => x.id));
+              const cand = li.filter(r => ids.has(r.fields.Category));
+              const t = cand.find(r => mqAiNm(r.fields.Name) === mqAiNm(c.if_option)) || cand.find(r => mqAiNm(r.fields.Name).includes(mqAiNm(c.if_option)));
+              if (!t) { warn.push(`No option "${c.if_option}" in ${c.if_step ? `"${c.if_step}"` : 'another step of this quote'}.`); break; }
+              const tStep = cats.find(x => x.id === t.fields.Category);
+              ops.push({ t: 'cat', id: st.id, set: { showIf: t.id } });
+              rows.push([`"${st.name}" shows`, oldTxt, `only if "${t.fields.Name}" is picked (${tStep ? tStep.name : ''})`]);
+              break;
+            }
+            case 'set_option_project_types': {
+              const rooms = mqAiRoomsOf(Q.id);
+              const want = Array.isArray(c.project_types) ? c.project_types : [];
+              const show = want.map(n => rooms.find(r => mqAiNm(r.name) === mqAiNm(n)) || rooms.find(r => mqAiNm(r.name).includes(mqAiNm(n)))).filter(Boolean);
+              want.filter(n => !rooms.some(r => mqAiNm(r.name) === mqAiNm(n) || mqAiNm(r.name).includes(mqAiNm(n)))).forEach(n => warn.push(`No project type "${n}" in ${Q.name}.`));
+              if (want.length && !show.length) break;
+              const all = !show.length || show.length === rooms.length;
+              const cur = mqRoomIdsOf(op.fields['Visible rooms']);
+              const nameList = ids => ids.length ? rooms.filter(r => ids.includes(r.id)).map(r => r.name).join(', ') || 'all project types' : 'all project types';
+              const nextIds = all ? [] : show.map(r => r.id);
+              if (cur.slice().sort().join() === nextIds.slice().sort().join()) break;
+              // The step's own project types are the ceiling.
+              const stepHidden = (mqJsonObj(f['Category rooms'], {}) || {})[st.id] || [];
+              const blocked = show.filter(r => stepHidden.includes(r.id));
+              if (blocked.length) warn.push(`The step "${st.name}" itself is hidden for ${blocked.map(r => r.name).join(', ')}, so "${op.fields.Name}" won't show there either.`);
+              ops.push({ t: 'li', id: op.id, set: { 'Visible rooms': JSON.stringify(nextIds) } });
+              rows.push([`"${op.fields.Name}" shows for`, nameList(cur), nameList(nextIds)]);
+              break;
+            }
             case 'delete_option': ops.push({ t: 'delli', id: op.id }); rows.push(['Delete option', undefined, `${op.fields.Name} (${st.name})`]); if (!warn.includes("Deleting can't be undone.")) warn.push("Deleting can't be undone."); break;
             default: warn.push(`I can't do "${c.action}".`);
           }
