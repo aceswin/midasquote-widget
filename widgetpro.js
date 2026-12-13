@@ -27,6 +27,11 @@
   // the shop's real symbol once quote data has actually loaded — every
   // caller here only runs after that point anyway.
   function CUR() { return (window._mqShopData && window._mqShopData['Currency symbol']) || '$'; }
+  // Dec 13 (Jordan): "MIDASPRO NEED TO NOT ROUND UP. INCLUDE CENTS" —
+  // Pro keeps every price to the cent and shows it with cents ($1,234.56).
+  // Price ranges stay whole dollars. The website widget (widget.js) is unchanged.
+  function mqC(v) { return Math.round((+v || 0) * 100) / 100; }
+  function mqMoney(v) { return CUR() + mqC(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
   // Standard loan amortization: monthly payment for a given principal, APR
   // (as a percent, e.g. 9.9), and term in months. 0% APR falls back to a
@@ -457,7 +462,7 @@
       .filter(l=>l&&l.label&&(l.header||l.cost!==undefined))
       .map(l=>l.header
         ? `<tr><td colspan="2" style="padding:12px 8px 4px;font-weight:700;color:#111;font-size:14px;text-transform:uppercase;letter-spacing:0.04em">${l.label}</td></tr>`
-        : `<tr><td style="padding:6px 8px;border-bottom:1px solid #eee;color:#666">${l.label}</td><td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:right;${l.bold?'font-weight:700;color:#111':''}">${CUR()}${Math.round(l.cost).toLocaleString('en-US')}</td></tr>`
+        : `<tr><td style="padding:6px 8px;border-bottom:1px solid #eee;color:#666">${l.label}</td><td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:right;${l.bold?'font-weight:700;color:#111':''}">${mqMoney(l.cost)}</td></tr>`
       ).join('');
     // Same gating as the widget's own financing box/badge (rate+term set,
     // and — if the shop set a floor — the high end clears it), so this
@@ -469,7 +474,7 @@
         <h2 style="color:#0f2a52">${quoteType} quote</h2>
         <div style="background:#0f2a52;border-radius:8px;padding:16px;text-align:center;margin-bottom:12px">
           <div style="font-size:14px;color:#fbbf24;margin-bottom:4px">Your real total</div>
-          <div style="font-size:28px;font-weight:700;color:#fff">${CUR()}${Math.round(realTotal||0).toLocaleString('en-US')}</div>
+          <div style="font-size:28px;font-weight:700;color:#fff">${mqMoney(realTotal||0)}</div>
         </div>
         <div style="background:#f9fafb;border-radius:8px;padding:12px;text-align:center;margin-bottom:16px;color:#666;font-size:14px">
           Customer sees${mqShouldShowRange(prefix) ? ' this range' : ''}: ${mqFmtPrice(prefix, low, high, realTotal)}
@@ -4235,7 +4240,7 @@
     picked.forEach(({ it }) => {
       (res.get(it.id) || []).forEach(r => {
         out.total += r.cost;
-        out.lines.push(r.included ? { label: r.label, cost: 0, included: true } : { label: r.label, cost: Math.round(r.cost) });
+        out.lines.push(r.included ? { label: r.label, cost: 0, included: true } : { label: r.label, cost: mqC(r.cost) });
       });
     });
     return out;
@@ -5448,7 +5453,7 @@
       });
     }
 
-    function fmt(n){return CUR() +Math.round(n).toLocaleString('en-US');}
+    function fmt(n){return mqMoney(n);}
     function gv(id){const e=document.getElementById(id);return e?e.value:'';}
     function gn(id,d=0){const v=parseFloat(gv(id));return isNaN(v)?d:v;}
 
@@ -7450,10 +7455,10 @@
       // Only skip it when the row's already showing the exact number with
       // no range at all — nothing to add there.
       const realBadge = entry => entry.showRange
-        ? `<span style="font-size:11.5px;font-weight:700;color:#fbbf24;white-space:nowrap">💰 Real: ${CUR()}${Math.round(entry.total).toLocaleString('en-US')}</span>`
+        ? `<span style="font-size:11.5px;font-weight:700;color:#fbbf24;white-space:nowrap">💰 Real: ${mqMoney(entry.total)}</span>`
         : '';
       const buildRows = (textColor, mutedColor) => allEntries.map(entry => {
-        const priceText = entry.showRange ? fmtRange(entry.low, entry.high) : (CUR() + Math.round(entry.total).toLocaleString('en-US'));
+        const priceText = entry.showRange ? fmtRange(entry.low, entry.high) : (mqMoney(entry.total));
         const isPreview = !entry.id; // committed entries always have an id; the live preview never does
         const removeBtn = isPreview ? '' : `<button type="button" onclick="mqRemoveFromQuoteCart('${entry.id}')" title="Remove" style="background:none;border:none;color:${mutedColor};cursor:pointer;font-size:13px;padding:0 2px;line-height:1">✕</button>`;
         return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;font-size:13.5px;color:${textColor}${isPreview ? ';font-style:italic;opacity:0.85' : ''}">
@@ -7470,7 +7475,7 @@
       const totalHigh = allEntries.reduce((s,e) => s + (e.high||0), 0);
       const totalExact = allEntries.reduce((s,e) => s + (e.total||0), 0);
       const allNoRange = allEntries.length > 0 && allEntries.every(e => !e.showRange);
-      const totalText = allNoRange ? (CUR() + Math.round(totalExact).toLocaleString('en-US')) : fmtRange(totalLow, totalHigh);
+      const totalText = allNoRange ? (mqMoney(totalExact)) : fmtRange(totalLow, totalHigh);
 
       const stickyToggle = document.getElementById('mq-sticky-breakdown-toggle');
       const stickyBreakdown = document.getElementById('mq-sticky-breakdown');
@@ -7739,7 +7744,7 @@
       return modal;
     }
     window.mqCloseLeadsList = function() { const m = document.getElementById('mq-leads-list-modal'); if (m) m.style.display = 'none'; };
-    const mqLeadMoney = v => CUR() + Math.round(v || 0).toLocaleString('en-US');
+    const mqLeadMoney = v => mqMoney(v);
     const mqLeadWhat = f => {
       const parts = String(f['Lead ID'] || '').split(' — ');
       const fromId = parts.length >= 3 ? parts[parts.length - 2] : '';
@@ -8484,7 +8489,7 @@
           if ((s.perFt || s.perSqFt || s.customUnit) && entry.minPrice > 0) supplyCost = Math.max(supplyCost, entry.minPrice);
           const supplyQtyLabel = s.perSqFt?`${entry.qty} sqft`:(s.perFt?`${entry.qty} ft`:(s.customUnit?`${entry.qty} ${s.customUnit}`:(entry.qty>1?`× ${entry.qty}`:'')));
           specTotal += supplyCost;
-          lines.push({label:supplyQtyLabel?`${entry.label} (${supplyQtyLabel})${supplySuffix}`:`${entry.label}${supplySuffix}`,cost:Math.round(supplyCost)});
+          lines.push({label:supplyQtyLabel?`${entry.label} (${supplyQtyLabel})${supplySuffix}`:`${entry.label}${supplySuffix}`,cost:mqC(supplyCost)});
         });
 
         if (!doInstall) return;
@@ -8507,7 +8512,7 @@
         if ((s.installPerFt || s.installPerSqFt || s.installCustomUnit) && s.installMinPrice > 0 && installQtyVal > 0) installCost = Math.max(installCost, s.installMinPrice);
         const installQtyLabel = s.installPerSqFt?`${installQtyVal} sqft`:(s.installPerFt?`${installQtyVal} ft`:(s.installCustomUnit?`${installQtyVal} ${s.installCustomUnit}`:(installQtyVal>1?`× ${installQtyVal}`:'')));
         specTotal += installCost;
-        lines.push({label:installQtyLabel?`${s.label} (${installQtyLabel}) — Install`:`${s.label} — Install`,cost:Math.round(installCost)});
+        lines.push({label:installQtyLabel?`${s.label} (${installQtyLabel}) — Install`:`${s.label} — Install`,cost:mqC(installCost)});
       });
       return specTotal;
     }
@@ -8800,12 +8805,12 @@
       const bDoorLabel=bDoorKey==='none'?'No doors':(door[bDoorKey]?.label||'');
       const mqCabName = (m, d) => noSelections ? '' : [MQ_BOFF.has('materials') ? '' : m, MQ_BOFF.has('doors') ? '' : d].filter(Boolean).join(' / ');
       const mqCabSkip = c => ((MQ_BOFF.has('materials') && MQ_BOFF.has('doors')) || noSelections) && Math.round(c) === 0;
-      if(uFt>0 && !mqCabSkip(uMatCost)) lines.push({label:`Upper cabinets${mqCabName(uMat.label, uDoorLabel) ? ' — ' + mqCabName(uMat.label, uDoorLabel) : ''} (${uFt} lin ft)`,cost:Math.round(uMatCost)});
-      if(uFt>0&&uInstallCost>0) lines.push({label:`Upper cabinet install (${uFt} lin ft)`,cost:Math.round(uInstallCost)});
-      if(bFt>0 && !mqCabSkip(bMatCost-(drawerRate*bFt))) lines.push({label:`Base cabinets${mqCabName(bMat.label, bDoorLabel) ? ' — ' + mqCabName(bMat.label, bDoorLabel) : ''} (${bFt} lin ft)`,cost:Math.round(bMatCost-(drawerRate*bFt))});
-      if(bFt>0&&bInstallCost>0) lines.push({label:`Base cabinet install (${bFt} lin ft)`,cost:Math.round(bInstallCost)});
-      if(islandFt>0) lines.push({label:`Island cabinets — ${islandDouble?'double-row':'single-row'}, ${islandPanel==='decorative'?'decorative':'regular'} panels (${islandFt} lin ft${islandDw?`, back row ${islandBackFt} lin ft w/ dishwasher`:''})`,cost:Math.round(islandCost)});
-      if(drawerRate>0&&(bFt>0||drawerAdjCost!==0)) lines.push({label:`Drawers — ${drawerConfigName} / ${drawerTier} (${bFt>0?`${bFt} lin ft bases`:'island'}${drawerAdjCost!==0?`; ${drawerCountUsed} drawers, est. ${drawerModel.est}`:''})`,cost:Math.round(drawerRate*bFt+drawerAdjCost)});
+      if(uFt>0 && !mqCabSkip(uMatCost)) lines.push({label:`Upper cabinets${mqCabName(uMat.label, uDoorLabel) ? ' — ' + mqCabName(uMat.label, uDoorLabel) : ''} (${uFt} lin ft)`,cost:mqC(uMatCost)});
+      if(uFt>0&&uInstallCost>0) lines.push({label:`Upper cabinet install (${uFt} lin ft)`,cost:mqC(uInstallCost)});
+      if(bFt>0 && !mqCabSkip(bMatCost-(drawerRate*bFt))) lines.push({label:`Base cabinets${mqCabName(bMat.label, bDoorLabel) ? ' — ' + mqCabName(bMat.label, bDoorLabel) : ''} (${bFt} lin ft)`,cost:mqC(bMatCost-(drawerRate*bFt))});
+      if(bFt>0&&bInstallCost>0) lines.push({label:`Base cabinet install (${bFt} lin ft)`,cost:mqC(bInstallCost)});
+      if(islandFt>0) lines.push({label:`Island cabinets — ${islandDouble?'double-row':'single-row'}, ${islandPanel==='decorative'?'decorative':'regular'} panels (${islandFt} lin ft${islandDw?`, back row ${islandBackFt} lin ft w/ dishwasher`:''})`,cost:mqC(islandCost)});
+      if(drawerRate>0&&(bFt>0||drawerAdjCost!==0)) lines.push({label:`Drawers — ${drawerConfigName} / ${drawerTier} (${bFt>0?`${bFt} lin ft bases`:'island'}${drawerAdjCost!==0?`; ${drawerCountUsed} drawers, est. ${drawerModel.est}`:''})`,cost:mqC(drawerRate*bFt+drawerAdjCost)});
 
       // Tall cabinets — loop over every card the customer added. Each one
       // contributes its own cost (base price + door/material/install/hinge
@@ -8851,7 +8856,7 @@
         const tcHingeRate = (hingeKey && doorKey && doorKey !== 'none') ? (hinge[hingeKey]?.rate || 0) : 0;
         tcUnitPrice += tcHingeRate * tcLinFt * 2.25;
 
-        const tcCost = Math.round(tcUnitPrice * tcQty);
+        const tcCost = mqC(tcUnitPrice * tcQty);
         ccTallCount += tcQty;
         tallCabTotal += tcCost;
         const tcDoorLabel = doorKey==='none'?'No doors':(door[doorKey]?.label||'');
@@ -8871,7 +8876,7 @@
         trimCost += cost;
         const tcNote = (!useManualTrimFt && tcLinFtForTrim > 0) ? ` + ${tcLinFtForTrim.toFixed(1)} ft tall cabs` : '';
         const baseFtLabel = useManualTrimFt ? manualTrimFt : uFt;
-        if (trimFt > 0) lines.push({label:`${trim.label} (${(baseFtLabel+returns).toFixed(0)} lin ft${tcNote})`,cost:Math.round(cost)});
+        if (trimFt > 0) lines.push({label:`${trim.label} (${(baseFtLabel+returns).toFixed(0)} lin ft${tcNote})`,cost:mqC(cost)});
       }
       const valanceKey = gv(`mq-${prefix}-trim-valance`);
       if (valanceKey && valanceKey !== 'none' && TRIM[valanceKey]) {
@@ -8883,7 +8888,7 @@
         trimCost += cost;
         const tcNote = (!useManualTrimFt && tcLinFtForTrim > 0) ? ` + ${tcLinFtForTrim.toFixed(1)} ft tall cabs` : '';
         const baseFtLabel = useManualTrimFt ? manualTrimFt : uFt;
-        if (trimFt > 0) lines.push({label:`${trim.label} (${(baseFtLabel+returns).toFixed(0)} lin ft${tcNote})`,cost:Math.round(cost)});
+        if (trimFt > 0) lines.push({label:`${trim.label} (${(baseFtLabel+returns).toFixed(0)} lin ft${tcNote})`,cost:mqC(cost)});
       }
       lines.push(...tallCabLines);
 
@@ -8896,16 +8901,16 @@
 
       const remEl=document.getElementById(`mq-${prefix}-removal`);
       const remCost=!noSelections&&remEl&&remEl.value==='yes'?(uFt+bFt)*removalRate:0;
-      if(remCost>0) lines.push({label:'Cabinet removal',cost:Math.round(remCost)});
+      if(remCost>0) lines.push({label:'Cabinet removal',cost:mqC(remCost)});
 
       const sub=uCost+bCost+islandCost+drawerAdjCost+specTotal+tallCabTotal+remCost+trimCost+ccRes.total;
       const totalMult = (100 + totalAdjPct) / 100;
       const total = sub * totalMult;
-      lines.push({label:'Subtotal (before tax)',cost:Math.round(total),bold:true});
+      lines.push({label:'Subtotal (before tax)',cost:mqC(total),bold:true});
 
       const low=Math.round(total*(window._mqRangeLow||0.95)/10)*10, high=Math.round(total*(window._mqRangeHigh||1.20)/10)*10;
       const roomLabel = roomObj ? roomObj.name : 'Cabinet';
-      return {lines,sub:Math.round(total),total:Math.round(total),low,high,roomLabel,si,uFt,bFt,hasRoomAdjustment,roomAdjPct,roomName:roomLabel};
+      return {lines,sub:mqC(total),total:mqC(total),low,high,roomLabel,si,uFt,bFt,hasRoomAdjustment,roomAdjPct,roomName:roomLabel};
     }
 
     function calcCountertop(prefix) {
@@ -9038,7 +9043,7 @@
             const addonsRes = ctAddonsCost(m, `mq-${prefix}-cab-edge-sel`, `mq-${prefix}-cab-addons-a`, pricingLinFt, sqft, ctDepth);
             const cost = supplyCost + installCost + bsCost + cutoutCost + removalCost + addonsRes.cost;
             sub += cost;
-            lines.push({label:`Cabinet run — ${m.label} (${linFt} lin ft${islandCtLenFt>0?` + ${islandCtLenFt} ft island${islandDwForCt?' w/ dishwasher':''}, ${islandDoubleForCt?'double-row':'single-row'}`:''}, ~${Math.round(sqft*10)/10} sqft) · ${si==='install'?'Supply + install':'Supply only'}${(bsOpt&&bsLinFt>0)?` + backsplash (${bsOpt.label}, ${bsLinFt} lin ft)`:''}${removalChecked?' + removal':''}${addonsRes.labelParts.length?` + ${addonsRes.labelParts.join(', ')}`:''}`, cost:Math.round(cost)});
+            lines.push({label:`Cabinet run — ${m.label} (${linFt} lin ft${islandCtLenFt>0?` + ${islandCtLenFt} ft island${islandDwForCt?' w/ dishwasher':''}, ${islandDoubleForCt?'double-row':'single-row'}`:''}, ~${Math.round(sqft*10)/10} sqft) · ${si==='install'?'Supply + install':'Supply only'}${(bsOpt&&bsLinFt>0)?` + backsplash (${bsOpt.label}, ${bsLinFt} lin ft)`:''}${removalChecked?' + removal':''}${addonsRes.labelParts.length?` + ${addonsRes.labelParts.join(', ')}`:''}`, cost:mqC(cost)});
           }
         }
       }
@@ -9098,7 +9103,7 @@
         const addonsRes = ctAddonsCost(m, `mqs-edge-${id}-sel`, `mqs-addons-${id}-a`, linFt, sqft, d||ctDepth);
         const totalCost = cost + addonsRes.cost;
         sub+=totalCost;
-        lines.push({label:`${gv('mqsn-'+id)||'Surface'} — ${m.label} (${Math.round(sqft*10)/10} sqft, ${Math.round(linFt*10)/10} lin ft) · ${si==='install'?'Supply + install':'Supply only'}${(bsOpt&&bsLinFt>0)?` + backsplash (${bsOpt.label}, ${Math.round(bsLinFt*10)/10} lin ft)`:''}${removalChecked?' + removal':''}${addonsRes.labelParts.length?` + ${addonsRes.labelParts.join(', ')}`:''}`,cost:Math.round(totalCost)});
+        lines.push({label:`${gv('mqsn-'+id)||'Surface'} — ${m.label} (${Math.round(sqft*10)/10} sqft, ${Math.round(linFt*10)/10} lin ft) · ${si==='install'?'Supply + install':'Supply only'}${(bsOpt&&bsLinFt>0)?` + backsplash (${bsOpt.label}, ${Math.round(bsLinFt*10)/10} lin ft)`:''}${removalChecked?' + removal':''}${addonsRes.labelParts.length?` + ${addonsRes.labelParts.join(', ')}`:''}`,cost:mqC(totalCost)});
       });
 
       // Settle every material's minimum against its pooled total from
@@ -9110,12 +9115,12 @@
         if (pool.hasSupply && pool.m.min > 0 && pool.rawSupply < pool.m.min) {
           const adj = pool.m.min - pool.rawSupply;
           sub += adj;
-          lines.push({label:`${pool.m.label} — minimum charge (supply)`, cost:Math.round(adj)});
+          lines.push({label:`${pool.m.label} — minimum charge (supply)`, cost:mqC(adj)});
         }
         if (pool.hasInstall && pool.m.installMin > 0 && pool.rawInstall < pool.m.installMin) {
           const adj = pool.m.installMin - pool.rawInstall;
           sub += adj;
-          lines.push({label:`${pool.m.label} — minimum charge (install)`, cost:Math.round(adj)});
+          lines.push({label:`${pool.m.label} — minimum charge (install)`, cost:mqC(adj)});
         }
       });
 
@@ -9127,8 +9132,8 @@
       }
       const totalMult = (100 + totalAdjPct) / 100;
       const total = sub * totalMult;
-      lines.push({label:'Subtotal (before tax)',cost:Math.round(total),bold:true});
-      return {lines,sub:Math.round(total),total:Math.round(total),low:Math.round(total*(window._mqRangeLow||0.95)/10)*10,high:Math.round(total*(window._mqRangeHigh||1.20)/10)*10};
+      lines.push({label:'Subtotal (before tax)',cost:mqC(total),bold:true});
+      return {lines,sub:mqC(total),total:mqC(total),low:Math.round(total*(window._mqRangeLow||0.95)/10)*10,high:Math.round(total*(window._mqRangeHigh||1.20)/10)*10};
     }
 
     // One of the shop's own quote types: its steps' prices (the custom
@@ -9157,7 +9162,7 @@
         lines.push(...(ctR.lines || []).filter(l => !l.bold));
       }
       const total = (specTotal + ccRes.total + ctTotal) * (100 + totalAdjPct) / 100;
-      lines.push({label:'Subtotal (before tax)',cost:Math.round(total),bold:true});
+      lines.push({label:'Subtotal (before tax)',cost:mqC(total),bold:true});
       const low = Math.round(total*(window._mqRangeLow||0.95)/10)*10, high = Math.round(total*(window._mqRangeHigh||1.20)/10)*10;
       const qtName = q ? q.name : 'Quote';
       const roomName = roomObj ? roomObj.name : '';
@@ -9165,7 +9170,7 @@
       // project type already says it, or there's no project type).
       const cartLabel = !roomName ? qtName : (roomName.toLowerCase().includes(qtName.toLowerCase()) ? roomName : `${qtName} · ${roomName}`);
       const si = gv(`mq-${prefix}-si`) || 'supply';
-      return ({ lines, sub: Math.round(total), total: Math.round(total), low, high, roomLabel: cartLabel, roomName, cartLabel, qtName, si, hasLines: lines.length > 0 });
+      return ({ lines, sub: mqC(total), total: mqC(total), low, high, roomLabel: cartLabel, roomName, cartLabel, qtName, si, hasLines: lines.length > 0 });
     }
     window._mqCalcQt = calcQt;
     function mqQtResultSub(prefix, r) {
@@ -10838,7 +10843,7 @@
   };
   function mqAddqTabIdOf(p) { return p === 'b' ? 'both' : (p === 'ct' ? 'countertops' : (p === 'c' ? 'cabinets' : p)); }
   function mqAddqTabBtn(tabId) { return document.querySelector(`#midasquote-widget .mq-tab[onclick^="mqSwitchTab('${tabId}'"]`); }
-  function mqAddqPrice(e) { return e.showRange === false ? (CUR() + Math.round(e.total || 0).toLocaleString('en-US')) : fmtRange(e.low || 0, e.high || 0); }
+  function mqAddqPrice(e) { return e.showRange === false ? (mqMoney(e.total || 0)) : fmtRange(e.low || 0, e.high || 0); }
   // Every quote type the customer can see (its tab button is on the page —
   // hidden / switched-off / trade-unticked ones never get one) with its
   // project types.
@@ -10933,7 +10938,7 @@
       html += `<div class="mq-addq-h">Your whole estimate</div>`
         + cart.map(e => `<div class="mq-addq-row"><span>${mqCcEsc(e.label)}</span><b>${mqAddqPrice(e)}</b></div>`).join('')
         + `<div class="mq-addq-row mq-addq-cur"><span>${mqCcEsc(cur.label)}</span><b>${mqAddqPrice(cur)}</b></div>`
-        + `<div class="mq-addq-tot"><span>Total</span><span>${allNoRange ? CUR() + Math.round(tt).toLocaleString('en-US') : fmtRange(tl, th)}</span></div>`;
+        + `<div class="mq-addq-tot"><span>Total</span><span>${allNoRange ? mqMoney(tt) : fmtRange(tl, th)}</span></div>`;
       mqUpdateFinancingBox(prefix, allNoRange ? tt : tl, allNoRange ? tt : th, tt);
     }
     if (canAdd) {
@@ -11075,7 +11080,7 @@
   // shows the usual ballpark range, or the exact clean total with no spread
   // at all, depending on the selected project type's own preference.
   function mqFmtPrice(prefix, low, high, total) {
-    return mqShouldShowRange(prefix) ? fmtRange(low, high) : (CUR() + Math.round(total).toLocaleString('en-US'));
+    return mqShouldShowRange(prefix) ? fmtRange(low, high) : (mqMoney(total));
   }
   // Formats the financing monthly-payment text for a results panel, mirroring
   // mqFmtPrice's own range-vs-single-number logic so the payment box always
@@ -11097,7 +11102,7 @@
     const text = payLow === payHigh ? `${CUR()}${payHigh.toLocaleString('en-US')}/mo` : `${CUR()}${payLow.toLocaleString('en-US')}/mo – ${CUR()}${payHigh.toLocaleString('en-US')}/mo`;
     return { text, capped, max };
   }
-  function mqFinMaxNote(max) { return `Financing is available up to ${CUR()}${Math.round(max).toLocaleString('en-US')} — this payment is for that amount.`; }
+  function mqFinMaxNote(max) { return `Financing is available up to ${mqMoney(max)} — this payment is for that amount.`; }
   function mqFinancingPaymentText(prefix, low, high, total) {
     if (window._mqFinancingAPR == null || window._mqFinancingTermMonths == null) return null;
     const showRange = mqShouldShowRange(prefix);
@@ -11177,7 +11182,7 @@
     // cart entry plus whatever's live now — is actually set to no-range.
     const allNoRange = cart.every(e => !e.showRange) && !mqShouldShowRange(prefix);
     const prev = window._mqStickyLast;
-    el.textContent = allNoRange ? (CUR() + Math.round(combinedTotal).toLocaleString('en-US')) : fmtRange(combinedLow, combinedHigh);
+    el.textContent = allNoRange ? (mqMoney(combinedTotal)) : fmtRange(combinedLow, combinedHigh);
     // Financing monthly-payment estimate, recomputed off the same combined
     // low/high/total used for the price above — stays in sync with it as
     // the customer edits their quote.
@@ -11192,7 +11197,7 @@
         // with no number (the same branch as rate/term being unset).
         const fp = mqFinPay(payBasisLow, payBasisHigh);
         if (fp) {
-          const payText = fp.text + '*' + (fp.capped ? ` (max ${CUR()}${Math.round(fp.max).toLocaleString('en-US')} financed)` : '');
+          const payText = fp.text + '*' + (fp.capped ? ` (max ${mqMoney(fp.max)} financed)` : '');
           financingPayEl.textContent = ` · as low as ${payText}`;
           financingPayEl.setAttribute('data-mq-amt', `as low as ${payText}`);
           financingPayEl.title = (fp.capped ? mqFinMaxNote(fp.max) + ' ' : '') + 'Estimated payment only — subject to approval and final terms.';
@@ -11217,7 +11222,7 @@
         realEl.style.display = 'none';
       } else {
         realEl.style.display = 'inline';
-        if (realValEl) realValEl.textContent = CUR() + Math.round(combinedTotal).toLocaleString('en-US');
+        if (realValEl) realValEl.textContent = mqMoney(combinedTotal);
       }
     }
     if (animate && prev) {
@@ -12269,7 +12274,7 @@
           <div style="display:flex;justify-content:space-between"><span>Tax (${f['Tax percent']||0}%)</span><strong>${CUR()}<span id="mq-prop-tax-val">${taxAmt.toFixed(2)}</span></strong></div>
           <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:800;border-top:1px solid #e5e7eb;margin-top:6px;padding-top:6px"><span>Total</span><span>${CUR()}<span id="mq-prop-total-val">${total.toFixed(2)}</span></span></div>
           ${isInv ? `
-          <div style="display:flex;justify-content:space-between;color:#166534;margin-top:4px"><span>Already paid</span><strong>−${CUR()}<span id="mq-inv-paid-val">${nn.paid.toFixed(2)}</span></strong></div>
+          <div id="mq-inv-paid-row" style="display:${nn.paid > 0 ? 'flex' : 'none'};justify-content:space-between;color:#166534;margin-top:4px"><span>Already paid</span><strong>−${CUR()}<span id="mq-inv-paid-val">${nn.paid.toFixed(2)}</span></strong></div>
           <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:800;color:#111;margin-top:4px"><span>Balance due</span><span>${CUR()}<span id="mq-inv-bal-val">${nn.balance.toFixed(2)}</span></span></div>` : `
           <div style="display:flex;justify-content:space-between;color:#166534;margin-top:4px"><span>Deposit ${state.waiveDeposit?'(waived)':`(${f['Deposit type']==='Flat amount'?'flat rate':((f['Deposit value']||0)+'%')})`}</span><strong>${CUR()}<span id="mq-prop-deposit-val">${depositAmt.toFixed(2)}</span></strong></div>
           <div style="font-size:11px;color:#9ca3af;margin-top:6px">These only actually show on the proposal wherever this template's Body uses the matching {tokens} — set up in the dashboard.</div>`}
@@ -12322,6 +12327,7 @@
       const nn = mqPropNums(state, f);
       const pv = document.getElementById('mq-inv-paid-val'), bv = document.getElementById('mq-inv-bal-val');
       if (pv) pv.textContent = nn.paid.toFixed(2);
+      const pr = document.getElementById('mq-inv-paid-row'); if (pr) pr.style.display = nn.paid > 0 ? 'flex' : 'none';
       if (bv) bv.textContent = nn.balance.toFixed(2);
     };
     // Line rows (Dec 2026): items and section headers, reorderable. Only
