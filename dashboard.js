@@ -764,6 +764,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           <p style="margin:0">Deleted or changed a line by mistake? Click <strong>↶ Undo</strong> under the line items to step back one change at a time, or <strong>⟲ Back to the start</strong> to put the lines back how they were when you opened the invoice.</p>
         </div>
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">✉️ Email it to the customer</div>
+          <p style="margin:0 0 0.7rem">In MidasQuote Pro, tap <strong>✉️ Email</strong> on any proposal or invoice (or on the page that opens after you make one). It comes from your shop’s name, with a PDF attached and a <strong>View</strong> button that opens it online, where they can print it or save a PDF. Emailing an invoice marks it <strong>Sent</strong>, and Pro shows <strong>👁 Viewed</strong> once they open it.</p>
+          <p style="margin:0">Their email fills in from a website lead, or type it in the <strong>Customer email</strong> box. Under <strong>✉️ Emailing customers</strong> on this tab, pick where their replies go and write the message your team starts with.</p>
+        </div>
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">🎨 Make it look like yours</div>
           <p style="margin:0 0 0.7rem">Under <strong>How it looks</strong>, pick a style to start from: <strong>Classic</strong>, <strong>Clean</strong> (like Jobber), <strong>Bold</strong> or <strong>Simple</strong>. Then change anything: the main colour, the lettering, the top of the invoice (your proposal letterhead, logo left, logo in the middle or a colour band), the title, the line items and the balance due.</p>
           <p style="margin:0">Tick <strong>Qty and Unit price</strong> to get those columns; your team then types a quantity and a price for each line in MidasQuote Pro. Turn sections on or off and move them with the arrows, add <strong>Terms</strong> or a <strong>Signature line</strong>, and under <strong>Change the words on the invoice</strong> rename anything (“Bill to” → “Customer”). Coming from another app? Copy its invoice and the preview shows how close you are.</p>
@@ -1634,12 +1639,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // never see it again, tracked by storing that version string on the shop
   // record. Brand new shops never see past announcements — they get the
   // current app as-is, so nothing worth announcing to them retroactively.
-  const MQ_LATEST_ANNOUNCEMENT = 'v3-midas-docs';
+  const MQ_LATEST_ANNOUNCEMENT = 'v3-email-docs';
   // Nov 19 2026: updates live in the "What's new" box on the Dashboard page
   // instead of a pop-up. Add new entries at the TOP and set
   // MQ_LATEST_ANNOUNCEMENT to the new entry's id (that also reloads open tabs
   // on deploy). Entries newer than the shop's 'Announcement seen' get a New tag.
   const MQ_UPDATES = [
+    { id: 'v3-email-docs', date: 'Dec 13, 2026', title: 'Email proposals and invoices to customers', body: 'In MidasQuote Pro, tap <strong>✉️ Email</strong> on any proposal or invoice. It goes out from your shop’s name with a PDF attached and a <strong>View</strong> button, and replies come straight to you. Pro shows when it was emailed and when the customer opened it, and emailing an invoice marks it Sent. Set your reply address and default messages on the <strong>Invoices</strong> tab.' },
     { id: 'v3-midas-docs', date: 'Dec 13, 2026', title: 'Midas can copy your old invoices and proposals', body: 'Moving from Jobber, QuickBooks or paper? Send <strong>Midas</strong> a screenshot of your old invoice or proposal and he\'ll set yours up to match: colours, layout, columns, wording, terms and footer. You see a live preview first, and nothing saves until you click Save. He can also write your saved descriptions for you.' },
     { id: 'v3-inv-look', date: 'Dec 13, 2026', title: 'Design your own invoice', body: 'On the <strong>Invoices</strong> tab, pick a style (Classic, Clean, Bold or Simple), then change anything: colour, lettering, logo position, Qty × Unit price columns, which sections show and in what order, terms, a signature line, and even the words (“Bill to” → “Customer”). A live preview updates as you go.' },
     { id: 'v3-invoices', date: 'Dec 13, 2026', title: 'Invoices in MidasQuote Pro', body: 'Turn any proposal into an invoice in one click, or start one from scratch. Set your own invoice numbers (prefix, starting number, year), due date and how customers pay. Print Customer, Office and Government copies. A red badge in Pro reminds your team about invoices not yet made, not sent or not paid. Made a mistake on the line items? <strong>↶ Undo</strong> or <strong>⟲ Back to the start</strong>.' },
@@ -3262,7 +3268,7 @@ ${W} .mqs2-fhead{position:static}
               <div id="mq-shopsec-leads-body" style="display:none">
               <div style="border:1px solid #e5e7eb;border-radius:10px;padding:14px 16px 4px;margin-bottom:14px;background:#fff">
                 <div style="font-size:13.5px;font-weight:700;color:#111;margin-bottom:2px">📨 Where new leads go</div>
-                <div style="font-size:12px;color:#6b7280;margin-bottom:10px">Your inbox for lead notifications — customers never see this address.</div>
+                <div style="font-size:12px;color:#6b7280;margin-bottom:10px">Your inbox for lead notifications. Customers don’t see this address. If your team emails a proposal or invoice from MidasQuote Pro, customers’ replies come here (unless you pick another address on the Invoices tab).</div>
                 <div class="mq-field" style="margin-bottom:.8rem">
                   <label class="mq-label">Lead notify email</label>
                   <input type="email" id="mq-shop-email"/>
@@ -9465,7 +9471,12 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
   //   MQSTUDIO:__invoice   {title,prefix,next,due,pay,notes,tpl,prices}
   // The proxy hands out invoice numbers from "next" when Pro saves one.
   const MQ_SNIP_NAME = 'MQSTUDIO:__snippets', MQ_INV_NAME = 'MQSTUDIO:__invoice';
-  const MQ_INV_DEFAULTS = { title: 'Invoice', prefix: 'INV-', next: 1001, digits: 0, suffix: '', due: 14, pay: '', notes: 'Thank you for your business!', tpl: '', prices: true, taxno: '', copies: ['Customer copy', 'Office copy', 'Government copy'] };
+  const MQ_INV_DEFAULTS = { title: 'Invoice', prefix: 'INV-', next: 1001, digits: 0, suffix: '', due: 14, pay: '', notes: 'Thank you for your business!', tpl: '', prices: true, taxno: '', copies: ['Customer copy', 'Office copy', 'Government copy'], replyTo: '', emailInv: '', emailProp: '', copyMe: false };
+  // Dec 13: what Pro's ✉️ Email starts with (same text as widgetpro.js MQ_EMAIL_DEF).
+  const MQ_EMAIL_DEF = {
+    inv: 'Hi {first},\n\nHere’s your invoice {number} from {shop}. The balance of {balance} is due {due}.\n\nThanks for your business!\n{shop}',
+    prop: 'Hi {first},\n\nThanks for the chance to quote your project. Your proposal from {shop} is ready — tap the button below to see it.\n\nAny questions, just reply to this email.\n{shop}',
+  };
   // Same format the proxy uses: {YYYY}/{YY} = this year, digits = zero-padding.
   function mqInvFmt(c, n) {
     const y = String(new Date().getFullYear());
@@ -9599,6 +9610,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
       <label style="${lab};margin-top:16px">Printed copies</label>
       <div style="font-size:12px;color:#6b7280;margin-bottom:6px">When you print an invoice you can tick which copies to print. Each one gets its name across the page, like a watermark. Rename them however you like, or leave one blank to drop it.</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">${[0, 1, 2].map(k => `<input class="mq-input" type="text" value="${e((c.copies || [])[k] || '')}" oninput="mqInvCopy(${k},this.value)" placeholder="${['Customer copy', 'Office copy', 'Government copy'][k]}"/>`).join('')}</div>
+      ${mqInvEmailHtml(c, lab, e)}
       </div>
       <div class="mq-prop-follow" style="min-width:0;position:relative;align-self:start;will-change:transform">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
@@ -9644,7 +9656,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
       else {
         const logo = shop['Logo URL'] ? `<img src="${shop['Logo URL']}" ${H.cors ? 'crossorigin="anonymous" ' : ''}style="max-height:${+L.logoSize || 60}px;max-width:${Math.round((+L.logoSize || 60) * 3.667)}px;object-fit:contain;display:block${L.header === 'center' ? ';margin:0 auto' : ''}"/>` : '';
         const det = String(L.details || '').split('\n').map(x => x.trim()).filter(Boolean);
-        const lines = det.length ? det : [shop['City'], shop['Phone'], shop['Email']].filter(Boolean);
+        const lines = det.length ? det : [shop['City'], shop['Phone']].filter(Boolean);
         const band = L.header === 'band';
         const txt = band ? 'color:#fff' : '';
         const info = `<div style="font-size:17px;font-weight:800;${txt}${logo ? ';margin-top:8px' : ''}">${esc(shop['Shop name'] || '')}</div>${lines.map(x => `<div style="font-size:12.5px;${band ? 'color:rgba(255,255,255,.85)' : grey};line-height:1.5">${esc(x)}</div>`).join('')}`;
@@ -9784,7 +9796,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
         <div><label style="${lab}">Top of the invoice</label>${sel('header', [['tpl', 'Same as my proposal letterhead'], ['left', 'Logo on the left'], ['center', 'Logo in the middle'], ['band', 'Colour band']])}</div>
         ${ownTop ? `<div><label style="${lab}">Logo size</label><input type="range" min="30" max="140" step="5" value="${+L.logoSize || 60}" oninput="mqInvLookSet('logoSize',+this.value)" style="width:100%"/></div>` : ''}
       </div>
-      ${ownTop ? `<label style="${lab}">Your details under your name <span style="font-weight:400;color:#6b7280">(one per line — leave empty to use your city, phone and email)</span></label>
+      ${ownTop ? `<label style="${lab}">Your details under your name <span style="font-weight:400;color:#6b7280">(one per line — leave empty to use your city and phone)</span></label>
       <textarea class="mq-input" rows="3" oninput="mqInvLookSet('details',this.value)" placeholder="123 Main St, Anytown\n(555) 123-4567\nhello@yourshop.com\nyourshop.com" style="width:100%;resize:vertical;font-family:inherit">${e(L.details)}</textarea>` : ''}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0 16px">
         <div><label style="${lab}">Title size</label>${sel('titleSize', [[22, 'Small'], [28, 'Medium'], [36, 'Large'], [44, 'Extra large']])}</div>
@@ -9811,6 +9823,22 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
         <div style="font-size:12px;color:#6b7280;margin:6px 0">E.g. “Bill to” → “Customer”, “Balance due” → “Amount owing”. Leave one empty to go back to the normal word.</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 12px">${Object.keys(MQ_INV_LABELS).map(k => `<div><div style="font-size:11.5px;color:#6b7280;margin-bottom:2px">${e(MQ_INV_LABELS[k])}</div><input class="mq-input" type="text" value="${e((mqInvCfg.look && mqInvCfg.look.labels && mqInvCfg.look.labels[k]) || '')}" placeholder="${e(MQ_INV_LABELS[k])}" oninput="mqInvLabel('${k}',this.value)"/></div>`).join('')}</div>
       </details>`;
+  }
+  // ✉️ Emailing customers (Dec 13): MidasQuote Pro's ✉️ Email button.
+  function mqInvEmailHtml(c, lab, e) {
+    const lead = ((window._mqShopRecord || {}).fields || {})['Lead notify email'] || '';
+    const ta = 'width:100%;resize:vertical;font-family:inherit;line-height:1.5';
+    return `<div style="font-size:15px;font-weight:800;color:#111;margin:22px 0 0;padding-top:16px;border-top:1px solid #e5e7eb">✉️ Emailing customers</div>
+      <div style="font-size:12.5px;color:#6b7280;margin:2px 0 4px;line-height:1.5">In MidasQuote Pro, tap <strong>✉️ Email</strong> on any proposal or invoice. It comes from your shop’s name, with a PDF and a “View” button. Emailing an invoice marks it Sent.</div>
+      <label style="${lab}">Customers reply to</label>
+      <input class="mq-input" type="email" value="${e(c.replyTo || '')}" oninput="mqInvSet('replyTo',this.value.trim())" placeholder="${e(lead || 'you@yourshop.com')}"/>
+      <div style="font-size:11.5px;color:#6b7280;margin-top:3px">${lead ? `Leave empty to use your lead email (${e(lead)}).` : 'Where their replies should go.'} It isn’t printed in the email — it’s only where Reply goes.</div>
+      <label style="${lab}">Message for invoices</label>
+      <textarea class="mq-input" rows="6" oninput="mqInvSet('emailInv',this.value)" style="${ta}">${e(c.emailInv || MQ_EMAIL_DEF.inv)}</textarea>
+      <label style="${lab}">Message for proposals</label>
+      <textarea class="mq-input" rows="6" oninput="mqInvSet('emailProp',this.value)" style="${ta}">${e(c.emailProp || MQ_EMAIL_DEF.prop)}</textarea>
+      <div style="font-size:11.5px;color:#6b7280;margin-top:4px;line-height:1.5">These fill in by themselves: <code>{first}</code> first name, <code>{name}</code> full name, <code>{number}</code> invoice #, <code>{balance}</code>, <code>{total}</code>, <code>{due}</code> due date, <code>{job}</code>, <code>{shop}</code>. Your team can change the message before sending. Web links are taken out — the “View” button is the link.</div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#111;margin-top:12px;cursor:pointer"><input type="checkbox" ${c.copyMe ? 'checked' : ''} onchange="mqInvSet('copyMe',this.checked)" style="width:16px;height:16px;flex-shrink:0"/> <span>Send me a copy of each email <span style="color:#6b7280">(your team can change it each time)</span></span></label>`;
   }
   function mqInvLookRaw() { return Object.assign({}, mqInvCfg.look || {}); }
   // redraw = rebuild the settings (for choices that show/hide other boxes).
@@ -26815,6 +26843,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const out = ['DOCUMENTS'];
     out.push(`\nINVOICE SETTINGS: title "${inv.title}", due ${+inv.due ? 'in ' + inv.due + ' days' : 'on receipt'}, numbers ${mqInvFmt(inv)} next (prefix "${inv.prefix}", next ${inv.next}, zeros ${inv.digits || 0}, suffix "${inv.suffix || ''}"), tax # "${inv.taxno || ''}", show item prices ${inv.prices !== false}, logo/letterhead/colour/tax % from proposal template "${tplName}", copies: ${(inv.copies || []).filter(Boolean).join(' / ') || 'none'}.`);
     out.push(`  How to pay: ${JSON.stringify(inv.pay || '')}\n  Bottom note: ${JSON.stringify(inv.notes || '')}`);
+    out.push(`EMAILING: customers reply to ${inv.replyTo || '(their lead email: ' + ((window._mqShopRecord.fields || {})['Lead notify email'] || 'none set') + ')'}; send-me-a-copy ${!!inv.copyMe}; invoice message ${JSON.stringify(inv.emailInv || MQ_EMAIL_DEF.inv)}; proposal message ${JSON.stringify(inv.emailProp || MQ_EMAIL_DEF.prop)}.`);
     const style = Object.keys(MQ_INV_PRESETS).find(k => Object.entries(MQ_INV_PRESETS[k].look).every(([a, b]) => L[a] === b)) || 'custom';
     const shown = L.order.filter(k => L.hide[k] == null ? k !== 'sign' : !L.hide[k]);
     out.push(`INVOICE LOOK: style ${style}; colour ${L.accent || '(from template)'}; font ${L.font}; top ${L.header}${L.header !== 'tpl' ? ` (logo ${L.logoSize}px, details ${JSON.stringify(L.details || '')})` : ''}; title ${L.titleSize}px ${L.titleAlign}; bill-to box ${!!L.infoBox}; items ${L.items}; qty columns ${!!L.qty}; balance ${L.totals}; sections shown in order: ${shown.join(', ')}; terms ${JSON.stringify(L.terms || '')}; small print ${JSON.stringify(L.footer || '')}; renamed words: ${JSON.stringify(raw.labels || {})}.`);
@@ -26847,11 +26876,12 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         const tpls = await loadProposalTemplates(tok);
         const set = {}, look = Object.assign({}, cur.look || {}), rows = [], warn = [];
         const S = inp.settings || {}, LK = inp.look || {};
-        const M = { title: ['title', 'Title'], due_days: ['due', 'Payment due (days)'], prefix: ['prefix', 'Numbers start with'], next_number: ['next', 'Next number'], zeros: ['digits', 'Zeros in front'], suffix: ['suffix', 'Numbers end with'], tax_number: ['taxno', 'Tax / business #'], how_to_pay: ['pay', 'How to pay'], bottom_note: ['notes', 'Note at the bottom'], show_item_prices: ['prices', 'Show item prices'], copies: ['copies', 'Printed copies'] };
+        const M = { title: ['title', 'Title'], due_days: ['due', 'Payment due (days)'], prefix: ['prefix', 'Numbers start with'], next_number: ['next', 'Next number'], zeros: ['digits', 'Zeros in front'], suffix: ['suffix', 'Numbers end with'], tax_number: ['taxno', 'Tax / business #'], how_to_pay: ['pay', 'How to pay'], bottom_note: ['notes', 'Note at the bottom'], show_item_prices: ['prices', 'Show item prices'], copies: ['copies', 'Printed copies'], reply_to: ['replyTo', 'Customers reply to'], email_invoice_message: ['emailInv', 'Invoice email message'], email_proposal_message: ['emailProp', 'Proposal email message'], copy_me: ['copyMe', 'Send me a copy'] };
         Object.entries(S).forEach(([k, v]) => {
           if (k === 'proposal_template') { const t = tpls.find(x => mqAiNm(x.fields['Template name']) === mqAiNm(v)); if (!t) { warn.push(`No proposal template called "${v}".`); return; } if (t.id !== cur.tpl) { set.tpl = t.id; rows.push(['Logo, colours & tax from', (tpls.find(x => x.id === cur.tpl) || tpls[0] || { fields: {} }).fields['Template name'] || '', t.fields['Template name']]); } return; }
           const m = M[k]; if (!m) { warn.push(`I can't set "${k}".`); return; }
           if (k === 'next_number') { v = Math.max(1, parseInt(v, 10) || 0); if (!v) return; }
+          if (k === 'reply_to') { v = String(v || '').trim(); if (v && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v)) { warn.push('Reply-to must be an email address.'); return; } }
           if (k === 'copies') v = (Array.isArray(v) ? v : []).slice(0, 3).map(x => String(x || ''));
           if (JSON.stringify(cur[m[0]]) === JSON.stringify(v)) return;
           set[m[0]] = v; rows.push([m[1], mqAiShort(Array.isArray(cur[m[0]]) ? cur[m[0]].filter(Boolean).join(' / ') : cur[m[0]]), mqAiShort(Array.isArray(v) ? v.filter(Boolean).join(' / ') : v)]);
