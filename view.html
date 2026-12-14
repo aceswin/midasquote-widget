@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="robots" content="noindex, nofollow"/>
+<meta name="referrer" content="no-referrer"/>
+<title>Your document</title>
+<!-- Dec 13 (Jordan): the page a customer opens from "View your invoice /
+     proposal" in the email a shop sends from MidasQuote Pro. Lives at
+     widget.midasquote.com/view?k=… . The document is the exact page the shop
+     printed (frozen when it was made). It's cleaned before it's shown: no
+     scripts, no links, no forms. -->
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; color: #111; background: #f3f4f6; margin: 0; padding: 0 16px 48px; }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  .bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 18px 0 14px; }
+  .bar .who { flex: 1; min-width: 200px; }
+  .who .n { font-size: 17px; font-weight: 800; }
+  .who .c { font-size: 13px; color: #6b7280; margin-top: 2px; }
+  .who .c a { color: #374151; }
+  .btn { padding: 10px 16px; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; border: 1px solid #d1d5db; background: #fff; color: #111; }
+  .btn.p { border-color: transparent; color: #fff; }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .state { border-radius: 12px; padding: 14px 16px; margin: 0 0 14px; font-size: 15px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .state strong { font-size: 18px; }
+  #doc { background: #fff; border-radius: 16px; box-shadow: 0 4px 24px rgba(0,0,0,.08); padding: 40px 36px; overflow: hidden; }
+  #doc img { max-width: 100%; }
+  .msg { background: #fff; border-radius: 16px; padding: 48px 28px; text-align: center; color: #374151; margin-top: 40px; font-size: 15px; line-height: 1.6; }
+  .foot { text-align: center; font-size: 11.5px; color: #9ca3af; margin-top: 22px; }
+  @media (max-width: 560px) { #doc { padding: 22px 16px; border-radius: 12px; } }
+  @media print {
+    @page { margin: 0.6in; }
+    body { background: #fff; padding: 0; }
+    .bar, .state, .foot { display: none !important; }
+    #doc { box-shadow: none; border-radius: 0; padding: 0; }
+    .mq-keep { break-inside: avoid; page-break-inside: avoid; }
+    #doc tr { break-inside: avoid; page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="msg">Loading…</div></div>
+<script>
+(function () {
+  var PROXY = 'https://midasquote-airtable-proxy.jordan132001.workers.dev';
+  var app = document.getElementById('app');
+  var k = new URLSearchParams(location.search).get('k') || '';
+  var esc = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  function fail() {
+    document.title = 'Link not found';
+    app.innerHTML = '<div class="msg"><div style="font-size:34px;margin-bottom:8px">🔗</div><strong>This link doesn’t work anymore.</strong><br>Please contact the business that sent it to you for a new one.</div>';
+  }
+  // Keep only what a printed document needs: no scripts, frames, forms,
+  // links or event handlers.
+  function clean(html) {
+    var d = new DOMParser().parseFromString('<div>' + String(html || '') + '</div>', 'text/html');
+    d.querySelectorAll('script,iframe,frame,object,embed,form,input,button,textarea,select,link,meta,base,style,svg foreignObject').forEach(function (n) { n.remove(); });
+    d.querySelectorAll('a').forEach(function (a) { var s = d.createElement('span'); s.innerHTML = a.innerHTML; a.replaceWith(s); });
+    d.querySelectorAll('*').forEach(function (el) {
+      Array.prototype.slice.call(el.attributes).forEach(function (at) {
+        var n = at.name.toLowerCase(), v = String(at.value || '').trim().toLowerCase();
+        if (n.indexOf('on') === 0 || n === 'srcdoc' || n === 'formaction' || n === 'href' || n === 'xlink:href') el.removeAttribute(at.name);
+        else if ((n === 'src' || n === 'srcset') && !/^(https:|data:image\/)/.test(v)) el.removeAttribute(at.name);
+        else if (n === 'style' && /expression\(|javascript:|position\s*:\s*fixed|url\(\s*['"]?\s*javascript/.test(v)) el.removeAttribute(at.name);
+      });
+      if (el.tagName === 'IMG') el.setAttribute('crossorigin', 'anonymous');
+    });
+    return d.body.firstChild.innerHTML;
+  }
+  function money(v, cur) { return (cur || '$') + (Math.round((+v || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function nice(d) { var x = new Date(String(d).slice(0, 10) + 'T12:00:00'); return isNaN(x) ? '' : x.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
+  if (!/^[A-Za-z0-9_-]{24,64}$/.test(k)) return fail();
+  fetch(PROXY + '/doc?k=' + encodeURIComponent(k)).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (!d || !d.kind) return fail();
+    var s = d.shop || {}, accent = /^#[0-9a-f]{6}$/i.test(d.accent || '') ? d.accent : '#1a3a6b';
+    var isInv = d.kind === 'invoice', label = isInv ? 'Invoice' : 'Proposal';
+    document.title = label + (d.number ? ' ' + d.number : '') + (s.name ? ' — ' + s.name : '');
+    var contact = [s.phone ? '<a href="tel:' + esc(String(s.phone).replace(/[^0-9+]/g, '')) + '">' + esc(s.phone) + '</a>' : '', s.city ? esc(s.city) : ''].filter(Boolean).join(' · ');
+    var state = '';
+    if (isInv) {
+      state = d.status === 'Paid'
+        ? '<div class="state" style="background:#dcfce7;color:#166534"><span>✓ This invoice is <strong>paid</strong>. Thank you!</span></div>'
+        : '<div class="state" style="background:#fff;border:1px solid #e5e7eb"><span>Balance due<br><strong>' + money(d.balance, s.currency) + '</strong></span>' + (d.due ? '<span style="text-align:right;color:#374151">Due<br><strong>' + esc(nice(d.due)) + '</strong></span>' : '') + '</div>';
+    }
+    var name = String((d.customer || label).replace(/[^a-z0-9]+/gi, '-')).toLowerCase().replace(/^-|-$/g, '');
+    var fileName = label.toLowerCase() + (d.number ? '-' + String(d.number).replace(/[^a-z0-9-]+/gi, '-') : '') + '-' + (name || 'document') + '.pdf';
+    app.innerHTML =
+      '<div class="bar"><div class="who"><div class="n">' + esc(s.name || '') + '</div>' + (contact ? '<div class="c">' + contact + '</div>' : '') + '</div>' +
+      '<button class="btn" id="pr" type="button">🖨 Print</button>' +
+      '<button class="btn p" id="dl" type="button" style="background:' + accent + '">⬇ Download PDF</button></div>' +
+      state +
+      '<div id="doc">' + clean(d.html) + '</div>' +
+      '<div class="foot">Sent by ' + esc(s.name || 'your contractor') + ' with MidasQuote</div>';
+    document.getElementById('pr').onclick = function () { window.print(); };
+    document.getElementById('dl').onclick = function () {
+      var b = this, src = document.getElementById('doc');
+      b.disabled = true; b.textContent = 'Preparing PDF…';
+      var done = function () { b.disabled = false; b.textContent = '⬇ Download PDF'; };
+      // Made in a hidden copy at normal size, so a pinch-zoom on a phone
+      // can't crop the PDF.
+      var fr = document.createElement('iframe');
+      fr.setAttribute('aria-hidden', 'true');
+      fr.style.cssText = 'position:fixed;left:-12000px;top:0;width:820px;height:1400px;border:0';
+      document.body.appendChild(fr);
+      var d = fr.contentDocument;
+      d.open();
+      d.write('<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif;color:#111;background:#fff}#doc img{max-width:100%}<\/style><script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script></head><body><div id="doc">' + src.innerHTML + '</div></body></html>');
+      d.close();
+      var w = fr.contentWindow, tries = 0;
+      var end = function (ok) { setTimeout(function () { fr.remove(); }, 500); done(); if (!ok) alert('Something went wrong making the PDF — try Print instead.'); };
+      (function wait() {
+        if (!(w.html2pdf && d.readyState === 'complete')) { if (++tries > 150) return end(false); return setTimeout(wait, 100); }
+        var el = d.getElementById('doc'), page = el.offsetWidth * (10 / 7.5);
+        el.querySelectorAll('.mq-keep').forEach(function (x) { if (x.offsetHeight > page * 0.35) x.classList.remove('mq-keep'); });
+        w.html2pdf().set({ margin: 0.5, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }, pagebreak: { mode: ['css'], avoid: '.mq-keep' } })
+          .from(el).outputPdf('blob').then(function (blob) {
+            var url = URL.createObjectURL(blob), a = document.createElement('a');
+            a.href = url; a.download = fileName; document.body.appendChild(a); a.click();
+            setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 4000);
+            end(true);
+          }).catch(function () { end(false); });
+      })();
+    };
+  }).catch(fail);
+})();
+</script>
+</body>
+</html>
