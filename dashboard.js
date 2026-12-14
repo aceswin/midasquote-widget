@@ -1634,12 +1634,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // never see it again, tracked by storing that version string on the shop
   // record. Brand new shops never see past announcements — they get the
   // current app as-is, so nothing worth announcing to them retroactively.
-  const MQ_LATEST_ANNOUNCEMENT = 'v2-financing';
+  const MQ_LATEST_ANNOUNCEMENT = 'v3-midas-docs';
   // Nov 19 2026: updates live in the "What's new" box on the Dashboard page
   // instead of a pop-up. Add new entries at the TOP and set
   // MQ_LATEST_ANNOUNCEMENT to the new entry's id (that also reloads open tabs
   // on deploy). Entries newer than the shop's 'Announcement seen' get a New tag.
   const MQ_UPDATES = [
+    { id: 'v3-midas-docs', date: 'Dec 13, 2026', title: 'Midas can copy your old invoices and proposals', body: 'Moving from Jobber, QuickBooks or paper? Send <strong>Midas</strong> a screenshot of your old invoice or proposal and he\'ll set yours up to match: colours, layout, columns, wording, terms and footer. You see a live preview first, and nothing saves until you click Save. He can also write your saved descriptions for you.' },
+    { id: 'v3-inv-look', date: 'Dec 13, 2026', title: 'Design your own invoice', body: 'On the <strong>Invoices</strong> tab, pick a style (Classic, Clean, Bold or Simple), then change anything: colour, lettering, logo position, Qty × Unit price columns, which sections show and in what order, terms, a signature line, and even the words (“Bill to” → “Customer”). A live preview updates as you go.' },
+    { id: 'v3-invoices', date: 'Dec 13, 2026', title: 'Invoices in MidasQuote Pro', body: 'Turn any proposal into an invoice in one click, or start one from scratch. Set your own invoice numbers (prefix, starting number, year), due date and how customers pay. Print Customer, Office and Government copies. A red badge in Pro reminds your team about invoices not yet made, not sent or not paid. Made a mistake on the line items? <strong>↶ Undo</strong> or <strong>⟲ Back to the start</strong>.' },
+    { id: 'v3-snips', date: 'Dec 13, 2026', title: 'Saved descriptions', body: 'Write your usual descriptions of work once, on the <strong>Invoices</strong> or <strong>Proposals</strong> tab. In MidasQuote Pro, click <strong>📋 Saved descriptions</strong> to drop one into any proposal or invoice. Add a price and it goes in as a line item too.' },
+    { id: 'v3-cents', date: 'Dec 13, 2026', title: 'Exact prices in MidasQuote Pro', body: 'Pro now shows every quote, proposal and invoice to the cent ($599.40, not $599).' },
+    { id: 'v3-midas', date: 'Dec 2026', title: 'Meet Midas, your AI assistant', body: 'Click <strong>✦ Ask Midas</strong> in the bottom corner to set up your pricing, steps and prices, get answers about anything in your dashboard, be walked to the right page, and create pictures for your website and posts.' },
     { id: 'v2-financing', date: 'Nov 19, 2026', title: 'Financing shown on the estimate', body: 'If you offer financing, customers now see <strong>💳 Financing available</strong> right under their price on the Focused estimate, next to your Get pre-approved button.' },
     { id: 'v2-thumbs', date: 'Nov 19, 2026', title: 'Photos on the Focused estimate', body: 'In the Focused layout, each line of the customer\'s estimate shows the photo of what they picked — cabinets, door styles, countertops and your own options — with the install cost tucked under its item.' },
     { id: 'v2-measimg', date: 'Nov 19, 2026', title: 'Request a custom how-to-measure picture', body: 'In <strong>Project types → How to measure</strong>, tap <strong>Request a custom how-to-measure image</strong> and tell us what it should show — we\'ll make one for you.' },
