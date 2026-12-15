@@ -14100,11 +14100,13 @@
       // webcal: opens Calendar straight away; a new tab would show a blank page in the Home Screen app.
       const b = (href, t) => `<a href="${href}"${/^webcal:/.test(href) ? '' : ' target="_blank" rel="noopener"'} style="display:inline-block;padding:8px 12px;border-radius:9px;background:#111;color:#fff;font-size:13px;font-weight:700;text-decoration:none;margin:4px 6px 0 0">${t}</a>`;
       box.innerHTML = `<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px;margin-top:12px;font-size:13px;color:#374151;line-height:1.55">
-        <strong>Every booking, in your own phone calendar.</strong> Do this once on each phone — new bookings then show up by themselves, with your phone’s normal reminders. No texts, nothing to install.<br/>
-        ${b(webcal, '📱 iPhone calendar')}${b(gcal, 'Google Calendar (Android)')}<div style="font-size:12px;color:#6b7280;margin-top:4px">iPhone: tap <strong>Subscribe</strong>, then <strong>Add</strong>. Google: tap <strong>Add</strong>.</div>
+        <strong>Every booking, in your own phone calendar.</strong> Do this once on each phone — new bookings then show up by themselves.<br/>
+        ${b(webcal, 'iPhone calendar')}${b(gcal, 'Google Calendar (Android)')}
+        <div style="font-size:12.5px;color:#374151;margin-top:8px"><strong>iPhone:</strong> tap <strong>Subscribe</strong> → turn <strong>Remove Alerts</strong> OFF → tap <strong>Add</strong>. (If Remove Alerts is on, you get no reminders. Already added? Settings → Apps → Calendar → Calendar Accounts → Subscribed Calendars → your shop — appointments → Remove Alerts off.)</div>
+        <div style="font-size:12.5px;color:#374151;margin-top:6px"><strong>Google:</strong> tap <strong>Add</strong>. It shows your bookings, but Google gives no reminders for calendars added this way, and new bookings can take several hours to appear.</div>
         <div style="margin-top:8px">Outlook or something else? Copy this link and add it as a <em>calendar from the internet</em>:</div>
         <input readonly value="${mqSE(https)}" onclick="this.select()" style="width:100%;margin-top:4px;padding:7px 8px;border:1px solid #d1d5db;border-radius:8px;font-size:12px;font-family:monospace;box-sizing:border-box"/>
-        <div style="margin-top:8px;color:#6b7280;font-size:12px">Google can take a few hours to show a new booking (iPhone is quicker). For something booked today, tap <strong>Calendar</strong> on it. Keep this link private — anyone with it can see your schedule.</div></div>`;
+        <div style="margin-top:8px;color:#6b7280;font-size:12px">For something booked today, tap <strong>Calendar</strong> on it. Keep this link private — anyone with it can see your schedule.</div></div>`;
       box.style.display = 'block';
     };
     // 📅 Book from a proposal / invoice

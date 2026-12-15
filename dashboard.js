@@ -26891,15 +26891,16 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     let qr = '';
     try { const q = MQ_QR_LIB_FACTORY()(0, 'M'); q.addData(setup); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }).replace('<svg ', '<svg style="width:100%;height:100%;display:block" '); } catch (x) {}
     const iphoneBox = iPhone
-      ? box(head('📱 iPhone') + `<a class="mq-btn mq-btn-primary" href="${webcal}" style="text-decoration:none">Add to this iPhone’s calendar</a>` + small('Your iPhone asks to <strong>Subscribe</strong>. Tap it, then tap <strong>Add</strong> (top right). Done.'))
+      ? box(head('📱 iPhone') + `<a class="mq-btn mq-btn-primary" href="${webcal}" style="text-decoration:none">Add to this iPhone’s calendar</a>` + small('Tap <strong>Subscribe</strong>. On the next screen turn <strong>Remove Alerts</strong> OFF (otherwise no reminders), then tap <strong>Add</strong>.'))
       : box(head('📱 iPhone') + (qr ? `<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="width:120px;height:120px;flex-shrink:0" aria-label="QR code for your iPhone calendar">${qr}</div>
-          <ol style="margin:0;padding-left:18px;font-size:13.5px;color:#374151;line-height:1.6;flex:1;min-width:150px"><li>Open your iPhone’s <strong>Camera</strong> and point it at this code.</li><li>Tap the link that pops up.</li><li>Tap <strong>Add to my iPhone calendar</strong>, then <strong>Subscribe</strong>, then <strong>Add</strong>.</li></ol></div>`
+          <ol style="margin:0;padding-left:18px;font-size:13.5px;color:#374151;line-height:1.6;flex:1;min-width:150px"><li>Open your iPhone’s <strong>Camera</strong> and point it at this code.</li><li>Tap the link that pops up.</li><li>Tap <strong>Add to my iPhone calendar</strong>, then <strong>Subscribe</strong>.</li><li>Turn <strong>Remove Alerts</strong> OFF, then tap <strong>Add</strong>.</li></ol></div>`
           : `<div style="font-size:13.5px;color:#374151">Open this page on your iPhone and tap the iPhone button there.</div>`)
-        + small('Clicking a button on this computer won’t reach your iPhone. The code is the easy way.'));
+        + small('Clicking a button on this computer won’t reach your iPhone. The code is the easy way.')
+        + small('<strong style="color:#374151">No reminders?</strong> The iPhone deletes them if <strong>Remove Alerts</strong> is on. Fix: Settings → Apps → Calendar → Calendar Accounts → Subscribed Calendars → <em>your shop — appointments</em> → turn <strong>Remove Alerts</strong> off.'));
     const googleBox = box(head(android ? '🤖 Google Calendar (this phone)' : '🟦 Google Calendar <span style="font-weight:600;color:#6b7280;font-size:13px">— Android phones &amp; Gmail</span>')
       + `<a class="mq-btn ${android ? 'mq-btn-primary' : ''}" href="${gcal}" target="_blank" rel="noopener" style="text-decoration:none">Add to Google Calendar</a>`
-      + small(phone ? 'Tap <strong>Add</strong> on the Google page.' : 'This one <strong>works from this computer</strong>: click it, then click <strong>Add</strong> on the Google page. It shows up on every phone signed in to the same Google account.')
-      + small('New bookings can take a few hours to show in Google. For something booked today, tap <strong>Calendar</strong> on it in Pro.'));
+      + small(phone ? 'Tap <strong>Add</strong> on the Google page.' : 'This one <strong>works from this computer</strong>: click it, then click <strong>Add</strong> on the Google page. It shows up on every phone signed in to the same Google account, and in Samsung Calendar if it’s synced with Google.')
+      + small('<strong style="color:#92400e">Good to know:</strong> Google doesn’t give reminders for calendars added this way, and a new booking can take several hours to show up. Great for seeing your week, not for alarms.'));
     const other = phone ? '' : `<div style="font-size:13px;color:#374151;margin-top:12px;line-height:1.6">Want it in this computer’s calendar instead?
         ${mac ? `<a href="${webcal}" style="color:#2563eb;font-weight:700">Add to Mac Calendar</a> · ` : ''}<a href="#" onclick="event.preventDefault();mqCopyText('${https}',this)" style="color:#2563eb;font-weight:700">Copy link for Outlook &amp; others</a>
         <span style="color:#6b7280">(in Outlook: Add calendar → From internet → paste)</span></div>`;
