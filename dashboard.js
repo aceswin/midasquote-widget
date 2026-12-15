@@ -753,6 +753,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         <p style="margin-top:1.1rem">Everything on this tab autosaves the moment you change it — there's no "Save" button to remember here.</p>
       `
     },
+    schedule: {
+      title: 'Schedule',
+      body: `
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">📅 Booking an appointment</div>
+          <p style="margin:0 0 0.7rem">In MidasQuote Pro, tap <strong>📅 Schedule → ＋ Book</strong>, or <strong>📅 Book</strong> on a proposal, invoice or customer quote (their name, phone, email and address fill in). Pick what it is, the day, time and how long, who’s going, and add notes for your team.</p>
+          <p style="margin:0">Tick <strong>Email them a confirmation</strong> and the customer gets the date, time and address with an <strong>Add to my calendar</strong> button. It goes into their phone calendar, which reminds them the day before and 2 hours before. Change the time later and they get the update; cancel and it comes off their calendar.</p>
+        </div>
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">🔔 Reminders for you and your team</div>
+          <p style="margin:0 0 0.7rem">On this tab, tap <strong>iPhone / Mac</strong> or <strong>Google Calendar</strong> once on each phone. Every booking then shows up in that calendar by itself, with the phone’s normal reminders. No texts and nothing to install.</p>
+          <p style="margin:0">Google can take a few hours to show a new booking. For something booked today, tap <strong>📅 Add to my calendar</strong> on it in Pro. The red number on <strong>📅 Schedule</strong> in Pro shows what’s still to come today.</p>
+        </div>
+        <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
+          <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">⚙️ Booking settings</div>
+          <p style="margin:0">Set the kinds of appointments, your team’s names, the usual length and the message customers get. Pro starts every booking from these.</p>
+        </div>`,
+    },
     invoices: {
       title: 'Invoices',
       body: `
@@ -1184,11 +1202,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // since MQ_HELP_CONTENT.templates itself is untouched — it's only
   // excluded from this guide's tab order.
   // ============================================================
-  const MQ_HELP_GUIDE_ORDER = ['gettingstarted','overview','leads','shop','rooms','pricing','specialty','products','embed','midasquotepro','marketing','showroom','google','proposals','invoices','billing'];
+  const MQ_HELP_GUIDE_ORDER = ['gettingstarted','overview','leads','shop','rooms','pricing','specialty','products','embed','midasquotepro','marketing','showroom','google','proposals','invoices','schedule','billing'];
   const MQ_HELP_GUIDE_ICONS = {
     gettingstarted:'🚀', overview:'📊', leads:'👥', shop:'🏪', rooms:'🚪', pricing:'💰',
     specialty:'⭐', products:'📦', showroom:'🖼️', embed:'🔗', midasquotepro:'📱', marketing:'📣',
-    proposals:'📄', invoices:'🧾', billing:'💳',
+    proposals:'📄', invoices:'🧾', schedule:'📅', billing:'💳',
   };
   let mqHelpActiveTopic = null;
 
@@ -1217,7 +1235,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ['Get started', ['gettingstarted']],
     ['Set up your estimator', ['shop', 'rooms', 'pricing', 'specialty', 'products', 'embed']],
     ['Leads & quotes', ['overview', 'leads']],
-    ['MidasQuote Pro', ['midasquotepro', 'proposals', 'invoices']],
+    ['MidasQuote Pro', ['midasquotepro', 'proposals', 'invoices', 'schedule']],
     ['Marketing', ['marketing', 'showroom', 'google']],
     ['Account', ['billing']],
   ];
@@ -1640,12 +1658,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // never see it again, tracked by storing that version string on the shop
   // record. Brand new shops never see past announcements — they get the
   // current app as-is, so nothing worth announcing to them retroactively.
-  const MQ_LATEST_ANNOUNCEMENT = 'v3-accept-sign';
+  const MQ_LATEST_ANNOUNCEMENT = 'v3-schedule';
   // Nov 19 2026: updates live in the "What's new" box on the Dashboard page
   // instead of a pop-up. Add new entries at the TOP and set
   // MQ_LATEST_ANNOUNCEMENT to the new entry's id (that also reloads open tabs
   // on deploy). Entries newer than the shop's 'Announcement seen' get a New tag.
   const MQ_UPDATES = [
+    { id: 'v3-schedule', date: 'Dec 14, 2026', title: 'Schedule measures, consults and installs', body: 'In MidasQuote Pro, tap <strong>📅 Schedule</strong> (or <strong>📅 Book</strong> on a proposal or customer quote). Customers get a confirmation that goes straight into their phone calendar, which reminds them the day before and 2 hours before. On the new <strong>Schedule</strong> tab, add your bookings to your own phone calendar in one tap. No texts needed.' },
     { id: 'v3-accept-sign', date: 'Dec 13, 2026', title: 'Customers can accept & sign proposals online', body: 'Want a signature? Tick <strong>✍️ Let customers accept &amp; sign online</strong> on a proposal template. When you email that proposal from MidasQuote Pro, your customer can sign it with their finger or mouse and tap Accept. You get an email right away, Pro shows <strong>✍️ Accepted</strong>, and their signature is on the proposal when you print it. Leave it off if you don’t need signatures.' },
     { id: 'v3-email-docs', date: 'Dec 13, 2026', title: 'Email proposals and invoices to customers', body: 'In MidasQuote Pro, tap <strong>✉️ Email</strong> on any proposal or invoice. It goes out from your shop’s name with a PDF attached and a <strong>View</strong> button, and replies come straight to you. Pro shows when it was emailed and when the customer opened it, and emailing an invoice marks it Sent. Set your reply address and default messages on the <strong>Invoices</strong> tab.' },
     { id: 'v3-midas-docs', date: 'Dec 13, 2026', title: 'Midas can copy your old invoices and proposals', body: 'Moving from Jobber, QuickBooks or paper? Send <strong>Midas</strong> a screenshot of your old invoice or proposal and he\'ll set yours up to match: colours, layout, columns, wording, terms and footer. You see a live preview first, and nothing saves until you click Save. He can also write your saved descriptions for you.' },
@@ -2255,7 +2274,7 @@ window.logoutMember = async function () {
   const MQ_TV_PAGES = [
     ['overview', 'Dashboard'], ['leads', 'Leads'], ['shop', 'Business info'], ['rooms', 'Project types'], ['pricing', 'Pricing'],
     ['islandPanel', 'Pricing → Island panels'], ['specialty', 'Specialty items'], ['products', 'My products'], ['embed', 'Embed code'],
-    ['marketing', 'Design Studio'], ['showroom', 'Showroom'], ['pro', 'MidasQuote Pro'], ['proposals', 'Proposals'], ['invoices', 'Invoices'], ['billing', 'Billing'], ['support', 'Support'],
+    ['marketing', 'Design Studio'], ['showroom', 'Showroom'], ['pro', 'MidasQuote Pro'], ['proposals', 'Proposals'], ['invoices', 'Invoices'], ['schedule', 'Schedule'], ['billing', 'Billing'], ['support', 'Support'],
   ];
   // Pages whose markup already places the video (others get it right under the page header).
   const MQ_TV_INLINE = ['shop', 'rooms', 'specialty', 'products', 'pricing', 'islandPanel'];
@@ -2491,6 +2510,8 @@ window.logoutMember = async function () {
     phone: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
     tag: '<path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.41l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
     image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
     receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
     alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
     star: '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>',
@@ -2534,6 +2555,7 @@ window.logoutMember = async function () {
     '🎛': 'layout', '🗂': 'layers', '🌐': 'globe', '🧩': 'code', '💡': 'bulb', '📱': 'phone', '⚡': 'zap', '🏷': 'tag', '🖼': 'image', '🧾': 'receipt',
     '⚠': 'alert', '⭐': 'star', '🪵': 'box', '🚪': 'door', '🗄': 'drawers', '🔧': 'wrench', '🛠': 'wrench', '🚗': 'car', '👑': 'crown', '🏆': 'trophy',
     '🏛': 'columns', '✨': 'sparkles', '📦': 'box', '📸': 'camera', '📷': 'camera', '🙈': 'eyeoff', '🖱': 'pointer', '📏': 'ruler', '🎯': 'target',
+    '📅': 'calendar', '🔔': 'bell', '⚙': 'gear',
     '👥': 'users', '📊': 'chart', '📄': 'file', '💬': 'chat', '✍': 'pen', '📖': 'book', '🏝': 'island', '🌴': 'island', '🪨': 'stone', '🎁': 'gift', '💰': 'tag', '🧱': 'box', '🛒': 'tag',
   };
   const MQT_EMOJI_RE = /^[\s ]*((?:\p{Extended_Pictographic}|[☀-➿])️?(?:‍(?:\p{Extended_Pictographic})️?)*)[\s ]*/u;
@@ -2663,7 +2685,7 @@ window.logoutMember = async function () {
   }
   // Menu: outline icons instead of glyphs/emojis.
   const MQT_GROUP_ICON = { overview: 'home', setup: 'gear', leads: 'users', pro: 'zap', marketing: 'palette', account: 'user' };
-  const MQT_PAGE_ICON = { google: 'globe', showroom: 'image', overview: 'chart', leads: 'users', pro: 'zap', proposals: 'file', invoices: 'receipt', marketing: 'palette', billing: 'card', helpguide: 'book', support: 'chat', templates: 'wrench' };
+  const MQT_PAGE_ICON = { google: 'globe', showroom: 'image', overview: 'chart', leads: 'users', pro: 'zap', proposals: 'file', invoices: 'receipt', schedule: 'calendar', marketing: 'palette', billing: 'card', helpguide: 'book', support: 'chat', templates: 'wrench' };
   function mqtStripLead(el) {
     // Drops the leading glyph/emoji (and &nbsp;) from an element's first text.
     for (const n of el.childNodes) {
@@ -2990,6 +3012,7 @@ ${W} .mqs2-fhead{position:static}
             <div class="mq-nav-item" data-mq-group="pro" id="mq-nav-pro" onclick="mqNav('pro',this)">⚡ &nbsp; MidasQuote Pro</div>
             <div class="mq-nav-item" data-mq-group="pro" onclick="mqNav('proposals',this)">📄 &nbsp; Proposals</div>
             <div class="mq-nav-item" data-mq-group="pro" onclick="mqNav('invoices',this)">🧾 &nbsp; Invoices</div>
+            <div class="mq-nav-item" data-mq-group="pro" onclick="mqNav('schedule',this)">📅 &nbsp; Schedule</div>
             <div class="mq-nav-item" data-mq-group="marketing" onclick="mqNav('marketing',this)">🎨 &nbsp; Design Studio</div>
             <div class="mq-nav-item" data-mq-group="marketing" onclick="mqNav('showroom',this)">🖼️ &nbsp; Showroom</div>
             <div class="mq-nav-item" data-mq-group="marketing" onclick="mqNav('google',this)">🌐 &nbsp; Google listing</div>
@@ -5428,6 +5451,24 @@ ${W} .mqs2-fhead{position:static}
               <div class="mq-card-title">✍️ Saved descriptions</div>
               <p style="font-size:13px;color:#6b7280;margin:0 0 12px;line-height:1.5">Write your descriptions of work once. In MidasQuote Pro, click <strong>📋 Saved descriptions</strong> on any invoice <em>or proposal</em> to drop one in. Add a price and it can go in as a line item too.</p>
               <div id="mq-snip-box"><div class="mq-loading">Loading...</div></div>
+            </div>
+          </div>
+          <div class="mq-page" id="mq-page-schedule">
+            <button class="mq-help-btn" onclick="mqShowHelp('schedule')"><span class="mq-help-badge">?</span> Need help?</button>
+            <div class="mq-page-title">Schedule</div>
+            <div class="mq-page-sub">Your team books measures, consults and installs in MidasQuote Pro (📅 Schedule). Customers get a confirmation that goes into their phone calendar, and you can get every booking in yours. No texts needed.</div>
+            <div id="mq-sched-msg"></div>
+            <div class="mq-card" style="margin-top:0" data-mq-nodirty="1">
+              <div class="mq-card-title">🔔 Every booking in your phone calendar</div>
+              <div id="mq-dsched-cal"><div class="mq-loading">Loading...</div></div>
+            </div>
+            <div class="mq-card" style="margin-top:1.5rem" data-mq-nodirty="1">
+              <div class="mq-card-title">📅 Coming up</div>
+              <div id="mq-dsched-list"><div class="mq-loading">Loading...</div></div>
+            </div>
+            <div class="mq-card" style="margin-top:1.5rem" data-mq-nodirty="1" data-mq-autosave="1">
+              <div class="mq-card-title">⚙️ Booking settings</div>
+              <div id="mq-dsched-set"><div class="mq-loading">Loading...</div></div>
             </div>
           </div>
 
@@ -26809,6 +26850,82 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   });
 
 
+
+  // ===================== 📅 Schedule tab (Dec 14) =====================
+  // Appointments are booked in MidasQuote Pro; here: the calendar link,
+  // what's coming up, and the booking settings Pro starts from.
+  const MQ_SCHED_NAME = 'MQSTUDIO:__sched';
+  const MQ_DSCHED_DEF = { types: ['Measure', 'Consult', 'Install', 'Delivery', 'Service call'], team: [], dur: 60, msg: 'We look forward to seeing you! If anything changes, just reply to this email.' };
+  let mqDSched = Object.assign({}, MQ_DSCHED_DEF), mqDSchedAppts = [];
+  window.mqDSchedLoad = async function () {
+    const e = mqEscHtml;
+    const calBox = document.getElementById('mq-dsched-cal'), listBox = document.getElementById('mq-dsched-list'), setBox = document.getElementById('mq-dsched-set');
+    if (!calBox) return;
+    try { const r = await mqInvRowGet(MQ_SCHED_NAME); mqInvRows.sched = r; mqDSched = Object.assign({}, MQ_DSCHED_DEF, r.body || {}); } catch (x) {}
+    mqDSchedSetRender();
+    let res = null;
+    try { res = await mqDash({ op: 'appt-list' }); } catch (x) { res = { error: String(x && x.message || x) }; }
+    if (!res || !res.ok) {
+      const notSet = res && /not_set_up|Appointments/.test(JSON.stringify(res));
+      const m = notSet ? 'Scheduling isn’t switched on for MidasQuote yet — it needs one setup step on our side. Please let support know.' : 'Couldn’t load your schedule — check your connection and try again.';
+      calBox.innerHTML = listBox.innerHTML = `<div style="font-size:13.5px;color:#b91c1c">${m}</div>`;
+      return;
+    }
+    mqDSchedAppts = res.appts || [];
+    const tok = (window._mqShopRecord.fields || {})['Shop token'];
+    if (res.calKey) {
+      const https = `${CONFIG.PROXY_WORKER}/cal?s=${encodeURIComponent(tok)}&k=${res.calKey}`;
+      const webcal = https.replace(/^https:/, 'webcal:');
+      const gcal = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(webcal);
+      calBox.innerHTML = `<p style="font-size:13.5px;color:#374151;margin:0 0 12px;line-height:1.55">Add this once on each phone or computer. Every booking your team makes then shows up in that calendar by itself, with your phone’s normal reminders.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="mq-btn mq-btn-primary" href="${webcal}" style="text-decoration:none">  iPhone / Mac</a>
+          <a class="mq-btn mq-btn-primary" href="${gcal}" target="_blank" rel="noopener" style="text-decoration:none">Google Calendar</a>
+          <button class="mq-btn" onclick="mqCopyText('${https}',this)">Copy link (Outlook &amp; others)</button>
+        </div>
+        <div style="font-size:12px;color:#6b7280;margin-top:10px;line-height:1.5">Google can take a few hours to show a new booking; iPhone is quicker. For something booked today, tap <strong>📅 Add to my calendar</strong> on it in Pro. Keep this link private — anyone who has it can see your schedule.</div>`;
+    } else calBox.innerHTML = `<div style="font-size:13.5px;color:#374151">Open MidasQuote Pro once from the <strong>MidasQuote Pro</strong> tab, then come back here for your calendar link.</div>`;
+    mqDSchedListRender();
+  };
+  function mqDSchedListRender() {
+    const e = mqEscHtml, box = document.getElementById('mq-dsched-list'); if (!box) return;
+    const now = Date.now(), soon = mqDSchedAppts.filter(a => a.status !== 'cancelled' && new Date(a.end || a.start).getTime() >= now - 3600e3);
+    if (!soon.length) { box.innerHTML = `<div style="font-size:13.5px;color:#6b7280;line-height:1.55">Nothing booked yet. In MidasQuote Pro, tap <strong>📅 Schedule → ＋ Book</strong>, or <strong>📅 Book</strong> on a proposal or a customer quote.</div>`; return; }
+    let last = '', html = '';
+    soon.slice(0, 60).forEach(a => {
+      const d = new Date(a.start), day = d.toDateString();
+      if (day !== last) { html += `<div style="font-size:12px;font-weight:800;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin:14px 0 6px">${e(day === new Date().toDateString() ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }))}</div>`; last = day; }
+      const c = a.cust || {};
+      html += `<div style="display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;margin-bottom:6px;${a.status === 'done' ? 'opacity:.6' : ''}">
+        <div style="min-width:72px;font-weight:800;font-size:14px">${e(d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }))}</div>
+        <div style="flex:1;min-width:0;font-size:13.5px;line-height:1.5"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#3730a3">${e(a.type)}</span> <strong>${e(c.name || 'Customer')}</strong>${a.status === 'done' ? ' · ✓ Done' : ''}
+          ${c.address ? `<div style="color:#374151">📍 ${e(c.address)}</div>` : ''}${(a.who || []).length ? `<div style="color:#374151">👷 ${e(a.who.join(', '))}</div>` : ''}${a.notes ? `<div style="color:#6b7280">${e(a.notes)}</div>` : ''}</div></div>`;
+    });
+    box.innerHTML = html + `<div style="font-size:12px;color:#6b7280;margin-top:8px">Book, change or cancel in MidasQuote Pro → 📅 Schedule.</div>`;
+  }
+  function mqDSchedSetRender() {
+    const e = mqEscHtml, box = document.getElementById('mq-dsched-set'); if (!box) return;
+    const c = mqDSched, lab = 'font-size:13px;font-weight:600;color:#111;display:block;margin:12px 0 4px';
+    const lens = [[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hour'], [90, '1½ hours'], [120, '2 hours'], [180, '3 hours'], [240, '4 hours'], [360, '6 hours'], [480, 'All day (8 hrs)']];
+    box.innerHTML = `<p style="font-size:13px;color:#6b7280;margin:0 0 4px;line-height:1.5">What MidasQuote Pro starts with when your team books something. Saves by itself.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px">
+        <div><label style="${lab}">Kinds of appointments <span style="font-weight:400;color:#6b7280">(one per line)</span></label><textarea class="mq-input" rows="5" oninput="mqDSchedSet('types',this.value.split('\\n').map(x=>x.trim()).filter(Boolean))" style="width:100%;resize:vertical;font-family:inherit">${e((c.types || []).join('\n'))}</textarea></div>
+        <div><label style="${lab}">Your team <span style="font-weight:400;color:#6b7280">(names, one per line — to pick who’s going)</span></label><textarea class="mq-input" rows="5" oninput="mqDSchedSet('team',this.value.split('\\n').map(x=>x.trim()).filter(Boolean))" placeholder="e.g.\nMike\nDana" style="width:100%;resize:vertical;font-family:inherit">${e((c.team || []).join('\n'))}</textarea></div>
+      </div>
+      <label style="${lab}">Usual length</label><select class="mq-input" onchange="mqDSchedSet('dur',+this.value)" style="max-width:220px">${lens.map(([v, t]) => `<option value="${v}" ${+c.dur === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <label style="${lab}">Message in the customer’s confirmation email</label><textarea class="mq-input" rows="3" oninput="mqDSchedSet('msg',this.value)" style="width:100%;resize:vertical;font-family:inherit">${e(c.msg || '')}</textarea>
+      <div style="font-size:11.5px;color:#6b7280;margin-top:4px">Your team can change it for each booking. Web links are taken out. The date, time, address and an “Add to my calendar” button are added for you.</div>`;
+  }
+  let mqDSchedT = null;
+  window.mqDSchedSet = function (k, v) {
+    mqDSched[k] = v;
+    clearTimeout(mqDSchedT);
+    mqDSchedT = setTimeout(async () => {
+      try { await mqInvRowPut(MQ_SCHED_NAME, 'sched', mqDSched); showMsg('mq-sched-msg', '✓ Booking settings saved.'); }
+      catch (x) { showMsg('mq-sched-msg', 'Couldn’t save — check your connection.', 'error'); }
+    }, 700);
+  };
+
   // ===================== Midas: invoices & proposals (Dec 13) =====================
   // Jordan: "he should be able to set up invoice templates for people and
   // proposals.. maybe a shop will want to upload their existing ones and he
@@ -28044,6 +28161,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       }
     }
     if ((page === 'invoices' || page === 'proposals') && window._mqShopRecord && window.mqInvSetupLoad) window.mqInvSetupLoad();
+    if (page === 'schedule' && window._mqShopRecord && window.mqDSchedLoad) window.mqDSchedLoad();
     if (page === 'proposals') {
       const propList = document.getElementById('mq-prop-list');
       if (propList && window._mqShopRecord && mqShouldRefetch('proposals')) {

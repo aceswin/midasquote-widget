@@ -4802,6 +4802,7 @@
         <div class="mq-header-actions">
           ${shop['Show showroom'] !== 'Hide' && shop['Shop token'] ? `<a href="${showroomHref}" target="_blank" style="font-size:13px;font-weight:600;color:#fff;text-decoration:none;background:#0f2a52;border-radius:8px;padding:7px 14px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px;transition:opacity 0.15s;box-shadow:0 8px 24px rgba(0,0,0,0.30),0 2px 6px rgba(0,0,0,0.15)" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">🖼️ See our showroom</a>` : ''}
           <button id="mq-myprops-btn" onclick="mqOpenProposalsList()" style="position:relative;font-size:13px;font-weight:600;color:#fff;border:none;background:#0f2a52;border-radius:8px;padding:7px 14px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit;transition:opacity 0.15s;box-shadow:0 8px 24px rgba(0,0,0,0.30),0 2px 6px rgba(0,0,0,0.15)" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">📄 My Proposals &amp; Invoices</button>
+          <button id="mq-sched-btn" onclick="mqOpenSchedule()" style="position:relative;font-size:13px;font-weight:600;color:#fff;border:none;background:#0f2a52;border-radius:8px;padding:7px 14px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit">📅 Schedule<span id="mq-sched-badge" style="display:none;position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;align-items:center;justify-content:center;box-sizing:border-box">0</span></button>
           <button id="mq-pro-leads-btn" onclick="mqOpenLeadsList()" style="font-size:13px;font-weight:600;color:#fff;border:none;background:#0f2a52;border-radius:8px;padding:7px 14px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit;transition:opacity 0.15s;box-shadow:0 8px 24px rgba(0,0,0,0.30),0 2px 6px rgba(0,0,0,0.15)" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">📥 Customer quotes</button>
         </div>
       </div>
@@ -7810,8 +7811,11 @@
       const shown = t ? list.filter(r => ['Customer name', 'Customer email', 'Customer phone'].some(k => String(r.fields[k] || '').toLowerCase().includes(t))) : list;
       if (!list.length) { body.innerHTML = `<div style="text-align:center;padding:1.5rem;color:#6b7280;font-size:14px">No website quotes yet. When customers use the quote tool on your website, they'll show up here.</div>`; return; }
       if (!shown.length) { body.innerHTML = `<div style="text-align:center;padding:1.5rem;color:#6b7280;font-size:14px">Nobody matches "${mqRqEsc(term)}".</div>`; return; }
+      window._mqLeadsById = window._mqLeadsById || {};
       body.innerHTML = shown.map(r => {
         const f = r.fields, lo = f['Estimate low'], hi = f['Estimate high'];
+        window._mqLeadsById[r.id] = f;
+        const bookRow = `<div style="display:flex;justify-content:flex-end;margin:-6px 0 12px"><button type="button" onclick="mqSchedFromLead('${r.id}')" style="padding:5px 10px;border-radius:8px;border:1px solid #d1d5db;background:#fff;color:#111;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">📅 Book a measure</button></div>`;
         const est = lo ? (lo === hi || !hi ? mqLeadMoney(lo) : mqLeadMoney(lo) + ' – ' + mqLeadMoney(hi)) : '';
         const sent = f['Status'] === 'Proposal sent';
         const contact = [f['Customer phone'], f['Customer email']].filter(Boolean).map(mqRqEsc).join(' · ');
@@ -7821,9 +7825,9 @@
           </div>
           ${contact ? `<div style="font-size:12.5px;color:#6b7280;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${contact}</div>` : ''}
           <div style="font-size:13px;color:#374151;margin-top:4px">${mqRqEsc(mqLeadWhat(f))}${est ? ` · <strong>${est}</strong>` : ''}${sent ? ' · <span style="color:#7c3aed;font-weight:700">📄 Proposal sent</span>' : ''}</div>`;
-        return r.hasInputs
+        return (r.hasInputs
           ? `<button type="button" onclick="mqOpenLeadQuote('${r.id}')" style="display:block;width:100%;text-align:left;background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;margin-bottom:10px;cursor:pointer;font-family:inherit" onmouseover="this.style.borderColor='#0f2a52'" onmouseout="this.style.borderColor='#e5e7eb'">${inner}<div style="margin-top:8px;font-size:13px;font-weight:700;color:#0f2a52">📥 Open this quote →</div></button>`
-          : `<div style="border:1px dashed #e5e7eb;border-radius:10px;padding:12px 14px;margin-bottom:10px;opacity:0.7">${inner}<div style="margin-top:6px;font-size:12px;color:#9ca3af">Made before quotes were saved with leads, so it can't be opened here.</div></div>`;
+          : `<div style="border:1px dashed #e5e7eb;border-radius:10px;padding:12px 14px;margin-bottom:10px;opacity:0.7">${inner}<div style="margin-top:6px;font-size:12px;color:#9ca3af">Made before quotes were saved with leads, so it can't be opened here.</div></div>`) + bookRow;
       }).join('');
     };
     window.mqOpenLeadQuote = async function(id) {
@@ -13641,6 +13645,294 @@
     }
 
 
+    // ── 📅 Schedule (Dec 14, Jordan: "an appointments thing" with reminders
+    // that aren't texts). Appointments live in Airtable ("Appointments");
+    // the customer's confirmation email puts it in THEIR phone calendar
+    // (alerts the day before + 2 hours before); the shop adds a calendar
+    // link once so every booking shows in their own phone calendar.
+    const MQ_SCHED_DEF = { types: ['Measure', 'Consult', 'Install', 'Delivery', 'Service call'], team: [], dur: 60, msg: 'We look forward to seeing you! If anything changes, just reply to this email.' };
+    const MQ_SCHED_LENS = [[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hour'], [90, '1½ hours'], [120, '2 hours'], [180, '3 hours'], [240, '4 hours'], [360, '6 hours'], [480, 'All day (8 hrs)']];
+    window._mqAppts = window._mqAppts || null;
+    const mqSE = s => mqEscapeHtml(String(s == null ? '' : s));
+    function mqSchedCfg() { return Object.assign({}, MQ_SCHED_DEF, window._mqSchedCfg || {}); }
+    async function mqSchedCall(path, body) {
+      const res = await fetchWithRetry(`${CONFIG.PROXY_WORKER}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ shopToken, k: window.mqProKey ? window.mqProKey() : '' }, body || {})) });
+      const j = await res.json().catch(() => ({}));
+      if (j && j.error === 'pro-key') { if (window.mqProKeyForget) window.mqProKeyForget(); throw new Error('To keep your schedule private, this needs your private Pro link. Open MidasQuote Pro once from your dashboard (Leads & quotes → 📥 Open in Pro).'); }
+      if (j && j.error === 'not_set_up') throw new Error('Scheduling isn’t switched on yet. (MidasQuote needs one more setup step — please let support know.)');
+      if (!j || (!j.ok && j.error)) throw new Error((j && j.message) || 'Something went wrong — please try again.');
+      return j;
+    }
+    async function mqSchedLoadCfg() {
+      if (window._mqSchedCfg) return;
+      try {
+        const r = await fetchWithRetry(`${CONFIG.PROXY_WORKER}/proposal-templates?shop=${encodeURIComponent(shopToken)}`, {});
+        const all = ((await r.json()) || {}).templates || [];
+        const row = all.find(t => (t.fields || {})['Template name'] === 'MQSTUDIO:__sched');
+        window._mqSchedCfg = row ? JSON.parse(row.fields['Body'] || '{}') : {};
+      } catch (e) { window._mqSchedCfg = {}; }
+    }
+    async function mqSchedLoad() {
+      const j = await mqSchedCall('/appts');
+      window._mqAppts = j.appts || [];
+      mqSchedBadge();
+      return window._mqAppts;
+    }
+    // Red number on 📅 Schedule: appointments still to come today.
+    function mqSchedBadge() {
+      const b = document.getElementById('mq-sched-badge'); if (!b) return;
+      const now = Date.now(), end = new Date(); end.setHours(23, 59, 59, 999);
+      const n = (window._mqAppts || []).filter(a => a.status === 'booked' && new Date(a.end || a.start).getTime() >= now && new Date(a.start).getTime() <= end.getTime()).length;
+      b.textContent = n; b.style.display = n ? 'flex' : 'none';
+    }
+    window.mqSchedBadgeLoad = function () { mqSchedLoad().catch(() => {}); };
+    const mqSchedDayKey = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+    function mqSchedDayLabel(d) {
+      const k = mqSchedDayKey(d), t = new Date(), tm = new Date(Date.now() + 864e5);
+      if (k === mqSchedDayKey(t)) return 'Today';
+      if (k === mqSchedDayKey(tm)) return 'Tomorrow';
+      return new Date(d).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: new Date(d).getFullYear() !== t.getFullYear() ? 'numeric' : undefined });
+    }
+    const mqSchedTime = d => new Date(d).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    const mqSchedLen = m => (MQ_SCHED_LENS.find(x => x[0] === +m) || [0, (m >= 60 ? (m / 60) + ' hrs' : m + ' min')])[1];
+    function mqSchedModal() {
+      let m = document.getElementById('mq-sched-modal');
+      if (!m) { m = document.createElement('div'); m.id = 'mq-sched-modal'; document.body.appendChild(m); }
+      m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000025;display:flex;align-items:flex-start;justify-content:center;padding:1rem;overflow-y:auto';
+      m.onclick = e => { if (e.target === m) mqSchedClose(); };
+      return m;
+    }
+    window.mqSchedClose = function () { const m = document.getElementById('mq-sched-modal'); if (m) m.style.display = 'none'; };
+    const MQ_SCHED_CARD = "background:#fff;border-radius:16px;max-width:640px;width:100%;padding:1.25rem 1.25rem 1.5rem;box-shadow:0 24px 60px rgba(0,0,0,0.3);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;margin:auto 0";
+    window.mqOpenSchedule = async function (view) {
+      const m = mqSchedModal();
+      window._mqSchedView = view || window._mqSchedView || 'upcoming';
+      m.innerHTML = `<div style="${MQ_SCHED_CARD}"><div style="padding:2rem;text-align:center;color:#6b7280">Loading your schedule…</div></div>`;
+      try { await Promise.all([mqSchedLoadCfg(), mqSchedLoad()]); mqSchedRender(); }
+      catch (e) { m.innerHTML = `<div style="${MQ_SCHED_CARD}"><div style="display:flex;justify-content:space-between"><div style="font-size:18px;font-weight:800">📅 Schedule</div><button onclick="mqSchedClose()" style="background:none;border:none;font-size:24px;color:#9ca3af;cursor:pointer">&times;</button></div><div style="padding:1.25rem 0;color:#b91c1c;font-size:14px;line-height:1.5">⚠️ ${mqSE(e.message)}</div></div>`; }
+    };
+    function mqSchedRender() {
+      const m = mqSchedModal(), view = window._mqSchedView, now = Date.now();
+      const all = (window._mqAppts || []).slice();
+      const list = view === 'past'
+        ? all.filter(a => new Date(a.end || a.start).getTime() < now).reverse()
+        : all.filter(a => new Date(a.end || a.start).getTime() >= now - 3600e3 && a.status !== 'cancelled');
+      const tab = (k, lbl) => `<button onclick="window._mqSchedView='${k}';mqSchedRender()" style="padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;border:1px solid ${view === k ? '#111' : '#e5e7eb'};background:${view === k ? '#111' : '#fff'};color:${view === k ? '#fff' : '#374151'}">${lbl}</button>`;
+      let html = '', last = '';
+      list.forEach(a => {
+        const day = mqSchedDayKey(a.start);
+        if (day !== last) { html += `<div style="font-size:12.5px;font-weight:800;color:${mqSchedDayLabel(a.start) === 'Today' ? '#b45309' : '#6b7280'};text-transform:uppercase;letter-spacing:.05em;margin:16px 0 6px">${mqSE(mqSchedDayLabel(a.start))}</div>`; last = day; }
+        html += mqSchedCardHtml(a);
+      });
+      if (!list.length) html = `<div style="text-align:center;padding:2rem 1rem;color:#6b7280;font-size:14px;line-height:1.6">${view === 'past' ? 'Nothing here yet.' : 'Nothing booked yet.<br/>Tap <strong>＋ Book</strong> to add a measure, consult or install.'}</div>`;
+      m.innerHTML = `<div style="${MQ_SCHED_CARD}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:19px;font-weight:800;color:#111">📅 Schedule</div>
+          <div style="display:flex;gap:8px;align-items:center"><button onclick="mqSchedForm()" style="padding:8px 14px;border:none;border-radius:9px;background:#111;color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit">＋ Book</button>
+          <button onclick="mqSchedClose()" style="background:none;border:none;font-size:24px;color:#9ca3af;cursor:pointer;line-height:1">&times;</button></div></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;align-items:center">${tab('upcoming', 'Coming up')}${tab('past', 'Past')}
+          <button onclick="mqSchedCalHelp()" style="margin-left:auto;background:none;border:none;color:#2563eb;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">🔔 Get reminders on your phone</button></div>
+        <div id="mq-sched-cal" style="display:none"></div>
+        <div>${html}</div></div>`;
+    }
+    function mqSchedCardHtml(a) {
+      const c = a.cust || {}, done = a.status === 'done', cx = a.status === 'cancelled';
+      const chip = (t, bg, fg) => `<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${fg}">${t}</span>`;
+      const maps = c.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}` : '';
+      const btn = (t, on, title) => `<button onclick="event.stopPropagation();${on}" title="${title || ''}" style="padding:5px 10px;border-radius:8px;border:1px solid #d1d5db;background:#fff;color:#111;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">${t}</button>`;
+      return `<div style="display:flex;gap:12px;border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-bottom:8px;${done || cx ? 'opacity:.6;' : ''}">
+        <div style="min-width:70px;text-align:center;border-right:1px solid #f1f2f4;padding-right:10px"><div style="font-size:15px;font-weight:800;color:#111">${mqSE(mqSchedTime(a.start))}</div><div style="font-size:11.5px;color:#6b7280">${mqSE(mqSchedLen(a.dur))}</div></div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${chip(mqSE(a.type), '#eef2ff', '#3730a3')}<strong style="font-size:15px;color:#111${cx ? ';text-decoration:line-through' : ''}">${mqSE(c.name || 'Customer')}</strong>${done ? chip('✓ Done', '#dcfce7', '#166534') : ''}${cx ? chip('Cancelled', '#fee2e2', '#991b1b') : ''}${a.emailed && !cx ? chip('✉️ Customer has it', '#e0f2fe', '#075985') : ''}</div>
+          ${c.address ? `<div style="font-size:13px;margin-top:4px"><a href="${maps}" target="_blank" style="color:#374151;text-decoration:none">📍 ${mqSE(c.address)}</a></div>` : ''}
+          ${c.phone ? `<div style="font-size:13px;margin-top:2px"><a href="tel:${mqSE(String(c.phone).replace(/[^0-9+]/g, ''))}" style="color:#2563eb;text-decoration:none">📞 ${mqSE(c.phone)}</a></div>` : ''}
+          ${(a.who || []).length ? `<div style="font-size:13px;color:#374151;margin-top:2px">👷 ${mqSE(a.who.join(', '))}</div>` : ''}
+          ${a.notes ? `<div style="font-size:12.5px;color:#6b7280;margin-top:4px;white-space:pre-wrap">${mqSE(a.notes)}</div>` : ''}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+            ${btn('✏️ Edit', `mqSchedForm('${a.id}')`)}
+            ${cx ? '' : btn('📅 Add to my calendar', `mqSchedAddMine('${a.id}')`, 'Puts this one in your phone or computer calendar with reminders')}
+            ${cx ? '' : btn(done ? '↺ Not done' : '✓ Done', `mqSchedStatus('${a.id}','${done ? 'booked' : 'done'}')`)}
+            ${btn(cx ? '🗑 Delete' : '✕ Cancel', cx ? `mqSchedDelete('${a.id}')` : `mqSchedCancel('${a.id}')`)}
+          </div>
+        </div></div>`;
+    }
+    // ── the booking form ──
+    // pre: { cust, type, link, notes } from a proposal or a customer quote
+    window.mqSchedForm = async function (id, pre) {
+      const m = mqSchedModal();
+      await mqSchedLoadCfg();
+      if (!window._mqAppts) { try { await mqSchedLoad(); } catch (e) {} }
+      const cfg = mqSchedCfg();
+      const a = id ? (window._mqAppts || []).find(x => x.id === id) : null;
+      const p = pre || {};
+      const c = (a && a.cust) || p.cust || {};
+      const st = a ? new Date(a.start) : (() => { const d = new Date(Date.now() + 864e5); d.setHours(9, 0, 0, 0); return d; })();
+      const ds = mqSchedDayKey(st), ts = String(st.getHours()).padStart(2, '0') + ':' + String(st.getMinutes()).padStart(2, '0');
+      const type = (a && a.type) || p.type || cfg.types[0] || 'Measure';
+      const dur = (a && a.dur) || +cfg.dur || 60;
+      const who = (a && a.who) || [];
+      window._mqSchedEdit = { id: id || null, link: (a && a.link) || p.link || null, who: who.slice(), type, wasEmailed: !!(a && a.emailed), orig: a ? { start: a.start, dur: a.dur, addr: c.address } : null };
+      const lab = 'font-size:12px;font-weight:700;color:#374151;display:block;margin:12px 0 4px';
+      const inp = 'width:100%;padding:9px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;box-sizing:border-box;font-family:inherit';
+      const typeChips = Array.from(new Set(cfg.types.concat(type ? [type] : []))).map(t => `<button type="button" data-t="${mqSE(t)}" onclick="mqSchedPickType(this.dataset.t)" style="padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;border:1px solid ${t === type ? '#111' : '#e5e7eb'};background:${t === type ? '#111' : '#fff'};color:${t === type ? '#fff' : '#374151'}">${mqSE(t)}</button>`).join('');
+      const team = Array.from(new Set((cfg.team || []).concat(who)));
+      m.innerHTML = `<div style="${MQ_SCHED_CARD}">
+        <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:18px;font-weight:800;color:#111">${a ? '✏️ Change appointment' : '📅 Book an appointment'}</div><button onclick="mqOpenSchedule()" style="background:none;border:none;font-size:13px;color:#2563eb;font-weight:700;cursor:pointer;font-family:inherit">← Back</button></div>
+        <label style="${lab}">What is it?</label><div id="mq-sf-types" style="display:flex;gap:6px;flex-wrap:wrap">${typeChips}<input id="mq-sf-type-other" type="text" placeholder="Something else…" value="" oninput="if(this.value.trim())mqSchedPickType(this.value.trim(),true)" style="padding:6px 10px;border:1px dashed #d1d5db;border-radius:999px;font-size:13px;width:140px;font-family:inherit"/></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px">
+          <div><label style="${lab}">Date</label><input id="mq-sf-date" type="date" value="${ds}" style="${inp}"/></div>
+          <div><label style="${lab}">Start time</label><input id="mq-sf-time" type="time" value="${ts}" step="900" style="${inp}"/></div>
+          <div><label style="${lab}">How long</label><select id="mq-sf-dur" style="${inp}">${MQ_SCHED_LENS.map(([v, t]) => `<option value="${v}" ${+dur === v ? 'selected' : ''}>${t}</option>`).join('')}${MQ_SCHED_LENS.some(x => x[0] === +dur) ? '' : `<option value="${dur}" selected>${mqSchedLen(dur)}</option>`}</select></div>
+        </div>
+        <label style="${lab}">Customer name</label><input id="mq-sf-name" type="text" value="${mqSE(c.name || '')}" placeholder="e.g. Jane Smith" style="${inp}"/>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 12px">
+          <div><label style="${lab}">Phone</label><input id="mq-sf-phone" type="tel" value="${mqSE(c.phone || '')}" style="${inp}"/></div>
+          <div><label style="${lab}">Email <span style="font-weight:400;color:#9ca3af">(for their confirmation)</span></label><input id="mq-sf-email" type="email" value="${mqSE(c.email || '')}" oninput="mqSchedMailLabel()" style="${inp}"/></div>
+        </div>
+        <label style="${lab}">Address</label><input id="mq-sf-addr" type="text" value="${mqSE(c.address || '')}" placeholder="Where you’re going" style="${inp}"/>
+        <label style="${lab}">Who’s going</label><div id="mq-sf-who" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${mqSchedWhoChips(team)}<input id="mq-sf-who-add" type="text" placeholder="＋ Add a name" onkeydown="if(event.key==='Enter'){event.preventDefault();mqSchedAddWho(this.value);this.value=''}" onblur="if(this.value.trim()){mqSchedAddWho(this.value);this.value=''}" style="padding:6px 10px;border:1px dashed #d1d5db;border-radius:999px;font-size:13px;width:130px;font-family:inherit"/></div>
+        <label style="${lab}">Notes for your team <span style="font-weight:400;color:#9ca3af">(the customer doesn’t see these)</span></label><textarea id="mq-sf-notes" rows="2" style="${inp};resize:vertical" placeholder="e.g. Gate code, bring samples">${mqSE((a && a.notes) || p.notes || '')}</textarea>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-top:14px;cursor:pointer"><input id="mq-sf-mail" type="checkbox" ${(!a || a.emailed) && c.email ? 'checked' : ''} onchange="window._mqSchedEdit.mailOff=!this.checked;mqSchedMailLabel()" style="width:17px;height:17px"/> <span id="mq-sf-mail-lbl"></span></label>
+        <div id="mq-sf-note-wrap"><label style="${lab}">Message for the customer</label><textarea id="mq-sf-cnote" rows="2" style="${inp};resize:vertical">${mqSE((a && a.custNote != null) ? a.custNote : cfg.msg)}</textarea></div>
+        <div id="mq-sf-st" style="min-height:20px;font-size:13px;margin-top:10px"></div>
+        <div style="display:flex;gap:8px;margin-top:6px"><button onclick="mqOpenSchedule()" style="flex:1;padding:11px;border:1px solid #d1d5db;background:#fff;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">Cancel</button>
+        <button id="mq-sf-save" onclick="mqSchedSave()" style="flex:2;padding:11px;border:none;background:#111;color:#fff;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">${a ? 'Save changes' : '📅 Book it'}</button></div>
+      </div>`;
+      mqSchedMailLabel();
+      m.scrollTop = 0;
+      // a red "fix this" message goes away as soon as they type
+      m.firstElementChild.addEventListener('input', () => { const st = document.getElementById('mq-sf-st'); if (st && /⚠️/.test(st.textContent)) st.textContent = ''; });
+    };
+    function mqSchedWhoChips(team) {
+      const sel = (window._mqSchedEdit || {}).who || [];
+      return team.map(n => `<button type="button" data-n="${mqSE(n)}" onclick="mqSchedToggleWho(this.dataset.n)" style="padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;border:1px solid ${sel.includes(n) ? '#111' : '#e5e7eb'};background:${sel.includes(n) ? '#111' : '#fff'};color:${sel.includes(n) ? '#fff' : '#374151'}">${sel.includes(n) ? '✓ ' : ''}${mqSE(n)}</button>`).join('');
+    }
+    function mqSchedRedrawWho() {
+      const box = document.getElementById('mq-sf-who'); if (!box) return;
+      const keep = document.getElementById('mq-sf-who-add');
+      const team = Array.from(new Set((mqSchedCfg().team || []).concat(window._mqSchedEdit.who)));
+      box.innerHTML = mqSchedWhoChips(team); box.appendChild(keep);
+    }
+    window.mqSchedToggleWho = function (n) { const w = window._mqSchedEdit.who; const i = w.indexOf(n); if (i >= 0) w.splice(i, 1); else w.push(n); mqSchedRedrawWho(); };
+    window.mqSchedAddWho = function (n) { n = String(n || '').trim().slice(0, 40); if (!n) return; if (!window._mqSchedEdit.who.includes(n)) window._mqSchedEdit.who.push(n); mqSchedRedrawWho(); };
+    window.mqSchedPickType = function (t, typed) {
+      window._mqSchedEdit.type = t;
+      document.querySelectorAll('#mq-sf-types button').forEach(b => { const on = b.dataset.t === t; b.style.background = on ? '#111' : '#fff'; b.style.color = on ? '#fff' : '#374151'; b.style.borderColor = on ? '#111' : '#e5e7eb'; });
+      if (!typed) { const o = document.getElementById('mq-sf-type-other'); if (o) o.value = ''; }
+    };
+    window.mqSchedMailLabel = function () {
+      const e = (document.getElementById('mq-sf-email') || {}).value || '', cb = document.getElementById('mq-sf-mail'), lbl = document.getElementById('mq-sf-mail-lbl');
+      if (!cb || !lbl) return;
+      const ok = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e.trim());
+      const ed = window._mqSchedEdit || {};
+      // a NEW booking ticks it as soon as a real email is typed (unless they untick it)
+      if (ok && cb.disabled && !ed.id && !ed.mailOff) cb.checked = true;
+      cb.disabled = !ok; if (!ok) cb.checked = false;
+      lbl.innerHTML = !ok ? '<span style="color:#9ca3af">Add their email to send them a confirmation with “Add to my calendar”</span>'
+        : ed.id ? (ed.wasEmailed ? 'Email them the changes <span style="color:#6b7280">(their calendar updates)</span>' : 'Email them a confirmation with “Add to my calendar”')
+        : 'Email them a confirmation with “Add to my calendar” <span style="color:#6b7280">(their phone reminds them)</span>';
+      const w = document.getElementById('mq-sf-note-wrap'); if (w) w.style.display = cb.checked ? '' : 'none';
+    };
+    window.mqSchedSave = async function () {
+      const ed = window._mqSchedEdit || {}, g = id => (document.getElementById(id) || {}).value || '';
+      const st = document.getElementById('mq-sf-st'), btn = document.getElementById('mq-sf-save');
+      const say = (t, c) => { st.textContent = t; st.style.color = c || '#374151'; };
+      const date = g('mq-sf-date'), time = g('mq-sf-time') || '09:00';
+      if (!date) { say('⚠️ Pick a date.', '#b91c1c'); return; }
+      const name = g('mq-sf-name').trim();
+      if (!name) { say('⚠️ Type the customer’s name.', '#b91c1c'); document.getElementById('mq-sf-name').focus(); return; }
+      const start = new Date(`${date}T${time}`);
+      if (isNaN(start)) { say('⚠️ That date or time doesn’t look right.', '#b91c1c'); return; }
+      const old = ed.id ? (window._mqAppts || []).find(x => x.id === ed.id) : null;
+      const appt = {
+        id: ed.id || undefined, type: (ed.type || 'Appointment').trim(), start: start.toISOString(), dur: +g('mq-sf-dur') || 60,
+        cust: { name, phone: g('mq-sf-phone').trim(), email: g('mq-sf-email').trim(), address: g('mq-sf-addr').trim() },
+        who: ed.who || [], notes: g('mq-sf-notes'), custNote: g('mq-sf-cnote'), status: old ? old.status : 'booked', link: ed.link || null,
+        tz: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })(),
+      };
+      const mail = (document.getElementById('mq-sf-mail') || {}).checked;
+      const changed = !old || old.start !== appt.start || +old.dur !== +appt.dur || (old.cust || {}).address !== appt.cust.address || old.type !== appt.type;
+      const notify = mail ? (!old ? 'confirm' : (old.emailed ? (changed ? 'update' : '') : 'confirm')) : '';
+      btn.disabled = true; btn.style.opacity = '.6'; say(notify ? 'Saving and emailing…' : 'Saving…');
+      try {
+        const j = await mqSchedCall('/appt-save', { appt, notify });
+        const list = window._mqAppts || (window._mqAppts = []);
+        const i = list.findIndex(x => x.id === j.appt.id); if (i >= 0) list[i] = j.appt; else list.push(j.appt);
+        list.sort((x, y) => String(x.start).localeCompare(String(y.start)));
+        mqSchedBadge();
+        const warn = j.mailErr === 'send_failed' ? ' (the email didn’t send — try again from ✏️ Edit)' : j.mailErr === 'too_many' ? ' (too many emails just now — try again later)' : '';
+        window._mqSchedView = 'upcoming'; mqSchedRender();
+        mqSchedToast(`✓ ${old ? 'Saved' : 'Booked'}${j.mailed ? ' and emailed to ' + appt.cust.email : ''}${warn}`);
+      } catch (e) { say('⚠️ ' + e.message, '#b91c1c'); btn.disabled = false; btn.style.opacity = ''; }
+    };
+    function mqSchedToast(t) {
+      const m = document.getElementById('mq-sched-modal'); if (!m) return;
+      const card = m.firstElementChild; if (!card) return;
+      const d = document.createElement('div');
+      d.style.cssText = 'background:#dcfce7;color:#166534;border-radius:10px;padding:10px 12px;font-size:13.5px;font-weight:700;margin-top:10px';
+      d.textContent = t;
+      card.insertBefore(d, card.children[1] || null);
+      setTimeout(() => d.remove(), 5000);
+    }
+    window.mqSchedStatus = async function (id, status) {
+      const a = (window._mqAppts || []).find(x => x.id === id); if (!a) return;
+      try { const j = await mqSchedCall('/appt-save', { appt: Object.assign({}, a, { status }), notify: '' }); Object.assign(a, j.appt); mqSchedBadge(); mqSchedRender(); }
+      catch (e) { alert(e.message); }
+    };
+    window.mqSchedCancel = async function (id) {
+      const a = (window._mqAppts || []).find(x => x.id === id); if (!a) return;
+      const c = a.cust || {};
+      if (!confirm(`Cancel the ${a.type.toLowerCase()} with ${c.name || 'this customer'}?`)) return;
+      const tell = a.emailed && c.email ? confirm(`Email ${c.name || 'them'} that it’s cancelled? (It comes off their calendar too.)\n\nOK = email them · Cancel = don’t email`) : false;
+      try { const j = await mqSchedCall('/appt-save', { appt: Object.assign({}, a, { status: 'cancelled' }), notify: tell ? 'cancel' : '' }); Object.assign(a, j.appt); mqSchedBadge(); mqSchedRender(); mqSchedToast('Cancelled' + (j.mailed ? ' and emailed ' + c.email : '') + '.'); }
+      catch (e) { alert(e.message); }
+    };
+    window.mqSchedDelete = async function (id) {
+      if (!confirm('Delete this appointment for good?')) return;
+      try { await mqSchedCall('/appt-delete', { id }); window._mqAppts = (window._mqAppts || []).filter(x => x.id !== id); mqSchedBadge(); mqSchedRender(); }
+      catch (e) { alert(e.message); }
+    };
+    async function mqSchedCalKey() {
+      const k = window.mqProKey ? window.mqProKey() : '';
+      if (!k || !(window.crypto && crypto.subtle)) return '';
+      const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k + ':cal'));
+      return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
+    }
+    // One appointment into this phone/computer's calendar (with reminders).
+    window.mqSchedAddMine = async function (id) {
+      const ck = await mqSchedCalKey();
+      if (!ck) { alert('Open MidasQuote Pro once from your dashboard (Leads & quotes → 📥 Open in Pro), then try again.'); return; }
+      window.open(`${CONFIG.PROXY_WORKER}/appt-ics?s=${encodeURIComponent(shopToken)}&k=${ck}&id=${encodeURIComponent(id)}`, '_blank');
+    };
+    // The whole schedule in their phone calendar: subscribe once.
+    window.mqSchedCalHelp = async function () {
+      const box = document.getElementById('mq-sched-cal'); if (!box) return;
+      if (box.style.display === 'block') { box.style.display = 'none'; return; }
+      const ck = await mqSchedCalKey();
+      if (!ck) { box.innerHTML = `<div style="font-size:13px;color:#b91c1c;margin-top:10px">Open MidasQuote Pro once from your dashboard (Leads & quotes → 📥 Open in Pro), then try again.</div>`; box.style.display = 'block'; return; }
+      const https = `${CONFIG.PROXY_WORKER}/cal?s=${encodeURIComponent(shopToken)}&k=${ck}`;
+      const webcal = https.replace(/^https:/, 'webcal:');
+      const gcal = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(webcal);
+      const b = (href, t) => `<a href="${href}" target="_blank" style="display:inline-block;padding:8px 12px;border-radius:9px;background:#111;color:#fff;font-size:13px;font-weight:700;text-decoration:none;margin:4px 6px 0 0">${t}</a>`;
+      box.innerHTML = `<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px;margin-top:12px;font-size:13px;color:#374151;line-height:1.55">
+        <strong>Every booking, in your own phone calendar.</strong> Do this once on each phone — new bookings then show up by themselves, with your phone’s normal reminders. No texts, nothing to install.<br/>
+        ${b(webcal, ' iPhone / Mac')}${b(gcal, 'Google Calendar')}
+        <div style="margin-top:8px">Outlook or something else? Copy this link and add it as a <em>calendar from the internet</em>:</div>
+        <input readonly value="${mqSE(https)}" onclick="this.select()" style="width:100%;margin-top:4px;padding:7px 8px;border:1px solid #d1d5db;border-radius:8px;font-size:12px;font-family:monospace;box-sizing:border-box"/>
+        <div style="margin-top:8px;color:#6b7280;font-size:12px">Google can take a few hours to show a new booking (iPhone is quicker). For something booked today, tap <strong>📅 Add to my calendar</strong> on it. Keep this link private — anyone with it can see your schedule.</div></div>`;
+      box.style.display = 'block';
+    };
+    // 📅 Book from a proposal / invoice
+    window.mqSchedFromDoc = function (id) {
+      const p = (window._mqSavedProposals || []).find(x => x.id === id); if (!p) return;
+      const f = p.fields || {}, m = mqPropMeta(p);
+      const signed = m.accepted && m.accepted.name;
+      window.mqSchedForm(null, { cust: { name: f['Customer name'] || '', phone: f['Customer phone'] || '', email: m.email || '', address: f['Customer address'] || '' }, type: mqInvOf(p) || signed ? 'Install' : 'Measure', link: { kind: 'proposal', id: p.id }, notes: f['Job name'] ? 'Job: ' + f['Job name'] : '' });
+    };
+    // 📅 Book from a website customer quote
+    window.mqSchedFromLead = function (id) {
+      const f = (window._mqLeadsById || {})[id]; if (!f) return;
+      window.mqSchedForm(null, { cust: { name: f['Customer name'] || '', phone: f['Customer phone'] || '', email: f['Customer email'] || '', address: f['Customer address'] || '' }, type: 'Measure', link: { kind: 'lead', id } });
+    };
     // ── Accept & sign online (Dec 13) ──
     function mqAcceptOf(p) { const m = mqPropMeta(p); return (!mqInvOf(p) && m.accepted && m.accepted.name) ? m.accepted : null; }
     function mqAcceptBlockHtml(a) {
@@ -13680,7 +13972,8 @@
     function mqDocEmailBtn(p) {
       const m = mqPropMeta(p);
       const vo = m.vk ? `<button onclick="event.stopPropagation();mqDocViewOnline('${p.id}')" title="See what your customer sees" style="margin:8px 0 0 6px;padding:5px 10px;border-radius:8px;border:1px solid #d1d5db;background:#fff;color:#111;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">👁 View online</button>` : '';
-      return vo + `<button onclick="event.stopPropagation();mqEmailDoc('${p.id}')" title="${m.emailedAt ? 'Email it again' : 'Email it to the customer'}" style="margin:8px 0 0 6px;padding:5px 10px;border-radius:8px;border:1px solid #d1d5db;background:#fff;color:#111;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">✉️ ${m.emailedAt ? 'Email again' : 'Email'}</button>`;
+      const bk = `<button onclick="event.stopPropagation();mqSchedFromDoc('${p.id}')" title="Book a measure, install or visit for this job" style="margin:8px 0 0 6px;padding:5px 10px;border-radius:8px;border:1px solid #d1d5db;background:#fff;color:#111;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">📅 Book</button>`;
+      return bk + vo + `<button onclick="event.stopPropagation();mqEmailDoc('${p.id}')" title="${m.emailedAt ? 'Email it again' : 'Email it to the customer'}" style="margin:8px 0 0 6px;padding:5px 10px;border-radius:8px;border:1px solid #d1d5db;background:#fff;color:#111;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">✉️ ${m.emailedAt ? 'Email again' : 'Email'}</button>`;
     }
     function mqEmailFill(t, p) {
       const f = p.fields || {}, inv = mqInvOf(p), shop = window._mqShopData || {};
@@ -13866,6 +14159,8 @@
 
   init();
   setTimeout(() => { if (window.mqInvBadgeLoad && document.getElementById('mq-myprops-btn')) window.mqInvBadgeLoad(); }, 2500);
+  // Dec 14: today's appointments count on 📅 Schedule (needs the private Pro link).
+  setTimeout(() => { if (window.mqSchedBadgeLoad && document.getElementById('mq-sched-btn') && window.mqProKey && window.mqProKey()) window.mqSchedBadgeLoad(); }, 3000);
   mqInitMobileFontFix();
   mqInitBottomBounceAutoOpen();
 
