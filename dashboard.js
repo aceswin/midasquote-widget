@@ -764,7 +764,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">🔔 Reminders for you and your team</div>
           <p style="margin:0 0 0.7rem">On this tab, tap <strong>iPhone / Mac</strong> or <strong>Google Calendar</strong> once on each phone. Every booking then shows up in that calendar by itself, with the phone’s normal reminders. No texts and nothing to install.</p>
-          <p style="margin:0">Google can take a few hours to show a new booking. For something booked today, tap <strong>📅 Add to my calendar</strong> on it in Pro. The red number on <strong>📅 Schedule</strong> in Pro shows what’s still to come today.</p>
+          <p style="margin:0">Google can take a few hours to show a new booking. For something booked today, tap <strong>Calendar</strong> on it in Pro. The number on <strong>📅 Schedule</strong> in Pro shows what’s still to come today.</p>
         </div>
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">⚙️ Booking settings</div>
@@ -776,8 +776,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       body: `
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">🧾 Invoices</div>
-          <p style="margin:0 0 0.7rem">In MidasQuote Pro, open <strong>My Proposals &amp; Invoices</strong> and click <strong>🧾 Make invoice</strong> on any proposal. Everything carries over: the customer, the description and every line. Change or add lines, enter what they’ve already paid (like the deposit), then click <strong>Create Invoice</strong>. You can also pick <strong>🧾 Invoice</strong> at the top when you make a new one straight from a quote.</p>
-          <p style="margin:0 0 0.7rem">Each invoice gets the next number by itself (INV-1001, INV-1002…). It opens as a page you can print or save as a PDF to send. In My Proposals &amp; Invoices it shows as <strong>Unpaid</strong>, <strong>Partly paid</strong> or <strong>Paid</strong>. Click <strong>✓ Mark paid</strong> when the money comes in.</p>
+          <p style="margin:0 0 0.7rem">In MidasQuote Pro, open <strong>Proposals &amp; invoices</strong> and click <strong>🧾 Make invoice</strong> on any proposal. Everything carries over: the customer, the description and every line. Change or add lines, enter what they’ve already paid (like the deposit), then click <strong>Create Invoice</strong>. You can also pick <strong>🧾 Invoice</strong> at the top when you make a new one straight from a quote.</p>
+          <p style="margin:0 0 0.7rem">Each invoice gets the next number by itself (INV-1001, INV-1002…). It opens as a page you can print or save as a PDF to send. In Proposals &amp; invoices it shows as <strong>Unpaid</strong>, <strong>Partly paid</strong> or <strong>Paid</strong>. Click <strong>✓ Mark paid</strong> when the money comes in.</p>
           <p style="margin:0 0 0.7rem">Set it up once at the top of this page: the number, when payment is due, how customers pay you (e-transfer, cheque…) and a note for the bottom. The logo, colours and tax % come from one of your proposal templates. The <strong>Live preview</strong> beside the settings shows how your invoices will look as you change them.</p>
           <p style="margin:0">Deleted or changed a line by mistake? Click <strong>↶ Undo</strong> under the line items to step back one change at a time, or <strong>⟲ Back to the start</strong> to put the lines back how they were when you opened the invoice.</p>
         </div>
@@ -802,12 +802,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         </div>
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">🔴 Reminders</div>
-          <p style="margin:0 0 0.7rem">The red number on <strong>My Proposals &amp; Invoices</strong> in MidasQuote Pro counts what still needs doing: proposals with <strong>No invoice yet</strong>, invoices <strong>Not sent yet</strong>, and invoices <strong>Sent but not paid</strong>. Making an invoice from a proposal moves it along by itself, and <strong>Paid</strong> clears it.</p>
+          <p style="margin:0 0 0.7rem">The gold number on <strong>Proposals &amp; invoices</strong> in MidasQuote Pro counts what still needs doing: proposals with <strong>No invoice yet</strong>, invoices <strong>Not sent yet</strong>, and invoices <strong>Sent but not paid</strong>. Making an invoice from a proposal moves it along by itself, and <strong>Paid</strong> clears it.</p>
           <p style="margin:0">Change any status by hand with the little box on each one, e.g. <strong>Invoiced elsewhere</strong> or <strong>Not going ahead</strong> for a proposal, or <strong>Partly paid</strong> for an invoice.</p>
         </div>
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">＋ From scratch</div>
-          <p style="margin:0">No quote needed: in <strong>My Proposals &amp; Invoices</strong> click <strong>＋ New proposal</strong> or <strong>＋ New invoice</strong>. On an invoice, <strong>Fill in from a proposal</strong> copies the customer, job, description and deposit in one click.</p>
+          <p style="margin:0">No quote needed: in <strong>Proposals &amp; invoices</strong> click <strong>＋ New proposal</strong> or <strong>＋ New invoice</strong>. On an invoice, <strong>Fill in from a proposal</strong> copies the customer, job, description and deposit in one click.</p>
         </div>
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">✍️ Saved descriptions</div>
@@ -5465,7 +5465,7 @@ ${W} .mqs2-fhead{position:static}
             <div id="mq-inv-msg"></div>
             <div class="mq-card" style="margin-top:0" data-mq-nodirty="1" data-mq-autosave="1">
               <div class="mq-card-title">🧾 Invoice settings</div>
-              <p style="font-size:13px;color:#6b7280;margin:0 0 4px;line-height:1.5">In MidasQuote Pro, turn any proposal into an invoice from <strong>My Proposals &amp; Invoices</strong>, or make one straight from a quote. Everything here saves by itself.</p>
+              <p style="font-size:13px;color:#6b7280;margin:0 0 4px;line-height:1.5">In MidasQuote Pro, turn any proposal into an invoice from <strong>Proposals &amp; invoices</strong>, or make one straight from a quote. Everything here saves by itself.</p>
               <div id="mq-inv-box"><div class="mq-loading">Loading...</div></div>
             </div>
             <div class="mq-card" style="margin-top:1.5rem" data-mq-nodirty="1" data-mq-autosave="1">
@@ -26899,7 +26899,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const googleBox = box(head(android ? '🤖 Google Calendar (this phone)' : '🟦 Google Calendar <span style="font-weight:600;color:#6b7280;font-size:13px">— Android phones &amp; Gmail</span>')
       + `<a class="mq-btn ${android ? 'mq-btn-primary' : ''}" href="${gcal}" target="_blank" rel="noopener" style="text-decoration:none">Add to Google Calendar</a>`
       + small(phone ? 'Tap <strong>Add</strong> on the Google page.' : 'This one <strong>works from this computer</strong>: click it, then click <strong>Add</strong> on the Google page. It shows up on every phone signed in to the same Google account.')
-      + small('New bookings can take a few hours to show in Google. For something booked today, tap <strong>📅 Add to my calendar</strong> on it in Pro.'));
+      + small('New bookings can take a few hours to show in Google. For something booked today, tap <strong>Calendar</strong> on it in Pro.'));
     const other = phone ? '' : `<div style="font-size:13px;color:#374151;margin-top:12px;line-height:1.6">Want it in this computer’s calendar instead?
         ${mac ? `<a href="${webcal}" style="color:#2563eb;font-weight:700">Add to Mac Calendar</a> · ` : ''}<a href="#" onclick="event.preventDefault();mqCopyText('${https}',this)" style="color:#2563eb;font-weight:700">Copy link for Outlook &amp; others</a>
         <span style="color:#6b7280">(in Outlook: Add calendar → From internet → paste)</span></div>`;

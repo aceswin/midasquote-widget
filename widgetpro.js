@@ -992,21 +992,7 @@
         #midasquote-widget{max-width:none;width:100%;margin:0;border-radius:0;box-shadow:none;overflow:visible;background:#f4f6f9;min-height:100vh}
 
         /* Slim navy app bar */
-        #mq-pro-topbar{display:flex;align-items:center;gap:14px;height:60px;padding:0 max(24px, calc((100% - 1320px) / 2 + 24px));background:linear-gradient(135deg,#0f2a52,#16345f);border-bottom:1px solid rgba(251,191,36,0.35);position:relative;z-index:2}
-        #mq-pro-topbar > #mq-pro-banner,#mq-pro-topbar > .mq-header{display:contents}
-        #mq-pro-banner > div:nth-of-type(1){order:1;font-size:14px!important;letter-spacing:0.12em!important;white-space:nowrap}
-        #mq-pro-banner > div:nth-of-type(2){display:none}
-        #mq-pro-topbar .mq-pro-divider{display:block;order:2;width:1px;height:26px;background:rgba(255,255,255,0.18);flex-shrink:0}
-        #mq-pro-topbar .mq-logo,#mq-pro-topbar .mq-logo-real{order:3;height:36px;width:auto;min-width:36px;max-width:140px;background:#fff;border-radius:8px;padding:3px 8px;box-shadow:none;display:flex;align-items:center;justify-content:center}
-        #mq-pro-topbar .mq-logo{width:36px;padding:0;color:#0f2a52}
-        #mq-pro-topbar .mq-logo-real img{max-height:30px;max-width:124px}
-        #mq-pro-topbar .mq-header > div[style*="flex:1"]{order:4;flex:1;min-width:0}
-        #mq-pro-topbar .mq-shop-name{color:#fff;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        #mq-pro-topbar .mq-shop-sub{color:#94a3b8;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        #mq-pro-topbar .mq-header-actions{order:5;display:flex;gap:8px}
-        #mq-pro-topbar .mq-header-actions > a,#mq-pro-topbar .mq-header-actions > button{background:rgba(255,255,255,0.06)!important;border:1px solid rgba(255,255,255,0.18)!important;box-shadow:none!important;color:#fff!important;font-size:12.5px!important;padding:7px 12px!important;border-radius:8px!important}
-        #mq-pro-topbar .mq-header-actions > a:hover,#mq-pro-topbar .mq-header-actions > button:hover{background:rgba(255,255,255,0.14)!important}
-        #mq-pro-topbar #mq-pro-refresh-btn{order:6;position:static!important;flex-shrink:0;width:34px!important;height:34px!important}
+        #mq-pro-topbar{display:block;position:relative;z-index:2}
 
         /* Centered workspace */
         #mq-pro-workspace{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start;max-width:1320px;margin:0 auto;padding:22px 24px 48px}
@@ -1053,6 +1039,88 @@
         #mq-pro-aside #mq-sticky-breakdown:empty{display:none!important}
         #mq-pro-aside #mq-sticky-ctas button{width:100%;padding:10px 12px;font-size:13px}
         #mq-pro-aside #mq-sticky-ctas button.mq-pri{background:#fbbf24!important;color:#0f2a52!important;border-color:transparent!important}
+      }
+
+      /* ── Dec 14 redesign: the navy bar + main areas (all screen sizes) ── */
+      #midasquote-widget .mq-header.mq-pro-hdr{display:flex;align-items:center;flex-wrap:nowrap;gap:14px;background:#0f2a52;border-bottom:0;padding:12px 18px;margin:0}
+      #midasquote-widget .mq-pro-hdr .mq-logo{width:38px;height:38px;border-radius:10px;background:#fff;color:#0f2a52;box-shadow:none;font-size:16px;font-weight:800}
+      #midasquote-widget .mq-pro-hdr .mq-logo span{color:#0f2a52}
+      #midasquote-widget .mq-pro-hdr .mq-logo-real{height:38px;max-width:130px;background:#fff;border-radius:10px;padding:3px 8px}
+      #midasquote-widget .mq-pro-hdr .mq-logo-real img{max-height:32px;max-width:114px}
+      #midasquote-widget .mq-pro-id{min-width:0;display:flex;flex-direction:column;gap:2px}
+      #midasquote-widget .mq-pro-hdr .mq-shop-name{color:#fff;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #midasquote-widget .mq-pro-tag{color:#c9a45c;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+      #midasquote-widget .mq-pro-nav{display:flex;gap:4px;flex:0 0 auto}
+      #midasquote-widget .mq-pro-nav-btn{position:relative;display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:rgba(255,255,255,.74);font:600 14px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
+      #midasquote-widget .mq-pro-nav-btn:hover{background:rgba(255,255,255,.08);color:#fff}
+      #midasquote-widget .mq-pro-nav-btn.on{background:rgba(255,255,255,.13);color:#fff}
+      #midasquote-widget .mq-pro-nav-btn .mq-nl-short{display:none}
+      #midasquote-widget .mq-pro-hdr .mq-header-actions{display:flex;gap:8px;flex:0 0 auto;margin:0;flex-wrap:nowrap}
+      #midasquote-widget .mq-pro-hbtn{display:flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 13px;border:1px solid rgba(255,255,255,.25);border-radius:10px;background:transparent;color:#fff;font:600 13.5px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background .15s}
+      #midasquote-widget .mq-pro-hbtn:hover{background:rgba(255,255,255,.1)}
+      #midasquote-widget .mq-pro-hbtn-sq{width:38px;padding:0}
+      /* Quote screen (Dec 14 redesign) */
+      #midasquote-widget .mq-tab-bar{background:#fff!important;border:1px solid #e5e7eb!important;border-radius:12px!important;padding:4px!important;gap:4px!important;margin:16px 18px 6px!important;box-shadow:none!important}
+      @media (min-width:1100px){#midasquote-widget #mq-pro-main > .mq-tab-bar{margin:0 0 8px!important}}
+      #midasquote-widget .mq-tab{border:0!important;box-shadow:none!important;background:transparent;border-radius:9px!important;min-height:42px;padding:8px 10px!important;justify-content:center!important;color:#4b5563;font-weight:600}
+      #midasquote-widget .mq-tab:hover{background:#f3f5f8}
+      #midasquote-widget .mq-tab.active{background:#0f2a52!important;color:#fff!important;box-shadow:none!important}
+      #midasquote-widget .mq-tab .mq-tab-icon,#midasquote-widget .mq-tab .mq-tab-sub{display:none!important}
+      #midasquote-widget .mq-tab .mq-tab-title{font-size:14px!important;font-weight:600!important}
+      #midasquote-widget .mq-tab-track{padding:0!important;margin:0!important;gap:4px!important}
+      #midasquote-widget .mq-sec{border:1px solid #e5e7eb;border-radius:16px}
+      #midasquote-widget .mq-sec.mq-step-current{box-shadow:0 0 0 2px #0f2a52,0 8px 24px rgba(15,42,82,.08)!important}
+      #midasquote-widget .mq-focal-box{background:#f8fafc!important;border:1px solid #e5e7eb!important;box-shadow:none!important;border-radius:14px!important}
+      #midasquote-widget .mq-room-card{border:1px solid #e5e7eb;border-radius:14px;box-shadow:none}
+      #midasquote-widget .mq-room-card.on{border:2px solid #0f2a52;background:#f4f7fb;box-shadow:none}
+      #midasquote-widget .mq-room-card-img{background:#f5f7fa!important;height:76px}
+      #midasquote-widget .mq-room-card-ph{width:44px;height:44px;border-radius:12px;background:#e8edf4!important;color:#0f2a52!important;box-shadow:none!important}
+      #midasquote-widget .mq-room-card.on .mq-room-card-ph{background:#0f2a52!important;color:#fff!important}
+      #midasquote-widget .mq-room-card-check{background:#0f2a52}
+      #midasquote-widget .mq-room-card-name{font-weight:600}
+      #midasquote-widget .mq-both-divider-label{background:#fff;color:#6b7280;font-size:12px}
+      #midasquote-widget .mq-step-badge{color:#fff}
+      #mq-sticky-bar{border-top:0!important;border-radius:16px 16px 0 0}
+      #mq-pro-aside #mq-sticky-bar{border-radius:16px!important;border:0!important}
+      #mq-home-screen-btn{background:#0f2a52!important;font-size:0!important;width:44px!important;height:44px!important}
+      #mq-pro-refresh-float{background:#0f2a52!important;border:0!important;color:#fff!important}
+      @media (max-width:600px){
+        #midasquote-widget .mq-tab-bar{margin:12px 12px 6px!important}
+        #midasquote-widget .mq-room-card-img{height:64px}
+      }
+      /* Popups (Dec 14 redesign): on phones they slide up from the bottom as a sheet. */
+      @media (max-width:640px){
+        #mq-sched-modal,#mq-proposals-list-modal,#mq-leads-list-modal,#mq-email-modal{align-items:flex-end!important;padding:40px 0 0!important}
+        #mq-sched-modal > div,#mq-proposals-list-modal > div,#mq-leads-list-modal > div,#mq-email-modal > div{max-width:100%!important;width:100%!important;margin:auto 0 0!important;border-radius:22px 22px 0 0!important;min-height:calc(100vh - 40px);min-height:calc(100dvh - 40px);padding-bottom:calc(1.5rem + env(safe-area-inset-bottom))!important;box-sizing:border-box}
+        #mq-sched-modal > div::before,#mq-proposals-list-modal > div::before,#mq-leads-list-modal > div::before,#mq-email-modal > div::before{content:'';display:block;width:40px;height:5px;border-radius:3px;background:#d1d5db;margin:-6px auto 12px}
+        #mq-sched-modal > div{background:#f5f6f8!important}
+      }
+      #mq-inv-badge,#mq-sched-badge{background:#c9a45c!important;color:#0f2a52!important;border:2px solid #0f2a52!important;box-shadow:none!important}
+      @media (min-width:1100px){
+        #midasquote-widget .mq-header.mq-pro-hdr{height:68px;padding:0 max(24px, calc((100% - 1320px) / 2 + 24px))}
+        #midasquote-widget .mq-pro-nav{margin:0 auto}
+        #midasquote-widget .mq-pro-id{flex:0 1 220px!important}
+        #midasquote-widget .mq-pro-hdr .mq-header-actions{min-width:0}
+      }
+      @media (min-width:1100px) and (max-width:1279px){
+        #midasquote-widget .mq-pro-hbtn-t{display:none}
+        #midasquote-widget .mq-pro-hbtn{width:38px;padding:0}
+        #midasquote-widget .mq-pro-nav-btn{padding:0 11px}
+      }
+      /* Phones and tablets: the four areas sit along the bottom, like an app. */
+      @media (max-width:1099px){
+        #midasquote-widget .mq-header.mq-pro-hdr{padding:12px 14px;gap:10px}
+        #midasquote-widget .mq-pro-hbtn-t{display:none}
+        #midasquote-widget .mq-pro-hbtn{width:42px;height:42px;padding:0!important;flex:0 0 auto!important}
+        #midasquote-widget .mq-pro-nav{position:fixed;left:0;right:0;bottom:0;z-index:999998;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:#fff;border-top:1px solid #e5e7eb;box-shadow:0 -4px 18px rgba(15,42,82,.07);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+        #midasquote-widget .mq-pro-nav-btn{flex-direction:column;justify-content:center;gap:4px;height:56px;padding:0 2px;border-radius:10px;color:#6b7280;font-size:11.5px}
+        #midasquote-widget .mq-pro-nav-btn:hover{background:#f5f6f8;color:#0f2a52}
+        #midasquote-widget .mq-pro-nav-btn.on{background:transparent;color:#0f2a52}
+        #midasquote-widget .mq-pro-nav-btn .mq-nl-long{display:none}
+        #midasquote-widget .mq-pro-nav-btn .mq-nl-short{display:inline}
+        #mq-inv-badge,#mq-sched-badge{top:3px!important;right:calc(50% - 24px)!important;border-color:#fff!important}
+        #mq-sticky-bar{bottom:calc(65px + env(safe-area-inset-bottom))}
+        #mq-home-screen-btn{bottom:calc(80px + env(safe-area-inset-bottom))!important}
       }
     `;
     document.head.appendChild(s);
@@ -2725,9 +2793,9 @@
     return `
       <div class="mq-sec">
         <p class="mq-sec-title">Project basics</p>
-        <div style="background:#F0E9DA;border:2px solid #0f2a52;border-radius:12px;padding:16px 18px">
+        <div class="mq-pro-basics" style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:14px;padding:16px 18px">
           <label style="display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:#0f2a52;margin-bottom:8px">
-            <span style="background:#0f2a52;color:#fbbf24;border-radius:50%;width:26px;height:26px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700">1</span>
+            <span style="background:#0f2a52;color:#fff;border-radius:50%;width:26px;height:26px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">1</span>
             ${data.shop['Project type title'] || 'Start here — choose your project type'}
           </label>
           <select id="mq-${prefix}-room" onfocus="window._mqPrevRoomId=window._mqPrevRoomId||{};window._mqPrevRoomId['${prefix}']=this.value" onchange="mqCommitCurrentConfig('${prefix}');mqTogVanityNote('${prefix}');mqTogDwOption('${prefix}');mqRefreshRoomVisibility('${prefix}');mqShowRoomDescription('${prefix}');mqRefreshMeasureGuide('${prefix}');mqRefreshAllPickerVisibility('${prefix}');mqOnProjectTypeChange('${prefix}')" style="font-size:15px;font-weight:600;padding:10px 12px">${mqRoomPh((roomTypes||[]).filter(r=>!r.hideFromPro && !r.forCountertops && !r.forQt))}${(roomTypes||[]).filter(r=>!r.hideFromPro && !r.forCountertops && !r.forQt).map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}</select><div class="mq-room-req" id="mq-${prefix}-room-req" style="display:none">Please choose your project type to continue.</div>${mqRoomCards(`${prefix}`, (roomTypes||[]).filter(r=>!r.hideFromPro && !r.forCountertops && !r.forQt))}
@@ -3996,6 +4064,28 @@
   // shown as picture cards instead of the dropdown, nothing picked until
   // the customer taps one. The <select> stays (hidden) and is still what
   // every price / step / save reads — a card just sets it.
+  // Dec 14 redesign: a simple drawing per project type when there's no photo.
+  function mqProRoomIcon(name) {
+    const n = String(name || '').toLowerCase();
+    const I = [
+      [/kitchen/, 'M3 21V9h18v12 M3 13h18 M8 9V5h8v4 M12 13v8'],
+      [/bath|vanit|powder|ensuite/, 'M4 12h16v3a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z M6 12V5a2 2 0 0 1 4 0'],
+      [/laundry|mud/, 'M5 3h14v18H5z M5 7h14 M12 15m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0'],
+      [/garage|shop|work/, 'M3 21V9l9-6 9 6v12 M7 21v-8h10v8 M7 16h10'],
+      [/commercial|office|business|retail/, 'M4 21V4h10v17 M14 9h6v12 M7 8h4 M7 12h4 M7 16h4'],
+      [/reface|refacing|door/, 'M4 4h16v16H4z M9 4v16 M13 9l3 3-3 3'],
+      [/paint/, 'M4 4h12v5H4z M16 6h3v6h-8v3 M10 15h2v6h-2z'],
+      [/stain|finish/, 'M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z'],
+      [/closet|wardrobe|pantry/, 'M5 3h14v18H5z M12 3v18 M9.5 11v2 M14.5 11v2'],
+      [/bar|wet|coffee/, 'M6 3h12l-1 6a5 5 0 0 1-10 0z M12 14v7 M8 21h8'],
+      [/entertain|media|tv|built/, 'M3 5h18v11H3z M8 20h8 M12 16v4'],
+      [/island/, 'M3 10h18v5H3z M5 15v5 M19 15v5'],
+      [/counter|quartz|granite|stone|top/, 'M3 9h18v3H3z M5 12v8 M19 12v8'],
+      [/other|custom|something/, 'M5 12h.01 M12 12h.01 M19 12h.01']
+    ];
+    for (const [re, d] of I) if (re.test(n)) return d;
+    return '';
+  }
   function mqRoomCards(prefix, list) {
     list = list || [];
     if (list.length < 2 || list.length > 9) return '';
@@ -4003,10 +4093,10 @@
     // No photo: the quote type's own icon on a soft brand-colour tile holds
     // the space (Jordan, Dec 2026), so every card keeps the same shape.
     const q = (typeof mqQtOfPrefix === 'function') ? mqQtOfPrefix(prefix) : null;
-    const ph = `<span class="mq-room-card-ph">${mqQtIconSvg(q && q.icon ? q.icon : 'grid', 34)}</span>`;
+    const phOf = r => { const d = mqProRoomIcon(r && r.name); return `<span class="mq-room-card-ph">${d ? `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>` : mqQtIconSvg(q && q.icon ? q.icon : 'grid', 26)}</span>`; };
     return `<div class="mq-room-cards mq-room-cards-${list.length}" id="mq-${prefix}-room-cards" role="radiogroup" aria-label="Project type">${list.map((r, i) => {
       const img = imgs[i];
-      return `<button type="button" class="mq-room-card" role="radio" aria-checked="false" data-rid="${mqCcAttr(r.id)}" onclick="mqRoomCardPick('${prefix}','${mqCcAttr(r.id)}')"><span class="mq-room-card-img">${img ? `<img src="${mqCcAttr(img)}" alt="" loading="lazy" onerror="this.remove()"/>` : ''}${ph}<span class="mq-room-card-check" aria-hidden="true">✓</span></span><span class="mq-room-card-name">${mqCcEsc(r.name)}</span></button>`;
+      return `<button type="button" class="mq-room-card" role="radio" aria-checked="false" data-rid="${mqCcAttr(r.id)}" onclick="mqRoomCardPick('${prefix}','${mqCcAttr(r.id)}')"><span class="mq-room-card-img">${img ? `<img src="${mqCcAttr(img)}" alt="" loading="lazy" onerror="this.remove()"/>` : ''}${phOf(r)}<span class="mq-room-card-check" aria-hidden="true">✓</span></span><span class="mq-room-card-name">${mqCcEsc(r.name)}</span></button>`;
     }).join('')}</div>`;
   }
   window.mqRoomCardPick = function(prefix, id) {
@@ -4787,26 +4877,29 @@
     const showroomOwnUrl = (showroomSettings.buttonTarget === 'own_page' && typeof showroomSettings.buttonUrl === 'string') ? showroomSettings.buttonUrl.trim() : '';
     const showroomHref = showroomOwnUrl || showroomPopupUrl;
 
+    // Dec 14 redesign (Jordan: "smoother and more professional"): one navy
+    // bar — shop + MidasQuote Pro, the four main areas, showroom, refresh.
+    // Below 1100px the four areas become a bar along the bottom of the
+    // screen (like a phone app). Same ids and onclicks as before.
+    const mqIc = (d, sz) => `<svg width="${sz || 20}" height="${sz || 20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
     return `
-      <div style="position:relative;background:linear-gradient(135deg,#0f2a52,#1e3a5f);padding:16px 20px;text-align:center">
-        <button type="button" id="mq-pro-refresh-btn" onclick="mqProRefresh()" title="Refresh — start a new quote" aria-label="Refresh and start a new quote" style="position:absolute;top:8px;right:8px;width:32px;height:32px;padding:0;border-radius:50%;border:1px solid rgba(251,191,36,0.6);background:rgba(255,255,255,0.08);color:#fbbf24;font-size:19px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;transition:background 0.15s" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.08)'">↻</button>
-        <div style="font-size:clamp(14px,4.4vw,19px);font-weight:800;letter-spacing:0.08em;color:#fbbf24;text-transform:uppercase">⚡ MidasQuote Pro ⚡</div>
-        <div style="font-size:12px;color:#cbd5e1;letter-spacing:0.04em;margin-top:2px">Real numbers. Every time.</div>
-      </div>
-      <div class="mq-header">
+      <div class="mq-header mq-pro-hdr">
         ${logoHTML}
-        <div style="flex:1">
+        <div class="mq-pro-id" style="flex:1">
           <div class="mq-shop-name">${shop['Shop name']||''}</div>
-          <div class="mq-shop-sub">${shop['City']||''} &nbsp;·&nbsp; ${shop['Phone']||''}</div>
+          <div class="mq-pro-tag">MidasQuote Pro</div>
         </div>
+        <nav class="mq-pro-nav" aria-label="MidasQuote Pro">
+          <button type="button" id="mq-pro-quote-btn" class="mq-pro-nav-btn on" onclick="mqProGoQuote()">${mqIc('M5 3h14v18H5z M8 7h8 M8 12h2 M12 12h2 M8 16h2 M12 16h2 M16 12v4')}<span>Quote</span></button>
+          <button type="button" id="mq-myprops-btn" class="mq-pro-nav-btn" onclick="mqOpenProposalsList()">${mqIc('M14 3H6v18h12V7z M14 3v4h4 M9 13h6 M9 17h6')}<span class="mq-nl-long">Proposals &amp; invoices</span><span class="mq-nl-short">Proposals</span></button>
+          <button type="button" id="mq-sched-btn" class="mq-pro-nav-btn" onclick="mqOpenSchedule()">${mqIc('M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4')}<span>Schedule</span><span id="mq-sched-badge" style="display:none;position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;align-items:center;justify-content:center;box-sizing:border-box">0</span></button>
+          <button type="button" id="mq-pro-leads-btn" class="mq-pro-nav-btn" onclick="mqOpenLeadsList()">${mqIc('M4 13l2-8h12l2 8v6H4z M4 13h5l1 2h4l1-2h5')}<span class="mq-nl-long">Customer quotes</span><span class="mq-nl-short">Customers</span></button>
+        </nav>
         <div class="mq-header-actions">
-          ${shop['Show showroom'] !== 'Hide' && shop['Shop token'] ? `<a href="${showroomHref}" target="_blank" style="font-size:13px;font-weight:600;color:#fff;text-decoration:none;background:#0f2a52;border-radius:8px;padding:7px 14px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px;transition:opacity 0.15s;box-shadow:0 8px 24px rgba(0,0,0,0.30),0 2px 6px rgba(0,0,0,0.15)" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">🖼️ See our showroom</a>` : ''}
-          <button id="mq-myprops-btn" onclick="mqOpenProposalsList()" style="position:relative;font-size:13px;font-weight:600;color:#fff;border:none;background:#0f2a52;border-radius:8px;padding:7px 14px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit;transition:opacity 0.15s;box-shadow:0 8px 24px rgba(0,0,0,0.30),0 2px 6px rgba(0,0,0,0.15)" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">📄 My Proposals &amp; Invoices</button>
-          <button id="mq-sched-btn" onclick="mqOpenSchedule()" style="position:relative;font-size:13px;font-weight:600;color:#fff;border:none;background:#0f2a52;border-radius:8px;padding:7px 14px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit">📅 Schedule<span id="mq-sched-badge" style="display:none;position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;align-items:center;justify-content:center;box-sizing:border-box">0</span></button>
-          <button id="mq-pro-leads-btn" onclick="mqOpenLeadsList()" style="font-size:13px;font-weight:600;color:#fff;border:none;background:#0f2a52;border-radius:8px;padding:7px 14px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit;transition:opacity 0.15s;box-shadow:0 8px 24px rgba(0,0,0,0.30),0 2px 6px rgba(0,0,0,0.15)" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">📥 Customer quotes</button>
+          ${shop['Show showroom'] !== 'Hide' && shop['Shop token'] ? `<a class="mq-pro-hbtn" href="${showroomHref}" target="_blank" title="See our showroom" aria-label="See our showroom">${mqIc('M3 9l9-6 9 6v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z M9 21v-7h6v7', 17)}<span class="mq-pro-hbtn-t">Showroom</span></a>` : ''}
+          <button type="button" id="mq-pro-refresh-btn" class="mq-pro-hbtn mq-pro-hbtn-sq" onclick="mqProRefresh()" title="Refresh — start a new quote" aria-label="Refresh and start a new quote">${mqIc('M21 12a9 9 0 1 1-3-6.7L21 8 M21 3v5h-5', 17)}</button>
         </div>
       </div>
-      <div class="mq-powered-by" style="margin-top:10px;padding-top:0;border-top:none;margin-bottom:6px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Powered by <a href="https://www.midasquote.com" target="_blank" rel="noopener">MidasQuote</a></div>
       <div class="mq-tab-bar">
         <button class="mq-tab active" onclick="mqSwitchTab('both',this)">
           <span class="mq-tab-icon">✨</span>
@@ -4852,7 +4945,7 @@
           <div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:6px;padding:10px 12px;margin-top:8px;font-size:13px;color:#92400e;line-height:1.5">🔧 <strong>Handles & knobs not included</strong> in this estimate unless listed as a specialty item above.</div>
           <div class="mq-travel-note">${mqTravelNote()}</div>
           <div class="mq-cta-row">
-            <button class="mq-pri" onclick="mqOpenProposalModal('c')">📄 Create proposal</button>
+            <button class="mq-pri" onclick="mqOpenProposalModal('c')">Create proposal</button>
           </div>
           <div class="mq-powered-by"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Powered by <a href="https://www.midasquote.com" target="_blank" rel="noopener">MidasQuote</a></div>
         </div>
@@ -4915,7 +5008,7 @@
           <div class="mq-disclaimer">⚠ Stone slabs vary by lot. Final pricing requires templating.</div>
           <div class="mq-travel-note">${mqTravelNote()}</div>
           <div class="mq-cta-row">
-            <button class="mq-pri" onclick="mqOpenProposalModal('ct')">📄 Create proposal</button>
+            <button class="mq-pri" onclick="mqOpenProposalModal('ct')">Create proposal</button>
           </div>
           <div class="mq-powered-by"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Powered by <a href="https://www.midasquote.com" target="_blank" rel="noopener">MidasQuote</a></div>
         </div>
@@ -4924,10 +5017,10 @@
       <!-- BOTH TAB -->
       <div class="mq-tab-content active" id="mq-tab-both">
         ${priceLegendHTML()}
-        <div class="mq-both-divider" id="mq-b-cabinet-divider"><div class="mq-both-divider-line"></div><div class="mq-both-divider-label">🪵 Cabinet details</div><div class="mq-both-divider-line"></div></div>
+        <div class="mq-both-divider" id="mq-b-cabinet-divider"><div class="mq-both-divider-line"></div><div class="mq-both-divider-label">Cabinet details</div><div class="mq-both-divider-line"></div></div>
         ${cabinetForm('b', specs, data)}
         <div id="mq-b-countertop-details-sec">
-        <div class="mq-both-divider"><div class="mq-both-divider-line"></div><div class="mq-both-divider-label">🪨 Countertop details</div><div class="mq-both-divider-line"></div></div>
+        <div class="mq-both-divider"><div class="mq-both-divider-line"></div><div class="mq-both-divider-label">Countertop details</div><div class="mq-both-divider-line"></div></div>
         <div class="mq-sec" id="mq-b-ct-options-sec" onclick="mqOpenIfClosed('b-ct-options')">
           ${collapsibleHeader('b-ct-options', 'Countertop options')}
           <div id="mq-b-ct-options-body" style="display:none">
@@ -5038,7 +5131,7 @@
           <div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:6px;padding:10px 12px;margin-top:8px;font-size:13px;color:#92400e;line-height:1.5">🔧 <strong>Handles & knobs not included</strong> in this estimate unless listed as a specialty item above.</div>
           <div class="mq-travel-note" style="margin-top:8px">${mqTravelNote()}</div>
           <div class="mq-cta-row">
-            <button class="mq-pri" onclick="mqOpenProposalModal('b')">📄 Create proposal</button>
+            <button class="mq-pri" onclick="mqOpenProposalModal('b')">Create proposal</button>
           </div>
           <div class="mq-powered-by"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Powered by <a href="https://www.midasquote.com" target="_blank" rel="noopener">MidasQuote</a></div>
         </div>
@@ -7462,7 +7555,7 @@
       // Only skip it when the row's already showing the exact number with
       // no range at all — nothing to add there.
       const realBadge = entry => entry.showRange
-        ? `<span style="font-size:11.5px;font-weight:700;color:#fbbf24;white-space:nowrap">💰 Real: ${mqMoney(entry.total)}</span>`
+        ? `<span style="font-size:11.5px;font-weight:700;color:#fbbf24;white-space:nowrap">Real: ${mqMoney(entry.total)}</span>`
         : '';
       const buildRows = (textColor, mutedColor) => allEntries.map(entry => {
         const priceText = entry.showRange ? fmtRange(entry.low, entry.high) : (mqMoney(entry.total));
@@ -7764,7 +7857,7 @@
       const modal = mqLeadsModal();
       modal.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:520px;width:100%;padding:1.5rem;max-height:85vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,0.3);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-          <div style="font-size:18px;font-weight:800;color:#111">📥 Customer quotes</div>
+          <div style="font-size:21px;font-weight:800;color:#111">Customer quotes</div>
           <button onclick="mqCloseLeadsList()" style="background:none;border:none;font-size:24px;color:#9ca3af;cursor:pointer;line-height:1">&times;</button>
         </div>
         <div style="font-size:13px;color:#6b7280;line-height:1.5;margin-bottom:12px">Quotes customers made on your website. Tap one to open it here, change anything, then make a proposal.</div>
@@ -10597,11 +10690,11 @@
               <div id="mq-sticky-label">Swap items to change your estimate in real time</div>
               <button id="mq-sticky-breakdown-toggle" onclick="mqToggleStickyBreakdown()" aria-label="Show price breakdown" style="display:none;align-items:center;justify-content:center;width:26px;height:26px;flex-shrink:0;background:rgba(255,255,255,0.08);border:1.5px solid rgba(255,255,255,0.5);border-radius:6px;color:#fff;font-size:16px;line-height:1;cursor:pointer;font-family:inherit;padding:0">▾</button>
             </div>
-            <div id="mq-sticky-price-wrap"><span id="mq-sticky-price">—</span> <span id="mq-sticky-real" style="display:none;font-size:12px;font-weight:700;color:#fbbf24;margin-left:8px;white-space:nowrap">💰 Real: <span id="mq-sticky-real-val">—</span></span></div>
+            <div id="mq-sticky-price-wrap"><span id="mq-sticky-price">—</span> <span id="mq-sticky-real" style="display:none;font-size:12px;font-weight:700;color:#fbbf24;margin-left:8px;white-space:nowrap">Real: <span id="mq-sticky-real-val">—</span></span></div>
           </div>
           <div id="mq-sticky-ctas">
-            <button class="mq-pri" id="mq-sticky-proposal-btn" onclick="mqProCreateProposalLive()">📄 Create proposal</button>
-            <button id="mq-sticky-email-link" onclick="mqEmailMyQuote()">📧 Email me a copy</button>
+            <button class="mq-pri" id="mq-sticky-proposal-btn" onclick="mqProCreateProposalLive()">Create proposal</button>
+            <button id="mq-sticky-email-link" onclick="mqEmailMyQuote()">Email me a copy</button>
           </div>
         </div>
         <div id="mq-sticky-breakdown" style="display:none;padding:0 16px 12px;font-size:12.5px;color:rgba(255,255,255,0.9)"></div>
@@ -10632,7 +10725,7 @@
       // re-created), and every wrapper is display:contents below 1100px, so
       // phones/tablets render exactly as before.
       const kids = Array.from(container.children);
-      const banner = kids.find(el => el.querySelector && el.querySelector('#mq-pro-refresh-btn'));
+      const banner = kids.find(el => el.querySelector && el.querySelector('#mq-pro-refresh-btn') && !(el.classList && el.classList.contains('mq-header')));
       const header = kids.find(el => el.classList && el.classList.contains('mq-header'));
       const topbar = document.createElement('div');
       topbar.id = 'mq-pro-topbar';
@@ -10698,6 +10791,13 @@
   // padding on an inner element in ways that aren't predictable from here,
   // but body is reliably the actual scrollable area almost everywhere.
   let _mqOrigBodyPaddingBottom = null;
+  // Height of the bottom bar (phones/tablets), 0 when it sits in the top bar.
+  function mqProNavH() {
+    const n = document.querySelector('#midasquote-widget .mq-pro-nav');
+    return n && getComputedStyle(n).position === 'fixed' ? n.offsetHeight : 0;
+  }
+  window.mqProNavH = mqProNavH;
+  window.mqProGoQuote = function () { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); } };
   function mqAdjustWidgetBottomPadding(afterApply) {
     requestAnimationFrame(() => {
       const bar = document.getElementById('mq-sticky-bar');
@@ -10706,10 +10806,11 @@
       }
       // In the desktop side panel the bar isn't covering anything at the
       // bottom of the page, so no extra padding is needed there.
+      const navH = mqProNavH();
       if (bar && bar.classList.contains('show') && !bar.closest('#mq-pro-aside')) {
-        document.body.style.paddingBottom = (bar.offsetHeight + 24) + 'px';
+        document.body.style.paddingBottom = (bar.offsetHeight + navH + 24) + 'px';
       } else {
-        document.body.style.paddingBottom = _mqOrigBodyPaddingBottom;
+        document.body.style.paddingBottom = navH ? (navH + 16) + 'px' : _mqOrigBodyPaddingBottom;
       }
       if (typeof afterApply === 'function') afterApply();
     });
@@ -10773,7 +10874,7 @@
     }
     if (linkEl) {
       linkEl.textContent = '✓ Sent!';
-      setTimeout(() => { linkEl.textContent = '📧 Email me a copy'; }, 2500);
+      setTimeout(() => { linkEl.textContent = 'Email me a copy'; }, 2500);
     }
   }
   // Jordan: "a refresh button at the very top right of the widget ... because
@@ -11534,7 +11635,8 @@
 
     const homeBtn = document.createElement('button');
     homeBtn.id = 'mq-home-screen-btn';
-    homeBtn.textContent = '📲';
+    homeBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2h10v20H7z M11 18h2"/></svg>';
+    homeBtn.setAttribute('aria-label', 'Add to Home Screen');
     homeBtn.title = 'Add to Home Screen';
     homeBtn.style.cssText = 'position:fixed;bottom:24px;left:24px;z-index:9997;width:48px;height:48px;border-radius:50%;border:none;background:#1a1a1a;color:#fff;font-size:20px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center';
     homeBtn.onclick = () => window.mqOpenHomeScreenModal();
@@ -11546,7 +11648,7 @@
     // pinned to the bottom of the screen.
     const fRef = document.createElement('button');
     fRef.id = 'mq-pro-refresh-float'; fRef.type = 'button';
-    fRef.textContent = '↻'; fRef.title = 'Refresh — start a new quote'; fRef.setAttribute('aria-label', 'Refresh and start a new quote');
+    fRef.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8 M21 3v5h-5"/></svg>'; fRef.title = 'Refresh — start a new quote'; fRef.setAttribute('aria-label', 'Refresh and start a new quote');
     fRef.style.cssText = 'position:fixed;right:24px;bottom:24px;z-index:9997;width:48px;height:48px;border-radius:50%;border:1.5px solid rgba(251,191,36,.7);background:#1a1a1a;color:#fbbf24;font-size:24px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.28);display:none;align-items:center;justify-content:center;font-family:inherit;padding:0 0 2px;transition:transform .15s,bottom .2s';
     fRef.onclick = () => window.mqProRefresh();
     fRef.onmouseover = () => { fRef.style.transform = 'scale(1.06)'; }; fRef.onmouseout = () => { fRef.style.transform = ''; };
@@ -11556,9 +11658,10 @@
       const tr = top && top.getBoundingClientRect();
       const topVisible = !!(tr && tr.width && tr.bottom > 0 && tr.top < window.innerHeight);
       fRef.style.display = topVisible ? 'none' : 'flex';
-      let b = 24;
+      const navH = window.mqProNavH ? window.mqProNavH() : 0;
+      let b = navH ? navH + 14 : 24;
       const st = document.getElementById('mq-sticky-bar');
-      if (st && st.offsetParent !== null && getComputedStyle(st).position === 'fixed') { const r = st.getBoundingClientRect(); if (r.height && r.top < window.innerHeight && r.bottom >= window.innerHeight - 2) b = Math.round(window.innerHeight - r.top + 12); }
+      if (st && st.offsetParent !== null && getComputedStyle(st).position === 'fixed') { const r = st.getBoundingClientRect(); if (r.height && r.top < window.innerHeight && r.bottom >= window.innerHeight - navH - 2) b = Math.round(window.innerHeight - r.top + 12); }
       fRef.style.bottom = b + 'px';
     };
     window.addEventListener('scroll', fRefPlace, { passive: true, capture: true });
@@ -12041,7 +12144,7 @@
     window.mqPropListTab = function (t) { window._mqPropListTab = t; const s = document.getElementById('mq-proposals-search'); mqRenderProposalsListBody(s ? s.value : ''); };
     function mqInvOf(p) { try { const o = JSON.parse((p.fields || {})['Invoice data'] || ''); return o && o.number ? o : null; } catch (e) { return null; } }
     window.mqInvOf = mqInvOf;
-    // Dec 13 (Jordan): a red badge on "My Proposals & Invoices" while any
+    // Dec 13 (Jordan): a red badge on "Proposals & invoices" while any
     // invoice is still unpaid -- marking it paid makes it go away.
     function mqInvBadge() {
       const btn = document.getElementById('mq-myprops-btn'); if (!btn) return;
@@ -13383,7 +13486,7 @@
       try {
         if (window.opener && !window.opener.closed && window.opener.mqEmailDoc) { window.opener.mqEmailDoc(id); try { window.opener.focus(); } catch (e) {} window.close(); return; }
       } catch (e) {}
-      alert('Go back to MidasQuote Pro → My Proposals & Invoices and tap ✉️ Email on this one.');
+      alert('Go back to MidasQuote Pro → Proposals & invoices and tap ✉️ Email on this one.');
     }
     function mqBuildCopies() {
       const labels = [...document.querySelectorAll('.mq-copy-cb:checked')].map(c => c.value);
@@ -13504,16 +13607,16 @@
       }
       modal.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:520px;width:100%;padding:1.75rem;max-height:85vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,0.3);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem">
-          <div style="font-size:18px;font-weight:800;color:#111">📄 My Proposals &amp; Invoices</div>
+          <div style="font-size:21px;font-weight:800;color:#111">Proposals &amp; invoices</div>
           <button onclick="mqCloseProposalsList()" style="background:none;border:none;font-size:24px;color:#9ca3af;cursor:pointer;line-height:1">&times;</button>
         </div>
         <div style="display:flex;gap:8px;margin-bottom:10px">
           <button onclick="mqNewBlankDoc('proposal')" style="flex:1;padding:9px 10px;border:1px solid #d1d5db;background:#fff;border-radius:8px;font-size:13px;font-weight:700;color:#111;cursor:pointer;font-family:inherit">＋ New proposal</button>
           <button onclick="mqNewBlankDoc('invoice')" style="flex:1;padding:9px 10px;border:1px solid #16a34a;background:#f0fdf4;border-radius:8px;font-size:13px;font-weight:700;color:#166534;cursor:pointer;font-family:inherit">＋ New invoice</button>
         </div>
-        <div style="font-size:11.5px;color:#6b7280;margin:-4px 0 10px">Start from scratch, without a quote. Use 📋 Saved descriptions to fill it in fast.</div>
-        <input type="text" id="mq-proposals-search" oninput="mqRenderProposalsListBody(this.value)" placeholder="🔍 Search by customer, job, or description" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;margin-bottom:1rem;font-family:inherit"/>
-        <div id="mq-proposals-tabs" style="display:flex;gap:4px;background:#f3f4f6;border-radius:9px;padding:3px;margin-bottom:8px"></div>
+        <div style="font-size:11.5px;color:#6b7280;margin:-4px 0 10px">Start from scratch, without a quote. Use Saved descriptions to fill it in fast.</div>
+        <input type="text" id="mq-proposals-search" oninput="mqRenderProposalsListBody(this.value)" placeholder="Search by customer, job, or description" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;margin-bottom:1rem;font-family:inherit"/>
+        <div id="mq-proposals-tabs" style="display:flex;gap:4px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:4px;margin-bottom:10px"></div>
         <div style="font-size:11px;color:#9ca3af;margin-bottom:10px">Newest first</div>
         <div id="mq-proposals-list-body"><div style="text-align:center;padding:2rem;color:#6b7280">Loading...</div></div>
       </div>`;
@@ -13541,8 +13644,8 @@
       const nInv = all.filter(p => mqInvOf(p)).length;
       const tabsEl = document.getElementById('mq-proposals-tabs');
       if (tabsEl) {
-        const tb = (t, l) => `<button type="button" onclick="mqPropListTab('${t}')" style="flex:1;padding:7px 8px;border:none;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;background:${tab === t ? '#1a1a1a' : 'transparent'};color:${tab === t ? '#fff' : '#374151'}">${l}</button>`;
-        tabsEl.innerHTML = tb('all', 'All') + tb('proposals', '📄 Proposals') + tb('invoices', `🧾 Invoices${nInv ? ' (' + nInv + ')' : ''}`);
+        const tb = (t, l) => `<button type="button" onclick="mqPropListTab('${t}')" style="flex:1;height:36px;padding:0 8px;border:none;border-radius:9px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit;background:${tab === t ? '#0f2a52' : 'transparent'};color:${tab === t ? '#fff' : '#4b5563'}">${l}</button>`;
+        tabsEl.innerHTML = tb('all', 'All') + tb('proposals', 'Proposals') + tb('invoices', `Invoices${nInv ? ' (' + nInv + ')' : ''}`);
       }
       const list = all.filter(p => {
         const inv = mqInvOf(p);
@@ -13561,7 +13664,7 @@
         return;
       }
       if (!list.length) {
-        body.innerHTML = `<div style="text-align:center;padding:1.5rem;color:#6b7280;font-size:14px">${term ? `Nothing matches "${searchTerm.replace(/</g,'&lt;')}".` : tab === 'invoices' ? 'No invoices yet. Click <strong>🧾 Make invoice</strong> on a proposal, or pick 🧾 Invoice when you create one.' : 'No proposals here yet.'}</div>`;
+        body.innerHTML = `<div style="text-align:center;padding:1.5rem;color:#6b7280;font-size:14px">${term ? `Nothing matches "${searchTerm.replace(/</g,'&lt;')}".` : tab === 'invoices' ? 'No invoices yet. Click <strong>Make invoice</strong> on a proposal, or pick Invoice when you create one.' : 'No proposals here yet.'}</div>`;
         return;
       }
       body.innerHTML = list.map(p => {
@@ -13594,7 +13697,7 @@
     // Proposal made -> "No invoice yet" (until an invoice is made from it, or
     // it's marked "Invoiced elsewhere" / "Not going ahead"). Invoice made ->
     // "Not sent yet" -> "Sent" (unpaid) -> "Paid". Every step can be changed
-    // by hand. The red badge on My Proposals & Invoices counts what's left.
+    // by hand. The red badge on Proposals & invoices counts what's left.
     // Proposals from before this existed never start a reminder.
     const MQ_REMIND_FROM = '2026-12-13';
     function mqPropMeta(p) { try { return JSON.parse((p.fields || {})['Invoice data'] || '{}') || {}; } catch (e) { return {}; } }
@@ -13620,16 +13723,16 @@
       if (inv) {
         const overdue = inv.status !== 'Paid' && inv.due && inv.due < mqIsoToday();
         const p1 = st.k === 'paid' ? pill('✓ Paid' + (inv.paidDate ? ' ' + mqIsoNice(inv.paidDate) : ''), '#dcfce7', '#166534')
-          : st.k === 'notsent' ? pill('🔴 Not sent yet', '#fee2e2', '#991b1b')
+          : st.k === 'notsent' ? pill('Not sent yet', '#fee2e2', '#991b1b')
           : st.k === 'partly' ? pill(`Partly paid · ${CUR()}${(+inv.paid || 0).toFixed(2)}`, '#fef3c7', '#92400e')
-          : pill('📤 Sent ' + mqIsoNice(inv.sent) + ' · unpaid', '#dbeafe', '#1e40af');
-        return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 60px 6px 0"><span style="font-size:12.5px;font-weight:800;color:#166534">🧾 ${esc(inv.number)}</span>${p1}${mqDocMailChips(m, pill)}${overdue ? pill('overdue', '#fee2e2', '#991b1b') : ''}${inv.status !== 'Paid' && inv.due ? `<span style="font-size:11.5px;color:#6b7280">due ${mqIsoNice(inv.due)}</span>` : ''}
+          : pill('Sent ' + mqIsoNice(inv.sent) + ' · unpaid', '#dbeafe', '#1e40af');
+        return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 60px 6px 0"><span style="font-size:12.5px;font-weight:800;color:#166534">${esc(inv.number)}</span>${p1}${mqDocMailChips(m, pill)}${overdue ? pill('overdue', '#fee2e2', '#991b1b') : ''}${inv.status !== 'Paid' && inv.due ? `<span style="font-size:11.5px;color:#6b7280">due ${mqIsoNice(inv.due)}</span>` : ''}
           ${sel([['notsent', 'Not sent yet'], ['sent', 'Sent — unpaid'], ['partly', 'Partly paid…'], ['paid', 'Paid']], st.k)}</div>`;
       }
-      const p1 = st.k === 'invoiced' ? pill('🧾 Invoiced' + (m.invoice ? ' · ' + esc(m.invoice) : ''), '#dcfce7', '#166534')
+      const p1 = st.k === 'invoiced' ? pill('Invoiced' + (m.invoice ? ' · ' + esc(m.invoice) : ''), '#dcfce7', '#166534')
         : st.k === 'elsewhere' ? pill('Invoiced elsewhere', '#f3f4f6', '#374151')
         : st.k === 'declined' ? pill('Not going ahead', '#f3f4f6', '#6b7280')
-        : st.todo ? pill('🔴 No invoice yet', '#fee2e2', '#991b1b') : pill('No invoice yet', '#f3f4f6', '#6b7280');
+        : st.todo ? pill('No invoice yet', '#fee2e2', '#991b1b') : pill('No invoice yet', '#f3f4f6', '#6b7280');
       return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 60px 6px 0">${p1}${mqDocMailChips(m, pill)}
         ${sel([['none', 'No invoice yet'], ['invoiced', 'Invoice made'], ['elsewhere', 'Invoiced elsewhere'], ['declined', 'Not going ahead']], st.k)}</div>`;
     }
@@ -13637,11 +13740,11 @@
       const st = mqDocState(p);
       const b = (on, txt, bd, bg, fg) => `<button onclick="${on}" style="margin:8px 0 0 6px;padding:5px 10px;border-radius:8px;border:1px solid ${bd};background:${bg};color:${fg};font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">${txt}</button>`;
       if (inv) {
-        if (st.k === 'notsent') return b(`mqDocStatus('${p.id}','sent',event)`, '📤 Mark sent', '#2563eb', '#eff6ff', '#1d4ed8');
+        if (st.k === 'notsent') return b(`mqDocStatus('${p.id}','sent',event)`, 'Mark sent', '#2563eb', '#eff6ff', '#1d4ed8');
         if (st.k === 'sent' || st.k === 'partly') return b(`mqDocStatus('${p.id}','paid',event)`, '✓ Mark paid', '#16a34a', '#16a34a', '#fff');
         return '';
       }
-      return st.k === 'invoiced' ? '' : b(`mqInvoiceFromProposal('${p.id}')`, '🧾 Make invoice', '#16a34a', '#f0fdf4', '#166534');
+      return st.k === 'invoiced' ? '' : b(`mqInvoiceFromProposal('${p.id}')`, 'Make invoice', '#16a34a', '#f0fdf4', '#166534');
     }
 
 
@@ -13654,7 +13757,7 @@
       return `<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:12px;padding:14px 16px;margin:14px 0 4px;font-size:13.5px;color:#374151;line-height:1.55">
         <strong>🔒 This device needs your private Pro link once.</strong><br/>It keeps your schedule, emails and customers private.
         <ol style="margin:8px 0 10px 18px;padding:0"><li>On your dashboard, go to <strong>MidasQuote Pro</strong> and tap <strong>Copy link</strong>.</li><li>Come back here and tap <strong>🔓 Unlock</strong>, then paste it.</li></ol>
-        <button type="button" onclick="mqProKeyPaste(${mqSE(JSON.stringify(retry || ''))})" style="padding:10px 16px;border:none;border-radius:9px;background:#111;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">🔓 Unlock</button>
+        <button type="button" onclick="mqProKeyPaste(${mqSE(JSON.stringify(retry || ''))})" style="padding:10px 16px;border:none;border-radius:9px;background:#0f2a52;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">🔓 Unlock</button>
         <div style="font-size:12px;color:#6b7280;margin-top:8px">Setting up a new phone? Scan the QR code on your dashboard’s <strong>MidasQuote Pro</strong> tab instead. If you added Pro to your Home Screen, use Unlock inside it.</div>
         <div style="font-size:11px;color:#9ca3af;margin-top:6px">Code: ${mqSE(window._mqProKeyWhy || 'unknown')} · link ${(() => { try { return new URLSearchParams(location.search).get('k') ? 'has key' : 'no key'; } catch (e) { return '?'; } })()} · ${(() => { try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'home-screen app' : 'browser'; } catch (e) { return '?'; } })()}</div></div>`;
     }
@@ -13751,26 +13854,32 @@
       try { await Promise.all([mqSchedLoadCfg(), mqSchedLoad()]); mqSchedRender(); }
       catch (e) { m.innerHTML = `<div style="${MQ_SCHED_CARD}"><div style="display:flex;justify-content:space-between"><div style="font-size:18px;font-weight:800">📅 Schedule</div><button onclick="mqSchedClose()" style="background:none;border:none;font-size:24px;color:#9ca3af;cursor:pointer">&times;</button></div>${e.proKey ? mqProKeyHelpHtml('mqOpenSchedule()') : `<div style="padding:1.25rem 0;color:#b91c1c;font-size:14px;line-height:1.5">⚠️ ${mqSE(e.message)}</div>`}</div>`; }
     };
+    const mqSIc = (d, sz) => `<svg width="${sz || 18}" height="${sz || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+    const MQ_SI = { plus: 'M12 5v14 M5 12h14', x: 'M6 6l12 12 M18 6L6 18', edit: 'M4 20h4L19 9l-4-4L4 16z M14 6l4 4', cal: 'M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M12 13v5 M9.5 15.5h5', done: 'M5 12l5 5L20 7', undo: 'M9 14L4 9l5-5 M4 9h11a5 5 0 0 1 0 10h-3', trash: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13', bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8 M10 20a2 2 0 0 0 4 0', pin: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z M12 10m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0', phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2', team: 'M16 20v-1a4 4 0 0 0-8 0v1 M12 11m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0', chev: 'M9 6l6 6-6 6' };
+    window.mqSIc = mqSIc; window.MQ_SI = MQ_SI;
     function mqSchedRender() {
       const m = mqSchedModal(), view = window._mqSchedView, now = Date.now();
       const all = (window._mqAppts || []).slice();
       const list = view === 'past'
         ? all.filter(a => new Date(a.end || a.start).getTime() < now).reverse()
         : all.filter(a => new Date(a.end || a.start).getTime() >= now - 3600e3 && a.status !== 'cancelled');
-      const tab = (k, lbl) => `<button onclick="window._mqSchedView='${k}';mqSchedRender()" style="padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;border:1px solid ${view === k ? '#111' : '#e5e7eb'};background:${view === k ? '#111' : '#fff'};color:${view === k ? '#fff' : '#374151'}">${lbl}</button>`;
+      const tab = (k, lbl) => `<button onclick="window._mqSchedView='${k}';mqSchedRender()" style="flex:1;height:38px;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;border:0;background:${view === k ? '#0f2a52' : 'transparent'};color:${view === k ? '#fff' : '#4b5563'}">${lbl}</button>`;
       let html = '', last = '';
       list.forEach(a => {
         const day = mqSchedDayKey(a.start);
-        if (day !== last) { html += `<div style="font-size:12.5px;font-weight:800;color:${mqSchedDayLabel(a.start) === 'Today' ? '#b45309' : '#6b7280'};text-transform:uppercase;letter-spacing:.05em;margin:16px 0 6px">${mqSE(mqSchedDayLabel(a.start))}</div>`; last = day; }
+        if (day !== last) { html += `<div style="font-size:12.5px;font-weight:800;color:${mqSchedDayLabel(a.start) === 'Today' ? '#0f2a52' : '#6b7280'};text-transform:uppercase;letter-spacing:.07em;margin:18px 0 8px">${mqSE(mqSchedDayLabel(a.start))}</div>`; last = day; }
         html += mqSchedCardHtml(a);
       });
-      if (!list.length) html = `<div style="text-align:center;padding:2rem 1rem;color:#6b7280;font-size:14px;line-height:1.6">${view === 'past' ? 'Nothing here yet.' : 'Nothing booked yet.<br/>Tap <strong>＋ Book</strong> to add a measure, consult or install.'}</div>`;
+      if (!list.length) html = `<div style="text-align:center;padding:2rem 1rem;color:#6b7280;font-size:14px;line-height:1.6">${view === 'past' ? 'Nothing here yet.' : 'Nothing booked yet.<br/>Tap <strong>Book</strong> to add a measure, consult or install.'}</div>`;
       m.innerHTML = `<div style="${MQ_SCHED_CARD}">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:19px;font-weight:800;color:#111">📅 Schedule</div>
-          <div style="display:flex;gap:8px;align-items:center"><button onclick="mqSchedForm()" style="padding:8px 14px;border:none;border-radius:9px;background:#111;color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit">＋ Book</button>
-          <button onclick="mqSchedClose()" style="background:none;border:none;font-size:24px;color:#9ca3af;cursor:pointer;line-height:1">&times;</button></div></div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;align-items:center">${tab('upcoming', 'Coming up')}${tab('past', 'Past')}
-          <button onclick="mqSchedCalHelp()" style="margin-left:auto;background:none;border:none;color:#2563eb;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">🔔 Get reminders on your phone</button></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:21px;font-weight:800;color:#111">Schedule</div>
+          <div style="display:flex;gap:8px;align-items:center"><button id="mq-sched-book" onclick="mqSchedForm()" style="height:40px;padding:0 16px;border:none;border-radius:10px;background:#c9a45c;color:#0f2a52;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:6px">${mqSIc(MQ_SI.plus, 16)}Book</button>
+          <button onclick="mqSchedClose()" aria-label="Close" style="width:40px;height:40px;border-radius:10px;border:none;background:#f1f3f6;color:#374151;cursor:pointer;display:flex;align-items:center;justify-content:center">${mqSIc(MQ_SI.x, 18)}</button></div></div>
+        <div style="display:flex;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:4px;gap:4px;margin-top:14px">${tab('upcoming', 'Coming up')}${tab('past', 'Past')}</div>
+        <button onclick="mqSchedCalHelp()" style="width:100%;display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border:1px dashed #c9a45c;border-radius:12px;background:#fff;cursor:pointer;font-family:inherit;text-align:left">
+          <span style="width:34px;height:34px;border-radius:9px;background:#fbf6ea;color:#8a6a24;display:flex;align-items:center;justify-content:center;flex-shrink:0">${mqSIc(MQ_SI.bell, 17)}</span>
+          <span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:14px;font-weight:700;color:#111">Get reminders on your phone</span><span style="font-size:12.5px;color:#6b7280">Every booking shows up in your calendar by itself</span></span>
+          <span style="color:#9ca3af;display:flex">${mqSIc(MQ_SI.chev, 16)}</span></button>
         <div id="mq-sched-cal" style="display:none"></div>
         <div>${html}</div></div>`;
     }
@@ -13778,22 +13887,24 @@
       const c = a.cust || {}, done = a.status === 'done', cx = a.status === 'cancelled';
       const chip = (t, bg, fg) => `<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${fg}">${t}</span>`;
       const maps = c.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}` : '';
-      const btn = (t, on, title) => `<button onclick="event.stopPropagation();${on}" title="${title || ''}" style="padding:5px 10px;border-radius:8px;border:1px solid #d1d5db;background:#fff;color:#111;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">${t}</button>`;
-      return `<div style="display:flex;gap:12px;border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-bottom:8px;${done || cx ? 'opacity:.6;' : ''}">
-        <div style="min-width:70px;text-align:center;border-right:1px solid #f1f2f4;padding-right:10px"><div style="font-size:15px;font-weight:800;color:#111">${mqSE(mqSchedTime(a.start))}</div><div style="font-size:11.5px;color:#6b7280">${mqSE(mqSchedLen(a.dur))}</div></div>
+      const btn = (ic, t, on, title) => `<button onclick="event.stopPropagation();${on}" title="${title || t}" style="height:52px;border-radius:10px;border:none;background:#f5f6f8;color:#374151;font-size:11.5px;font-weight:600;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 2px">${mqSIc(ic, 18)}${t}</button>`;
+      const line = (ic, inner) => `<div style="display:flex;align-items:center;gap:7px;font-size:13.5px;color:#374151;margin-top:4px"><span style="color:#6b7280;display:flex;flex-shrink:0">${mqSIc(ic, 15)}</span>${inner}</div>`;
+      return `<div style="border:1px solid #e5e7eb;border-radius:14px;padding:14px;margin-bottom:10px;background:#fff;${done || cx ? 'opacity:.6;' : ''}"><div style="display:flex;gap:12px">
+        <div style="min-width:66px;border-right:1px solid #f0f1f3;padding-right:10px"><div style="font-size:16px;font-weight:800;color:#0f2a52">${mqSE(mqSchedTime(a.start))}</div><div style="font-size:12px;color:#6b7280">${mqSE(mqSchedLen(a.dur))}</div></div>
         <div style="flex:1;min-width:0">
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${chip(mqSE(a.type), '#eef2ff', '#3730a3')}<strong style="font-size:15px;color:#111${cx ? ';text-decoration:line-through' : ''}">${mqSE(c.name || 'Customer')}</strong>${done ? chip('✓ Done', '#dcfce7', '#166534') : ''}${cx ? chip('Cancelled', '#fee2e2', '#991b1b') : ''}${a.emailed && !cx ? chip('✉️ Customer has it', '#e0f2fe', '#075985') : ''}</div>
-          ${c.address ? `<div style="font-size:13px;margin-top:4px"><a href="${maps}" target="_blank" style="color:#374151;text-decoration:none">📍 ${mqSE(c.address)}</a></div>` : ''}
-          ${c.phone ? `<div style="font-size:13px;margin-top:2px"><a href="tel:${mqSE(String(c.phone).replace(/[^0-9+]/g, ''))}" style="color:#2563eb;text-decoration:none">📞 ${mqSE(c.phone)}</a></div>` : ''}
-          ${(a.who || []).length ? `<div style="font-size:13px;color:#374151;margin-top:2px">👷 ${mqSE(a.who.join(', '))}</div>` : ''}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${chip(mqSE(a.type), '#eef2f7', '#0f2a52')}<strong style="font-size:15px;color:#111${cx ? ';text-decoration:line-through' : ''}">${mqSE(c.name || 'Customer')}</strong>${done ? chip('✓ Done', '#dcfce7', '#166534') : ''}${cx ? chip('Cancelled', '#fee2e2', '#991b1b') : ''}${a.emailed && !cx ? chip('✉️ Customer has it', '#e0f2fe', '#075985') : ''}</div>
+          ${c.address ? line(MQ_SI.pin, `<a href="${maps}" target="_blank" style="color:#374151;text-decoration:none">${mqSE(c.address)}</a>`) : ''}
+          ${c.phone ? line(MQ_SI.phone, `<a href="tel:${mqSE(String(c.phone).replace(/[^0-9+]/g, ''))}" style="color:#2563eb;text-decoration:none">${mqSE(c.phone)}</a>`) : ''}
+          ${(a.who || []).length ? line(MQ_SI.team, mqSE(a.who.join(', '))) : ''}
           ${a.notes ? `<div style="font-size:12.5px;color:#6b7280;margin-top:4px;white-space:pre-wrap">${mqSE(a.notes)}</div>` : ''}
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-            ${btn('✏️ Edit', `mqSchedForm('${a.id}')`)}
-            ${cx ? '' : btn('📅 Add to my calendar', `mqSchedAddMine('${a.id}')`, 'Puts this one in your phone or computer calendar with reminders')}
-            ${cx ? '' : btn(done ? '↺ Not done' : '✓ Done', `mqSchedStatus('${a.id}','${done ? 'booked' : 'done'}')`)}
-            ${btn(cx ? '🗑 Delete' : '✕ Cancel', cx ? `mqSchedDelete('${a.id}')` : `mqSchedCancel('${a.id}')`)}
+        </div></div>
+          <div style="display:grid;grid-template-columns:repeat(${cx ? 2 : 4},minmax(0,1fr));gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid #f0f1f3">
+            ${btn(MQ_SI.edit, 'Edit', `mqSchedForm('${a.id}')`)}
+            ${cx ? '' : btn(MQ_SI.cal, 'Calendar', `mqSchedAddMine('${a.id}')`, 'Add this one to your phone or computer calendar, with reminders')}
+            ${cx ? '' : btn(done ? MQ_SI.undo : MQ_SI.done, done ? 'Not done' : 'Done', `mqSchedStatus('${a.id}','${done ? 'booked' : 'done'}')`)}
+            ${btn(cx ? MQ_SI.trash : MQ_SI.x, cx ? 'Delete' : 'Cancel', cx ? `mqSchedDelete('${a.id}')` : `mqSchedCancel('${a.id}')`)}
           </div>${mqSchedStaleHtml(a)}
-        </div></div>`;
+        </div>`;
     }
     // ── the booking form ──
     // pre: { cust, type, link, notes } from a proposal or a customer quote
@@ -13816,7 +13927,7 @@
       const typeChips = Array.from(new Set(cfg.types.concat(type ? [type] : []))).map(t => `<button type="button" data-t="${mqSE(t)}" onclick="mqSchedPickType(this.dataset.t)" style="padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;border:1px solid ${t === type ? '#111' : '#e5e7eb'};background:${t === type ? '#111' : '#fff'};color:${t === type ? '#fff' : '#374151'}">${mqSE(t)}</button>`).join('');
       const team = Array.from(new Set((cfg.team || []).concat(who)));
       m.innerHTML = `<div style="${MQ_SCHED_CARD}">
-        <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:18px;font-weight:800;color:#111">${a ? '✏️ Change appointment' : '📅 Book an appointment'}</div><button onclick="mqOpenSchedule()" style="background:none;border:none;font-size:13px;color:#2563eb;font-weight:700;cursor:pointer;font-family:inherit">← Back</button></div>
+        <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:18px;font-weight:800;color:#111">${a ? 'Change appointment' : 'Book an appointment'}</div><button onclick="mqOpenSchedule()" style="background:none;border:none;font-size:13px;color:#2563eb;font-weight:700;cursor:pointer;font-family:inherit">← Back</button></div>
         <label style="${lab}">What is it?</label><div id="mq-sf-types" style="display:flex;gap:6px;flex-wrap:wrap">${typeChips}<input id="mq-sf-type-other" type="text" placeholder="Something else…" value="" oninput="if(this.value.trim())mqSchedPickType(this.value.trim(),true)" style="padding:6px 10px;border:1px dashed #d1d5db;border-radius:999px;font-size:13px;width:140px;font-family:inherit"/></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px">
           <div><label style="${lab}">Date</label><input id="mq-sf-date" type="date" value="${ds}" style="${inp}"/></div>
@@ -13835,7 +13946,7 @@
         <div id="mq-sf-note-wrap"><label style="${lab}">Message for the customer</label><textarea id="mq-sf-cnote" rows="2" style="${inp};resize:vertical">${mqSE((a && a.custNote != null) ? a.custNote : cfg.msg)}</textarea></div>
         <div id="mq-sf-st" style="min-height:20px;font-size:13px;margin-top:10px"></div>
         <div style="display:flex;gap:8px;margin-top:6px"><button onclick="mqOpenSchedule()" style="flex:1;padding:11px;border:1px solid #d1d5db;background:#fff;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">Cancel</button>
-        <button id="mq-sf-save" onclick="mqSchedSave()" style="flex:2;padding:11px;border:none;background:#111;color:#fff;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">${a ? 'Save changes' : '📅 Book it'}</button></div>
+        <button id="mq-sf-save" onclick="mqSchedSave()" style="flex:2;padding:11px;border:none;background:#c9a45c;color:#0f2a52;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">${a ? 'Save changes' : 'Book it'}</button></div>
       </div>`;
       mqSchedMailLabel();
       m.scrollTop = 0;
@@ -13973,7 +14084,7 @@
       if (!cx && was === a.start) return '';
       const d = new Date(was), when = isNaN(d) ? '' : d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + ' ' + mqSchedTime(was);
       return `<div style="font-size:12.5px;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:9px;padding:8px 10px;margin-top:8px;line-height:1.5">
-        📅 Your calendar on this device still has the <strong>old</strong> one${when ? ` (${mqSE(when)})` : ''}. Open your calendar and delete it${cx ? '.' : ', then tap <strong>📅 Add to my calendar</strong> again.'}
+        📅 Your calendar on this device still has the <strong>old</strong> one${when ? ` (${mqSE(when)})` : ''}. Open your calendar and delete it${cx ? '.' : ', then tap <strong>Calendar</strong> on it again.'}
         <button onclick="event.stopPropagation();try{localStorage.removeItem('mq_appt_cal_${a.id}')}catch(e){};mqSchedRender()" style="background:none;border:none;color:#92400e;text-decoration:underline;font-size:12.5px;cursor:pointer;font-family:inherit;padding:0 0 0 4px">Done, hide this</button>
         <div style="color:#6b7280;margin-top:4px">Tip: tap <strong>🔔 Get reminders on your phone</strong> once and changes will update in your calendar by themselves.</div></div>`;
     }
@@ -13993,7 +14104,7 @@
         ${b(webcal, '📱 iPhone calendar')}${b(gcal, 'Google Calendar (Android)')}<div style="font-size:12px;color:#6b7280;margin-top:4px">iPhone: tap <strong>Subscribe</strong>, then <strong>Add</strong>. Google: tap <strong>Add</strong>.</div>
         <div style="margin-top:8px">Outlook or something else? Copy this link and add it as a <em>calendar from the internet</em>:</div>
         <input readonly value="${mqSE(https)}" onclick="this.select()" style="width:100%;margin-top:4px;padding:7px 8px;border:1px solid #d1d5db;border-radius:8px;font-size:12px;font-family:monospace;box-sizing:border-box"/>
-        <div style="margin-top:8px;color:#6b7280;font-size:12px">Google can take a few hours to show a new booking (iPhone is quicker). For something booked today, tap <strong>📅 Add to my calendar</strong> on it. Keep this link private — anyone with it can see your schedule.</div></div>`;
+        <div style="margin-top:8px;color:#6b7280;font-size:12px">Google can take a few hours to show a new booking (iPhone is quicker). For something booked today, tap <strong>Calendar</strong> on it. Keep this link private — anyone with it can see your schedule.</div></div>`;
       box.style.display = 'block';
     };
     // 📅 Book from a proposal / invoice
@@ -14040,15 +14151,15 @@
     function mqDocMailChips(m, pill) {
       const out = [];
       if (m.accepted && m.accepted.name && !m.number) return pill('✍️ Accepted ' + mqIsoNice(String(m.accepted.at || '').slice(0, 10)), '#dcfce7', '#166534');
-      if (m.viewedAt) out.push(pill('👁 Viewed ' + mqIsoNice(String(m.viewedAt).slice(0, 10)), '#ede9fe', '#5b21b6'));
-      else if (m.emailedAt) out.push(pill('✉️ Emailed ' + mqIsoNice(String(m.emailedAt).slice(0, 10)), '#e0f2fe', '#075985'));
+      if (m.viewedAt) out.push(pill('Viewed ' + mqIsoNice(String(m.viewedAt).slice(0, 10)), '#ede9fe', '#5b21b6'));
+      else if (m.emailedAt) out.push(pill('Emailed ' + mqIsoNice(String(m.emailedAt).slice(0, 10)), '#e0f2fe', '#075985'));
       return out.join('');
     }
     function mqDocEmailBtn(p) {
       const m = mqPropMeta(p);
-      const vo = m.vk ? `<button onclick="event.stopPropagation();mqDocViewOnline('${p.id}')" title="See what your customer sees" style="margin:8px 0 0 6px;padding:5px 10px;border-radius:8px;border:1px solid #d1d5db;background:#fff;color:#111;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">👁 View online</button>` : '';
-      const bk = `<button onclick="event.stopPropagation();mqSchedFromDoc('${p.id}')" title="Book a measure, install or visit for this job" style="margin:8px 0 0 6px;padding:5px 10px;border-radius:8px;border:1px solid #d1d5db;background:#fff;color:#111;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">📅 Book</button>`;
-      return bk + vo + `<button onclick="event.stopPropagation();mqEmailDoc('${p.id}')" title="${m.emailedAt ? 'Email it again' : 'Email it to the customer'}" style="margin:8px 0 0 6px;padding:5px 10px;border-radius:8px;border:1px solid #d1d5db;background:#fff;color:#111;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">✉️ ${m.emailedAt ? 'Email again' : 'Email'}</button>`;
+      const vo = m.vk ? `<button onclick="event.stopPropagation();mqDocViewOnline('${p.id}')" title="See what your customer sees" style="margin:8px 0 0 6px;padding:5px 10px;border-radius:8px;border:1px solid #d1d5db;background:#fff;color:#111;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">View online</button>` : '';
+      const bk = `<button onclick="event.stopPropagation();mqSchedFromDoc('${p.id}')" title="Book a measure, install or visit for this job" style="margin:8px 0 0 6px;padding:5px 10px;border-radius:8px;border:1px solid #d1d5db;background:#fff;color:#111;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">Book</button>`;
+      return bk + vo + `<button onclick="event.stopPropagation();mqEmailDoc('${p.id}')" title="${m.emailedAt ? 'Email it again' : 'Email it to the customer'}" style="margin:8px 0 0 6px;padding:5px 10px;border-radius:8px;border:1px solid #d1d5db;background:#fff;color:#111;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">${m.emailedAt ? 'Email again' : 'Email'}</button>`;
     }
     function mqEmailFill(t, p) {
       const f = p.fields || {}, inv = mqInvOf(p), shop = window._mqShopData || {};
@@ -14067,7 +14178,7 @@
         try { const r = await fetchWithRetry(`${CONFIG.PROXY_WORKER}/proposals?shop=${encodeURIComponent(shopToken)}`, {}); window._mqSavedProposals = (await r.json()).proposals || []; } catch (e) {}
         p = (window._mqSavedProposals || []).find(x => x.id === id);
       }
-      if (!p) { alert('Couldn’t find that one — open My Proposals & Invoices and try again.'); return; }
+      if (!p) { alert('Couldn’t find that one — open Proposals & invoices and try again.'); return; }
       if (!p.fields['Rendered body']) { alert('This one is too big to email from here. Open it, tap ⬇ Download PDF and attach it to an email yourself.'); return; }
       const inv = mqInvOf(p), m = mqPropMeta(p), cfg = window._mqInvCfg || {}, shop = window._mqShopData || {};
       const shopMail = String((/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(cfg.replyTo || '').trim()) ? cfg.replyTo : shop['Lead notify email']) || '').trim();
@@ -14082,7 +14193,7 @@
       const lab = 'font-size:12px;font-weight:700;color:#374151;display:block;margin:10px 0 4px';
       const inp = 'width:100%;padding:9px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;box-sizing:border-box;font-family:inherit';
       modal.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:500px;width:100%;padding:1.5rem;max-height:90vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,0.3);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
-        <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:18px;font-weight:800;color:#111">✉️ Email ${esc(what)}</div><button onclick="mqEmailClose()" style="background:none;border:none;font-size:24px;color:#9ca3af;cursor:pointer;line-height:1">&times;</button></div>
+        <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:18px;font-weight:800;color:#111">Email ${esc(what)}</div><button onclick="mqEmailClose()" style="background:none;border:none;font-size:24px;color:#9ca3af;cursor:pointer;line-height:1">&times;</button></div>
         <div style="font-size:12.5px;color:#6b7280;margin-top:4px">To ${esc(p.fields['Customer name'] || 'your customer')}</div>
         <label style="${lab}">Their email</label><input id="mq-em-to" type="email" autocomplete="off" value="${esc(m.email || '')}" placeholder="e.g. jane@email.com" style="${inp}"/>
         <label style="${lab}">Subject</label><input id="mq-em-subj" type="text" value="${esc(subj)}" style="${inp}"/>
@@ -14090,10 +14201,10 @@
         <div style="font-size:11.5px;color:#9ca3af;margin-top:3px">A “View your ${inv ? 'invoice' : 'proposal'}” button is added under your message. Web links in the message are taken out.</div>
         <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-top:12px;cursor:pointer"><input id="mq-em-pdf" type="checkbox" checked style="width:17px;height:17px"/> Attach a PDF copy</label>
         ${shopMail ? `<label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-top:8px;cursor:pointer"><input id="mq-em-copy" type="checkbox" ${copy ? 'checked' : ''} style="width:17px;height:17px"/> Send me a copy <span style="color:#6b7280">(${esc(shopMail)})</span></label>` : ''}
-        <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#374151;margin-top:12px;line-height:1.5">It comes from <strong>${esc(shop['Shop name'] || 'your shop')}</strong>. ${shopMail ? `When they reply, it goes to <strong>${esc(shopMail)}</strong>.` : `⚠️ Add the email customers should reply to in your dashboard (<strong>Invoices → ✉️ Emailing customers</strong>) so their replies reach you.`}${inv ? ' Sending it marks the invoice <strong>Sent</strong>.' : ''}</div>
+        <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#374151;margin-top:12px;line-height:1.5">It comes from <strong>${esc(shop['Shop name'] || 'your shop')}</strong>. ${shopMail ? `When they reply, it goes to <strong>${esc(shopMail)}</strong>.` : `⚠️ Add the email customers should reply to in your dashboard (<strong>Invoices → Emailing customers</strong>) so their replies reach you.`}${inv ? ' Sending it marks the invoice <strong>Sent</strong>.' : ''}</div>
         <div id="mq-em-status" style="min-height:20px;font-size:13px;margin-top:10px;color:#374151"></div>
         <div style="display:flex;gap:8px;margin-top:8px"><button onclick="mqEmailClose()" style="flex:1;padding:11px;border:1px solid #d1d5db;background:#fff;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">Cancel</button>
-        <button id="mq-em-send" onclick="mqEmailSend('${p.id}')" style="flex:2;padding:11px;border:none;background:#111;color:#fff;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">✉️ Send</button></div>
+        <button id="mq-em-send" onclick="mqEmailSend('${p.id}')" style="flex:2;padding:11px;border:none;background:#111;color:#fff;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">Send</button></div>
       </div>`;
       setTimeout(() => { const t = document.getElementById(m.email ? 'mq-em-send' : 'mq-em-to'); if (t && !m.email) t.focus(); }, 50);
     };
