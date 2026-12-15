@@ -13655,7 +13655,7 @@
         <strong>🔒 This device needs your private Pro link once.</strong><br/>It keeps your schedule, emails and customers private.
         <ol style="margin:8px 0 10px 18px;padding:0"><li>On your dashboard, go to <strong>MidasQuote Pro</strong> and tap <strong>Copy link</strong>.</li><li>Come back here and tap <strong>🔓 Unlock</strong>, then paste it.</li></ol>
         <button type="button" onclick="mqProKeyPaste(${mqSE(JSON.stringify(retry || ''))})" style="padding:10px 16px;border:none;border-radius:9px;background:#111;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">🔓 Unlock</button>
-        <div style="font-size:12px;color:#6b7280;margin-top:8px">Or open MidasQuote Pro from your dashboard. If you added Pro to your Home Screen, use Unlock inside it.</div></div>`;
+        <div style="font-size:12px;color:#6b7280;margin-top:8px">Setting up a new phone? Scan the QR code on your dashboard’s <strong>MidasQuote Pro</strong> tab instead. If you added Pro to your Home Screen, use Unlock inside it.</div></div>`;
     }
     window.mqProKeyPaste = async function (retry) {
       const txt = String(prompt('Paste your MidasQuote Pro link here (dashboard → MidasQuote Pro → Copy link):') || '').trim();

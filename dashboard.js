@@ -2945,6 +2945,21 @@ ${W} .mqs2-fhead{position:static}
     try { await atUpdate(CONFIG.SHOPS_TABLE, rec.id, { 'Pro key': key }); rec.fields['Pro key'] = key; }
     catch (e) { console.warn('Pro key not saved (add a "Pro key" text field to the Shops table):', e); }
   }
+  // Dec 14 (Jordan): "scan to open on phone". The QR carries the private
+  // Pro link, so Pro opens unlocked on the phone (and an icon added to the
+  // Home Screen from there stays unlocked).
+  function mqProQrHtml(token) {
+    const url = `https://widget.midasquote.com/pro.html?shop=${token}${mqProKParam()}`;
+    let svg = '';
+    try { const qr = MQ_QR_LIB_FACTORY()(0, 'M'); qr.addData(url); qr.make(); svg = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (e) { return ''; }
+    return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:18px;padding:14px 16px;border:1px solid rgba(201,164,92,.45);border-radius:14px;background:#fff">
+      <div style="width:132px;height:132px;flex-shrink:0;background:#fff;border-radius:8px;padding:4px;box-sizing:border-box" aria-label="QR code to open MidasQuote Pro on your phone">${svg.replace('<svg ', '<svg style="width:100%;height:100%;display:block" ')}</div>
+      <div style="flex:1;min-width:200px;font-size:13.5px;color:#374151;line-height:1.55">
+        <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:4px">📱 Scan to open Pro on your phone</div>
+        Point your phone’s camera at this code and tap the link. Pro opens ready to go — schedule, emailing and customer quotes included.
+        <div style="margin-top:6px;color:#6b7280;font-size:12.5px">Then add it to your Home Screen (iPhone: Share → <em>Add to Home Screen</em>; Android: ⋮ → <em>Add to Home screen</em>) so it’s one tap away. Only show this code to your own team.</div>
+      </div></div>`;
+  }
   function mqProKParam() {
     const k = (window._mqShopRecord && window._mqShopRecord.fields && window._mqShopRecord.fields['Pro key']) || '';
     return k ? '&k=' + encodeURIComponent(k) : '';
@@ -3805,6 +3820,7 @@ ${W} .mqs2-fhead{position:static}
                 <div class="mqp-meta">
                   <span>Real totals on every line</span><span>Live as you type</span><span>Proposals in one click</span><span>Email yourself a copy</span>
                 </div>
+                ${mqProQrHtml(token)}
               </section>
 
               <div class="mqp-section-label">Quote the whole job, not just the ballpark</div>
