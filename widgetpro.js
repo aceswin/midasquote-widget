@@ -13857,12 +13857,14 @@
     const mqSIc = (d, sz) => `<svg width="${sz || 18}" height="${sz || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
     const MQ_SI = { plus: 'M12 5v14 M5 12h14', x: 'M6 6l12 12 M18 6L6 18', edit: 'M4 20h4L19 9l-4-4L4 16z M14 6l4 4', cal: 'M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M12 13v5 M9.5 15.5h5', done: 'M5 12l5 5L20 7', undo: 'M9 14L4 9l5-5 M4 9h11a5 5 0 0 1 0 10h-3', trash: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13', bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8 M10 20a2 2 0 0 0 4 0', pin: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z M12 10m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0', phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2', team: 'M16 20v-1a4 4 0 0 0-8 0v1 M12 11m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0', chev: 'M9 6l6 6-6 6' };
     window.mqSIc = mqSIc; window.MQ_SI = MQ_SI;
+    // Dec 15: the Past tab and "Done, hide this" call it from onclick, so it must be global.
+    window.mqSchedRender = function () { return mqSchedRender(); };
     function mqSchedRender() {
       const m = mqSchedModal(), view = window._mqSchedView, now = Date.now();
       const all = (window._mqAppts || []).slice();
       const list = view === 'past'
         ? all.filter(a => new Date(a.end || a.start).getTime() < now).reverse()
-        : all.filter(a => new Date(a.end || a.start).getTime() >= now - 3600e3 && a.status !== 'cancelled');
+        : all.filter(a => new Date(a.end || a.start).getTime() >= new Date().setHours(0, 0, 0, 0) && a.status !== 'cancelled');
       const tab = (k, lbl) => `<button onclick="window._mqSchedView='${k}';mqSchedRender()" style="flex:1;height:38px;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;border:0;background:${view === k ? '#0f2a52' : 'transparent'};color:${view === k ? '#fff' : '#4b5563'}">${lbl}</button>`;
       let html = '', last = '';
       list.forEach(a => {
@@ -13889,7 +13891,8 @@
       const maps = c.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}` : '';
       const btn = (ic, t, on, title) => `<button onclick="event.stopPropagation();${on}" title="${title || t}" style="height:52px;border-radius:10px;border:none;background:#f5f6f8;color:#374151;font-size:11.5px;font-weight:600;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 2px">${mqSIc(ic, 18)}${t}</button>`;
       const line = (ic, inner) => `<div style="display:flex;align-items:center;gap:7px;font-size:13.5px;color:#374151;margin-top:4px"><span style="color:#6b7280;display:flex;flex-shrink:0">${mqSIc(ic, 15)}</span>${inner}</div>`;
-      return `<div style="border:1px solid #e5e7eb;border-radius:14px;padding:14px;margin-bottom:10px;background:#fff;${done || cx ? 'opacity:.6;' : ''}"><div style="display:flex;gap:12px">
+      const over = window._mqSchedView !== 'past' && new Date(a.end || a.start).getTime() < Date.now();
+      return `<div style="border:1px solid #e5e7eb;border-radius:14px;padding:14px;margin-bottom:10px;background:#fff;${done || cx || over ? 'opacity:.6;' : ''}"><div style="display:flex;gap:12px">
         <div style="min-width:66px;border-right:1px solid #f0f1f3;padding-right:10px"><div style="font-size:16px;font-weight:800;color:#0f2a52">${mqSE(mqSchedTime(a.start))}</div><div style="font-size:12px;color:#6b7280">${mqSE(mqSchedLen(a.dur))}</div></div>
         <div style="flex:1;min-width:0">
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${chip(mqSE(a.type), '#eef2f7', '#0f2a52')}<strong style="font-size:15px;color:#111${cx ? ';text-decoration:line-through' : ''}">${mqSE(c.name || 'Customer')}</strong>${done ? chip('✓ Done', '#dcfce7', '#166534') : ''}${cx ? chip('Cancelled', '#fee2e2', '#991b1b') : ''}${a.emailed && !cx ? chip('✉️ Customer has it', '#e0f2fe', '#075985') : ''}</div>

@@ -5484,7 +5484,7 @@ ${W} .mqs2-fhead{position:static}
               <div id="mq-dsched-cal"><div class="mq-loading">Loading...</div></div>
             </div>
             <div class="mq-card" style="margin-top:1.5rem" data-mq-nodirty="1">
-              <div class="mq-card-title">📅 Coming up</div>
+              <div class="mq-card-title">📅 Appointments</div>
               <div id="mq-dsched-list"><div class="mq-loading">Loading...</div></div>
             </div>
             <div class="mq-card" style="margin-top:1.5rem" data-mq-nodirty="1" data-mq-autosave="1">
@@ -26932,21 +26932,31 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     } else calBox.innerHTML = `<div style="font-size:13.5px;color:#374151">Open MidasQuote Pro once from the <strong>MidasQuote Pro</strong> tab, then come back here for your calendar link.</div>`;
     mqDSchedListRender();
   };
+  window.mqDSchedListRender = mqDSchedListRender;
   function mqDSchedListRender() {
     const e = mqEscHtml, box = document.getElementById('mq-dsched-list'); if (!box) return;
-    const now = Date.now(), soon = mqDSchedAppts.filter(a => a.status !== 'cancelled' && new Date(a.end || a.start).getTime() >= now - 3600e3);
-    if (!soon.length) { box.innerHTML = `<div style="font-size:13.5px;color:#6b7280;line-height:1.55">Nothing booked yet. In MidasQuote Pro, tap <strong>📅 Schedule → ＋ Book</strong>, or <strong>📅 Book</strong> on a proposal or a customer quote.</div>`; return; }
+    // Dec 15 (Jordan: today's earlier ones weren't showing): Coming up starts at
+    // the beginning of today (finished ones greyed); Past = everything that's over.
+    const view = window._mqDSchedView || 'upcoming';
+    const now = Date.now(), dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+    const ended = a => new Date(a.end || a.start).getTime() < now;
+    const soon = view === 'past'
+      ? mqDSchedAppts.filter(ended).reverse()
+      : mqDSchedAppts.filter(a => a.status !== 'cancelled' && new Date(a.end || a.start).getTime() >= dayStart.getTime());
+    const tb = (k, l) => `<button type="button" onclick="window._mqDSchedView='${k}';mqDSchedListRender()" style="flex:1;max-width:160px;height:36px;border:0;border-radius:9px;font:600 13.5px inherit;font-family:inherit;cursor:pointer;background:${view === k ? '#0f2a52' : 'transparent'};color:${view === k ? '#fff' : '#4b5563'}">${l}</button>`;
+    const tabs = `<div style="display:flex;gap:4px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:4px;width:max-content;max-width:100%;margin-bottom:6px">${tb('upcoming', 'Coming up')}${tb('past', 'Past')}</div>`;
+    if (!soon.length) { box.innerHTML = tabs + (view === 'past' ? `<div style="font-size:13.5px;color:#6b7280;line-height:1.55;margin-top:8px">Nothing here yet. Appointments move here once they’re over.</div>` : `<div style="font-size:13.5px;color:#6b7280;line-height:1.55;margin-top:8px">Nothing booked yet. In MidasQuote Pro, tap <strong>Schedule → Book</strong>, or <strong>Book</strong> on a proposal or a customer quote.</div>`); return; }
     let last = '', html = '';
     soon.slice(0, 60).forEach(a => {
       const d = new Date(a.start), day = d.toDateString();
       if (day !== last) { html += `<div style="font-size:12px;font-weight:800;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin:14px 0 6px">${e(day === new Date().toDateString() ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }))}</div>`; last = day; }
       const c = a.cust || {};
-      html += `<div style="display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;margin-bottom:6px;${a.status === 'done' ? 'opacity:.6' : ''}">
-        <div style="min-width:72px;font-weight:800;font-size:14px">${e(d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }))}</div>
+      html += `<div style="display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;margin-bottom:6px;${a.status === 'done' || a.status === 'cancelled' || (view !== 'past' && ended(a)) ? 'opacity:.6' : ''}">
+        <div style="min-width:72px;font-weight:800;font-size:14px">${e(d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }))}${view !== 'past' && ended(a) ? '<div style="font-size:11px;font-weight:600;color:#6b7280">Over</div>' : ''}</div>
         <div style="flex:1;min-width:0;font-size:13.5px;line-height:1.5"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#3730a3">${e(a.type)}</span> <strong>${e(c.name || 'Customer')}</strong>${a.status === 'done' ? ' · ✓ Done' : ''}
           ${c.address ? `<div style="color:#374151">📍 ${e(c.address)}</div>` : ''}${(a.who || []).length ? `<div style="color:#374151">👷 ${e(a.who.join(', '))}</div>` : ''}${a.notes ? `<div style="color:#6b7280">${e(a.notes)}</div>` : ''}</div></div>`;
     });
-    box.innerHTML = html + `<div style="font-size:12px;color:#6b7280;margin-top:8px">Book, change or cancel in MidasQuote Pro → 📅 Schedule.</div>`;
+    box.innerHTML = tabs + html + `<div style="font-size:12px;color:#6b7280;margin-top:8px">Book, change or cancel in MidasQuote Pro → Schedule.</div>`;
   }
   function mqDSchedSetRender() {
     const e = mqEscHtml, box = document.getElementById('mq-dsched-set'); if (!box) return;
