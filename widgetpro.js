@@ -13792,7 +13792,7 @@
             ${cx ? '' : btn('📅 Add to my calendar', `mqSchedAddMine('${a.id}')`, 'Puts this one in your phone or computer calendar with reminders')}
             ${cx ? '' : btn(done ? '↺ Not done' : '✓ Done', `mqSchedStatus('${a.id}','${done ? 'booked' : 'done'}')`)}
             ${btn(cx ? '🗑 Delete' : '✕ Cancel', cx ? `mqSchedDelete('${a.id}')` : `mqSchedCancel('${a.id}')`)}
-          </div>
+          </div>${mqSchedStaleHtml(a)}
         </div></div>`;
     }
     // ── the booking form ──
@@ -13945,7 +13945,24 @@
       const ck = await mqSchedCalKey();
       if (!ck) { alert('Open MidasQuote Pro once from your dashboard (Leads & quotes → 📥 Open in Pro), then try again.'); return; }
       window.open(`${CONFIG.PROXY_WORKER}/appt-ics?s=${encodeURIComponent(shopToken)}&k=${ck}&id=${encodeURIComponent(id)}`, '_blank');
+      const a = (window._mqAppts || []).find(x => x.id === id);
+      try { if (a) localStorage.setItem('mq_appt_cal_' + id, a.start); } catch (e) {}
+      if (a && !document.getElementById('mq-sf-save')) mqSchedRender();
     };
+    // Dec 14: an event added from a file never updates itself, so after a change
+    // say plainly that this phone's calendar still has the old one.
+    function mqSchedStaleHtml(a) {
+      let was = '';
+      try { was = localStorage.getItem('mq_appt_cal_' + a.id) || ''; } catch (e) {}
+      if (!was) return '';
+      const cx = a.status === 'cancelled';
+      if (!cx && was === a.start) return '';
+      const d = new Date(was), when = isNaN(d) ? '' : d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + ' ' + mqSchedTime(was);
+      return `<div style="font-size:12.5px;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:9px;padding:8px 10px;margin-top:8px;line-height:1.5">
+        📅 Your calendar on this device still has the <strong>old</strong> one${when ? ` (${mqSE(when)})` : ''}. Open your calendar and delete it${cx ? '.' : ', then tap <strong>📅 Add to my calendar</strong> again.'}
+        <button onclick="event.stopPropagation();try{localStorage.removeItem('mq_appt_cal_${a.id}')}catch(e){};mqSchedRender()" style="background:none;border:none;color:#92400e;text-decoration:underline;font-size:12.5px;cursor:pointer;font-family:inherit;padding:0 0 0 4px">Done, hide this</button>
+        <div style="color:#6b7280;margin-top:4px">Tip: tap <strong>🔔 Get reminders on your phone</strong> once and changes will update in your calendar by themselves.</div></div>`;
+    }
     // The whole schedule in their phone calendar: subscribe once.
     window.mqSchedCalHelp = async function () {
       const box = document.getElementById('mq-sched-cal'); if (!box) return;

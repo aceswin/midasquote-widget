@@ -34,6 +34,10 @@
     // has in their regular widget embed code, so one central page works
     // for every shop automatically. Nothing to hand-edit per shop.
     const shopToken = new URLSearchParams(window.location.search).get('shop');
+    // Dec 2026: the shop's private Pro key (for 📥 Customer quotes). Kept in
+    // the installed app's start link so the home-screen app has it too.
+    let proKey = new URLSearchParams(window.location.search).get('k') || '';
+    try { if (proKey) localStorage.setItem('mq_pro_k_' + shopToken, proKey); else proKey = localStorage.getItem('mq_pro_k_' + shopToken) || ''; } catch (e) {}
 
     // A real "Install" prompt (Android/Desktop Chrome) needs a manifest —
     // but a single static manifest.json can't encode each shop's own token
@@ -47,7 +51,7 @@
       const manifest = {
         name: 'MidasQuote Pro',
         short_name: 'MidasQuote Pro',
-        start_url: `${origin}/pro.html?shop=${encodeURIComponent(shopToken)}`,
+        start_url: `${origin}/pro.html?shop=${encodeURIComponent(shopToken)}${proKey ? '&k=' + encodeURIComponent(proKey) : ''}`,
         display: 'standalone',
         background_color: '#0f2a52',
         theme_color: '#0f2a52',
