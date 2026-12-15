@@ -2949,6 +2949,11 @@ ${W} .mqs2-fhead{position:static}
   // Pro link, so Pro opens unlocked on the phone (and an icon added to the
   // Home Screen from there stays unlocked).
   function mqProQrHtml(token) {
+    if (!mqProKParam()) {
+      // No private key saved for this shop, so a QR would open Pro locked. Say so instead.
+      return `<div style="margin-top:18px;padding:14px 16px;border:1px solid #fcd34d;border-radius:14px;background:#fffbeb;font-size:13.5px;color:#92400e;line-height:1.55">
+        <strong>📱 Phone code not ready yet.</strong> Your account is missing its private Pro key, so a phone code would open Pro locked. Refresh this page once. If this box is still here, tap <strong>Support</strong> and we’ll fix it for you.</div>`;
+    }
     const url = `https://widget.midasquote.com/pro.html?shop=${token}${mqProKParam()}`;
     let svg = '';
     try { const qr = MQ_QR_LIB_FACTORY()(0, 'M'); qr.addData(url); qr.make(); svg = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (e) { return ''; }

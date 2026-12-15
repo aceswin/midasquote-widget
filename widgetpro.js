@@ -13655,7 +13655,8 @@
         <strong>🔒 This device needs your private Pro link once.</strong><br/>It keeps your schedule, emails and customers private.
         <ol style="margin:8px 0 10px 18px;padding:0"><li>On your dashboard, go to <strong>MidasQuote Pro</strong> and tap <strong>Copy link</strong>.</li><li>Come back here and tap <strong>🔓 Unlock</strong>, then paste it.</li></ol>
         <button type="button" onclick="mqProKeyPaste(${mqSE(JSON.stringify(retry || ''))})" style="padding:10px 16px;border:none;border-radius:9px;background:#111;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">🔓 Unlock</button>
-        <div style="font-size:12px;color:#6b7280;margin-top:8px">Setting up a new phone? Scan the QR code on your dashboard’s <strong>MidasQuote Pro</strong> tab instead. If you added Pro to your Home Screen, use Unlock inside it.</div></div>`;
+        <div style="font-size:12px;color:#6b7280;margin-top:8px">Setting up a new phone? Scan the QR code on your dashboard’s <strong>MidasQuote Pro</strong> tab instead. If you added Pro to your Home Screen, use Unlock inside it.</div>
+        <div style="font-size:11px;color:#9ca3af;margin-top:6px">Code: ${mqSE(window._mqProKeyWhy || 'unknown')} · link ${(() => { try { return new URLSearchParams(location.search).get('k') ? 'has key' : 'no key'; } catch (e) { return '?'; } })()} · ${(() => { try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'home-screen app' : 'browser'; } catch (e) { return '?'; } })()}</div></div>`;
     }
     window.mqProKeyPaste = async function (retry) {
       const txt = String(prompt('Paste your MidasQuote Pro link here (dashboard → MidasQuote Pro → Copy link):') || '').trim();
@@ -13694,10 +13695,10 @@
       }
     }
     window.mqProPost = mqProPost;
-    function mqProKeyErr() { const e = new Error('pro-key'); e.proKey = true; return e; }
+    function mqProKeyErr(why) { const e = new Error('pro-key'); e.proKey = true; window._mqProKeyWhy = why || ''; return e; }
     async function mqSchedCall(path, body) {
       const j = await mqProPost(path, body, path === '/appts');
-      if (j && j.error === 'pro-key') { if (window.mqProKeyForget) window.mqProKeyForget(); throw mqProKeyErr(); }
+      if (j && j.error === 'pro-key') { if (window.mqProKeyForget) window.mqProKeyForget(); throw mqProKeyErr(j.why); }
       if (j && j.error === 'not_set_up') throw new Error('Scheduling isn’t switched on yet. (MidasQuote needs one more setup step — please let support know.)');
       if (!j || (!j.ok && j.error)) throw new Error((j && j.message) || 'Something went wrong — please try again.');
       return j;
@@ -14111,6 +14112,7 @@
           pdf, filename: name, copyMe, today: mqIsoToday() });
         if (j && j.error === 'pro-key') {
           if (window.mqProKeyForget) window.mqProKeyForget();
+          window._mqProKeyWhy = j.why || '';
           st.innerHTML = mqProKeyHelpHtml(`mqEmailSend('${id}')`); btn.disabled = false; btn.style.opacity = ''; return;
         }
         if (!j || !j.ok) throw new Error((j && j.message) || 'The email couldn’t be sent. Please try again.');
