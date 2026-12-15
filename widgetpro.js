@@ -483,7 +483,7 @@
         <table style="width:100%;border-collapse:collapse;margin-bottom:16px">
           <tr><td style="padding:8px;background:#f9fafb;font-weight:600" colspan="2">Full breakdown</td></tr>${lineRows}
         </table>
-      </div>`);
+      </div>`, { kind: 'customer', quoteType, pro: true });
   }
 
   // Wraps saveLead so the lead actually saved reflects the customer's WHOLE
@@ -516,9 +516,15 @@
 
   // HTML-escapes a shop-typed "Per custom" unit name before it goes into markup.
   function mqEscUnit(u) { return String(u == null ? '' : u).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-  async function sendEmail(to, subject, html) {
-    if (!CONFIG.EMAIL_WORKER||!to) return;
-    try { await fetch(CONFIG.EMAIL_WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to,subject,html})}); }
+  // Dec 13: emails go through the proxy's /lead-email (the old email
+  // worker's open route is closed). opt.kind 'shop' = alert to the shop's
+  // own lead email (the server picks the address); 'customer' = the
+  // customer's copy (the server sets the subject).
+  async function sendEmail(to, subject, html, opt) {
+    opt = opt || {};
+    if (!to) return;
+    const body = { shopToken, kind: opt.kind || 'customer', to, subject, html, contact: !!opt.contact, quoteType: opt.quoteType || '', pro: !!opt.pro };
+    try { await fetch(CONFIG.PROXY_WORKER + '/lead-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
     catch(e) { console.error('Email failed',e); }
   }
 
@@ -13169,6 +13175,7 @@
           return h;
         })(),
         accentColour: accent,
+        acceptOnline: !!mqLhParse(f['Letterhead settings']).accept,
         customerEmail: (state.customerEmail || '').trim(),
         carry: (() => { const old = (window._mqSavedProposals || []).find(x => x.id === state.editingProposalId); if (!old) return undefined; const m = mqPropMeta(old); return { vk: m.vk, emailedTo: m.emailedTo, emailedAt: m.emailedAt, viewedAt: m.viewedAt }; })(),
         // Dec 13: an edited proposal keeps its reminder status.
@@ -13560,7 +13567,7 @@
           </div>
           ${(() => { const has = window.mqRqHas && window.mqRqHas(f); return `<button onclick="mqReopenProposalQuote('${p.id}')" ${has ? '' : 'disabled'} title="${has ? 'Load this quote back into MidasQuote Pro to tweak it' : 'Made before quotes were saved with proposals'}" style="margin-top:8px;padding:5px 10px;border-radius:8px;border:1px solid ${has ? '#2563eb' : '#e5e7eb'};background:${has ? '#eff6ff' : '#f9fafb'};color:${has ? '#1d4ed8' : '#9ca3af'};font-size:12.5px;font-weight:600;cursor:${has ? 'pointer' : 'default'};font-family:inherit">↩ Reopen quote</button>`; })()}
           ${mqDocNextBtn(p, inv)}${mqDocEmailBtn(p)}
-          <button onclick="mqEditProposal('${p.id}')" title="Edit" style="position:absolute;top:9px;right:34px;background:none;border:none;color:#2563eb;font-size:14px;cursor:pointer;padding:2px 4px">✏️</button>
+          <button onclick="mqEditProposalAsk('${p.id}')" title="Edit" style="position:absolute;top:9px;right:34px;background:none;border:none;color:#2563eb;font-size:14px;cursor:pointer;padding:2px 4px">✏️</button>
           <button onclick="mqDeleteProposal('${p.id}',event)" title="Delete" style="position:absolute;top:10px;right:10px;background:none;border:none;color:#dc2626;font-size:16px;cursor:pointer;padding:2px 4px">✕</button>
         </div>`;
       }).join('');
@@ -13621,6 +13628,28 @@
       return st.k === 'invoiced' ? '' : b(`mqInvoiceFromProposal('${p.id}')`, '🧾 Make invoice', '#16a34a', '#f0fdf4', '#166534');
     }
 
+
+    // ── Accept & sign online (Dec 13) ──
+    function mqAcceptOf(p) { const m = mqPropMeta(p); return (!mqInvOf(p) && m.accepted && m.accepted.name) ? m.accepted : null; }
+    function mqAcceptBlockHtml(a) {
+      if (!a) return '';
+      const when = (() => { const x = new Date(a.at); return isNaN(x) ? '' : x.toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); })();
+      const sig = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(a.sig || '') ? `<img alt="Signature" src="${a.sig}" style="max-height:90px;max-width:320px;display:block;margin:6px 0"/>` : '';
+      return `<div class="mq-keep" style="margin-top:28px;border:2px solid #16a34a;border-radius:12px;padding:16px 18px;break-inside:avoid;page-break-inside:avoid"><div style="font-size:15px;font-weight:800;color:#166534;margin-bottom:8px">✓ Accepted online</div>${sig}<div style="font-size:13px;color:#374151;line-height:1.6"><strong>${mqEscapeHtml(a.name)}</strong><br/>${mqEscapeHtml(when)}</div></div>`;
+    }
+    // The saved page + the customer's signature (when they accepted online).
+    function mqDocBodyWithAccept(p) { return (p.fields['Rendered body'] || '') + mqAcceptBlockHtml(mqAcceptOf(p)); }
+    window.mqDocViewOnline = function (id) {
+      const p = (window._mqSavedProposals || []).find(x => x.id === id); if (!p) return;
+      const m = mqPropMeta(p); if (!m.vk) return;
+      window.open('https://widget.midasquote.com/view?k=' + encodeURIComponent(m.vk) + '&preview=1', '_blank');
+    };
+    window.mqEditProposalAsk = function (id) {
+      const p = (window._mqSavedProposals || []).find(x => x.id === id);
+      const a = p && mqAcceptOf(p);
+      if (a && !confirm(`${a.name} already accepted and signed this proposal.\n\nIf you edit it, their acceptance is cleared and they'll need to accept the new version (their link will show it).\n\nEdit anyway?`)) return;
+      mqEditProposal(id);
+    };
     // ── ✉️ Email a proposal / invoice to the customer (Dec 13, Jordan) ──
     // Goes out from the shop's NAME (quotes@midasquote.com behind it), replies
     // go to the shop's email, a PDF is attached and a "View your invoice"
@@ -13631,13 +13660,15 @@
     };
     function mqDocMailChips(m, pill) {
       const out = [];
+      if (m.accepted && m.accepted.name && !m.number) return pill('✍️ Accepted ' + mqIsoNice(String(m.accepted.at || '').slice(0, 10)), '#dcfce7', '#166534');
       if (m.viewedAt) out.push(pill('👁 Viewed ' + mqIsoNice(String(m.viewedAt).slice(0, 10)), '#ede9fe', '#5b21b6'));
       else if (m.emailedAt) out.push(pill('✉️ Emailed ' + mqIsoNice(String(m.emailedAt).slice(0, 10)), '#e0f2fe', '#075985'));
       return out.join('');
     }
     function mqDocEmailBtn(p) {
       const m = mqPropMeta(p);
-      return `<button onclick="event.stopPropagation();mqEmailDoc('${p.id}')" title="${m.emailedAt ? 'Email it again' : 'Email it to the customer'}" style="margin:8px 0 0 6px;padding:5px 10px;border-radius:8px;border:1px solid #d1d5db;background:#fff;color:#111;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">✉️ ${m.emailedAt ? 'Email again' : 'Email'}</button>`;
+      const vo = m.vk ? `<button onclick="event.stopPropagation();mqDocViewOnline('${p.id}')" title="See what your customer sees" style="margin:8px 0 0 6px;padding:5px 10px;border-radius:8px;border:1px solid #d1d5db;background:#fff;color:#111;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">👁 View online</button>` : '';
+      return vo + `<button onclick="event.stopPropagation();mqEmailDoc('${p.id}')" title="${m.emailedAt ? 'Email it again' : 'Email it to the customer'}" style="margin:8px 0 0 6px;padding:5px 10px;border-radius:8px;border:1px solid #d1d5db;background:#fff;color:#111;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit">✉️ ${m.emailedAt ? 'Email again' : 'Email'}</button>`;
     }
     function mqEmailFill(t, p) {
       const f = p.fields || {}, inv = mqInvOf(p), shop = window._mqShopData || {};
@@ -13696,7 +13727,7 @@
       document.body.appendChild(fr);
       try {
         const d = fr.contentDocument;
-        d.open(); d.write(buildProposalPrintHTML({ shop: window._mqShopData || {}, customerName: f['Customer name'] || '', accent: f['Accent colour'] || '#1a3a6b', renderedBodyHtml: f['Rendered body'] || '', docLabel: inv ? 'Invoice' : 'Proposal', copies: [] })); d.close();
+        d.open(); d.write(buildProposalPrintHTML({ shop: window._mqShopData || {}, customerName: f['Customer name'] || '', accent: f['Accent colour'] || '#1a3a6b', renderedBodyHtml: mqDocBodyWithAccept(p), docLabel: inv ? 'Invoice' : 'Proposal', copies: [] })); d.close();
         const w = fr.contentWindow;
         for (let i = 0; i < 150 && !(w.html2pdf && d.readyState === 'complete'); i++) await new Promise(r => setTimeout(r, 100));
         if (!w.html2pdf) throw new Error('pdf tool did not load');
@@ -13813,9 +13844,10 @@
         shop: window._mqShopData || {},
         customerName: f['Customer name'] || '',
         accent: f['Accent colour'] || '#1a3a6b',
-        renderedBodyHtml: f['Rendered body'] || '',
+        renderedBodyHtml: mqDocBodyWithAccept(p),
         docLabel: mqInvOf(p) ? 'Invoice' : 'Proposal',
         copies: (window._mqInvCfg || {}).copies,
+        docId: p.id,
       });
     };
   }

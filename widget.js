@@ -620,7 +620,7 @@
               <tr><td style="padding:6px 8px;border-bottom:1px solid #eee;color:#666">Estimate</td><td style="padding:6px 8px;border-bottom:1px solid #eee">${(low||0) === (high||0) ? `${CUR()}${(low||0).toLocaleString('en-US')}` : `${CUR()}${(low||0).toLocaleString('en-US')} – ${CUR()}${(high||0).toLocaleString('en-US')}`}</td></tr>
               <tr><td style="padding:6px 8px;color:#666">Reason</td><td style="padding:6px 8px;color:#b91c1c;font-size:12px">${safeReason}</td></tr>
             </table>
-          </div>`
+          </div>`, { kind: 'shop' }
         ).catch(()=>{});
       }
     });
@@ -656,7 +656,7 @@
           <div style="font-size:28px;font-weight:700;color:#16a34a">${low === high ? `${CUR()}${low.toLocaleString('en-US')}` : `${CUR()}${low.toLocaleString('en-US')} – ${CUR()}${high.toLocaleString('en-US')}`}</div>
           ${financingLine ? `<div style="font-size:13px;color:#166534;margin-top:6px;font-weight:600">💳 Est. payment: ${financingLine}</div>` : ''}
         </div>
-      </div>`);
+      </div>`, { kind: 'shop' });
 
   if (lead.email && !lead._isSkip) {
       const hasSecs = (lines || []).some(l => l && l.header);
@@ -697,7 +697,7 @@
           <p style="color:#666;font-size:14px">${shop['Disclaimer text'] || (mqShouldShowRange(prefix) ? 'Ballpark estimate only. Contact us for a full quote.' : 'This quote is not final — please contact us for final numbers.')}</p>
           <p style="color:#666;font-size:14px;margin-top:8px">⚠ Jobs outside our local delivery area may be subject to additional travel charges — your final quote will confirm the exact amount.</p>
           <p style="color:#666;font-size:14px"><strong>${shop['Shop name']}</strong><br/>${shop['Phone']||''}</p>
-        </div>`);
+        </div>`, { kind: 'customer', contact: !!contactRequested, quoteType });
     }
   }
 
@@ -736,9 +736,15 @@
 
   // HTML-escapes a shop-typed "Per custom" unit name before it goes into markup.
   function mqEscUnit(u) { return String(u == null ? '' : u).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-  async function sendEmail(to, subject, html) {
-    if (!CONFIG.EMAIL_WORKER||!to) return;
-    try { await fetch(CONFIG.EMAIL_WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to,subject,html})}); }
+  // Dec 13: emails go through the proxy's /lead-email (the old email
+  // worker's open route is closed). opt.kind 'shop' = alert to the shop's
+  // own lead email (the server picks the address); 'customer' = the
+  // customer's copy (the server sets the subject).
+  async function sendEmail(to, subject, html, opt) {
+    opt = opt || {};
+    if (!to) return;
+    const body = { shopToken, kind: opt.kind || 'customer', to, subject, html, contact: !!opt.contact, quoteType: opt.quoteType || '', pro: !!opt.pro };
+    try { await fetch(CONFIG.PROXY_WORKER + '/lead-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
     catch(e) { console.error('Email failed',e); }
   }
 

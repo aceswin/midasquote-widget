@@ -88,14 +88,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       });
     } catch (e) {
       // Network blip — reads/updates/deletes are safe to repeat; creates are not.
-      if (payload.op !== 'create' && attempt < 2) { await new Promise(r => setTimeout(r, 600 * (attempt + 1))); return mqDash(payload, attempt + 1); }
+      if (payload.op !== 'create' && payload.op !== 'support' && attempt < 2) { await new Promise(r => setTimeout(r, 600 * (attempt + 1))); return mqDash(payload, attempt + 1); }
       throw e;
     }
     if (res.ok) return await res.json();
     const errBody = await res.text().catch(() => '');
     // Login cookie can lag a moment behind a fresh login/refresh — retry once.
     if (res.status === 401 && attempt < 1) { await new Promise(r => setTimeout(r, 800)); return mqDash(payload, attempt + 1); }
-    if (res.status === 503 && payload.op !== 'create' && attempt < 3) { await new Promise(r => setTimeout(r, 700 * Math.pow(2, attempt))); return mqDash(payload, attempt + 1); }
+    if (res.status === 503 && payload.op !== 'create' && payload.op !== 'support' && attempt < 3) { await new Promise(r => setTimeout(r, 700 * Math.pow(2, attempt))); return mqDash(payload, attempt + 1); }
     if (res.status === 401) mqShowLoginExpired();
     console.error(`Dashboard ${payload.op} ${payload.table} failed: ${res.status}`, errBody);
     throw new Error(`Airtable ${String(payload.op).toUpperCase()} ${payload.table} failed: ${res.status} ${errBody}`);
@@ -766,7 +766,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">✉️ Email it to the customer</div>
           <p style="margin:0 0 0.7rem">In MidasQuote Pro, tap <strong>✉️ Email</strong> on any proposal or invoice (or on the page that opens after you make one). It comes from your shop’s name, with a PDF attached and a <strong>View</strong> button that opens it online, where they can print it or save a PDF. Emailing an invoice marks it <strong>Sent</strong>, and Pro shows <strong>👁 Viewed</strong> once they open it.</p>
-          <p style="margin:0">Their email fills in from a website lead, or type it in the <strong>Customer email</strong> box. Under <strong>✉️ Emailing customers</strong> on this tab, pick where their replies go and write the message your team starts with.</p>
+          <p style="margin:0 0 0.7rem">Their email fills in from a website lead, or type it in the <strong>Customer email</strong> box. Under <strong>✉️ Emailing customers</strong> on this tab, pick where their replies go and write the message your team starts with.</p>
+          <p style="margin:0">Want proposals signed? On the <strong>Proposals</strong> tab, tick <strong>✍️ Let customers accept &amp; sign online</strong> on a template. The customer signs on the page they open, you get an email, Pro shows <strong>✍️ Accepted</strong> and the signature prints on the proposal. Editing a signed proposal clears the signature, so they accept the new version.</p>
         </div>
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">🎨 Make it look like yours</div>
@@ -1639,12 +1640,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // never see it again, tracked by storing that version string on the shop
   // record. Brand new shops never see past announcements — they get the
   // current app as-is, so nothing worth announcing to them retroactively.
-  const MQ_LATEST_ANNOUNCEMENT = 'v3-email-docs';
+  const MQ_LATEST_ANNOUNCEMENT = 'v3-accept-sign';
   // Nov 19 2026: updates live in the "What's new" box on the Dashboard page
   // instead of a pop-up. Add new entries at the TOP and set
   // MQ_LATEST_ANNOUNCEMENT to the new entry's id (that also reloads open tabs
   // on deploy). Entries newer than the shop's 'Announcement seen' get a New tag.
   const MQ_UPDATES = [
+    { id: 'v3-accept-sign', date: 'Dec 13, 2026', title: 'Customers can accept & sign proposals online', body: 'Want a signature? Tick <strong>✍️ Let customers accept &amp; sign online</strong> on a proposal template. When you email that proposal from MidasQuote Pro, your customer can sign it with their finger or mouse and tap Accept. You get an email right away, Pro shows <strong>✍️ Accepted</strong>, and their signature is on the proposal when you print it. Leave it off if you don’t need signatures.' },
     { id: 'v3-email-docs', date: 'Dec 13, 2026', title: 'Email proposals and invoices to customers', body: 'In MidasQuote Pro, tap <strong>✉️ Email</strong> on any proposal or invoice. It goes out from your shop’s name with a PDF attached and a <strong>View</strong> button, and replies come straight to you. Pro shows when it was emailed and when the customer opened it, and emailing an invoice marks it Sent. Set your reply address and default messages on the <strong>Invoices</strong> tab.' },
     { id: 'v3-midas-docs', date: 'Dec 13, 2026', title: 'Midas can copy your old invoices and proposals', body: 'Moving from Jobber, QuickBooks or paper? Send <strong>Midas</strong> a screenshot of your old invoice or proposal and he\'ll set yours up to match: colours, layout, columns, wording, terms and footer. You see a live preview first, and nothing saves until you click Save. He can also write your saved descriptions for you.' },
     { id: 'v3-inv-look', date: 'Dec 13, 2026', title: 'Design your own invoice', body: 'On the <strong>Invoices</strong> tab, pick a style (Classic, Clean, Bold or Simple), then change anything: colour, lettering, logo position, Qty × Unit price columns, which sections show and in what order, terms, a signature line, and even the words (“Bill to” → “Customer”). A live preview updates as you go.' },
@@ -5610,55 +5612,11 @@ ${W} .mqs2-fhead{position:static}
     if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
     if (statusEl) statusEl.textContent = '';
     try {
-      const html = `
-        <p><strong>Topic:</strong> ${topic}</p>
-        <p><strong>From:</strong> ${email}</p>
-        <p><strong>Shop name:</strong> ${shopName}</p>
-        <p><strong>Shop token:</strong> ${shopToken}</p>
-        <p><strong>Message:</strong></p>
-        <p>${message.replace(/</g,'&lt;').replace(/\n/g, '<br>')}</p>
-      `;
-      await fetch(CONFIG.EMAIL_WORKER, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          to: 'support@midasquote.com',
-          replyTo: email, // so hitting "Reply" in your own inbox goes straight to them, not back to support@
-          subject: `[${topic}] ${shopName}`,
-          html
-        })
-      });
-      // Auto-confirmation back to the submitter (Jordan's idea, 2026-09-29):
-      // fire off a "we got it" email to the shop owner right away. Two
-      // reasons this helps with the "am I getting sent to junk" worry —
-      // (1) it gives them something to look for immediately instead of
-      // wondering whether the form even worked, and (2) if THIS one lands
-      // in spam and they mark it "not spam" from their inbox, that teaches
-      // their mail provider that mail from us is wanted, which helps our
-      // actual support reply land in the inbox too. Best-effort only: if
-      // it fails, the real support ticket above already went through, so
-      // the failure is swallowed rather than shown to the shop owner.
-      try {
-        const confirmHtml = `
-          <p>Hi,</p>
-          <p>We got your message and will get back to you soon. Here's a copy for your records:</p>
-          <p><strong>Topic:</strong> ${topic}</p>
-          <p><strong>Message:</strong></p>
-          <p>${message.replace(/</g,'&lt;').replace(/\n/g, '<br>')}</p>
-          <p>Don't see our reply in a day or two? Check your spam/junk folder — if this confirmation ended up there, mark it "Not spam" / "Not junk" so our next email lands in your inbox instead.</p>
-          <p>— The MidasQuote Team</p>
-        `;
-        await fetch(CONFIG.EMAIL_WORKER, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            to: email,
-            replyTo: 'support@midasquote.com',
-            subject: 'We got your message — MidasQuote Support',
-            html: confirmHtml
-          })
-        });
-      } catch(e) { console.error('Support confirmation email to submitter failed (the support ticket itself still sent fine)', e); }
+      // Dec 13: sent by the proxy (logged-in shops only). The ticket goes to
+      // support@ with Reply going to them, plus a "we got it" copy to them.
+      void shopName; void shopToken;
+      const r = await mqDash({ op: 'support', topic, message, email });
+      if (!r || !r.ok) throw new Error((r && r.error) || 'failed');
       if (statusEl) {
         statusEl.style.color = '';
         statusEl.innerHTML = '<div style="color:#166534;font-weight:700;font-size:14px;margin-bottom:6px">✓ Sent!</div>'
@@ -11305,6 +11263,9 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
         <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:12px;padding:10px 12px;background:#f9fafb;border-radius:8px">
           <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;cursor:pointer">
             <input type="checkbox" ${f['Show item prices']!==false?'checked':''} onchange="mqSaveProposalField('${t.id}','Show item prices',this.checked)" style="width:16px;height:16px;flex-shrink:0;accent-color:#1a1a1a"/> Show individual item prices <span style="font-weight:400;color:#9ca3af">(default — overridable per proposal in Pro)</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;cursor:pointer" title="When you email this proposal from MidasQuote Pro, the customer can accept it and sign with their finger or mouse on the page they open. You get an email right away.">
+            <input type="checkbox" ${mqLhParse(f['Letterhead settings']).accept ? 'checked' : ''} onchange="mqLhSet('${t.id}','accept',this.checked,true)" style="width:16px;height:16px;flex-shrink:0;accent-color:#1a1a1a"/> ✍️ Let customers accept &amp; sign online <span style="font-weight:400;color:#9ca3af">(from the emailed link)</span>
           </label>
           <div style="display:flex;align-items:center;gap:6px">
             <label style="font-size:13px;color:#374151">Deposit:</label>
@@ -26950,8 +26911,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         if (inp.body != null && !/\{items(_plain(_light)?)?\}/.test(inp.body)) warn.push('The text has no {items} — the line items won\'t show.');
         if (inp.letterhead) {
           const lh = mqLhParse(base['Letterhead settings']), lh0 = Object.assign({}, lh);
-          const LM = { layout: 'layout', logo: 'logo', logo_size: 'logoSize', logo_beside_name: 'logoBeside', name: 'nameOn', name_size: 'nameSize', city_phone: 'cityPhone', extra_lines: 'lines', title: 'title', date: 'date', rule: 'rule', footer: 'footer', footer_align: 'footerAlign', footer_line: 'footerRule', section_bg: 'secBg', section_text: 'secText', section_subtotals: 'secSub', items_corners: 'itemsRadius' };
-          const LB = { layout: 'Letterhead layout', logo: 'Logo', logoSize: 'Logo size', logoBeside: 'Logo beside name', nameOn: 'Shop name', nameSize: 'Name size', cityPhone: 'City & phone', lines: 'Lines under name', title: 'Title', date: 'Date', rule: 'Line under letterhead', footer: 'Footer', footerAlign: 'Footer alignment', footerRule: 'Line above footer', secBg: 'Section header colour', secText: 'Section header text', secSub: 'Section subtotals', itemsRadius: 'Item list corners' };
+          const LM = { accept_online: 'accept', layout: 'layout', logo: 'logo', logo_size: 'logoSize', logo_beside_name: 'logoBeside', name: 'nameOn', name_size: 'nameSize', city_phone: 'cityPhone', extra_lines: 'lines', title: 'title', date: 'date', rule: 'rule', footer: 'footer', footer_align: 'footerAlign', footer_line: 'footerRule', section_bg: 'secBg', section_text: 'secText', section_subtotals: 'secSub', items_corners: 'itemsRadius' };
+          const LB = { accept: 'Accept & sign online', layout: 'Letterhead layout', logo: 'Logo', logoSize: 'Logo size', logoBeside: 'Logo beside name', nameOn: 'Shop name', nameSize: 'Name size', cityPhone: 'City & phone', lines: 'Lines under name', title: 'Title', date: 'Date', rule: 'Line under letterhead', footer: 'Footer', footerAlign: 'Footer alignment', footerRule: 'Line above footer', secBg: 'Section header colour', secText: 'Section header text', secSub: 'Section subtotals', itemsRadius: 'Item list corners' };
           Object.entries(inp.letterhead).forEach(([k, v]) => {
             const key = LM[k]; if (!key) { warn.push(`I can't set letterhead "${k}".`); return; }
             if ((key === 'secBg' || key === 'secText') && v && !/^#[0-9a-f]{6}$/i.test(v)) { warn.push(`${LB[key]} must look like #1a3a6b.`); return; }

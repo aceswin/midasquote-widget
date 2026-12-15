@@ -29,11 +29,29 @@
   #doc img { max-width: 100%; }
   .msg { background: #fff; border-radius: 16px; padding: 48px 28px; text-align: center; color: #374151; margin-top: 40px; font-size: 15px; line-height: 1.6; }
   .foot { text-align: center; font-size: 11.5px; color: #9ca3af; margin-top: 22px; }
+  /* Accept & sign (Dec 13) */
+  .acc { background: #fff; border-radius: 16px; box-shadow: 0 4px 24px rgba(0,0,0,.08); padding: 24px 22px; margin-top: 16px; }
+  .acc h3 { margin: 0 0 4px; font-size: 19px; }
+  .acc .sub { font-size: 13.5px; color: #6b7280; margin-bottom: 14px; line-height: 1.5; }
+  .acc label.l { display: block; font-size: 13px; font-weight: 700; color: #374151; margin: 12px 0 5px; }
+  .acc input[type=text] { width: 100%; padding: 11px 12px; border: 1px solid #d1d5db; border-radius: 9px; font-size: 16px; font-family: inherit; }
+  .pad { position: relative; border: 1.5px dashed #9ca3af; border-radius: 10px; background: #fafafa; height: 170px; touch-action: none; }
+  .pad canvas { width: 100%; height: 100%; display: block; border-radius: 10px; cursor: crosshair; touch-action: none; }
+  .pad .hint { position: absolute; left: 14px; bottom: 34px; right: 14px; border-bottom: 1px solid #c4c7cc; pointer-events: none; }
+  .pad .hint span { position: absolute; left: 0; bottom: 4px; font-size: 12px; color: #9ca3af; }
+  .pad .clr { position: absolute; top: 8px; right: 8px; font-size: 12px; padding: 5px 10px; }
+  .agree { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: #111; margin-top: 14px; line-height: 1.45; cursor: pointer; }
+  .agree input { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; }
+  .acc .st { min-height: 22px; font-size: 13.5px; margin-top: 10px; }
+  .accepted { margin-top: 28px; border: 2px solid #16a34a; border-radius: 12px; padding: 16px 18px; break-inside: avoid; page-break-inside: avoid; }
+  .accepted .t { font-size: 15px; font-weight: 800; color: #166534; margin-bottom: 8px; }
+  .accepted img { max-height: 90px; max-width: 320px; display: block; margin: 6px 0; }
+  .accepted .m { font-size: 13px; color: #374151; line-height: 1.6; }
   @media (max-width: 560px) { #doc { padding: 22px 16px; border-radius: 12px; } }
   @media print {
     @page { margin: 0.6in; }
     body { background: #fff; padding: 0; }
-    .bar, .state, .foot { display: none !important; }
+    .bar, .state, .foot, .acc { display: none !important; }
     #doc { box-shadow: none; border-radius: 0; padding: 0; }
     .mq-keep { break-inside: avoid; page-break-inside: avoid; }
     #doc tr { break-inside: avoid; page-break-inside: avoid; }
@@ -69,6 +87,49 @@
     });
     return d.body.firstChild.innerHTML;
   }
+  function mqSignSetup(k, accBlock, whenTxt) {
+    var cv = document.getElementById('acc-pad'), ctx = cv.getContext('2d'), ink = 0, drawing = false, last = null;
+    var fit = function () {
+      var r = cv.getBoundingClientRect(), img = ink ? cv.toDataURL() : null;
+      cv.width = Math.round(r.width * 2); cv.height = Math.round(r.height * 2);
+      ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111';
+      if (img) { var im = new Image(); im.onload = function () { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(im, 0, 0, cv.width, cv.height); ctx.restore(); }; im.src = img; }
+    };
+    fit(); window.addEventListener('resize', fit);
+    var pt = function (e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    cv.addEventListener('pointerdown', function (e) { e.preventDefault(); drawing = true; last = pt(e); try { cv.setPointerCapture(e.pointerId); } catch (x) {} ctx.beginPath(); ctx.arc(last.x, last.y, 1.1, 0, 6.3); ctx.fillStyle = '#111'; ctx.fill(); ink += 1; });
+    cv.addEventListener('pointermove', function (e) { if (!drawing) return; e.preventDefault(); var p = pt(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); ink += Math.hypot(p.x - last.x, p.y - last.y); last = p; });
+    var up = function () { drawing = false; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', up);
+    document.getElementById('acc-clear').onclick = function () { ctx.clearRect(0, 0, cv.width, cv.height); ink = 0; };
+    var st = document.getElementById('acc-st'), go = document.getElementById('acc-go');
+    var say = function (t, c) { st.textContent = t; st.style.color = c || '#374151'; };
+    var unsay = function () { if (st.style.color === 'rgb(185, 28, 28)' || st.style.color === '#b91c1c') st.textContent = ''; };
+    document.getElementById('acc-agree').addEventListener('change', unsay);
+    document.getElementById('acc-name').addEventListener('input', unsay);
+    cv.addEventListener('pointerup', unsay);
+    go.onclick = function () {
+      var nm = (document.getElementById('acc-name').value || '').trim();
+      if (nm.length < 2) { say('Please type your full name.', '#b91c1c'); document.getElementById('acc-name').focus(); return; }
+      if (ink < 40) { say('Please sign in the box.', '#b91c1c'); return; }
+      if (!document.getElementById('acc-agree').checked) { say('Please tick the box to accept.', '#b91c1c'); return; }
+      // a small copy of the signature (white background) to keep
+      var out = document.createElement('canvas'); out.width = 500; out.height = Math.round(500 * cv.height / cv.width);
+      var o = out.getContext('2d'); o.fillStyle = '#fff'; o.fillRect(0, 0, out.width, out.height); o.drawImage(cv, 0, 0, out.width, out.height);
+      var sig = out.toDataURL('image/png');
+      go.disabled = true; say('Saving…');
+      var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (x) {}
+      fetch(PROXY + '/accept', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: k, name: nm, sig: sig, agree: true, tz: tz }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (j) {
+          if (!j || !j.ok) { go.disabled = false; say((j && j.message) || 'That didn’t save — please try again.', '#b91c1c'); return; }
+          var a = j.accepted;
+          document.getElementById('doc').insertAdjacentHTML('beforeend', accBlock(a));
+          var stEl = document.querySelector('.state'); if (stEl) stEl.outerHTML = '<div class="state" style="background:#dcfce7;color:#166534"><span>✓ Accepted by <strong style="font-size:15px">' + esc(a.name) + '</strong> on ' + esc(whenTxt(a.at)) + '. Thank you!</span></div>';
+          document.getElementById('acc').outerHTML = '<div class="acc" style="text-align:center"><div style="font-size:34px">✅</div><h3>Thank you — it’s accepted!</h3><div class="sub" style="margin:6px 0 0">The business has been told and will be in touch about next steps. Your signature is now on the proposal — use Print or Download PDF to keep a copy.</div></div>';
+        })
+        .catch(function () { go.disabled = false; say('No connection — please try again.', '#b91c1c'); });
+    };
+  }
   function money(v, cur) { return (cur || '$') + (Math.round((+v || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function nice(d) { var x = new Date(String(d).slice(0, 10) + 'T12:00:00'); return isNaN(x) ? '' : x.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
   if (!/^[A-Za-z0-9_-]{24,64}$/.test(k)) return fail();
@@ -84,6 +145,20 @@
         ? '<div class="state" style="background:#dcfce7;color:#166534"><span>✓ This invoice is <strong>paid</strong>. Thank you!</span></div>'
         : '<div class="state" style="background:#fff;border:1px solid #e5e7eb"><span>Balance due<br><strong>' + money(d.balance, s.currency) + '</strong></span>' + (d.due ? '<span style="text-align:right;color:#374151">Due<br><strong>' + esc(nice(d.due)) + '</strong></span>' : '') + '</div>';
     }
+    // ── Accept & sign (Dec 13) ──
+    var A = d.accept;
+    var whenTxt = function (iso) { var x = new Date(iso); return isNaN(x) ? '' : x.toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+    var accBlock = function (a) { return '<div class="mq-keep" style="margin-top:28px;border:2px solid #16a34a;border-radius:12px;padding:16px 18px;break-inside:avoid;page-break-inside:avoid"><div style="font-size:15px;font-weight:800;color:#166534;margin-bottom:8px">✓ Accepted online</div>' + (/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(a.sig || '') ? '<img alt="Signature" src="' + a.sig + '" style="max-height:90px;max-width:320px;display:block;margin:6px 0">' : '') + '<div style="font-size:13px;color:#374151;line-height:1.6"><strong>' + esc(a.name) + '</strong><br>' + esc(whenTxt(a.at)) + '</div></div>'; };
+    if (A && A.accepted) state = '<div class="state" style="background:#dcfce7;color:#166534"><span>✓ Accepted by <strong style="font-size:15px">' + esc(A.accepted.name) + '</strong> on ' + esc(whenTxt(A.accepted.at)) + '. Thank you!</span></div>';
+    else if (A) state = '<div class="state" style="background:#fff;border:1px solid #e5e7eb"><span style="font-size:14.5px">Ready to go ahead?</span><button class="btn p" type="button" style="background:' + accent + '" onclick="document.getElementById(\'acc\').scrollIntoView({behavior:\'smooth\'})">✍️ Accept &amp; sign</button></div>';
+    var depTxt = d.deposit > 0 ? ' and the deposit of <strong>' + money(d.deposit, s.currency) + '</strong>' : '';
+    var accCard = (A && !A.accepted) ? '<div class="acc" id="acc"><h3>✍️ Accept this proposal</h3><div class="sub">Type your name, sign in the box with your finger or mouse, and tap Accept. ' + esc(s.name || 'The business') + ' is told right away.</div>' +
+      '<label class="l" for="acc-name">Your full name</label><input id="acc-name" type="text" autocomplete="name" value="' + esc(d.customer || '') + '">' +
+      '<label class="l">Your signature</label><div class="pad"><canvas id="acc-pad"></canvas><div class="hint"><span>Sign here</span></div><button class="btn clr" type="button" id="acc-clear">Clear</button></div>' +
+      '<label class="agree"><input type="checkbox" id="acc-agree"><span>I accept this proposal' + depTxt + '.</span></label>' +
+      '<div class="st" id="acc-st"></div>' +
+      '<button class="btn p" type="button" id="acc-go" style="width:100%;padding:14px;font-size:16px;background:' + accent + '">✓ Accept proposal</button>' +
+      '<div style="font-size:11.5px;color:#9ca3af;margin-top:10px;line-height:1.5">Your name, signature, the date and time, and your device’s internet address are saved with this proposal as your record of acceptance.</div></div>' : '';
     var name = String((d.customer || label).replace(/[^a-z0-9]+/gi, '-')).toLowerCase().replace(/^-|-$/g, '');
     var fileName = label.toLowerCase() + (d.number ? '-' + String(d.number).replace(/[^a-z0-9-]+/gi, '-') : '') + '-' + (name || 'document') + '.pdf';
     app.innerHTML =
@@ -91,9 +166,10 @@
       '<button class="btn" id="pr" type="button">🖨 Print</button>' +
       '<button class="btn p" id="dl" type="button" style="background:' + accent + '">⬇ Download PDF</button></div>' +
       state +
-      '<div id="doc">' + clean(d.html) + '</div>' +
+      '<div id="doc">' + clean(d.html) + (A && A.accepted ? accBlock(A.accepted) : '') + '</div>' + accCard +
       '<div class="foot">Sent by ' + esc(s.name || 'your contractor') + ' with MidasQuote</div>';
     document.getElementById('pr').onclick = function () { window.print(); };
+    if (accCard) mqSignSetup(k, accBlock, whenTxt);
     document.getElementById('dl').onclick = function () {
       var b = this, src = document.getElementById('doc');
       b.disabled = true; b.textContent = 'Preparing PDF…';
