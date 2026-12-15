@@ -13944,7 +13944,21 @@
     window.mqSchedAddMine = async function (id) {
       const ck = await mqSchedCalKey();
       if (!ck) { alert('Open MidasQuote Pro once from your dashboard (Leads & quotes → 📥 Open in Pro), then try again.'); return; }
-      window.open(`${CONFIG.PROXY_WORKER}/appt-ics?s=${encodeURIComponent(shopToken)}&k=${ck}&id=${encodeURIComponent(id)}`, '_blank');
+      const icsUrl = `${CONFIG.PROXY_WORKER}/appt-ics?s=${encodeURIComponent(shopToken)}&k=${ck}&id=${encodeURIComponent(id)}`;
+      // Dec 14: inside the iPhone Home Screen app a calendar file opens in a
+      // blank "Done" page instead of Calendar. Hand it to real Safari, which
+      // passes it to Calendar like before.
+      const ua = navigator.userAgent || '';
+      const iOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      let standalone = false;
+      try { standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; } catch (e) {}
+      if (iOS && standalone) {
+        window.location.href = 'x-safari-' + icsUrl;
+        setTimeout(() => {
+          if (document.hidden) return; // Safari opened
+          alert('Your phone didn’t open the calendar from the Home Screen app.\n\nEasiest fix: tap 🔔 Get reminders on your phone (once). Every booking then shows up in your calendar by itself, and changes update too.');
+        }, 2500);
+      } else window.open(icsUrl, '_blank');
       const a = (window._mqAppts || []).find(x => x.id === id);
       try { if (a) localStorage.setItem('mq_appt_cal_' + id, a.start); } catch (e) {}
       if (a && !document.getElementById('mq-sf-save')) mqSchedRender();
@@ -13972,10 +13986,11 @@
       const https = `${CONFIG.PROXY_WORKER}/cal?s=${encodeURIComponent(shopToken)}&k=${ck}`;
       const webcal = https.replace(/^https:/, 'webcal:');
       const gcal = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(webcal);
-      const b = (href, t) => `<a href="${href}" target="_blank" style="display:inline-block;padding:8px 12px;border-radius:9px;background:#111;color:#fff;font-size:13px;font-weight:700;text-decoration:none;margin:4px 6px 0 0">${t}</a>`;
+      // webcal: opens Calendar straight away; a new tab would show a blank page in the Home Screen app.
+      const b = (href, t) => `<a href="${href}"${/^webcal:/.test(href) ? '' : ' target="_blank" rel="noopener"'} style="display:inline-block;padding:8px 12px;border-radius:9px;background:#111;color:#fff;font-size:13px;font-weight:700;text-decoration:none;margin:4px 6px 0 0">${t}</a>`;
       box.innerHTML = `<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px;margin-top:12px;font-size:13px;color:#374151;line-height:1.55">
         <strong>Every booking, in your own phone calendar.</strong> Do this once on each phone — new bookings then show up by themselves, with your phone’s normal reminders. No texts, nothing to install.<br/>
-        ${b(webcal, ' iPhone / Mac')}${b(gcal, 'Google Calendar')}
+        ${b(webcal, '📱 iPhone calendar')}${b(gcal, 'Google Calendar (Android)')}<div style="font-size:12px;color:#6b7280;margin-top:4px">iPhone: tap <strong>Subscribe</strong>, then <strong>Add</strong>. Google: tap <strong>Add</strong>.</div>
         <div style="margin-top:8px">Outlook or something else? Copy this link and add it as a <em>calendar from the internet</em>:</div>
         <input readonly value="${mqSE(https)}" onclick="this.select()" style="width:100%;margin-top:4px;padding:7px 8px;border:1px solid #d1d5db;border-radius:8px;font-size:12px;font-family:monospace;box-sizing:border-box"/>
         <div style="margin-top:8px;color:#6b7280;font-size:12px">Google can take a few hours to show a new booking (iPhone is quicker). For something booked today, tap <strong>📅 Add to my calendar</strong> on it. Keep this link private — anyone with it can see your schedule.</div></div>`;
