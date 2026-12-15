@@ -12224,6 +12224,7 @@
           templateId: tpl ? tpl.id : st.templateId,
           customerName: f['Customer name'] || '', customerAddress: f['Customer address'] || '', customerPhone: f['Customer phone'] || '',
           customerEmail: mqPropMeta(ro).email || '',
+          acceptOnline: mqPropMeta(ro).acc === 1 ? true : mqPropMeta(ro).acc === 0 ? false : null,
           jobName: f['Job name'] || '', description: f['Description'] || '',
           showPrices: f['Show item prices'] !== false,
           waiveDeposit: !!(tpl && (tpl.fields['Deposit value'] || 0) > 0 && (parseFloat(f['Deposit']) || 0) === 0),
@@ -12299,6 +12300,7 @@
         customerAddress: f['Customer address'] || '',
         customerPhone: f['Customer phone'] || '',
         customerEmail: mqPropMeta(p).email || '',
+        acceptOnline: mqInvOf(p) ? null : (mqPropMeta(p).acc === 1 ? true : mqPropMeta(p).acc === 0 ? false : null),
         jobName: f['Job name'] || '',
         description: f['Description'] || '',
         showPrices: f['Show item prices'] !== false,
@@ -12408,6 +12410,15 @@
           <input type="checkbox" ${state.showPrices?'checked':''} onchange="mqProposalFieldChanged('showPrices',this.checked)" style="width:16px;height:16px;flex-shrink:0;accent-color:#1a1a1a"/> Show individual item prices on this ${isInv ? 'invoice' : 'proposal'} <span style="font-weight:400;color:#9ca3af">(just for this one — doesn't change the template's default)</span>
         </label>
 
+        ${!isInv ? (() => {
+          // Dec 14 (Jordan): on/off for THIS job; starts at the template's setting.
+          const accDef = !!mqLhParse(f['Letterhead settings']).accept;
+          const accOn = state.acceptOnline != null ? !!state.acceptOnline : accDef;
+          return `<label style="display:flex;align-items:flex-start;gap:6px;font-size:13px;color:#374151;cursor:pointer;margin-bottom:14px">
+          <input type="checkbox" ${accOn ? 'checked' : ''} onchange="mqProposalFieldChanged('acceptOnline',this.checked)" style="width:16px;height:16px;flex-shrink:0;accent-color:#1a1a1a;margin-top:1px"/>
+          <span>✍️ Customer can accept &amp; sign online <span style="color:#9ca3af">(when you email it)</span><br/><span style="font-size:11.5px;color:#9ca3af">${accDef ? 'On for this template — untick if you don’t need a signature on this job.' : 'Off for this template — tick to get a signature on this job.'}</span></span>
+        </label>`; })() : ''}
+
         ${!isInv && (f['Deposit value']||0) > 0 ? `
         <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;cursor:pointer;margin-bottom:14px">
           <input type="checkbox" ${state.waiveDeposit?'checked':''} onchange="mqProposalFieldChanged('waiveDeposit',this.checked); mqRenderProposalModalBody()" style="width:16px;height:16px;flex-shrink:0;accent-color:#1a1a1a"/> Waive the deposit for this proposal <span style="font-weight:400;color:#9ca3af">(this template normally requires one — just skip it for this one customer)</span>
@@ -12434,6 +12445,7 @@
       const newTemplate = (window._mqProposalTemplates || []).find(t => t.id === id);
       if (newTemplate) window._mqProposalState.showPrices = newTemplate.fields['Show item prices'] !== false;
       window._mqProposalState.waiveDeposit = false;
+      window._mqProposalState.acceptOnline = null; // follow the new template's setting
       mqRenderProposalModalBody();
     };
     window.mqProposalFieldChanged = function(field, value) {
@@ -13175,7 +13187,7 @@
           return h;
         })(),
         accentColour: accent,
-        acceptOnline: !!mqLhParse(f['Letterhead settings']).accept,
+        acceptOnline: state.acceptOnline != null ? !!state.acceptOnline : !!mqLhParse(f['Letterhead settings']).accept,
         customerEmail: (state.customerEmail || '').trim(),
         carry: (() => { const old = (window._mqSavedProposals || []).find(x => x.id === state.editingProposalId); if (!old) return undefined; const m = mqPropMeta(old); return { vk: m.vk, emailedTo: m.emailedTo, emailedAt: m.emailedAt, viewedAt: m.viewedAt }; })(),
         // Dec 13: an edited proposal keeps its reminder status.

@@ -767,7 +767,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">✉️ Email it to the customer</div>
           <p style="margin:0 0 0.7rem">In MidasQuote Pro, tap <strong>✉️ Email</strong> on any proposal or invoice (or on the page that opens after you make one). It comes from your shop’s name, with a PDF attached and a <strong>View</strong> button that opens it online, where they can print it or save a PDF. Emailing an invoice marks it <strong>Sent</strong>, and Pro shows <strong>👁 Viewed</strong> once they open it.</p>
           <p style="margin:0 0 0.7rem">Their email fills in from a website lead, or type it in the <strong>Customer email</strong> box. Under <strong>✉️ Emailing customers</strong> on this tab, pick where their replies go and write the message your team starts with.</p>
-          <p style="margin:0">Want proposals signed? On the <strong>Proposals</strong> tab, tick <strong>✍️ Let customers accept &amp; sign online</strong> on a template. The customer signs on the page they open, you get an email, Pro shows <strong>✍️ Accepted</strong> and the signature prints on the proposal. Editing a signed proposal clears the signature, so they accept the new version.</p>
+          <p style="margin:0">Want proposals signed? On the <strong>Proposals</strong> tab, open a template, then <strong>⚙️ Settings</strong>, and tick <strong>✍️ Let customers accept &amp; sign online</strong>. Your team can still turn it off (or on) for one job in Pro. The customer signs on the page they open, you get an email, Pro shows <strong>✍️ Accepted</strong> and the signature prints on the proposal. Editing a signed proposal clears the signature, so they accept the new version.</p>
         </div>
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">🎨 Make it look like yours</div>
@@ -1780,6 +1780,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // exactly the problem this replaces; this one actually wraps and is
   // click-triggered (which is what people instinctively try anyway),
   // dismissed by clicking anywhere else.
+  // Dec 14 (Jordan): a (?) that opens the same wrapped explanation box on
+  // HOVER (computers) and on tap (phones/iPads can't hover).
+  function mqHoverHelpIcon(text) {
+    const t = String(text).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    return `<span onmouseenter="mqHoverHelp(this,'${t}',true)" onmouseleave="mqHoverHelp(this,'',false)" onclick="mqHoverHelpClick(this,'${t}',event)" style="cursor:help;color:#9ca3af;font-size:11px;font-weight:700;border:1px solid #d1d5db;border-radius:50%;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">?</span>`;
+  }
+  window.mqHoverHelpClick = function (el, text, event) {
+    const pop = document.getElementById('mq-spec-help-popover');
+    if (pop && pop.style.display === 'block' && pop._trigger === el && pop._byHover) { event.preventDefault(); event.stopPropagation(); pop._byHover = false; return; } // keep it open
+    mqShowSpecHelpPopover(el, text, event);
+  };
+  window.mqHoverHelp = function (el, text, on) {
+    if (window.matchMedia && !window.matchMedia('(hover: hover)').matches) return; // touch: tap instead
+    const pop = document.getElementById('mq-spec-help-popover');
+    const open = pop && pop.style.display === 'block' && pop._trigger === el;
+    if (on && !open) { mqShowSpecHelpPopover(el, text); if (pop || (document.getElementById('mq-spec-help-popover'))) document.getElementById('mq-spec-help-popover')._byHover = true; }
+    if (!on && open && pop._byHover) { pop.style.display = 'none'; pop._byHover = false; }
+  };
   window.mqShowSpecHelpPopover = function(triggerEl, text, event) {
     // preventDefault, not just stopPropagation, matters here: several of
     // these "?" icons (e.g. next to "📏 Sized" in mqVariantsPanelHTML) sit
@@ -10059,7 +10077,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
   };
   function mqPropSettingsSummary(f) {
     const dep = f['Deposit type'] === 'Flat amount' ? `${CUR()}${f['Deposit value'] || 0} deposit` : `${f['Deposit value'] || 0}% deposit`;
-    return `${dep} · ${f['Tax percent'] || 0}% tax · prices ${f['Show item prices'] === false ? 'hidden' : 'shown'}`;
+    return `${dep} · ${f['Tax percent'] || 0}% tax · prices ${f['Show item prices'] === false ? 'hidden' : 'shown'}${mqLhParse(f['Letterhead settings']).accept ? ' · ✍️ online signing on' : ''}`;
   }
 
   // ======================================================================
@@ -11191,6 +11209,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     t.fields['Letterhead settings'] = json;
     const sum = document.getElementById(`mq-prop-sec-sum-${id}-lh`);
     if (sum) sum.textContent = mqLhSummary(lh);
+    if (key === 'accept') { const ss = document.getElementById(`mq-prop-sec-sum-${id}-settings`); if (ss) ss.textContent = mqPropSettingsSummary(t.fields); }
     if (window.mqRefreshProposalPreview) window.mqRefreshProposalPreview(id);
     clearTimeout(_mqLhTimers[id]);
     // Nov 22 fix: mark pending BEFORE flushing. It used to be set after, so every
@@ -11264,8 +11283,9 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
           <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;cursor:pointer">
             <input type="checkbox" ${f['Show item prices']!==false?'checked':''} onchange="mqSaveProposalField('${t.id}','Show item prices',this.checked)" style="width:16px;height:16px;flex-shrink:0;accent-color:#1a1a1a"/> Show individual item prices <span style="font-weight:400;color:#9ca3af">(default — overridable per proposal in Pro)</span>
           </label>
-          <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;cursor:pointer" title="When you email this proposal from MidasQuote Pro, the customer can accept it and sign with their finger or mouse on the page they open. You get an email right away.">
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;cursor:pointer">
             <input type="checkbox" ${mqLhParse(f['Letterhead settings']).accept ? 'checked' : ''} onchange="mqLhSet('${t.id}','accept',this.checked,true)" style="width:16px;height:16px;flex-shrink:0;accent-color:#1a1a1a"/> ✍️ Let customers accept &amp; sign online <span style="font-weight:400;color:#9ca3af">(from the emailed link)</span>
+            ${mqHoverHelpIcon('When you email a proposal made from this template in MidasQuote Pro, the button in the email says “View &amp; accept your proposal”. Your customer types their name, signs with their finger or mouse and taps Accept. You get an email right away, Pro shows ✍️ Accepted, and their signature prints on the proposal. This is the starting setting — your team can turn it on or off for any job in Pro.')}
           </label>
           <div style="display:flex;align-items:center;gap:6px">
             <label style="font-size:13px;color:#374151">Deposit:</label>
