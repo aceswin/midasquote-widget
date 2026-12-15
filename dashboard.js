@@ -26878,6 +26878,35 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   const MQ_SCHED_NAME = 'MQSTUDIO:__sched';
   const MQ_DSCHED_DEF = { types: ['Measure', 'Consult', 'Install', 'Delivery', 'Service call'], team: [], dur: 60, msg: 'We look forward to seeing you! If anything changes, just reply to this email.' };
   let mqDSched = Object.assign({}, MQ_DSCHED_DEF), mqDSchedAppts = [];
+  // Dec 14 (Jordan: "if I opened this on my computer, can I click this to add it
+  // to my iPhone?"): say plainly which button works where. On a computer the
+  // iPhone way is a QR code to scan; on a phone it's one big button.
+  function mqDSchedCalHtml(https, webcal, gcal, setup) {
+    const ua = navigator.userAgent || '';
+    const iPhone = /iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const android = /Android/.test(ua), phone = iPhone || android, mac = !phone && /Macintosh/.test(ua);
+    const box = (inner) => `<div style="flex:1;min-width:250px;border:1px solid #e5e7eb;border-radius:14px;padding:14px 16px;background:#fff">${inner}</div>`;
+    const head = (t) => `<div style="font-size:15px;font-weight:800;color:#111;margin-bottom:6px">${t}</div>`;
+    const small = (t) => `<div style="font-size:12.5px;color:#6b7280;margin-top:10px;line-height:1.5">${t}</div>`;
+    let qr = '';
+    try { const q = MQ_QR_LIB_FACTORY()(0, 'M'); q.addData(setup); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }).replace('<svg ', '<svg style="width:100%;height:100%;display:block" '); } catch (x) {}
+    const iphoneBox = iPhone
+      ? box(head('📱 iPhone') + `<a class="mq-btn mq-btn-primary" href="${webcal}" style="text-decoration:none">Add to this iPhone’s calendar</a>` + small('Your iPhone asks to <strong>Subscribe</strong>. Tap it, then tap <strong>Add</strong> (top right). Done.'))
+      : box(head('📱 iPhone') + (qr ? `<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="width:120px;height:120px;flex-shrink:0" aria-label="QR code for your iPhone calendar">${qr}</div>
+          <ol style="margin:0;padding-left:18px;font-size:13.5px;color:#374151;line-height:1.6;flex:1;min-width:150px"><li>Open your iPhone’s <strong>Camera</strong> and point it at this code.</li><li>Tap the link that pops up.</li><li>Tap <strong>Add to my iPhone calendar</strong>, then <strong>Subscribe</strong>, then <strong>Add</strong>.</li></ol></div>`
+          : `<div style="font-size:13.5px;color:#374151">Open this page on your iPhone and tap the iPhone button there.</div>`)
+        + small('Clicking a button on this computer won’t reach your iPhone. The code is the easy way.'));
+    const googleBox = box(head(android ? '🤖 Google Calendar (this phone)' : '🟦 Google Calendar <span style="font-weight:600;color:#6b7280;font-size:13px">— Android phones &amp; Gmail</span>')
+      + `<a class="mq-btn ${android ? 'mq-btn-primary' : ''}" href="${gcal}" target="_blank" rel="noopener" style="text-decoration:none">Add to Google Calendar</a>`
+      + small(phone ? 'Tap <strong>Add</strong> on the Google page.' : 'This one <strong>works from this computer</strong>: click it, then click <strong>Add</strong> on the Google page. It shows up on every phone signed in to the same Google account.')
+      + small('New bookings can take a few hours to show in Google. For something booked today, tap <strong>📅 Add to my calendar</strong> on it in Pro.'));
+    const other = phone ? '' : `<div style="font-size:13px;color:#374151;margin-top:12px;line-height:1.6">Want it in this computer’s calendar instead?
+        ${mac ? `<a href="${webcal}" style="color:#2563eb;font-weight:700">Add to Mac Calendar</a> · ` : ''}<a href="#" onclick="event.preventDefault();mqCopyText('${https}',this)" style="color:#2563eb;font-weight:700">Copy link for Outlook &amp; others</a>
+        <span style="color:#6b7280">(in Outlook: Add calendar → From internet → paste)</span></div>`;
+    return `<p style="font-size:13.5px;color:#374151;margin:0 0 12px;line-height:1.55">Do this <strong>once on each phone</strong> (yours and your team’s). After that, every booking shows up in that phone’s calendar by itself, with normal reminders. Pick the calendar the phone uses:</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">${iphoneBox}${googleBox}</div>${other}
+      <div style="font-size:12px;color:#9ca3af;margin-top:10px">Only share this with your team. Anyone who has it can see your schedule.</div>`;
+  }
   window.mqDSchedLoad = async function () {
     const e = mqEscHtml;
     const calBox = document.getElementById('mq-dsched-cal'), listBox = document.getElementById('mq-dsched-list'), setBox = document.getElementById('mq-dsched-set');
@@ -26898,13 +26927,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const https = `${CONFIG.PROXY_WORKER}/cal?s=${encodeURIComponent(tok)}&k=${res.calKey}`;
       const webcal = https.replace(/^https:/, 'webcal:');
       const gcal = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(webcal);
-      calBox.innerHTML = `<p style="font-size:13.5px;color:#374151;margin:0 0 12px;line-height:1.55">Add this once on each phone or computer. Every booking your team makes then shows up in that calendar by itself, with your phone’s normal reminders.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <a class="mq-btn mq-btn-primary" href="${webcal}" style="text-decoration:none">  iPhone / Mac</a>
-          <a class="mq-btn mq-btn-primary" href="${gcal}" target="_blank" rel="noopener" style="text-decoration:none">Google Calendar</a>
-          <button class="mq-btn" onclick="mqCopyText('${https}',this)">Copy link (Outlook &amp; others)</button>
-        </div>
-        <div style="font-size:12px;color:#6b7280;margin-top:10px;line-height:1.5">Google can take a few hours to show a new booking; iPhone is quicker. For something booked today, tap <strong>📅 Add to my calendar</strong> on it in Pro. Keep this link private — anyone who has it can see your schedule.</div>`;
+      calBox.innerHTML = mqDSchedCalHtml(https, webcal, gcal, `${CONFIG.PROXY_WORKER}/cal-setup?s=${encodeURIComponent(tok)}&k=${res.calKey}`);
     } else calBox.innerHTML = `<div style="font-size:13.5px;color:#374151">Open MidasQuote Pro once from the <strong>MidasQuote Pro</strong> tab, then come back here for your calendar link.</div>`;
     mqDSchedListRender();
   };
