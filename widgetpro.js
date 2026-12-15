@@ -13645,6 +13645,29 @@
     }
 
 
+    // ── 🔓 Unlock this device (Dec 14) ──
+    // Pro needs the shop's private key for the schedule, emailing and customer
+    // quotes. It comes with the Pro link from the dashboard. A home-screen
+    // icon made before keys existed (on iPhone it keeps its own memory, apart
+    // from Safari) never got it — so they can paste the link here once.
+    function mqProKeyHelpHtml(retry) {
+      return `<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:12px;padding:14px 16px;margin:14px 0 4px;font-size:13.5px;color:#374151;line-height:1.55">
+        <strong>🔒 This device needs your private Pro link once.</strong><br/>It keeps your schedule, emails and customers private.
+        <ol style="margin:8px 0 10px 18px;padding:0"><li>On your dashboard, go to <strong>MidasQuote Pro</strong> and tap <strong>Copy link</strong>.</li><li>Come back here and tap <strong>🔓 Unlock</strong>, then paste it.</li></ol>
+        <button type="button" onclick="mqProKeyPaste(${mqSE(JSON.stringify(retry || ''))})" style="padding:10px 16px;border:none;border-radius:9px;background:#111;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">🔓 Unlock</button>
+        <div style="font-size:12px;color:#6b7280;margin-top:8px">Or open MidasQuote Pro from your dashboard. If you added Pro to your Home Screen, use Unlock inside it.</div></div>`;
+    }
+    window.mqProKeyPaste = async function (retry) {
+      const txt = String(prompt('Paste your MidasQuote Pro link here (dashboard → MidasQuote Pro → Copy link):') || '').trim();
+      let k = '';
+      try { k = new URL(txt).searchParams.get('k') || ''; } catch (e) { const m = txt.match(/[?&]k=([^&\s]+)/); k = m ? decodeURIComponent(m[1]) : (/^[A-Za-z0-9_-]{16,}$/.test(txt) ? txt : ''); }
+      if (!k) { if (txt) alert('That doesn’t look like your Pro link. On your dashboard: MidasQuote Pro → Copy link.'); return; }
+      try { localStorage.setItem('mq_pro_k_' + shopToken, k); } catch (e) {}
+      const j = await mqProPost('/appts', {}, true);
+      if (j && j.error === 'pro-key') { if (window.mqProKeyForget) window.mqProKeyForget(); alert('That link is for a different shop or is out of date. Copy it again from your dashboard: MidasQuote Pro → Copy link.'); return; }
+      if (retry) { try { (new Function(retry))(); } catch (e) {} }
+      if (window.mqSchedBadgeLoad) window.mqSchedBadgeLoad();
+    };
     // ── 📅 Schedule (Dec 14, Jordan: "an appointments thing" with reminders
     // that aren't texts). Appointments live in Airtable ("Appointments");
     // the customer's confirmation email puts it in THEIR phone calendar
@@ -13655,10 +13678,26 @@
     window._mqAppts = window._mqAppts || null;
     const mqSE = s => mqEscapeHtml(String(s == null ? '' : s));
     function mqSchedCfg() { return Object.assign({}, MQ_SCHED_DEF, window._mqSchedCfg || {}); }
+    // Dec 14: reads the server's answer even when it says no (fetchWithRetry
+    // turned a refusal into a bare "HTTP 403"), and never sends a booking
+    // or an email twice by itself. Only a plain list is retried.
+    async function mqProPost(path, body, retry) {
+      for (let i = 0; i < (retry ? 3 : 1); i++) {
+        const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
+        try {
+          const res = await fetch(`${CONFIG.PROXY_WORKER}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', signal: ctl.signal, body: JSON.stringify(Object.assign({ shopToken, k: window.mqProKey ? window.mqProKey() : '' }, body || {})) });
+          clearTimeout(t);
+          const j = await res.json().catch(() => ({}));
+          if (!j.error && !res.ok) j.error = 'http_' + res.status;
+          return j;
+        } catch (e) { clearTimeout(t); if (!retry || i === 2) return { error: 'network', message: 'No connection — check your internet and try again.' }; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
+      }
+    }
+    window.mqProPost = mqProPost;
+    function mqProKeyErr() { const e = new Error('pro-key'); e.proKey = true; return e; }
     async function mqSchedCall(path, body) {
-      const res = await fetchWithRetry(`${CONFIG.PROXY_WORKER}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ shopToken, k: window.mqProKey ? window.mqProKey() : '' }, body || {})) });
-      const j = await res.json().catch(() => ({}));
-      if (j && j.error === 'pro-key') { if (window.mqProKeyForget) window.mqProKeyForget(); throw new Error('To keep your schedule private, this needs your private Pro link. Open MidasQuote Pro once from your dashboard (Leads & quotes → 📥 Open in Pro).'); }
+      const j = await mqProPost(path, body, path === '/appts');
+      if (j && j.error === 'pro-key') { if (window.mqProKeyForget) window.mqProKeyForget(); throw mqProKeyErr(); }
       if (j && j.error === 'not_set_up') throw new Error('Scheduling isn’t switched on yet. (MidasQuote needs one more setup step — please let support know.)');
       if (!j || (!j.ok && j.error)) throw new Error((j && j.message) || 'Something went wrong — please try again.');
       return j;
@@ -13709,7 +13748,7 @@
       window._mqSchedView = view || window._mqSchedView || 'upcoming';
       m.innerHTML = `<div style="${MQ_SCHED_CARD}"><div style="padding:2rem;text-align:center;color:#6b7280">Loading your schedule…</div></div>`;
       try { await Promise.all([mqSchedLoadCfg(), mqSchedLoad()]); mqSchedRender(); }
-      catch (e) { m.innerHTML = `<div style="${MQ_SCHED_CARD}"><div style="display:flex;justify-content:space-between"><div style="font-size:18px;font-weight:800">📅 Schedule</div><button onclick="mqSchedClose()" style="background:none;border:none;font-size:24px;color:#9ca3af;cursor:pointer">&times;</button></div><div style="padding:1.25rem 0;color:#b91c1c;font-size:14px;line-height:1.5">⚠️ ${mqSE(e.message)}</div></div>`; }
+      catch (e) { m.innerHTML = `<div style="${MQ_SCHED_CARD}"><div style="display:flex;justify-content:space-between"><div style="font-size:18px;font-weight:800">📅 Schedule</div><button onclick="mqSchedClose()" style="background:none;border:none;font-size:24px;color:#9ca3af;cursor:pointer">&times;</button></div>${e.proKey ? mqProKeyHelpHtml('mqOpenSchedule()') : `<div style="padding:1.25rem 0;color:#b91c1c;font-size:14px;line-height:1.5">⚠️ ${mqSE(e.message)}</div>`}</div>`; }
     };
     function mqSchedRender() {
       const m = mqSchedModal(), view = window._mqSchedView, now = Date.now();
@@ -13862,7 +13901,10 @@
         const warn = j.mailErr === 'send_failed' ? ' (the email didn’t send — try again from ✏️ Edit)' : j.mailErr === 'too_many' ? ' (too many emails just now — try again later)' : '';
         window._mqSchedView = 'upcoming'; mqSchedRender();
         mqSchedToast(`✓ ${old ? 'Saved' : 'Booked'}${j.mailed ? ' and emailed to ' + appt.cust.email : ''}${warn}`);
-      } catch (e) { say('⚠️ ' + e.message, '#b91c1c'); btn.disabled = false; btn.style.opacity = ''; }
+      } catch (e) {
+        if (e.proKey) { st.innerHTML = mqProKeyHelpHtml('mqSchedSave()'); btn.disabled = false; btn.style.opacity = ''; return; }
+        say('⚠️ ' + e.message, '#b91c1c'); btn.disabled = false; btn.style.opacity = '';
+      }
     };
     function mqSchedToast(t) {
       const m = document.getElementById('mq-sched-modal'); if (!m) return;
@@ -13876,7 +13918,7 @@
     window.mqSchedStatus = async function (id, status) {
       const a = (window._mqAppts || []).find(x => x.id === id); if (!a) return;
       try { const j = await mqSchedCall('/appt-save', { appt: Object.assign({}, a, { status }), notify: '' }); Object.assign(a, j.appt); mqSchedBadge(); mqSchedRender(); }
-      catch (e) { alert(e.message); }
+      catch (e) { if (e.proKey) mqOpenSchedule(); else alert(e.message); }
     };
     window.mqSchedCancel = async function (id) {
       const a = (window._mqAppts || []).find(x => x.id === id); if (!a) return;
@@ -13884,12 +13926,12 @@
       if (!confirm(`Cancel the ${a.type.toLowerCase()} with ${c.name || 'this customer'}?`)) return;
       const tell = a.emailed && c.email ? confirm(`Email ${c.name || 'them'} that it’s cancelled? (It comes off their calendar too.)\n\nOK = email them · Cancel = don’t email`) : false;
       try { const j = await mqSchedCall('/appt-save', { appt: Object.assign({}, a, { status: 'cancelled' }), notify: tell ? 'cancel' : '' }); Object.assign(a, j.appt); mqSchedBadge(); mqSchedRender(); mqSchedToast('Cancelled' + (j.mailed ? ' and emailed ' + c.email : '') + '.'); }
-      catch (e) { alert(e.message); }
+      catch (e) { if (e.proKey) mqOpenSchedule(); else alert(e.message); }
     };
     window.mqSchedDelete = async function (id) {
       if (!confirm('Delete this appointment for good?')) return;
       try { await mqSchedCall('/appt-delete', { id }); window._mqAppts = (window._mqAppts || []).filter(x => x.id !== id); mqSchedBadge(); mqSchedRender(); }
-      catch (e) { alert(e.message); }
+      catch (e) { if (e.proKey) mqOpenSchedule(); else alert(e.message); }
     };
     async function mqSchedCalKey() {
       const k = window.mqProKey ? window.mqProKey() : '';
@@ -14065,13 +14107,11 @@
       if (!st.textContent || /Making/.test(st.textContent)) say('Sending…');
       try {
         const name = (inv ? 'invoice-' + inv.number : 'proposal') + '-' + String(p.fields['Customer name'] || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-        const res = await fetchWithRetry(`${CONFIG.PROXY_WORKER}/send-doc`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-          shopToken, proposalId: id, to, subject: document.getElementById('mq-em-subj').value, message: document.getElementById('mq-em-msg').value,
-          pdf, filename: name, copyMe, today: mqIsoToday(), k: window.mqProKey ? window.mqProKey() : '' }) });
-        const j = await res.json().catch(() => ({}));
+        const j = await mqProPost('/send-doc', { proposalId: id, to, subject: document.getElementById('mq-em-subj').value, message: document.getElementById('mq-em-msg').value,
+          pdf, filename: name, copyMe, today: mqIsoToday() });
         if (j && j.error === 'pro-key') {
           if (window.mqProKeyForget) window.mqProKeyForget();
-          throw new Error('To keep your shop’s email safe, this needs your private Pro link. Open MidasQuote Pro once from your dashboard (Leads & quotes → 📥 Open in Pro), then send it from there.');
+          st.innerHTML = mqProKeyHelpHtml(`mqEmailSend('${id}')`); btn.disabled = false; btn.style.opacity = ''; return;
         }
         if (!j || !j.ok) throw new Error((j && j.message) || 'The email couldn’t be sent. Please try again.');
         if (j.fields && j.fields['Invoice data']) p.fields['Invoice data'] = j.fields['Invoice data'];
