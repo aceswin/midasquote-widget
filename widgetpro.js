@@ -14179,14 +14179,18 @@
         const pr = window._mqPushPrefs || (window._mqPushPrefs = await mqProPost('/push-prefs', { endpoint: sub.endpoint }));
         if (pr.error === 'not_signed_up') { window._mqPushPrefs = null; box.innerHTML = head + `This phone needs to be turned on again.<div style="margin-top:10px">${mqPushBtn('Turn on notifications', 'mqPushOn()', true)}</div>`; return; }
         const when = pr.when || ['d', 'h'], who = pr.who || '';
-        const team = (mqSchedCfg().team || []).map(x => String(x || '').trim()).filter(Boolean);
+        // Team = names in Booking settings + anyone ever picked under "Who's going".
+        const seen = new Map();
+        (mqSchedCfg().team || []).concat(...(window._mqAppts || []).map(a => a.who || [])).forEach(x => { const t = String(x || '').trim(); if (t && !seen.has(t.toLowerCase())) seen.set(t.toLowerCase(), t); });
+        const team = [...seen.values()];
         box.innerHTML = head + `<div style="color:#166534;font-weight:700;margin-bottom:6px">✓ On</div>
           <div style="font-size:13.5px;color:#374151">You’ll get a notification at the reminder times set on each booking (new bookings start with 1 day + 1 hour before — change them when you add or edit one).</div>
           ${team.length ? `<div style="font-size:13px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin-top:10px">Which bookings</div>
           <select id="mq-push-who" onchange="mqPushSavePrefs(this)" style="width:100%;height:44px;margin-top:4px;border:1px solid #d1d5db;border-radius:10px;padding:0 10px;font-size:14px;font-family:inherit;background:#fff;color:#111">
             <option value="">Everyone’s bookings</option>${team.map(t => `<option value="${mqSE(t)}" ${t.toLowerCase() === who.toLowerCase() ? 'selected' : ''}>Only ones ${mqSE(t)} is on</option>`).join('')}
             ${who && !team.some(t => t.toLowerCase() === who.toLowerCase()) ? `<option value="${mqSE(who)}" selected>Only ones ${mqSE(who)} is on</option>` : ''}
-          </select><div style="font-size:12px;color:#6b7280;margin-top:4px">Bookings with nobody assigned always come through.</div>` : ''}
+          </select><div style="font-size:12px;color:#6b7280;margin-top:4px">Bookings with nobody assigned always come through.</div>` : `<div style="font-size:13px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin-top:10px">Which bookings</div>
+          <div style="font-size:13px;color:#374151;margin-top:4px">Everyone’s. To get only your own, add your team’s names on the dashboard (<strong>Schedule → Booking settings → Your team</strong>) — then pick your name here.</div>`}
           <div id="mq-push-saved" style="height:18px;font-size:12.5px;color:#166534;margin-top:6px"></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">${mqPushBtn('Send a test', 'mqPushTest()')}${mqPushBtn('Turn off', 'mqPushOff()')}</div>${note}`;
         return;
