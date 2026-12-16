@@ -763,8 +763,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         </div>
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">🔔 Reminders for you and your team</div>
-          <p style="margin:0 0 0.7rem">On this tab, tap <strong>iPhone / Mac</strong> or <strong>Google Calendar</strong> once on each phone. Every booking then shows up in that calendar by itself, with the phone’s normal reminders. No texts and nothing to install.</p>
-          <p style="margin:0">Google can take a few hours to show a new booking. For something booked today, tap <strong>Calendar</strong> on it in Pro. The number on <strong>📅 Schedule</strong> in Pro shows what’s still to come today.</p>
+          <p style="margin:0 0 0.7rem"><strong>Phone notifications (best):</strong> on each phone, open MidasQuote Pro → <strong>Schedule</strong> → <strong>Get reminders on your phone</strong> → <strong>Turn on notifications</strong>, and tap <strong>Allow</strong>. You get one the day before and one 1 hour before every booking. On iPhone, open Pro from its Home Screen icon first (Apple only allows notifications there).</p>
+          <p style="margin:0"><strong>Phone calendar (optional):</strong> on this tab, add every booking to your iPhone or Google calendar. On iPhone, turn <strong>Remove Alerts</strong> off when you subscribe. Google shows the bookings but gives no reminders for them. The number on <strong>Schedule</strong> in Pro shows what’s still to come today.</p>
         </div>
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">⚙️ Booking settings</div>
@@ -1658,12 +1658,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // never see it again, tracked by storing that version string on the shop
   // record. Brand new shops never see past announcements — they get the
   // current app as-is, so nothing worth announcing to them retroactively.
-  const MQ_LATEST_ANNOUNCEMENT = 'v3-schedule';
+  const MQ_LATEST_ANNOUNCEMENT = 'v3-push';
   // Nov 19 2026: updates live in the "What's new" box on the Dashboard page
   // instead of a pop-up. Add new entries at the TOP and set
   // MQ_LATEST_ANNOUNCEMENT to the new entry's id (that also reloads open tabs
   // on deploy). Entries newer than the shop's 'Announcement seen' get a New tag.
   const MQ_UPDATES = [
+    { id: 'v3-push', date: 'Dec 15, 2026', title: 'Appointment reminders on your phone', body: 'MidasQuote Pro can now send real phone notifications, like any app: one <strong>the day before</strong> and one <strong>1 hour before</strong> every booking. On each phone, open MidasQuote Pro → <strong>Schedule</strong> → <strong>Get reminders on your phone</strong> → <strong>Turn on notifications</strong>, then tap Allow. On iPhone, open Pro from its Home Screen icon first. Pro also has a fresh new look.' },
     { id: 'v3-schedule', date: 'Dec 14, 2026', title: 'Schedule measures, consults and installs', body: 'In MidasQuote Pro, tap <strong>📅 Schedule</strong> (or <strong>📅 Book</strong> on a proposal or customer quote). Customers get a confirmation that goes straight into their phone calendar, which reminds them the day before and 2 hours before. On the new <strong>Schedule</strong> tab, add your bookings to your own phone calendar in one tap. No texts needed.' },
     { id: 'v3-accept-sign', date: 'Dec 13, 2026', title: 'Customers can accept & sign proposals online', body: 'Want a signature? Tick <strong>✍️ Let customers accept &amp; sign online</strong> on a proposal template. When you email that proposal from MidasQuote Pro, your customer can sign it with their finger or mouse and tap Accept. You get an email right away, Pro shows <strong>✍️ Accepted</strong>, and their signature is on the proposal when you print it. Leave it off if you don’t need signatures.' },
     { id: 'v3-email-docs', date: 'Dec 13, 2026', title: 'Email proposals and invoices to customers', body: 'In MidasQuote Pro, tap <strong>✉️ Email</strong> on any proposal or invoice. It goes out from your shop’s name with a PDF attached and a <strong>View</strong> button, and replies come straight to you. Pro shows when it was emailed and when the customer opened it, and emailing an invoice marks it Sent. Set your reply address and default messages on the <strong>Invoices</strong> tab.' },
@@ -5477,10 +5478,10 @@ ${W} .mqs2-fhead{position:static}
           <div class="mq-page" id="mq-page-schedule">
             <button class="mq-help-btn" onclick="mqShowHelp('schedule')"><span class="mq-help-badge">?</span> Need help?</button>
             <div class="mq-page-title">Schedule</div>
-            <div class="mq-page-sub">Your team books measures, consults and installs in MidasQuote Pro (📅 Schedule). Customers get a confirmation that goes into their phone calendar, and you can get every booking in yours. No texts needed.</div>
+            <div class="mq-page-sub">Your team books measures, consults and installs in MidasQuote Pro (📅 Schedule). Customers get a confirmation that goes into their phone calendar, and your team gets phone notifications before each booking. No texts needed.</div>
             <div id="mq-sched-msg"></div>
             <div class="mq-card" style="margin-top:0" data-mq-nodirty="1">
-              <div class="mq-card-title">🔔 Every booking in your phone calendar</div>
+              <div class="mq-card-title">🔔 Reminders on your phone</div>
               <div id="mq-dsched-cal"><div class="mq-loading">Loading...</div></div>
             </div>
             <div class="mq-card" style="margin-top:1.5rem" data-mq-nodirty="1">
@@ -26904,7 +26905,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const other = phone ? '' : `<div style="font-size:13px;color:#374151;margin-top:12px;line-height:1.6">Want it in this computer’s calendar instead?
         ${mac ? `<a href="${webcal}" style="color:#2563eb;font-weight:700">Add to Mac Calendar</a> · ` : ''}<a href="#" onclick="event.preventDefault();mqCopyText('${https}',this)" style="color:#2563eb;font-weight:700">Copy link for Outlook &amp; others</a>
         <span style="color:#6b7280">(in Outlook: Add calendar → From internet → paste)</span></div>`;
-    return `<p style="font-size:13.5px;color:#374151;margin:0 0 12px;line-height:1.55">Do this <strong>once on each phone</strong> (yours and your team’s). After that, every booking shows up in that phone’s calendar by itself, with normal reminders. Pick the calendar the phone uses:</p>
+    const pushTip = `<div style="display:flex;gap:12px;align-items:flex-start;background:#fbf6ea;border:1px solid #ecd9ad;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:13.5px;color:#374151;line-height:1.55"><span style="font-size:18px;line-height:1">🔔</span><div><strong>Best way to get reminders: notifications from MidasQuote Pro.</strong> On each phone, open MidasQuote Pro → <strong>Schedule</strong> → <strong>Get reminders on your phone</strong> → <strong>Turn on notifications</strong>, and tap <strong>Allow</strong>. You get one the day before and one 1 hour before every booking. iPhone: open Pro from its Home Screen icon first.</div></div><div style="font-size:14px;font-weight:700;color:#111;margin-bottom:6px">Also see bookings in your phone’s calendar <span style="font-weight:400;color:#6b7280">(optional)</span></div>`;
+    return pushTip + `<p style="font-size:13.5px;color:#374151;margin:0 0 12px;line-height:1.55">Do this <strong>once on each phone</strong> (yours and your team’s). After that, every booking shows up in that phone’s calendar by itself. Pick the calendar the phone uses:</p>
       <div style="display:flex;gap:12px;flex-wrap:wrap">${iphoneBox}${googleBox}</div>${other}
       <div style="font-size:12px;color:#9ca3af;margin-top:10px">Only share this with your team. Anyone who has it can see your schedule.</div>`;
   }
@@ -26943,7 +26945,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const soon = view === 'past'
       ? mqDSchedAppts.filter(ended).reverse()
       : mqDSchedAppts.filter(a => a.status !== 'cancelled' && new Date(a.end || a.start).getTime() >= dayStart.getTime());
-    const tb = (k, l) => `<button type="button" onclick="window._mqDSchedView='${k}';mqDSchedListRender()" style="flex:1;max-width:160px;height:36px;border:0;border-radius:9px;font:600 13.5px inherit;font-family:inherit;cursor:pointer;background:${view === k ? '#0f2a52' : 'transparent'};color:${view === k ? '#fff' : '#4b5563'}">${l}</button>`;
+    const tb = (k, l) => `<button type="button" onclick="window._mqDSchedView='${k}';mqDSchedListRender()" style="flex:0 0 auto;padding:0 18px;white-space:nowrap;height:36px;border:0;border-radius:9px;font:600 13.5px inherit;font-family:inherit;cursor:pointer;background:${view === k ? '#0f2a52' : 'transparent'};color:${view === k ? '#fff' : '#4b5563'}">${l}</button>`;
     const tabs = `<div style="display:flex;gap:4px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:4px;width:max-content;max-width:100%;margin-bottom:6px">${tb('upcoming', 'Coming up')}${tb('past', 'Past')}</div>`;
     if (!soon.length) { box.innerHTML = tabs + (view === 'past' ? `<div style="font-size:13.5px;color:#6b7280;line-height:1.55;margin-top:8px">Nothing here yet. Appointments move here once they’re over.</div>` : `<div style="font-size:13.5px;color:#6b7280;line-height:1.55;margin-top:8px">Nothing booked yet. In MidasQuote Pro, tap <strong>Schedule → Book</strong>, or <strong>Book</strong> on a proposal or a customer quote.</div>`); return; }
     let last = '', html = '';

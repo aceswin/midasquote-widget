@@ -13880,7 +13880,7 @@
         <div style="display:flex;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:4px;gap:4px;margin-top:14px">${tab('upcoming', 'Coming up')}${tab('past', 'Past')}</div>
         <button onclick="mqSchedCalHelp()" style="width:100%;display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border:1px dashed #c9a45c;border-radius:12px;background:#fff;cursor:pointer;font-family:inherit;text-align:left">
           <span style="width:34px;height:34px;border-radius:9px;background:#fbf6ea;color:#8a6a24;display:flex;align-items:center;justify-content:center;flex-shrink:0">${mqSIc(MQ_SI.bell, 17)}</span>
-          <span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:14px;font-weight:700;color:#111">Get reminders on your phone</span><span style="font-size:12.5px;color:#6b7280">Every booking shows up in your calendar by itself</span></span>
+          <span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:14px;font-weight:700;color:#111">Get reminders on your phone</span><span style="font-size:12.5px;color:#6b7280">Notifications before each booking</span></span>
           <span style="color:#9ca3af;display:flex">${mqSIc(MQ_SI.chev, 16)}</span></button>
         <div id="mq-sched-cal" style="display:none"></div>
         <div>${html}</div></div>`;
@@ -14101,9 +14101,10 @@
       const webcal = https.replace(/^https:/, 'webcal:');
       const gcal = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(webcal);
       // webcal: opens Calendar straight away; a new tab would show a blank page in the Home Screen app.
-      const b = (href, t) => `<a href="${href}"${/^webcal:/.test(href) ? '' : ' target="_blank" rel="noopener"'} style="display:inline-block;padding:8px 12px;border-radius:9px;background:#111;color:#fff;font-size:13px;font-weight:700;text-decoration:none;margin:4px 6px 0 0">${t}</a>`;
-      box.innerHTML = `<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px;margin-top:12px;font-size:13px;color:#374151;line-height:1.55">
-        <strong>Every booking, in your own phone calendar.</strong> Do this once on each phone — new bookings then show up by themselves.<br/>
+      const b = (href, t) => `<a href="${href}"${/^webcal:/.test(href) ? '' : ' target="_blank" rel="noopener"'} style="display:inline-block;padding:9px 13px;border-radius:10px;background:#0f2a52;color:#fff;font-size:13px;font-weight:700;text-decoration:none;margin:4px 6px 0 0">${t}</a>`;
+      box.innerHTML = `<div id="mq-push-box" style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px;margin-top:12px;font-size:13.5px;color:#374151;line-height:1.55"></div>
+        <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px;margin-top:10px;font-size:13px;color:#374151;line-height:1.55">
+        <strong>Also see every booking in your phone’s calendar</strong> <span style="color:#6b7280">(optional)</span>. Do this once on each phone — new bookings then show up by themselves.<br/>
         ${b(webcal, 'iPhone calendar')}${b(gcal, 'Google Calendar (Android)')}
         <div style="font-size:12.5px;color:#374151;margin-top:8px"><strong>iPhone:</strong> tap <strong>Subscribe</strong> → turn <strong>Remove Alerts</strong> OFF → tap <strong>Add</strong>. (If Remove Alerts is on, you get no reminders. Already added? Settings → Apps → Calendar → Calendar Accounts → Subscribed Calendars → your shop — appointments → Remove Alerts off.)</div>
         <div style="font-size:12.5px;color:#374151;margin-top:6px"><strong>Google:</strong> tap <strong>Add</strong>. It shows your bookings, but Google gives no reminders for calendars added this way, and new bookings can take several hours to appear.</div>
@@ -14111,7 +14112,96 @@
         <input readonly value="${mqSE(https)}" onclick="this.select()" style="width:100%;margin-top:4px;padding:7px 8px;border:1px solid #d1d5db;border-radius:8px;font-size:12px;font-family:monospace;box-sizing:border-box"/>
         <div style="margin-top:8px;color:#6b7280;font-size:12px">For something booked today, tap <strong>Calendar</strong> on it. Keep this link private — anyone with it can see your schedule.</div></div>`;
       box.style.display = 'block';
+      mqPushPaint();
     };
+
+    // ── Phone notifications (Dec 15, Jordan: "can MidasQuote Pro send a
+    // notification like an app could?") — a reminder the day before and
+    // 1 hour before each booking, sent by MidasQuote to every phone that
+    // turned it on. iPhone: only inside the Home Screen app (Apple's rule).
+    const mqPushB64 = str => { let t = String(str || '').replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; const b = atob(t); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+    function mqPushEnv() {
+      const ua = navigator.userAgent || '';
+      const iOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      let standalone = false;
+      try { standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; } catch (e) {}
+      const can = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+      const name = iOS ? (/iPad/.test(ua) || !/iPhone|iPod/.test(ua) ? 'iPad' : 'iPhone') : /Android/.test(ua) ? 'Android phone' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'computer' : 'device';
+      return { iOS, standalone, can, name, android: /Android/.test(ua) };
+    }
+    async function mqPushSub() {
+      try { const reg = await navigator.serviceWorker.getRegistration(); return reg ? await reg.pushManager.getSubscription() : null; } catch (e) { return null; }
+    }
+    const mqPushBtn = (t, on, main) => `<button type="button" onclick="${on}" style="height:44px;padding:0 16px;border-radius:11px;font-size:14.5px;font-weight:700;cursor:pointer;font-family:inherit;${main ? 'border:0;background:#c9a45c;color:#0f2a52' : 'border:1px solid #d1d5db;background:#fff;color:#111'}">${t}</button>`;
+    async function mqPushPaint(msg) {
+      const box = document.getElementById('mq-push-box'); if (!box) return;
+      const e = mqPushEnv(), bell = window.mqSIc ? window.mqSIc(window.MQ_SI.bell, 18) : '';
+      const head = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span style="width:34px;height:34px;border-radius:9px;background:#fbf6ea;color:#8a6a24;display:flex;align-items:center;justify-content:center;flex-shrink:0">${bell}</span><strong style="font-size:15px;color:#111">Notifications on this ${mqSE(e.name)}</strong></div>`;
+      const note = msg ? `<div style="margin-top:10px;font-size:13px;${/^✓/.test(msg) ? 'color:#166534' : 'color:#b91c1c'}">${msg}</div>` : '';
+      if (e.iOS && !e.standalone) {
+        box.innerHTML = head + `On iPhone, notifications only work in the <strong>Home Screen app</strong> (Apple’s rule). Open MidasQuote Pro from its icon on your Home Screen and turn them on there.<div style="margin-top:10px">${mqPushBtn('How to add it to your Home Screen', 'mqOpenHomeScreenModal()')}</div>`;
+        return;
+      }
+      if (!e.can) { box.innerHTML = head + `This browser can’t show notifications. Use <strong>Chrome</strong> on an Android phone, or the <strong>Home Screen app</strong> on an iPhone (iOS 16.4 or newer).`; return; }
+      const perm = Notification.permission, sub = await mqPushSub();
+      if (perm === 'denied') {
+        box.innerHTML = head + `Notifications are blocked for MidasQuote Pro on this ${mqSE(e.name)}. To allow them:
+          <div style="margin-top:6px">${e.iOS ? '<strong>Settings → Notifications → MidasQuote Pro</strong> → turn on <strong>Allow Notifications</strong>. Then come back and tap Turn on.' : e.android ? 'Tap the <strong>lock or ⓘ icon</strong> next to the web address → <strong>Notifications</strong> → <strong>Allow</strong>. (Using the Home Screen app? Press and hold its icon → <strong>App info → Notifications</strong> → on.) Then come back and tap Turn on.' : 'Click the <strong>lock icon</strong> next to the web address → <strong>Notifications</strong> → <strong>Allow</strong>, then reload this page.'}</div>
+          <div style="margin-top:10px">${mqPushBtn('Turn on', 'mqPushOn()', true)}</div>${note}`;
+        return;
+      }
+      if (perm === 'granted' && sub) {
+        box.innerHTML = head + `<div style="color:#166534;font-weight:700">✓ On</div>You’ll get a notification <strong>the day before</strong> and <strong>1 hour before</strong> every booking, for the whole team’s schedule.
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${mqPushBtn('Send a test', 'mqPushTest()')}${mqPushBtn('Turn off', 'mqPushOff()')}</div>${note}`;
+        return;
+      }
+      box.innerHTML = head + `Get a notification <strong>the day before</strong> and <strong>1 hour before</strong> every booking — like any other app. No emails, no texts.
+        <div style="margin-top:10px">${mqPushBtn('Turn on notifications', 'mqPushOn()', true)}</div>
+        <div style="font-size:12.5px;color:#6b7280;margin-top:6px">Your ${mqSE(e.name)} will ask — tap <strong>Allow</strong>. Do this once on each phone.</div>${note}`;
+    }
+    window.mqPushPaint = mqPushPaint;
+    window.mqPushOn = async function () {
+      const box = document.getElementById('mq-push-box');
+      let perm = 'default';
+      try { perm = await Notification.requestPermission(); } catch (e) {}
+      if (perm !== 'granted') return mqPushPaint(perm === 'denied' ? '' : 'Notifications weren’t allowed. Tap Turn on again and choose Allow.');
+      if (box) box.insertAdjacentHTML('beforeend', '<div id="mq-push-wait" style="margin-top:8px;font-size:13px;color:#6b7280">Turning on…</div>');
+      try {
+        let reg = await navigator.serviceWorker.getRegistration();
+        if (!reg) await navigator.serviceWorker.register('/sw.js');
+        reg = await navigator.serviceWorker.ready;
+        const kr = await fetch(`${CONFIG.PROXY_WORKER}/push-key`, { method: 'POST', cache: 'no-store' }).then(r => r.json()).catch(() => ({}));
+        if (!kr.key) return mqPushPaint(kr.error === 'not_set_up' ? 'Notifications aren’t switched on for MidasQuote yet — please tell support.' : 'Couldn’t reach MidasQuote — check your connection and try again.');
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: mqPushB64(kr.key) });
+        const j = await mqProPost('/push-sub', { sub: sub.toJSON(), name: mqPushEnv().name });
+        if (j.error === 'pro-key') { window._mqProKeyWhy = j.why || ''; if (window.mqProKeyForget) window.mqProKeyForget(); if (box) box.innerHTML = mqProKeyHelpHtml('mqPushOn()'); return; }
+        if (j.error) return mqPushPaint(mqSE(j.message || 'Couldn’t turn it on — try again.'));
+        const t = await mqProPost('/push-test', { endpoint: sub.endpoint });
+        mqPushPaint(t.ok ? '✓ All set — a test notification is on its way.' : 'Turned on, but the test didn’t go through. Tap Send a test to try again.');
+      } catch (e) {
+        mqPushPaint('Couldn’t turn it on on this device (' + mqSE(String(e && e.message || e).slice(0, 80)) + ').');
+      }
+    };
+    window.mqPushTest = async function () {
+      const sub = await mqPushSub(); if (!sub) return mqPushPaint();
+      const t = await mqProPost('/push-test', { endpoint: sub.endpoint });
+      mqPushPaint(t.ok ? '✓ Test sent — it should pop up in a few seconds.' : mqSE(t.message || 'The test didn’t go through. Try turning it off and on again.'));
+    };
+    window.mqPushOff = async function () {
+      const sub = await mqPushSub();
+      if (sub) { await mqProPost('/push-unsub', { endpoint: sub.endpoint }); try { await sub.unsubscribe(); } catch (e) {} }
+      mqPushPaint('✓ Turned off on this device.');
+    };
+    // Tapping a reminder opens the schedule.
+    try {
+      if (new URLSearchParams(location.search).get('open') === 'schedule') {
+        let tries = 0;
+        const go = () => { if (document.getElementById('mq-sched-btn') && window.mqOpenSchedule) { window.mqOpenSchedule(); try { const u = new URL(location.href); u.searchParams.delete('open'); history.replaceState(null, '', u); } catch (e) {} } else if (tries++ < 60) setTimeout(go, 300); };
+        setTimeout(go, 300);
+      }
+      if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.mq === 'open-schedule' && window.mqOpenSchedule) window.mqOpenSchedule(); });
+    } catch (e) {}
     // 📅 Book from a proposal / invoice
     window.mqSchedFromDoc = function (id) {
       const p = (window._mqSavedProposals || []).find(x => x.id === id); if (!p) return;
