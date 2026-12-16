@@ -14151,11 +14151,26 @@
         return;
       }
       if (perm === 'granted' && sub) {
-        box.innerHTML = head + `<div style="color:#166534;font-weight:700">✓ On</div>You’ll get a notification <strong>the day before</strong> and <strong>1 hour before</strong> every booking, for the whole team’s schedule.
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${mqPushBtn('Send a test', 'mqPushTest()')}${mqPushBtn('Turn off', 'mqPushOff()')}</div>${note}`;
+        // Dec 15: each phone picks when it's reminded, and whose bookings.
+        const pr = window._mqPushPrefs || (window._mqPushPrefs = await mqProPost('/push-prefs', { endpoint: sub.endpoint }));
+        if (pr.error === 'not_signed_up') { window._mqPushPrefs = null; box.innerHTML = head + `This phone needs to be turned on again.<div style="margin-top:10px">${mqPushBtn('Turn on notifications', 'mqPushOn()', true)}</div>`; return; }
+        const when = pr.when || ['d', 'h'], who = pr.who || '';
+        const opts = [['d', '1 day before'], ['h2', '2 hours before'], ['h', '1 hour before'], ['m30', '30 minutes before'], ['m15', '15 minutes before']];
+        const team = (mqSchedCfg().team || []).map(x => String(x || '').trim()).filter(Boolean);
+        const chk = ([k, l]) => `<label style="display:flex;align-items:center;gap:10px;min-height:40px;padding:0 4px;cursor:pointer;font-size:14px;color:#111"><input type="checkbox" class="mq-push-when" value="${k}" ${when.includes(k) ? 'checked' : ''} onchange="mqPushSavePrefs(this)" style="width:20px;height:20px;accent-color:#0f2a52;margin:0">${l}</label>`;
+        box.innerHTML = head + `<div style="color:#166534;font-weight:700;margin-bottom:6px">✓ On</div>
+          <div style="font-size:13px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin-top:4px">Remind me</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0 8px">${opts.map(chk).join('')}</div>
+          ${team.length ? `<div style="font-size:13px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin-top:10px">Which bookings</div>
+          <select id="mq-push-who" onchange="mqPushSavePrefs(this)" style="width:100%;height:44px;margin-top:4px;border:1px solid #d1d5db;border-radius:10px;padding:0 10px;font-size:14px;font-family:inherit;background:#fff;color:#111">
+            <option value="">Everyone’s bookings</option>${team.map(t => `<option value="${mqSE(t)}" ${t.toLowerCase() === who.toLowerCase() ? 'selected' : ''}>Only ones ${mqSE(t)} is on</option>`).join('')}
+            ${who && !team.some(t => t.toLowerCase() === who.toLowerCase()) ? `<option value="${mqSE(who)}" selected>Only ones ${mqSE(who)} is on</option>` : ''}
+          </select><div style="font-size:12px;color:#6b7280;margin-top:4px">Bookings with nobody assigned always come through.</div>` : ''}
+          <div id="mq-push-saved" style="height:18px;font-size:12.5px;color:#166534;margin-top:6px"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">${mqPushBtn('Send a test', 'mqPushTest()')}${mqPushBtn('Turn off', 'mqPushOff()')}</div>${note}`;
         return;
       }
-      box.innerHTML = head + `Get a notification <strong>the day before</strong> and <strong>1 hour before</strong> every booking — like any other app. No emails, no texts.
+      box.innerHTML = head + `Get a notification before every booking — like any other app. You pick when (1 day, 1 hour, 15 minutes…) and whose bookings. No emails, no texts.
         <div style="margin-top:10px">${mqPushBtn('Turn on notifications', 'mqPushOn()', true)}</div>
         <div style="font-size:12.5px;color:#6b7280;margin-top:6px">Your ${mqSE(e.name)} will ask — tap <strong>Allow</strong>. Do this once on each phone.</div>${note}`;
     }
@@ -14177,11 +14192,24 @@
         const j = await mqProPost('/push-sub', { sub: sub.toJSON(), name: mqPushEnv().name });
         if (j.error === 'pro-key') { window._mqProKeyWhy = j.why || ''; if (window.mqProKeyForget) window.mqProKeyForget(); if (box) box.innerHTML = mqProKeyHelpHtml('mqPushOn()'); return; }
         if (j.error) return mqPushPaint(mqSE(j.message || 'Couldn’t turn it on — try again.'));
+        window._mqPushPrefs = null;
         const t = await mqProPost('/push-test', { endpoint: sub.endpoint });
         mqPushPaint(t.ok ? '✓ All set — a test notification is on its way.' : 'Turned on, but the test didn’t go through. Tap Send a test to try again.');
       } catch (e) {
         mqPushPaint('Couldn’t turn it on on this device (' + mqSE(String(e && e.message || e).slice(0, 80)) + ').');
       }
+    };
+    window.mqPushSavePrefs = async function (el) {
+      const box = document.getElementById('mq-push-box'), st = document.getElementById('mq-push-saved');
+      const when = [...box.querySelectorAll('.mq-push-when:checked')].map(x => x.value);
+      if (!when.length) { if (el && el.type === 'checkbox') el.checked = true; if (st) { st.style.color = '#b45309'; st.textContent = 'Keep at least one — or tap Turn off below.'; } return; }
+      const whoEl = document.getElementById('mq-push-who'), who = whoEl ? whoEl.value : ((window._mqPushPrefs || {}).who || '');
+      const sub = await mqPushSub(); if (!sub) return mqPushPaint();
+      if (st) { st.style.color = '#6b7280'; st.textContent = 'Saving…'; }
+      const j = await mqProPost('/push-prefs', { endpoint: sub.endpoint, save: true, when, who });
+      if (j.error) { if (st) { st.style.color = '#b91c1c'; st.textContent = j.message || 'Didn’t save — check your connection and try again.'; } return; }
+      window._mqPushPrefs = j;
+      if (st) { st.style.color = '#166534'; st.textContent = '✓ Saved'; clearTimeout(window._mqPushSavedT); window._mqPushSavedT = setTimeout(() => { if (st.isConnected) st.textContent = ''; }, 2500); }
     };
     window.mqPushTest = async function () {
       const sub = await mqPushSub(); if (!sub) return mqPushPaint();
@@ -14191,6 +14219,7 @@
     window.mqPushOff = async function () {
       const sub = await mqPushSub();
       if (sub) { await mqProPost('/push-unsub', { endpoint: sub.endpoint }); try { await sub.unsubscribe(); } catch (e) {} }
+      window._mqPushPrefs = null;
       mqPushPaint('✓ Turned off on this device.');
     };
     // Tapping a reminder opens the schedule.
