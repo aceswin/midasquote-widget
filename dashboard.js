@@ -759,7 +759,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">📅 Booking an appointment</div>
           <p style="margin:0 0 0.7rem">In MidasQuote Pro, tap <strong>Schedule → Add new</strong>, or <strong>📅 Book</strong> on a proposal, invoice or customer quote (their name, phone, email and address fill in). Pick what it is, the day, time and how long, who’s going, and add notes for your team.</p>
-          <p style="margin:0">Tick <strong>Email them a confirmation</strong> and the customer gets the date, time and address with an <strong>Add to my calendar</strong> button. It goes into their phone calendar, which reminds them the day before and 2 hours before. Change the time later and they get the update; cancel and it comes off their calendar.</p>
+          <p style="margin:0">Tick <strong>Email them a confirmation</strong> and the customer gets the date, time and address with an <strong>Add to my calendar</strong> button. It goes into their phone calendar, which reminds them the day before and 2 hours before. Change the time later and they get the update. Cancelling doesn’t email them, so give them a call if it’s last-minute.</p>
         </div>
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">🔔 Reminders for you and your team</div>

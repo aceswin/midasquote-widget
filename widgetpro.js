@@ -14063,7 +14063,7 @@
       const a = (window._mqAppts || []).find(x => x.id === id); if (!a) return;
       const c = a.cust || {};
       if (!confirm(`Cancel the ${a.type.toLowerCase()} with ${c.name || 'this customer'}?`)) return;
-      const tell = a.emailed && c.email ? confirm(`Email ${c.name || 'them'} that it’s cancelled? (It comes off their calendar too.)\n\nOK = email them · Cancel = don’t email`) : false;
+      const tell = false; // Dec 15 (Jordan): no cancellation emails — a waste of an email.
       try { const j = await mqSchedCall('/appt-save', { appt: Object.assign({}, a, { status: 'cancelled' }), notify: tell ? 'cancel' : '' }); Object.assign(a, j.appt); mqSchedBadge(); mqSchedRender(); mqSchedToast('Cancelled' + (j.mailed ? ' and emailed ' + c.email : '') + '.'); }
       catch (e) { if (e.proKey) mqOpenSchedule(); else alert(e.message); }
     };
