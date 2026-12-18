@@ -415,8 +415,8 @@ let wizardBaseline = null;
     const b = mqphBlHingeRec(); let c = {}; try { c = JSON.parse((b && b.fields['Custom pricing']) || '{}') || {}; } catch (e) { c = {}; }
     return parseFloat(c.perHinge) || 0;
   }
-  // Dec 6 (Jordan): testing only — just the admin (Maple & Stone) shop sees it for now.
-  function mqphEasyOn() { return !!(window._mqIsAdminShop || (window.mqIsAdminName && window.mqIsAdminName((mqccShopFields() || {})['Shop name']))); }
+  // Dec 6: tested on the admin shop only. Dec 17 (Jordan: "it works"): on for every shop.
+  function mqphEasyOn() { return true; }
   function mqphEasyHTML(kind, targetId, base, blHingeName) {
     if (!mqphEasyOn()) return '';
     const blv = mqphBlHingePer();

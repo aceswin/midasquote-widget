@@ -1658,12 +1658,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // never see it again, tracked by storing that version string on the shop
   // record. Brand new shops never see past announcements — they get the
   // current app as-is, so nothing worth announcing to them retroactively.
-  const MQ_LATEST_ANNOUNCEMENT = 'v3-push';
+  const MQ_LATEST_ANNOUNCEMENT = 'v3-door-sqft';
   // Nov 19 2026: updates live in the "What's new" box on the Dashboard page
   // instead of a pop-up. Add new entries at the TOP and set
   // MQ_LATEST_ANNOUNCEMENT to the new entry's id (that also reloads open tabs
   // on deploy). Entries newer than the shop's 'Announcement seen' get a New tag.
   const MQ_UPDATES = [
+    { id: 'v3-door-sqft', date: 'Dec 17, 2026', title: 'Price doors by the square foot', body: 'In the cabinet pricing wizard, the door steps now have <strong>💡 Easier: I price doors by the square foot</strong>. Type your price per sq ft (and what you charge for one hinge, if it isn’t included) and MidasQuote works out the job total for you. Hinge steps have the same thing: <strong>I price hinges each</strong>.' },
     { id: 'v3-push', date: 'Dec 15, 2026', title: 'Appointment reminders on your phone', body: 'MidasQuote Pro can now send real phone notifications before every booking, like any app. Pick the reminder times on each booking (1 day, 1 hour, 15 minutes before…), with a default in Booking settings. Each phone can get everyone’s bookings or just their own. On each phone, open MidasQuote Pro → <strong>Schedule</strong> → <strong>Get reminders on your phone</strong> → <strong>Turn on notifications</strong>, then tap Allow. On iPhone, open Pro from its Home Screen icon first. Pro also has a fresh new look.' },
     { id: 'v3-schedule', date: 'Dec 14, 2026', title: 'Schedule measures, consults and installs', body: 'In MidasQuote Pro, tap <strong>📅 Schedule</strong> (or <strong>📅 Book</strong> on a proposal or customer quote). Customers get a confirmation that goes straight into their phone calendar, which reminds them the day before and 2 hours before. On the new <strong>Schedule</strong> tab, add your bookings to your own phone calendar in one tap. No texts needed.' },
     { id: 'v3-accept-sign', date: 'Dec 13, 2026', title: 'Customers can accept & sign proposals online', body: 'Want a signature? Tick <strong>✍️ Let customers accept &amp; sign online</strong> on a proposal template. When you email that proposal from MidasQuote Pro, your customer can sign it with their finger or mouse and tap Accept. You get an email right away, Pro shows <strong>✍️ Accepted</strong>, and their signature is on the proposal when you print it. Leave it off if you don’t need signatures.' },
