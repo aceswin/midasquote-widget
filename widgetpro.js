@@ -13815,6 +13815,135 @@
         window._mqSchedCfg = row ? JSON.parse(row.fields['Body'] || '{}') : {};
       } catch (e) { window._mqSchedCfg = {}; }
     }
+    // ── Repeating bookings (Dec 17, Jordan: "inventory every Wednesday") ──
+    // The SAME code lives in the proxy worker, Pro and the dashboard.
+    // a.repeat = { kind: 'week', every: N, days: [0-6] }           (0 = Sunday)
+    //          | { kind: 'monthday', every: N, date: 1-28 | -1 }    (-1 = last day)
+    //          | { kind: 'monthweekday', every: N, nth: 1-4 | -1, wd: 0-6 }
+    //          + until: 'YYYY-MM-DD' (optional)
+    // a.skip / a.doneDates: ['YYYY-MM-DD', …] (local dates of single repeats)
+    // Times stay at the same clock time in the booking's time zone (DST safe).
+    const MQR = (() => {
+      const DAY = 864e5, pad = n => String(n).padStart(2, '0');
+      const ymd = t => { const d = new Date(t); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); };
+      const okTz = tz => { try { if (!tz) return false; new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch (e) { return false; } };
+      const FMT = {};
+      function parts(ms, tz) {
+        const o = {};
+        (FMT[tz] || (FMT[tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })))
+          .formatToParts(new Date(ms)).forEach(p => { o[p.type] = p.value; });
+        return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute, s: +o.second };
+      }
+      const offset = (ms, tz) => { const p = parts(ms, tz); return Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi, p.s) - Math.floor(ms / 1000) * 1000; };
+      function zoned(y, m, d, h, mi, tz) { // wall-clock time in tz → real moment
+        const guess = Date.UTC(y, m - 1, d, h, mi);
+        const t = guess - offset(guess, tz);
+        return guess - offset(t, tz);
+      }
+      const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+      function clean(r) {
+        if (!r || typeof r !== 'object') return null;
+        const every = Math.min(52, Math.max(1, parseInt(r.every, 10) || 1));
+        const until = isDate(r.until) ? r.until : '';
+        if (r.kind === 'week') {
+          const days = [...new Set((Array.isArray(r.days) ? r.days : []).map(Number).filter(d => d >= 0 && d <= 6))].sort();
+          return days.length ? { kind: 'week', every, days, until } : null;
+        }
+        if (r.kind === 'monthday') {
+          const date = parseInt(r.date, 10);
+          return date === -1 || (date >= 1 && date <= 28) ? { kind: 'monthday', every: Math.min(12, every), date, until } : null;
+        }
+        if (r.kind === 'monthweekday') {
+          const nth = parseInt(r.nth, 10), wd = parseInt(r.wd, 10);
+          return (nth === -1 || (nth >= 1 && nth <= 4)) && wd >= 0 && wd <= 6 ? { kind: 'monthweekday', every: Math.min(12, every), nth, wd, until } : null;
+        }
+        return null;
+      }
+      const DN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const NTH = { 1: 'first', 2: 'second', 3: 'third', 4: 'fourth', '-1': 'last' };
+      const ord = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+      function label(r) {
+        r = clean(r); if (!r) return '';
+        const ev = (n, unit) => n === 1 ? 'Every ' + unit : `Every ${n} ${unit}s`;
+        let t = '';
+        if (r.kind === 'week') {
+          const names = r.days.map(d => r.days.length > 2 ? DN[d].slice(0, 3) : DN[d]);
+          const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1] : names[0];
+          t = r.every === 1 ? 'Every ' + list : `Every ${r.every} weeks on ${list}`;
+        } else if (r.kind === 'monthday') t = `${ev(r.every, 'month')} on the ${r.date === -1 ? 'last day' : ord(r.date)}`;
+        else t = `${ev(r.every, 'month')} on the ${NTH[r.nth]} ${DN[r.wd]}`;
+        if (r.until) { const [y, m, d] = r.until.split('-').map(Number); t += ' until ' + new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }); }
+        return t;
+      }
+      const dim = (y, m0) => new Date(Date.UTC(y, m0 + 1, 0)).getUTCDate();
+      // Every repeat of booking a between fromMs and toMs (by start or still running), oldest first.
+      function list(a, fromMs, toMs, max) {
+        max = max || 200;
+        const t0 = Date.parse(a.start); if (!t0) return [];
+        const dur = Math.max(0, (Date.parse(a.end) || (t0 + (a.dur || 60) * 60000)) - t0);
+        const r = clean(a.repeat);
+        if (!r) return t0 + dur >= fromMs && t0 <= toMs ? [a] : [];
+        const tz = okTz(a.tz) ? a.tz : 'America/Edmonton';
+        const p0 = parts(t0, tz), base = Date.UTC(p0.y, p0.m - 1, p0.d);
+        const skip = new Set(Array.isArray(a.skip) ? a.skip : []), done = new Set(Array.isArray(a.doneDates) ? a.doneDates : []);
+        const out = [];
+        const fromDay = Math.max(base, fromMs - dur - 2 * DAY);
+        const emit = dt => { // dt = local date (UTC midnight). true = stop
+          if (dt < base) return false;
+          const ds = ymd(dt);
+          if (r.until && ds > r.until) return true;
+          const d = new Date(dt);
+          const s = zoned(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), p0.h, p0.mi, tz);
+          if (s > toMs) return true;
+          if (s + dur < fromMs || skip.has(ds)) return false;
+          out.push(Object.assign({}, a, { start: new Date(s).toISOString(), end: new Date(s + dur).toISOString(), occ: ds, series: true, first: ds === ymd(base),
+            status: a.status === 'cancelled' ? 'cancelled' : done.has(ds) ? 'done' : 'booked' }));
+          return out.length >= max;
+        };
+        if (r.kind === 'week') {
+          const wk0 = base - new Date(base).getUTCDay() * DAY;
+          let w = Math.max(0, Math.floor((fromDay - wk0) / (7 * DAY * r.every)) - 1) * r.every;
+          for (let i = 0; i < 2000; i++, w += r.every) {
+            let stop = false;
+            for (const day of r.days) if (emit(wk0 + (w * 7 + day) * DAY)) { stop = true; break; }
+            if (stop) break;
+          }
+        } else {
+          const b = new Date(base), y0 = b.getUTCFullYear(), m0 = b.getUTCMonth();
+          const f = new Date(fromDay), monthsAhead = (f.getUTCFullYear() - y0) * 12 + f.getUTCMonth() - m0;
+          let k = Math.max(0, Math.floor(monthsAhead / r.every) - 1) * r.every;
+          for (let i = 0; i < 1200; i++, k += r.every) {
+            const y = y0 + Math.floor((m0 + k) / 12), m = (m0 + k) % 12, n = dim(y, m);
+            let day;
+            if (r.kind === 'monthday') day = r.date === -1 ? n : r.date;
+            else if (r.nth === -1) { const ld = new Date(Date.UTC(y, m, n)).getUTCDay(); day = n - ((ld - r.wd + 7) % 7); }
+            else { const fd = new Date(Date.UTC(y, m, 1)).getUTCDay(); day = 1 + ((r.wd - fd + 7) % 7) + (r.nth - 1) * 7; }
+            if (emit(Date.UTC(y, m, day))) break;
+          }
+        }
+        return out;
+      }
+      // For calendar files: RRULE (+ the series' first moment in local time).
+      function rrule(r) {
+        r = clean(r); if (!r) return '';
+        const D2 = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+        let s = r.kind === 'week' ? `FREQ=WEEKLY;INTERVAL=${r.every};BYDAY=${r.days.map(d => D2[d]).join(',')}`
+          : r.kind === 'monthday' ? `FREQ=MONTHLY;INTERVAL=${r.every};BYMONTHDAY=${r.date}`
+          : `FREQ=MONTHLY;INTERVAL=${r.every};BYDAY=${r.nth}${D2[r.wd]}`;
+        if (r.until) s += ';UNTIL=' + r.until.replace(/-/g, '') + 'T235959Z';
+        return s;
+      }
+      const local = (ms, tz) => { const p = parts(ms, okTz(tz) ? tz : 'America/Edmonton'); return `${p.y}${pad(p.m)}${pad(p.d)}T${pad(p.h)}${pad(p.mi)}00`; };
+      return { clean, list, label, rrule, local, parts, okTz, ymd };
+    })();
+
+    window.MQR = MQR;
+    // Every booking in a time window, with repeating ones expanded into single repeats.
+    function mqSchedExpand(fromMs, toMs) {
+      const out = [];
+      (window._mqAppts || []).forEach(a => { if (MQR.clean(a.repeat)) out.push(...MQR.list(a, fromMs, toMs, 80)); else { const t = Date.parse(a.start), e = Date.parse(a.end) || t; if (e >= fromMs && t <= toMs) out.push(a); } });
+      return out.sort((x, y) => String(x.start).localeCompare(String(y.start)));
+    }
     async function mqSchedLoad() {
       const j = await mqSchedCall('/appts');
       window._mqAppts = j.appts || [];
@@ -13825,7 +13954,7 @@
     function mqSchedBadge() {
       const b = document.getElementById('mq-sched-badge'); if (!b) return;
       const now = Date.now(), end = new Date(); end.setHours(23, 59, 59, 999);
-      const n = (window._mqAppts || []).filter(a => a.status === 'booked' && new Date(a.end || a.start).getTime() >= now && new Date(a.start).getTime() <= end.getTime()).length;
+      const n = mqSchedExpand(now, end.getTime()).filter(a => a.status === 'booked' && new Date(a.end || a.start).getTime() >= now).length;
       b.textContent = n; b.style.display = n ? 'flex' : 'none';
     }
     window.mqSchedBadgeLoad = function () { mqSchedLoad().catch(() => {}); };
@@ -13855,16 +13984,15 @@
       catch (e) { m.innerHTML = `<div style="${MQ_SCHED_CARD}"><div style="display:flex;justify-content:space-between"><div style="font-size:18px;font-weight:800">📅 Schedule</div><button onclick="mqSchedClose()" style="background:none;border:none;font-size:24px;color:#9ca3af;cursor:pointer">&times;</button></div>${e.proKey ? mqProKeyHelpHtml('mqOpenSchedule()') : `<div style="padding:1.25rem 0;color:#b91c1c;font-size:14px;line-height:1.5">⚠️ ${mqSE(e.message)}</div>`}</div>`; }
     };
     const mqSIc = (d, sz) => `<svg width="${sz || 18}" height="${sz || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-    const MQ_SI = { plus: 'M12 5v14 M5 12h14', x: 'M6 6l12 12 M18 6L6 18', edit: 'M4 20h4L19 9l-4-4L4 16z M14 6l4 4', cal: 'M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M12 13v5 M9.5 15.5h5', done: 'M5 12l5 5L20 7', undo: 'M9 14L4 9l5-5 M4 9h11a5 5 0 0 1 0 10h-3', trash: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13', bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8 M10 20a2 2 0 0 0 4 0', pin: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z M12 10m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0', phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2', team: 'M16 20v-1a4 4 0 0 0-8 0v1 M12 11m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0', chev: 'M9 6l6 6-6 6' };
+    const MQ_SI = { plus: 'M12 5v14 M5 12h14', x: 'M6 6l12 12 M18 6L6 18', edit: 'M4 20h4L19 9l-4-4L4 16z M14 6l4 4', cal: 'M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M12 13v5 M9.5 15.5h5', done: 'M5 12l5 5L20 7', undo: 'M9 14L4 9l5-5 M4 9h11a5 5 0 0 1 0 10h-3', trash: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13', bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8 M10 20a2 2 0 0 0 4 0', pin: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z M12 10m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0', phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2', team: 'M16 20v-1a4 4 0 0 0-8 0v1 M12 11m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0', chev: 'M9 6l6 6-6 6', repeat: 'M17 2l4 4-4 4 M3 11V9a3 3 0 0 1 3-3h15 M7 22l-4-4 4-4 M21 13v2a3 3 0 0 1-3 3H3' };
     window.mqSIc = mqSIc; window.MQ_SI = MQ_SI;
     // Dec 15: the Past tab and "Done, hide this" call it from onclick, so it must be global.
     window.mqSchedRender = function () { return mqSchedRender(); };
     function mqSchedRender() {
       const m = mqSchedModal(), view = window._mqSchedView, now = Date.now();
-      const all = (window._mqAppts || []).slice();
       const list = view === 'past'
-        ? all.filter(a => new Date(a.end || a.start).getTime() < now).reverse()
-        : all.filter(a => new Date(a.end || a.start).getTime() >= new Date().setHours(0, 0, 0, 0) && a.status !== 'cancelled');
+        ? mqSchedExpand(now - 400 * 864e5, now).filter(a => new Date(a.end || a.start).getTime() < now).reverse().slice(0, 150)
+        : mqSchedExpand(new Date().setHours(0, 0, 0, 0), now + 92 * 864e5).filter(a => a.status !== 'cancelled');
       const tab = (k, lbl) => `<button onclick="window._mqSchedView='${k}';mqSchedRender()" style="flex:1;height:38px;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;border:0;background:${view === k ? '#0f2a52' : 'transparent'};color:${view === k ? '#fff' : '#4b5563'}">${lbl}</button>`;
       let html = '', last = '';
       list.forEach(a => {
@@ -13895,7 +14023,8 @@
       return `<div style="border:1px solid #e5e7eb;border-radius:14px;padding:14px;margin-bottom:10px;background:#fff;${done || cx || over ? 'opacity:.6;' : ''}"><div style="display:flex;gap:12px">
         <div style="min-width:66px;border-right:1px solid #f0f1f3;padding-right:10px"><div style="font-size:16px;font-weight:800;color:#0f2a52">${mqSE(mqSchedTime(a.start))}</div><div style="font-size:12px;color:#6b7280">${mqSE(mqSchedLen(a.dur))}</div></div>
         <div style="flex:1;min-width:0">
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${chip(mqSE(a.type), '#eef2f7', '#0f2a52')}<strong style="font-size:15px;color:#111${cx ? ';text-decoration:line-through' : ''}">${mqSE(c.name || 'Customer')}</strong>${done ? chip('✓ Done', '#dcfce7', '#166534') : ''}${cx ? chip('Cancelled', '#fee2e2', '#991b1b') : ''}${a.emailed && !cx ? chip('✉️ Customer has it', '#e0f2fe', '#075985') : ''}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${chip(mqSE(a.type), '#eef2f7', '#0f2a52')}${c.name ? `<strong style="font-size:15px;color:#111${cx ? ';text-decoration:line-through' : ''}">${mqSE(c.name)}</strong>` : ''}${done ? chip('✓ Done', '#dcfce7', '#166534') : ''}${cx ? chip('Cancelled', '#fee2e2', '#991b1b') : ''}${a.emailed && !cx ? chip('✉️ Customer has it', '#e0f2fe', '#075985') : ''}</div>
+          ${a.series ? line(MQ_SI.repeat, `<span style="color:#0f2a52;font-weight:600">${mqSE(MQR.label(a.repeat))}</span>`) : ''}
           ${c.address ? line(MQ_SI.pin, `<a href="${maps}" target="_blank" style="color:#374151;text-decoration:none">${mqSE(c.address)}</a>`) : ''}
           ${c.phone ? line(MQ_SI.phone, `<a href="tel:${mqSE(String(c.phone).replace(/[^0-9+]/g, ''))}" style="color:#2563eb;text-decoration:none">${mqSE(c.phone)}</a>`) : ''}
           ${(a.who || []).length ? line(MQ_SI.team, mqSE(a.who.join(', '))) : ''}
@@ -13904,9 +14033,9 @@
           <div style="display:grid;grid-template-columns:repeat(${cx ? 2 : 4},minmax(0,1fr));gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid #f0f1f3">
             ${btn(MQ_SI.edit, 'Edit', `mqSchedForm('${a.id}')`)}
             ${cx ? '' : btn(MQ_SI.cal, 'Calendar', `mqSchedAddMine('${a.id}')`, 'Add this one to your phone or computer calendar, with reminders')}
-            ${cx ? '' : btn(done ? MQ_SI.undo : MQ_SI.done, done ? 'Not done' : 'Done', `mqSchedStatus('${a.id}','${done ? 'booked' : 'done'}')`)}
-            ${btn(cx ? MQ_SI.trash : MQ_SI.x, cx ? 'Delete' : 'Cancel', cx ? `mqSchedDelete('${a.id}')` : `mqSchedCancel('${a.id}')`)}
-          </div>${mqSchedStaleHtml(a)}
+            ${cx ? '' : a.series ? btn(done ? MQ_SI.undo : MQ_SI.done, done ? 'Not done' : 'Done', `mqSchedOccDone('${a.id}','${a.occ}')`) : btn(done ? MQ_SI.undo : MQ_SI.done, done ? 'Not done' : 'Done', `mqSchedStatus('${a.id}','${done ? 'booked' : 'done'}')`)}
+            ${a.series && !cx ? btn(MQ_SI.x, 'Skip', `mqSchedSkip('${a.id}','${a.occ}')`, 'Skip just this one — the rest keep repeating') : btn(cx ? MQ_SI.trash : MQ_SI.x, cx ? 'Delete' : 'Cancel', cx ? `mqSchedDelete('${a.id}')` : `mqSchedCancel('${a.id}')`)}
+          </div>${a.series ? '' : mqSchedStaleHtml(a)}
         </div>`;
     }
     // ── the booking form ──
@@ -13925,7 +14054,8 @@
       const dur = (a && a.dur) || +cfg.dur || 60;
       const who = (a && a.who) || [];
       const remind = a && Array.isArray(a.remind) ? a.remind.slice() : (a ? ['d', 'h'] : (Array.isArray(cfg.remind) ? cfg.remind.slice() : ['d', 'h']));
-      window._mqSchedEdit = { id: id || null, link: (a && a.link) || p.link || null, who: who.slice(), type, remind, wasEmailed: !!(a && a.emailed), orig: a ? { start: a.start, dur: a.dur, addr: c.address } : null };
+      const rpt = a && MQR.clean(a.repeat);
+      window._mqSchedEdit = { id: id || null, link: (a && a.link) || p.link || null, who: who.slice(), type, remind, repeat: Object.assign({ kind: 'none', every: 1, days: [st.getDay()], date: Math.min(st.getDate(), 28), nth: Math.min(4, Math.ceil(st.getDate() / 7)), wd: st.getDay(), until: '' }, rpt || {}), wasEmailed: !!(a && a.emailed), orig: a ? { start: a.start, dur: a.dur, addr: c.address } : null };
       const lab = 'font-size:12px;font-weight:700;color:#374151;display:block;margin:12px 0 4px';
       const inp = 'width:100%;padding:9px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;box-sizing:border-box;font-family:inherit';
       const typeChips = Array.from(new Set(cfg.types.concat(type ? [type] : []))).map(t => `<button type="button" data-t="${mqSE(t)}" onclick="mqSchedPickType(this.dataset.t)" style="padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;border:1px solid ${t === type ? '#111' : '#e5e7eb'};background:${t === type ? '#111' : '#fff'};color:${t === type ? '#fff' : '#374151'}">${mqSE(t)}</button>`).join('');
@@ -13938,8 +14068,9 @@
           <div><label style="${lab}">Start time</label><input id="mq-sf-time" type="time" value="${ts}" step="900" style="${inp}"/></div>
           <div><label style="${lab}">How long</label><select id="mq-sf-dur" style="${inp}">${MQ_SCHED_LENS.map(([v, t]) => `<option value="${v}" ${+dur === v ? 'selected' : ''}>${t}</option>`).join('')}${MQ_SCHED_LENS.some(x => x[0] === +dur) ? '' : `<option value="${dur}" selected>${mqSchedLen(dur)}</option>`}</select></div>
         </div>
+        <div id="mq-sf-rep"></div>
         <label style="${lab}">Remind the team <span style="font-weight:400;color:#9ca3af">(phone notifications + calendar alerts)</span></label><div id="mq-sf-remind" style="display:flex;gap:6px;flex-wrap:wrap">${mqSchedRemindChips(remind)}</div>
-        <label style="${lab}">Customer name</label><input id="mq-sf-name" type="text" value="${mqSE(c.name || '')}" placeholder="e.g. Jane Smith" style="${inp}"/>
+        <label style="${lab}">Customer name <span style="font-weight:400;color:#9ca3af">(optional — leave empty for things like inventory)</span></label><input id="mq-sf-name" type="text" value="${mqSE(c.name || '')}" placeholder="e.g. Jane Smith" style="${inp}"/>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 12px">
           <div><label style="${lab}">Phone</label><input id="mq-sf-phone" type="tel" value="${mqSE(c.phone || '')}" style="${inp}"/></div>
           <div><label style="${lab}">Email <span style="font-weight:400;color:#9ca3af">(for their confirmation)</span></label><input id="mq-sf-email" type="email" value="${mqSE(c.email || '')}" oninput="mqSchedMailLabel()" style="${inp}"/></div>
@@ -13954,9 +14085,51 @@
         <button id="mq-sf-save" onclick="mqSchedSave()" style="flex:2;padding:11px;border:none;background:#c9a45c;color:#0f2a52;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">${a ? 'Save changes' : 'Book it'}</button></div>
       </div>`;
       mqSchedMailLabel();
+      mqSchedRepPaint();
+      const dIn = document.getElementById('mq-sf-date');
+      if (dIn) dIn.addEventListener('change', () => { // keep the repeat in step with a new start date
+        const r = window._mqSchedEdit.repeat, d = new Date(dIn.value + 'T12:00'); if (isNaN(d)) return;
+        if (r.kind === 'week' && r.days.length === 1) r.days = [d.getDay()];
+        if (r.kind === 'none') { r.days = [d.getDay()]; r.date = Math.min(d.getDate(), 28); r.nth = Math.min(4, Math.ceil(d.getDate() / 7)); r.wd = d.getDay(); }
+        mqSchedRepPaint();
+      });
       m.scrollTop = 0;
       // a red "fix this" message goes away as soon as they type
       m.firstElementChild.addEventListener('input', () => { const st = document.getElementById('mq-sf-st'); if (st && /⚠️/.test(st.textContent)) st.textContent = ''; });
+    };
+    // Repeats (Dec 17): doesn't repeat / weekly on days / monthly on a date / monthly on a weekday.
+    function mqSchedRepPaint() {
+      const box = document.getElementById('mq-sf-rep'); if (!box) return;
+      const r = window._mqSchedEdit.repeat;
+      const lab = 'font-size:12px;font-weight:700;color:#374151;display:block;margin:12px 0 4px';
+      const sel = 'padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;font-family:inherit;background:#fff;min-height:40px';
+      const opt = (v, t, cur) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${t}</option>`;
+      const set = (k, js) => `onchange="window._mqSchedEdit.repeat.${k}=${js};mqSchedRepPaint()"`;
+      const unit = r.kind === 'week' ? 'week' : 'month';
+      const every = `<span>Every</span><select ${set('every', 'parseInt(this.value,10)')} style="${sel}">${Array.from({ length: r.kind === 'week' ? 8 : 12 }, (_, i) => opt(i + 1, i ? String(i + 1) : '1', r.every)).join('')}</select><span>${unit}${r.every > 1 ? 's' : ''}</span>`;
+      let body = '';
+      if (r.kind === 'week') {
+        const DS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], DL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        body = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${every}<span>on</span></div>
+          <div style="display:flex;gap:6px;margin-top:8px">${DS.map((d, i) => { const on = (r.days || []).includes(i); return `<button type="button" aria-label="${DL[i]}" aria-pressed="${on}" onclick="mqSchedRepDay(${i})" style="width:40px;height:40px;border-radius:50%;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;border:1px solid ${on ? '#0f2a52' : '#d1d5db'};background:${on ? '#0f2a52' : '#fff'};color:${on ? '#fff' : '#374151'}">${d}</button>`; }).join('')}</div>`;
+      } else if (r.kind === 'monthday') {
+        body = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${every}<span>on the</span><select ${set('date', 'parseInt(this.value,10)')} style="${sel}">${Array.from({ length: 28 }, (_, i) => opt(i + 1, (i + 1) + ([, 'st', 'nd', 'rd'][(i + 1) % 10 > 3 || [11, 12, 13].includes(i + 1) ? 0 : (i + 1) % 10] || 'th'), r.date)).join('')}${opt(-1, 'last day', r.date)}</select></div>`;
+      } else if (r.kind === 'monthweekday') {
+        body = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${every}<span>on the</span><select ${set('nth', 'parseInt(this.value,10)')} style="${sel}">${[[1, 'first'], [2, 'second'], [3, 'third'], [4, 'fourth'], [-1, 'last']].map(([v, t]) => opt(v, t, r.nth)).join('')}</select>
+          <select ${set('wd', 'parseInt(this.value,10)')} style="${sel}">${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((t, i) => opt(i, t, r.wd)).join('')}</select></div>`;
+      }
+      const ends = r.kind === 'none' ? '' : `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span>Ends</span><select onchange="window._mqSchedEdit.repeat.until=this.value==='never'?'':(window._mqSchedEdit.repeat.until||new Date(Date.now()+90*864e5).toISOString().slice(0,10));mqSchedRepPaint()" style="${sel}">${opt('never', 'Never', r.until ? 'on' : 'never')}${opt('on', 'On a date', r.until ? 'on' : 'never')}</select>
+        ${r.until ? `<input type="date" value="${mqSE(r.until)}" onchange="window._mqSchedEdit.repeat.until=this.value" style="${sel}"/>` : ''}</div>`;
+      const sum = r.kind === 'none' ? '' : `<div style="font-size:12.5px;color:#0f2a52;font-weight:600;margin-top:8px">↻ ${mqSE(MQR.label(r) || 'Pick at least one day')}</div>`;
+      box.innerHTML = `<label style="${lab}">Repeats</label>
+        <select id="mq-sf-rep-kind" onchange="window._mqSchedEdit.repeat.kind=this.value;mqSchedRepPaint()" style="${sel};width:100%">${opt('none', 'Doesn’t repeat', r.kind)}${opt('week', 'Every week (pick the days)', r.kind)}${opt('monthday', 'Every month on a date (like the 1st)', r.kind)}${opt('monthweekday', 'Every month on a weekday (like the 3rd Friday)', r.kind)}</select>
+        ${body ? `<div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px;color:#374151">${body}${ends}${sum}</div>` : ''}`;
+    }
+    window.mqSchedRepPaint = mqSchedRepPaint;
+    window.mqSchedRepDay = function (i) {
+      const r = window._mqSchedEdit.repeat, d = new Set(r.days || []);
+      if (d.has(i)) { if (d.size > 1) d.delete(i); } else d.add(i);
+      r.days = [...d].sort(); mqSchedRepPaint();
     };
     function mqSchedWhoChips(team) {
       const sel = (window._mqSchedEdit || {}).who || [];
@@ -14005,7 +14178,10 @@
       const date = g('mq-sf-date'), time = g('mq-sf-time') || '09:00';
       if (!date) { say('⚠️ Pick a date.', '#b91c1c'); return; }
       const name = g('mq-sf-name').trim();
-      if (!name) { say('⚠️ Type the customer’s name.', '#b91c1c'); document.getElementById('mq-sf-name').focus(); return; }
+      const rp = ed.repeat || { kind: 'none' };
+      const repeat = rp.kind !== 'none' ? MQR.clean(rp) : null;
+      if (rp.kind !== 'none' && !repeat) { say('⚠️ Pick at least one day for it to repeat on.', '#b91c1c'); return; }
+      if (repeat && repeat.until && repeat.until < date) { say('⚠️ The repeat ends before it starts — change the end date.', '#b91c1c'); return; }
       const start = new Date(`${date}T${time}`);
       if (isNaN(start)) { say('⚠️ That date or time doesn’t look right.', '#b91c1c'); return; }
       const old = ed.id ? (window._mqAppts || []).find(x => x.id === ed.id) : null;
@@ -14013,10 +14189,11 @@
         id: ed.id || undefined, type: (ed.type || 'Appointment').trim(), start: start.toISOString(), dur: +g('mq-sf-dur') || 60,
         cust: { name, phone: g('mq-sf-phone').trim(), email: g('mq-sf-email').trim(), address: g('mq-sf-addr').trim() },
         who: ed.who || [], notes: g('mq-sf-notes'), custNote: g('mq-sf-cnote'), status: old ? old.status : 'booked', link: ed.link || null, remind: Array.isArray(ed.remind) ? ed.remind : ['d', 'h'],
+        repeat: repeat || undefined, skip: repeat && old ? old.skip : undefined, doneDates: repeat && old ? old.doneDates : undefined,
         tz: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })(),
       };
       const mail = (document.getElementById('mq-sf-mail') || {}).checked;
-      const changed = !old || old.start !== appt.start || +old.dur !== +appt.dur || (old.cust || {}).address !== appt.cust.address || old.type !== appt.type;
+      const changed = !old || old.start !== appt.start || +old.dur !== +appt.dur || (old.cust || {}).address !== appt.cust.address || old.type !== appt.type || JSON.stringify(MQR.clean(old.repeat)) !== JSON.stringify(repeat);
       const notify = mail ? (!old ? 'confirm' : (old.emailed ? (changed ? 'update' : '') : 'confirm')) : '';
       btn.disabled = true; btn.style.opacity = '.6'; say(notify ? 'Saving and emailing…' : 'Saving…');
       try {
@@ -14062,10 +14239,26 @@
     window.mqSchedCancel = async function (id) {
       const a = (window._mqAppts || []).find(x => x.id === id); if (!a) return;
       const c = a.cust || {};
-      if (!confirm(`Cancel the ${a.type.toLowerCase()} with ${c.name || 'this customer'}?`)) return;
+      if (!confirm(MQR.clean(a.repeat) ? `Stop “${a.type}” (${MQR.label(a.repeat).toLowerCase()})? All the repeats are cancelled.` : `Cancel the ${a.type.toLowerCase()}${c.name ? ' with ' + c.name : ''}?`)) return;
       const tell = false; // Dec 15 (Jordan): no cancellation emails — a waste of an email.
       try { const j = await mqSchedCall('/appt-save', { appt: Object.assign({}, a, { status: 'cancelled' }), notify: tell ? 'cancel' : '' }); Object.assign(a, j.appt); mqSchedBadge(); mqSchedRender(); mqSchedToast('Cancelled' + (j.mailed ? ' and emailed ' + c.email : '') + '.'); }
       catch (e) { if (e.proKey) mqOpenSchedule(); else alert(e.message); }
+    };
+    // One repeat of a repeating booking: mark it done, or skip it (the rest keep going).
+    async function mqSchedSeriesSave(a, patch, msg) {
+      try { const j = await mqSchedCall('/appt-save', { appt: Object.assign({}, a, patch), notify: '' }); Object.assign(a, j.appt); mqSchedBadge(); mqSchedRender(); if (msg) mqSchedToast(msg); }
+      catch (e) { if (e.proKey) mqOpenSchedule(); else alert(e.message); }
+    }
+    window.mqSchedOccDone = function (id, occ) {
+      const a = (window._mqAppts || []).find(x => x.id === id); if (!a) return;
+      const d = new Set(a.doneDates || []); if (d.has(occ)) d.delete(occ); else d.add(occ);
+      mqSchedSeriesSave(a, { doneDates: [...d] });
+    };
+    window.mqSchedSkip = function (id, occ) {
+      const a = (window._mqAppts || []).find(x => x.id === id); if (!a) return;
+      const [y, m, d] = occ.split('-').map(Number), nice = new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+      if (!confirm(`Skip the ${a.type.toLowerCase()} on ${nice}? The rest keep repeating.`)) return;
+      mqSchedSeriesSave(a, { skip: [...new Set((a.skip || []).concat([occ]))] }, `Skipped ${nice}`);
     };
     window.mqSchedDelete = async function (id) {
       if (!confirm('Delete this appointment for good?')) return;
@@ -14246,14 +14439,47 @@
       window._mqPushPrefs = null;
       mqPushPaint('✓ Turned off on this device.');
     };
+    // "Remind me again in…" (Dec 17): shown when a reminder notification is tapped.
+    window.mqSnoozeSheet = function (nt) {
+      if (!nt || typeof nt !== 'object') return;
+      const old = document.getElementById('mq-snooze'); if (old) old.remove();
+      const d = document.createElement('div');
+      d.id = 'mq-snooze';
+      d.style.cssText = 'position:fixed;inset:0;z-index:1000070;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center';
+      const b = (mins, t) => `<button type="button" onclick="mqSnooze(${mins})" style="height:48px;border-radius:12px;border:1px solid #d1d5db;background:#fff;color:#111;font:700 15px inherit;font-family:inherit;cursor:pointer">${t}</button>`;
+      d.innerHTML = `<div role="dialog" aria-label="Remind me again" style="background:#fff;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:14px 18px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+        <div style="width:40px;height:5px;border-radius:3px;background:#d1d5db;margin:0 auto 12px"></div>
+        <div style="font-size:12px;font-weight:700;letter-spacing:.07em;color:#6b7280;text-transform:uppercase">Remind me again</div>
+        <div style="font-size:16px;font-weight:800;color:#111;margin-top:4px">${mqSE(String(nt.t || 'Reminder').replace(/^⏰\s*/, ''))}</div>
+        ${nt.b ? `<div style="font-size:13.5px;color:#4b5563;margin-top:2px">${mqSE(nt.b)}</div>` : ''}
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px">${b(5, 'In 5 min')}${b(15, 'In 15 min')}${b(60, 'In 1 hour')}${b(240, 'In 4 hours')}${b(480, 'In 8 hours')}${b(1440, 'Tomorrow')}</div>
+        <div id="mq-snooze-st" style="min-height:18px;font-size:13px;color:#b91c1c;margin-top:8px"></div>
+        <button type="button" onclick="document.getElementById('mq-snooze').remove()" style="width:100%;height:46px;border:0;border-radius:12px;background:#f1f3f6;color:#374151;font:700 14.5px inherit;font-family:inherit;cursor:pointer;margin-top:4px">No thanks</button></div>`;
+      d.addEventListener('click', e => { if (e.target === d) d.remove(); });
+      window._mqSnoozeNt = nt;
+      document.body.appendChild(d);
+    };
+    window.mqSnooze = async function (mins) {
+      const nt = window._mqSnoozeNt || {}, st = document.getElementById('mq-snooze-st');
+      const sub = await mqPushSub();
+      if (!sub) { if (st) st.textContent = 'Notifications aren’t on for this phone — turn them on in Schedule first.'; return; }
+      try {
+        const r = await fetch(`${CONFIG.PROXY_WORKER}/push-snooze`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shopToken, endpoint: sub.endpoint, mins, title: nt.t, body: nt.b, tag: nt.g }) });
+        const j = await r.json().catch(() => ({}));
+        if (!j.ok) throw new Error(j.message || 'Couldn’t set that up — try again.');
+        const sh = document.getElementById('mq-snooze'); if (sh) sh.remove();
+        mqSchedToast(`⏰ OK — I’ll remind you ${mins >= 1440 ? 'tomorrow at' : 'at'} ${new Date(Date.now() + mins * 60000).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}${mins === 5 ? ' (give or take a few minutes)' : ''}.`);
+      } catch (e) { if (st) st.textContent = e.message; }
+    };
     // Tapping a reminder opens the schedule.
     try {
       if (new URLSearchParams(location.search).get('open') === 'schedule') {
         let tries = 0;
-        const go = () => { if (document.getElementById('mq-sched-btn') && window.mqOpenSchedule) { window.mqOpenSchedule(); try { const u = new URL(location.href); u.searchParams.delete('open'); history.replaceState(null, '', u); } catch (e) {} } else if (tries++ < 60) setTimeout(go, 300); };
+        let nt = null; try { nt = JSON.parse(new URLSearchParams(location.search).get('nt') || 'null'); } catch (e) {}
+        const go = () => { if (document.getElementById('mq-sched-btn') && window.mqOpenSchedule) { window.mqOpenSchedule(); if (nt) setTimeout(() => window.mqSnoozeSheet(nt), 600); try { const u = new URL(location.href); u.searchParams.delete('open'); u.searchParams.delete('nt'); history.replaceState(null, '', u); } catch (e) {} } else if (tries++ < 60) setTimeout(go, 300); };
         setTimeout(go, 300);
       }
-      if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.mq === 'open-schedule' && window.mqOpenSchedule) window.mqOpenSchedule(); });
+      if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.mq === 'open-schedule' && window.mqOpenSchedule) { window.mqOpenSchedule(); if (ev.data.nt) setTimeout(() => window.mqSnoozeSheet(ev.data.nt), 600); } });
     } catch (e) {}
     // 📅 Book from a proposal / invoice
     window.mqSchedFromDoc = function (id) {

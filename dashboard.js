@@ -1658,12 +1658,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // never see it again, tracked by storing that version string on the shop
   // record. Brand new shops never see past announcements — they get the
   // current app as-is, so nothing worth announcing to them retroactively.
-  const MQ_LATEST_ANNOUNCEMENT = 'v3-push';
+  const MQ_LATEST_ANNOUNCEMENT = 'v3-repeat';
   // Nov 19 2026: updates live in the "What's new" box on the Dashboard page
   // instead of a pop-up. Add new entries at the TOP and set
   // MQ_LATEST_ANNOUNCEMENT to the new entry's id (that also reloads open tabs
   // on deploy). Entries newer than the shop's 'Announcement seen' get a New tag.
   const MQ_UPDATES = [
+    { id: 'v3-repeat', date: 'Dec 17, 2026', title: 'Repeating bookings + “remind me again”', body: 'In MidasQuote Pro, a booking can now <strong>repeat</strong>: every week (or every 2, 3… weeks) on the days you pick, every month on a date like the 1st, or on a weekday like the 3rd Friday. The customer is optional now too, so “Inventory every Wednesday” works. Tap <strong>Skip</strong> or <strong>Done</strong> on a single repeat. When a reminder pops up, tap it for <strong>Remind me again in 5 min · 15 min · 1 hour · 4 hours · 8 hours · Tomorrow</strong> (Android phones also get two quick buttons right on the notification).' },
     { id: 'v3-push-b', date: 'Dec 17, 2026', title: 'Price doors by the square foot', body: 'In the cabinet pricing wizard, the door steps now have <strong>💡 Easier: I price doors by the square foot</strong>. Type your price per sq ft (and what you charge for one hinge, if it isn’t included) and MidasQuote works out the job total for you. Hinge steps have the same thing: <strong>I price hinges each</strong>.' },
     { id: 'v3-push', date: 'Dec 15, 2026', title: 'Appointment reminders on your phone', body: 'MidasQuote Pro can now send real phone notifications before every booking, like any app. Pick the reminder times on each booking (1 day, 1 hour, 15 minutes before…), with a default in Booking settings. Each phone can get everyone’s bookings or just their own. On each phone, open MidasQuote Pro → <strong>Schedule</strong> → <strong>Get reminders on your phone</strong> → <strong>Turn on notifications</strong>, then tap Allow. On iPhone, open Pro from its Home Screen icon first. Pro also has a fresh new look.' },
     { id: 'v3-schedule', date: 'Dec 14, 2026', title: 'Schedule measures, consults and installs', body: 'In MidasQuote Pro, tap <strong>📅 Schedule</strong> (or <strong>📅 Book</strong> on a proposal or customer quote). Customers get a confirmation that goes straight into their phone calendar, which reminds them the day before and 2 hours before. On the new <strong>Schedule</strong> tab, add your bookings to your own phone calendar in one tap. No texts needed.' },
@@ -26943,6 +26944,132 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     mqDSchedListRender();
   };
   window.mqDSchedListRender = mqDSchedListRender;
+  // ── Repeating bookings (Dec 17, Jordan: "inventory every Wednesday") ──
+  // The SAME code lives in the proxy worker, Pro and the dashboard.
+  // a.repeat = { kind: 'week', every: N, days: [0-6] }           (0 = Sunday)
+  //          | { kind: 'monthday', every: N, date: 1-28 | -1 }    (-1 = last day)
+  //          | { kind: 'monthweekday', every: N, nth: 1-4 | -1, wd: 0-6 }
+  //          + until: 'YYYY-MM-DD' (optional)
+  // a.skip / a.doneDates: ['YYYY-MM-DD', …] (local dates of single repeats)
+  // Times stay at the same clock time in the booking's time zone (DST safe).
+  const MQR = (() => {
+    const DAY = 864e5, pad = n => String(n).padStart(2, '0');
+    const ymd = t => { const d = new Date(t); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); };
+    const okTz = tz => { try { if (!tz) return false; new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch (e) { return false; } };
+    const FMT = {};
+    function parts(ms, tz) {
+      const o = {};
+      (FMT[tz] || (FMT[tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })))
+        .formatToParts(new Date(ms)).forEach(p => { o[p.type] = p.value; });
+      return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute, s: +o.second };
+    }
+    const offset = (ms, tz) => { const p = parts(ms, tz); return Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi, p.s) - Math.floor(ms / 1000) * 1000; };
+    function zoned(y, m, d, h, mi, tz) { // wall-clock time in tz → real moment
+      const guess = Date.UTC(y, m - 1, d, h, mi);
+      const t = guess - offset(guess, tz);
+      return guess - offset(t, tz);
+    }
+    const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+    function clean(r) {
+      if (!r || typeof r !== 'object') return null;
+      const every = Math.min(52, Math.max(1, parseInt(r.every, 10) || 1));
+      const until = isDate(r.until) ? r.until : '';
+      if (r.kind === 'week') {
+        const days = [...new Set((Array.isArray(r.days) ? r.days : []).map(Number).filter(d => d >= 0 && d <= 6))].sort();
+        return days.length ? { kind: 'week', every, days, until } : null;
+      }
+      if (r.kind === 'monthday') {
+        const date = parseInt(r.date, 10);
+        return date === -1 || (date >= 1 && date <= 28) ? { kind: 'monthday', every: Math.min(12, every), date, until } : null;
+      }
+      if (r.kind === 'monthweekday') {
+        const nth = parseInt(r.nth, 10), wd = parseInt(r.wd, 10);
+        return (nth === -1 || (nth >= 1 && nth <= 4)) && wd >= 0 && wd <= 6 ? { kind: 'monthweekday', every: Math.min(12, every), nth, wd, until } : null;
+      }
+      return null;
+    }
+    const DN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const NTH = { 1: 'first', 2: 'second', 3: 'third', 4: 'fourth', '-1': 'last' };
+    const ord = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+    function label(r) {
+      r = clean(r); if (!r) return '';
+      const ev = (n, unit) => n === 1 ? 'Every ' + unit : `Every ${n} ${unit}s`;
+      let t = '';
+      if (r.kind === 'week') {
+        const names = r.days.map(d => r.days.length > 2 ? DN[d].slice(0, 3) : DN[d]);
+        const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1] : names[0];
+        t = r.every === 1 ? 'Every ' + list : `Every ${r.every} weeks on ${list}`;
+      } else if (r.kind === 'monthday') t = `${ev(r.every, 'month')} on the ${r.date === -1 ? 'last day' : ord(r.date)}`;
+      else t = `${ev(r.every, 'month')} on the ${NTH[r.nth]} ${DN[r.wd]}`;
+      if (r.until) { const [y, m, d] = r.until.split('-').map(Number); t += ' until ' + new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }); }
+      return t;
+    }
+    const dim = (y, m0) => new Date(Date.UTC(y, m0 + 1, 0)).getUTCDate();
+    // Every repeat of booking a between fromMs and toMs (by start or still running), oldest first.
+    function list(a, fromMs, toMs, max) {
+      max = max || 200;
+      const t0 = Date.parse(a.start); if (!t0) return [];
+      const dur = Math.max(0, (Date.parse(a.end) || (t0 + (a.dur || 60) * 60000)) - t0);
+      const r = clean(a.repeat);
+      if (!r) return t0 + dur >= fromMs && t0 <= toMs ? [a] : [];
+      const tz = okTz(a.tz) ? a.tz : 'America/Edmonton';
+      const p0 = parts(t0, tz), base = Date.UTC(p0.y, p0.m - 1, p0.d);
+      const skip = new Set(Array.isArray(a.skip) ? a.skip : []), done = new Set(Array.isArray(a.doneDates) ? a.doneDates : []);
+      const out = [];
+      const fromDay = Math.max(base, fromMs - dur - 2 * DAY);
+      const emit = dt => { // dt = local date (UTC midnight). true = stop
+        if (dt < base) return false;
+        const ds = ymd(dt);
+        if (r.until && ds > r.until) return true;
+        const d = new Date(dt);
+        const s = zoned(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), p0.h, p0.mi, tz);
+        if (s > toMs) return true;
+        if (s + dur < fromMs || skip.has(ds)) return false;
+        out.push(Object.assign({}, a, { start: new Date(s).toISOString(), end: new Date(s + dur).toISOString(), occ: ds, series: true, first: ds === ymd(base),
+          status: a.status === 'cancelled' ? 'cancelled' : done.has(ds) ? 'done' : 'booked' }));
+        return out.length >= max;
+      };
+      if (r.kind === 'week') {
+        const wk0 = base - new Date(base).getUTCDay() * DAY;
+        let w = Math.max(0, Math.floor((fromDay - wk0) / (7 * DAY * r.every)) - 1) * r.every;
+        for (let i = 0; i < 2000; i++, w += r.every) {
+          let stop = false;
+          for (const day of r.days) if (emit(wk0 + (w * 7 + day) * DAY)) { stop = true; break; }
+          if (stop) break;
+        }
+      } else {
+        const b = new Date(base), y0 = b.getUTCFullYear(), m0 = b.getUTCMonth();
+        const f = new Date(fromDay), monthsAhead = (f.getUTCFullYear() - y0) * 12 + f.getUTCMonth() - m0;
+        let k = Math.max(0, Math.floor(monthsAhead / r.every) - 1) * r.every;
+        for (let i = 0; i < 1200; i++, k += r.every) {
+          const y = y0 + Math.floor((m0 + k) / 12), m = (m0 + k) % 12, n = dim(y, m);
+          let day;
+          if (r.kind === 'monthday') day = r.date === -1 ? n : r.date;
+          else if (r.nth === -1) { const ld = new Date(Date.UTC(y, m, n)).getUTCDay(); day = n - ((ld - r.wd + 7) % 7); }
+          else { const fd = new Date(Date.UTC(y, m, 1)).getUTCDay(); day = 1 + ((r.wd - fd + 7) % 7) + (r.nth - 1) * 7; }
+          if (emit(Date.UTC(y, m, day))) break;
+        }
+      }
+      return out;
+    }
+    // For calendar files: RRULE (+ the series' first moment in local time).
+    function rrule(r) {
+      r = clean(r); if (!r) return '';
+      const D2 = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+      let s = r.kind === 'week' ? `FREQ=WEEKLY;INTERVAL=${r.every};BYDAY=${r.days.map(d => D2[d]).join(',')}`
+        : r.kind === 'monthday' ? `FREQ=MONTHLY;INTERVAL=${r.every};BYMONTHDAY=${r.date}`
+        : `FREQ=MONTHLY;INTERVAL=${r.every};BYDAY=${r.nth}${D2[r.wd]}`;
+      if (r.until) s += ';UNTIL=' + r.until.replace(/-/g, '') + 'T235959Z';
+      return s;
+    }
+    const local = (ms, tz) => { const p = parts(ms, okTz(tz) ? tz : 'America/Edmonton'); return `${p.y}${pad(p.m)}${pad(p.d)}T${pad(p.h)}${pad(p.mi)}00`; };
+    return { clean, list, label, rrule, local, parts, okTz, ymd };
+  })();
+  function mqDSchedExpand(from, to) {
+    const out = [];
+    mqDSchedAppts.forEach(a => { if (MQR.clean(a.repeat)) out.push(...MQR.list(a, from, to, 80)); else { const t = Date.parse(a.start), en = Date.parse(a.end) || t; if (en >= from && t <= to) out.push(a); } });
+    return out.sort((x, y) => String(x.start).localeCompare(String(y.start)));
+  }
   function mqDSchedListRender() {
     const e = mqEscHtml, box = document.getElementById('mq-dsched-list'); if (!box) return;
     // Dec 15 (Jordan: today's earlier ones weren't showing): Coming up starts at
@@ -26951,8 +27078,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const now = Date.now(), dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
     const ended = a => new Date(a.end || a.start).getTime() < now;
     const soon = view === 'past'
-      ? mqDSchedAppts.filter(ended).reverse()
-      : mqDSchedAppts.filter(a => a.status !== 'cancelled' && new Date(a.end || a.start).getTime() >= dayStart.getTime());
+      ? mqDSchedExpand(now - 400 * 864e5, now).filter(ended).reverse()
+      : mqDSchedExpand(dayStart.getTime(), now + 92 * 864e5).filter(a => a.status !== 'cancelled');
     const tb = (k, l) => `<button type="button" onclick="window._mqDSchedView='${k}';mqDSchedListRender()" style="flex:0 0 auto;padding:0 18px;white-space:nowrap;height:36px;border:0;border-radius:9px;font:600 13.5px inherit;font-family:inherit;cursor:pointer;background:${view === k ? '#0f2a52' : 'transparent'};color:${view === k ? '#fff' : '#4b5563'}">${l}</button>`;
     const tabs = `<div style="display:flex;gap:4px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:4px;width:max-content;max-width:100%;margin-bottom:6px">${tb('upcoming', 'Coming up')}${tb('past', 'Past')}</div>`;
     if (!soon.length) { box.innerHTML = tabs + (view === 'past' ? `<div style="font-size:13.5px;color:#6b7280;line-height:1.55;margin-top:8px">Nothing here yet. Appointments move here once they’re over.</div>` : `<div style="font-size:13.5px;color:#6b7280;line-height:1.55;margin-top:8px">Nothing booked yet. In MidasQuote Pro, tap <strong>Schedule → Add new</strong>, or <strong>Book</strong> on a proposal or a customer quote.</div>`); return; }
@@ -26963,7 +27090,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const c = a.cust || {};
       html += `<div style="display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;margin-bottom:6px;${a.status === 'done' || a.status === 'cancelled' || (view !== 'past' && ended(a)) ? 'opacity:.6' : ''}">
         <div style="min-width:72px;font-weight:800;font-size:14px">${e(d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }))}${view !== 'past' && ended(a) ? '<div style="font-size:11px;font-weight:600;color:#6b7280">Over</div>' : ''}</div>
-        <div style="flex:1;min-width:0;font-size:13.5px;line-height:1.5"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#3730a3">${e(a.type)}</span> <strong>${e(c.name || 'Customer')}</strong>${a.status === 'done' ? ' · ✓ Done' : ''}
+        <div style="flex:1;min-width:0;font-size:13.5px;line-height:1.5"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#3730a3">${e(a.type)}</span> ${c.name ? `<strong>${e(c.name)}</strong>` : ''}${a.series ? `<div style="color:#0f2a52;font-weight:600">↻ ${e(MQR.label(a.repeat))}</div>` : ''}${a.status === 'done' ? ' · ✓ Done' : ''}
           ${c.address ? `<div style="color:#374151">📍 ${e(c.address)}</div>` : ''}${(a.who || []).length ? `<div style="color:#374151">👷 ${e(a.who.join(', '))}</div>` : ''}${a.notes ? `<div style="color:#6b7280">${e(a.notes)}</div>` : ''}</div></div>`;
     });
     box.innerHTML = tabs + html + `<div style="font-size:12px;color:#6b7280;margin-top:8px">Book, change or cancel in MidasQuote Pro → Schedule.</div>`;
