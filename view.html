@@ -62,7 +62,7 @@
 <div class="wrap" id="app"><div class="msg">Loading…</div></div>
 <script>
 (function () {
-  var PROXY = 'https://midasquote-airtable-proxy.jordan132001.workers.dev';
+  var PROXY = 'https://api.midasquote.com';
   var app = document.getElementById('app');
   var k = new URLSearchParams(location.search).get('k') || '';
   var esc = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };

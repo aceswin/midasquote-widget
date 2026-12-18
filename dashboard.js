@@ -17,7 +17,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       // No Airtable token in this file anymore (Oct 2026) — every read/write
       // goes through the proxy Worker's /dash route, which checks the
       // logged-in Memberstack member and only touches their own shop.
-      PROXY_WORKER:       'https://midasquote-airtable-proxy.jordan132001.workers.dev',
+      PROXY_WORKER:       'https://api.midasquote.com',
     BASE_ID:            'app4zrMlVLwF2xn4h',
     SHOPS_TABLE:        'tbl8PoF2Mu3sAdlMs',
     PRICING_TABLE:      'tblu6AYZs8h7SIaQl',

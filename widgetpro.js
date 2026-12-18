@@ -13,7 +13,7 @@
 (function() {
 
   const CONFIG = {
-    PROXY_WORKER:    'https://midasquote-airtable-proxy.jordan132001.workers.dev',
+    PROXY_WORKER:    'https://api.midasquote.com',
     EMAIL_WORKER:    'https://midasquote-email.jordan132001.workers.dev',
     IMAGE_UPLOAD_URL:   'https://midasquote-image-worker.jordan132001.workers.dev',
     IMAGE_UPLOAD_SECRET:'mq-upload-7f3k9xQ2',
