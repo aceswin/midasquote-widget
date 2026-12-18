@@ -3818,7 +3818,7 @@ ${W} .mqs2-fhead{position:static}
               <section class="mqp-hero">
                 <div class="mqp-eyebrow">⚡ MidasQuote Pro</div>
                 <h2 class="mqp-h2">Your quoting tool, with the real numbers.</h2>
-                <p class="mqp-lead">The same estimator your customers use, built for the shop. It shows the exact price behind every line, updates as you type, and turns any quote into a proposal in one click.</p>
+                <p class="mqp-lead">The same estimator as your customer widget, with extras only your shop sees: items, quote types and project types you keep off the customer widget, plus the real price on every line.</p>
                 <div class="mqp-actions">
                   <a class="mqp-btn mqp-btn-gold" href="https://widget.midasquote.com/pro.html?shop=${token}${mqProKParam()}" target="_blank" rel="noopener">Open MidasQuote Pro ↗</a>
                   <button type="button" class="mqp-btn mqp-btn-ghost" onclick="mqCopyText('https://widget.midasquote.com/pro.html?shop=${token}${mqProKParam()}',this)">Copy link</button>
