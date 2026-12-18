@@ -301,6 +301,14 @@
     } catch(e) { hiddenTabsRaw = []; }
     const MQ_ALL_TAB_IDS = ['both', 'cabinets', 'countertops'];
     window._mqHiddenTabs = hiddenTabsRaw.filter(id => MQ_ALL_TAB_IDS.includes(id));
+    // Dec 18 (Jordan): the shop's own tab order (Business info → Quote
+    // types → "Order on your widget"). Ids: both / cabinets / countertops
+    // and qt_… for their own quote types. Anything not listed keeps its
+    // usual place after the listed ones.
+    try {
+      const pto = shop['Hidden widget tabs'] ? JSON.parse(shop['Hidden widget tabs']) : null;
+      window._mqTabOrder = (pto && Array.isArray(pto.tabOrder)) ? pto.tabOrder.filter(x => typeof x === 'string') : [];
+    } catch(e) { window._mqTabOrder = []; }
     // Safety net: the dashboard itself refuses to let a shop hide every tab,
     // but the widget shouldn't render a completely tab-less, broken page if
     // corrupt/unexpected data ever got in anyway — fall back to showing all.
@@ -4962,6 +4970,48 @@
   }
 
   // The quote type's button in the Classic tab bar.
+  // Dec 18 (Jordan): "rearrange the order of my quote types". Sorts any
+  // list by the shop's saved tab order; idOf(item) gives the widget tab id
+  // (both / cabinets / countertops / q0, q1… for their own quote types).
+  function mqTabOrderKey(tabId) {
+    const q = (window._mqQuoteTypes || []).find(x => x.prefix === tabId);
+    return q ? q.id : tabId;
+  }
+  function mqSortByTabOrder(list, idOf) {
+    const ord = window._mqTabOrder || [];
+    if (!ord.length) return list;
+    const rank = it => { const i = ord.indexOf(mqTabOrderKey(idOf(it))); return i < 0 ? 1e6 : i; };
+    return list.map((it, n) => ({ it, n, r: rank(it) })).sort((a, b) => a.r - b.r || a.n - b.n).map(x => x.it);
+  }
+  window.mqSortByTabOrder = mqSortByTabOrder;
+  function mqTabIdOfBtn(btn) {
+    const m = ((btn && btn.getAttribute('onclick')) || '').match(/mqSwitchTab\('([^']+)'/);
+    return m ? m[1] : '';
+  }
+  // Re-orders the tab buttons in the bar. True when the order changed.
+  function mqApplyTabOrder() {
+    const bar = document.querySelector('#midasquote-widget .mq-tab-bar');
+    if (!bar || !(window._mqTabOrder || []).length) return false;
+    const btns = [...bar.querySelectorAll(':scope > .mq-tab')];
+    const sorted = mqSortByTabOrder(btns, mqTabIdOfBtn);
+    if (sorted.every((b, i) => b === btns[i])) return false;
+    sorted.forEach(b => bar.appendChild(b));
+    return true;
+  }
+  // The first tab in the bar is the one a customer lands on.
+  function mqActivateFirstTab() {
+    const first = document.querySelector('#midasquote-widget .mq-tab-bar > .mq-tab');
+    const id = mqTabIdOfBtn(first);
+    if (!id) return;
+    const content = document.getElementById('mq-tab-' + id);
+    if (!content || content.classList.contains('active')) return;
+    document.querySelectorAll('#midasquote-widget .mq-tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('#midasquote-widget .mq-tab-bar .mq-tab').forEach(t => t.classList.remove('active'));
+    content.classList.add('active');
+    first.classList.add('active');
+    window._mqActiveTabPrefix = mqPrefixOfTabId(id);
+  }
+
   function mqQtTabBtnHTML(q) {
     return `<button class="mq-tab" onclick="mqSwitchTab('${q.prefix}',this)">
           <span class="mq-tab-icon mq-tab-icon-svg">${mqQtIconSvg(q.icon, 20)}</span>
@@ -5371,7 +5421,9 @@
     (function mqApplyHiddenTabs() {
       const hidden = window._mqHiddenTabs || [];
       const qtPrefixes = (window._mqQuoteTypes || []).map(q => q.prefix);
-      if (!hidden.length) return;
+      // Dec 18: put the tabs in the shop's chosen order first.
+      const ordered = mqApplyTabOrder();
+      if (!hidden.length) { if (ordered) mqActivateFirstTab(); return; }
       const ALL_TAB_IDS = ['both', 'cabinets', 'countertops'];
       ALL_TAB_IDS.forEach(id => {
         if (!hidden.includes(id)) return;
@@ -5409,6 +5461,7 @@
           tabBar.appendChild(ghostR);
         }
       }
+      if (ordered) { mqActivateFirstTab(); return; }
       const firstVisible = ALL_TAB_IDS.find(id => !hidden.includes(id)) || qtPrefixes[0];
       const activeContent = document.querySelector('.mq-tab-content.active');
       const activeContentId = activeContent ? activeContent.id.replace('mq-tab-', '') : null;
@@ -11992,10 +12045,10 @@
   // The built-in cards plus the shop's own quote types (their id is their
   // form prefix, e.g. 'q0').
   function mqFxAllTabs() {
-    return MQ_FX_TABS.concat((window._mqQuoteTypes || []).map(q => ({
+    return mqSortByTabOrder(MQ_FX_TABS.concat((window._mqQuoteTypes || []).map(q => ({
       id: q.prefix, qt: q, icon: mqQtIconSvg(q.icon), title: q.name,
       startTitle: `Start your ${q.name.toLowerCase()} quote`, sub: q.sub || `A ${q.name.toLowerCase()} quote`,
-    })));
+    }))), t => t.id);
   }
   function mqFxVisibleTabIds() {
     const hidden = window._mqHiddenTabs || [];

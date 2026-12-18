@@ -494,7 +494,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">🗂️ Quote types</div>
           <p style="margin:0 0 0.5rem">Each quote type is its own tab (or card, in Focused layout) on your widget.</p>
-          <ul style="margin:0;padding-left:1.25rem;line-height:1.75"><li><strong>Cabinet &amp; countertop tabs:</strong> show or hide "Full project quote" (cabinets + countertops together), "Cabinets only" and "Countertops only". At least one tab has to stay on. Tick <em>Apply to MidasQuote Pro too</em> to hide the same ones in Pro.</li><li><strong>Your own quote types:</strong> click <strong>+ Add a quote type</strong>, name it, then set it up — its project types and measurements on Project types, its priced steps on Pricing. It only shows on your widget once it has at least one priced step.</li><li><strong>Rename, Pro only, Delete:</strong> Pro only keeps a quote type off your public widget but available in MidasQuote Pro.</li><li>With 4 or more tabs, customers get arrows to slide through them.</li></ul>
+          <ul style="margin:0;padding-left:1.25rem;line-height:1.75"><li><strong>Cabinet &amp; countertop tabs:</strong> show or hide "Full project quote" (cabinets + countertops together), "Cabinets only" and "Countertops only". At least one tab has to stay on. Tick <em>Apply to MidasQuote Pro too</em> to hide the same ones in Pro.</li><li><strong>Order on your widget:</strong> tap ▲ ▼ to move any quote up or down. Your widget and MidasQuote Pro show them in that order, and the top one is where customers start.</li><li><strong>Your own quote types:</strong> click <strong>+ Add a quote type</strong>, name it, then set it up — its project types and measurements on Project types, its priced steps on Pricing. It only shows on your widget once it has at least one priced step.</li><li><strong>Rename, Pro only, Delete:</strong> Pro only keeps a quote type off your public widget but available in MidasQuote Pro.</li><li>With 4 or more tabs, customers get arrows to slide through them.</li></ul>
         </div>
         <div style="border-left:3px solid #c9a45c;padding:0.15rem 0 0.15rem 16px;margin:1.1rem 0 0">
           <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:0.4rem">Brand colour</div>
@@ -3130,6 +3130,8 @@ ${W} .mqs2-fhead{position:static}
               </div>
               <div id="mq-shopsec-tabs-body" style="display:none">
               <div class="mq-hint" style="display:block;margin-bottom:1rem">Choose which quote types show on your widget. Whatever's left automatically shifts over to fill the space — at least one tab must stay visible. With 4 or more, customers get arrows to slide through them. <br><strong>💲 Show price live:</strong> customers watch their price build from the first step, and at the end they can email themselves the detailed quote or ask you to contact them — more people finish, but fewer leave their details. Off (normal): they give their contact info, then see their estimate — best for getting leads.</div>
+              <!-- Dec 18 (Jordan): rearrange the quote tabs/cards. -->
+              <div id="mq-taborder" style="display:none;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;margin-bottom:1rem"></div>
               <!-- Dec 12 (Jordan): only for shops that do both cabinets and
                    countertops -- that's the only time these three tabs exist. -->
               <div id="mq-builtin-tabs" style="display:none;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px 4px;margin-bottom:1rem">
@@ -15298,6 +15300,7 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
         : `✓ "${tabId}" tab hidden from widget.`);
       mqApplyEstimatorTabScopeToRoomsPage();
       mqApplyEstimatorTabScopeToPricing();
+      if (window.mqTabOrderRender) window.mqTabOrderRender();
       mqApplyEstimatorTabScopeToSpecialty();
       if (window.mqRenderBizTypes) window.mqRenderBizTypes();
     } catch(e) { toggle.classList.toggle('on', isOn); mqApplyProVis(); showMsg('mq-shop-msg', 'Error saving.', 'error'); }
@@ -17425,12 +17428,90 @@ This agreement is contingent upon strikes, accidents, or delays beyond our contr
     }).join('') + (hiddenQ.length ? `<div style="font-size:12px;color:#6b7280;line-height:1.5;margin:.25rem 0 .75rem">🔕 Not listed because you don't offer that trade: <strong>${hiddenQ.map(q => mqEscHtml(q.name)).join(', ')}</strong>. Tick the trade under "What does your business do?" to bring ${hiddenQ.length === 1 ? 'it' : 'them'} back, with everything you set up.</div>` : '');
     if (editing) { const inp = el('mq-qt-rename-' + editing); if (inp) { inp.focus(); inp.select(); } }
     if (window.mqRenderBizTypes) window.mqRenderBizTypes();
+    if (window.mqTabOrderRender) window.mqTabOrderRender();
     // The Pricing tab's "Built-in cabinet pricing" switches were removed
     // (Oct 28 — My Products controls what shows): clear any left switched
     // off so nothing stays hidden with no way to turn it back on.
     if ((mqTabsCfgOf(shopRec.fields).builtinOff || []).length && !window._mqBoffClearing) {
       window._mqBoffClearing = true;
       mqSaveTabsCfg({ builtinOff: [] }).catch(() => {}).finally(() => { window._mqBoffClearing = false; });
+    }
+  };
+  // Dec 18 (Jordan): "rearrange the order of my quote types on the quote
+  // page". One list of every quote that shows (built-in tabs + the shop's
+  // own), with ▲ ▼. Saved as tabOrder in 'Hidden widget tabs'; the widget
+  // and MidasQuote Pro both follow it, and the first one is where
+  // customers land.
+  const MQ_TO_BUILTIN = {
+    both: { name: 'Full project quote', sub: 'Cabinets + countertops', icon: '✨' },
+    cabinets: { name: 'Cabinets', sub: 'Cabinet quote only', icon: '🪵' },
+    countertops: { name: 'Countertops', sub: 'Countertop quote only', icon: '🪨' },
+  };
+  function mqTabOrderItems() {
+    const shopRec = window._mqShopRecord;
+    if (!shopRec) return [];
+    const cfg = mqTabsCfgOf(shopRec.fields);
+    let bz = {}; try { bz = mqBizOf(shopRec.fields) || {}; } catch (e) {}
+    const offers = id => id === 'both' ? (bz.cab && bz.ct) : id === 'cabinets' ? bz.cab : bz.ct;
+    const items = [];
+    ['both', 'cabinets', 'countertops'].forEach(id => {
+      if (!offers(id)) return;
+      const hid = cfg.hidden.includes(id);
+      if (hid && cfg.applyToPro) return;
+      items.push({ id, name: MQ_TO_BUILTIN[id].name, sub: MQ_TO_BUILTIN[id].sub, iconHtml: `<span style="font-size:17px">${MQ_TO_BUILTIN[id].icon}</span>`, pro: hid });
+    });
+    let notOff = new Set(); try { notOff = window.mqQtsNotOffered(shopRec.fields); } catch (e) {}
+    cfg.quoteTypes.forEach(q => {
+      if (q.on === false || notOff.has(q.id) || !String(q.name || '').trim()) return;
+      items.push({ id: q.id, name: String(q.name).trim(), sub: '', iconHtml: mqQtIconSvg(q.icon, 18), pro: !!q.proOnly });
+    });
+    let ord = [];
+    try { const raw = JSON.parse(shopRec.fields['Hidden widget tabs'] || '{}') || {}; ord = Array.isArray(raw.tabOrder) ? raw.tabOrder : []; } catch (e) {}
+    const rank = it => { const i = ord.indexOf(it.id); return i < 0 ? 1e6 : i; };
+    return items.map((it, n) => ({ it, n, r: rank(it) })).sort((a, b) => a.r - b.r || a.n - b.n).map(x => x.it);
+  }
+  window.mqTabOrderRender = function() {
+    const box = el('mq-taborder');
+    if (!box) return;
+    const items = mqTabOrderItems();
+    if (items.length < 2) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    box.style.display = '';
+    const btn = (i, d, dis) => `<button type="button" class="mq-btn mq-btn-sm" ${dis ? 'disabled style="opacity:.3;padding:4px 10px"' : 'style="padding:4px 10px"'} onclick="mqTabOrderMove(${i},${d})" title="${d < 0 ? 'Move up' : 'Move down'}" aria-label="${d < 0 ? 'Move up' : 'Move down'}">${d < 0 ? '▲' : '▼'}</button>`;
+    box.innerHTML = `<div style="font-size:13px;font-weight:700;color:#111;margin-bottom:2px">Order on your widget</div>
+      <div style="font-size:12px;color:#6b7280;margin-bottom:10px">Tap ▲ ▼ to move a quote. Your widget and MidasQuote Pro show them in this order, and the top one is where customers start.</div>
+      ${items.map((it, i) => `<div style="display:flex;align-items:center;gap:10px;padding:7px 0;${i ? 'border-top:1px solid #f0f0f0' : ''}">
+        <span style="width:22px;font-size:12px;font-weight:700;color:#9ca3af;text-align:center;flex-shrink:0">${i + 1}</span>
+        <span style="width:30px;height:30px;border-radius:7px;background:#fbf3df;color:#8a6510;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">${it.iconHtml}</span>
+        <span style="flex:1;min-width:0;font-size:13px;font-weight:600;color:#111">${mqEscHtml(it.name)}${it.pro ? ' <span style="font-size:10px;font-weight:700;color:#fff;background:#1a1a1a;border-radius:4px;padding:2px 6px;vertical-align:1px">PRO</span>' : ''}${it.sub ? `<span style="display:block;font-size:11.5px;font-weight:400;color:#6b7280">${mqEscHtml(it.sub)}</span>` : ''}</span>
+        <span style="display:flex;gap:6px;flex-shrink:0">${btn(i, -1, i === 0)}${btn(i, 1, i === items.length - 1)}</span>
+      </div>`).join('')}`;
+  };
+  window.mqTabOrderMove = async function(i, d) {
+    const shopRec = window._mqShopRecord;
+    const items = mqTabOrderItems();
+    const j = i + d;
+    if (!shopRec || !items[i] || !items[j] || window._mqTabOrderSaving) return;
+    [items[i], items[j]] = [items[j], items[i]];
+    const ids = items.map(x => x.id);
+    let prev = [];
+    try { const raw = JSON.parse(shopRec.fields['Hidden widget tabs'] || '{}') || {}; prev = Array.isArray(raw.tabOrder) ? raw.tabOrder : []; } catch (e) {}
+    // Quotes not listed right now (switched off, hidden) keep their place at the end.
+    const tabOrder = ids.concat(prev.filter(x => typeof x === 'string' && !ids.includes(x)));
+    window._mqTabOrderSaving = true;
+    // Show the new order straight away; put it back if saving fails.
+    const before = shopRec.fields['Hidden widget tabs'];
+    try { const raw = JSON.parse(before || '{}') || {}; raw.tabOrder = tabOrder; shopRec.fields['Hidden widget tabs'] = JSON.stringify(raw); } catch (e) {}
+    window.mqTabOrderRender();
+    try {
+      shopRec.fields['Hidden widget tabs'] = before;
+      await mqSaveTabsCfg({ tabOrder });
+      showMsg('mq-shop-msg', `✓ Order saved. "${items[0].name}" shows first.`);
+    } catch (e) {
+      shopRec.fields['Hidden widget tabs'] = before;
+      showMsg('mq-shop-msg', 'Couldn’t save the order. Please try again.', 'error');
+    } finally {
+      window._mqTabOrderSaving = false;
+      window.mqTabOrderRender();
     }
   };
   window.mqQtShowAdd = function(open) {
