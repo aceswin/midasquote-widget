@@ -5093,6 +5093,7 @@ ${W} .mqs2-fhead{position:static}
                         <label>Name vertical <input type="range" id="mq-studio-shop-y" min="-1920" max="1920" value="0"></label>
                       </div>
                       <label>Shop logo (optional)<input id="mq-studio-logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>
+                      <button type="button" class="mq-studio-muted-btn" id="mq-studio-logo-rmbg" style="display:none;width:100%;margin:-4px 0 10px">✨ Remove logo background</button>
                       <label>Logo size<input id="mq-studio-logo-scale" type="range" min="30" max="230" value="100"></label>
                     </div><div class="mq-studio-control-card">
                       <div class="mq-studio-card-title">Typography</div>
@@ -5252,6 +5253,7 @@ ${W} .mqs2-fhead{position:static}
 
       <div id="mq-studio-layer-image-fields" class="mq-studio-layer-section">
         <label>Replace image<input id="mq-studio-layer-image-file" type="file" accept="image/*"></label>
+        <button type="button" class="mq-studio-muted-btn" id="mq-studio-layer-rmbg" style="width:100%;margin:2px 0 10px">✨ Remove background</button>
         <div class="mq-studio-two-col">
           <label>Fit<select id="mq-studio-layer-fit"><option value="cover">Cover</option><option value="contain">Contain</option><option value="stretch">Stretch</option></select></label>
           <label>Border radius<input id="mq-studio-layer-image-radius" type="range" min="0" max="120" value="0"></label>
@@ -22399,7 +22401,7 @@ function syncLayerControls(){const body=field('layer-controls-body');const layer
   if(field('flip-row'))field('flip-row').style.display=(layer.type==='shape'||layer.type==='image')?'flex':'none';
   if(layer.type==='text'||layer.type==='button'||shapeText){field('layer-text-fields').classList.add('show');field('layer-text').value=layer.text||'';field('layer-font').value=layer.font||'playfair';field('layer-font')._mqRefreshFont?.();field('layer-align').value=layer.align||'left';field('layer-color').value=layer.color||(layer.type==='shape'?'#1a1a1a':'#ffffff');field('layer-size').value=layer.size||(layer.type==='shape'?40:56);field('layer-spacing').value=layer.spacing||0;if(field('layer-curve'))field('layer-curve').value=layer.curve||0;if(field('curve-value'))field('curve-value').textContent=(Number(layer.curve)||0)>0?'Arch up · '+layer.curve:(Number(layer.curve)||0)<0?'Arch down · '+Math.abs(layer.curve):'Straight · 0';field('layer-fx').value=layer.fx||'none';if(field('layer-style'))field('layer-style').value='custom';if(field('layer-text-stroke-width'))field('layer-text-stroke-width').value=layer.textStrokeWidth||0;}
   if(layer.type==='shape'||layer.type==='button'){field('layer-shape-fields').classList.add('show');field('layer-shape').value=layer.shape||'rect';field('layer-shape')._mqRefreshFont?.();field('layer-radius').value=layer.radius||0;field('layer-fill').value=layer.fill||'#ffffff';field('layer-stroke').value=layer.stroke||'#ffffff';field('layer-stroke-width').value=layer.strokeWidth||0;}
-  if(layer.type==='image'){field('layer-image-fields').classList.add('show');field('layer-fit').value=layer.fit||'cover';field('layer-image-radius').value=layer.radius||0;field('layer-image-stroke').value=layer.stroke||'#ffffff';field('layer-image-stroke-width').value=layer.strokeWidth||0;}
+  if(layer.type==='image'){field('layer-image-fields').classList.add('show');if(field('layer-rmbg'))field('layer-rmbg').style.display=layer.qrCode?'none':'';field('layer-fit').value=layer.fit||'cover';field('layer-image-radius').value=layer.radius||0;field('layer-image-stroke').value=layer.stroke||'#ffffff';field('layer-image-stroke-width').value=layer.strokeWidth||0;}
   mqStudioMarkNA(layer);
   renderLayerList();
 }
@@ -23257,7 +23259,7 @@ function drawCustomLayer(ctx,layer,k,regions,highlight){const x=(layer.x||0)*k,y
     function rememberSessionDesign(){if(!mqStudioSelected||mqMyTplOpen)return;clearTimeout(mqHistoryTimer);mqSessionDesigns.set(mqStudioSelected.id,captureStudioState());}
     function restoreSessionDesign(id){const saved=mqSessionDesigns.get(id);if(!saved)return false;restoreStudioState(saved);mqStudioSelectedLayerId=null;renderLayerList();syncLayerControls();update();resetStudioHistory();return true;}
 
-    function update(forExport=false){if(!mqStudioSelected)return;if(field('quick-brand'))field('quick-brand').value=field('color').value;if(field('quick-accent'))field('quick-accent').value=field('accent-color').value;const quickRemove=field('photo-remove-quick');if(quickRemove){quickRemove.disabled=!mqStudioPhoto;quickRemove.style.opacity=mqStudioPhoto?'1':'.45';quickRemove.title=mqStudioPhoto?'Remove the background image':'No background image to remove';}syncRangeLabels();const canvas=field('canvas');const sizes={square:[1080,1080],portrait:[1080,1350],story:[1080,1920],poster:[1080,1620],landscape:[1620,1080]};const fmt=field('size').value;{const fs=sizes[fmt]||sizes.square,fk=Math.min(fs[0]/1080,fs[1]/1080);mqStudioCustomLayers.forEach(l=>{if(l.fullBleed&&l._fbFmt!==fmt){l.x=0;l.y=0;l.w=Math.round(fs[0]/fk);l.h=Math.round(fs[1]/fk);l._fbFmt=fmt;}});}const quickFmt=field('quick-size');if(quickFmt&&quickFmt.value!==fmt)quickFmt.value=fmt;const dims=sizes[fmt]||sizes.square;if(field('format-dimensions'))field('format-dimensions').textContent=dims.join(' × ')+' px';if(canvas.width!==dims[0])canvas.width=dims[0];if(canvas.height!==dims[1])canvas.height=dims[1];paint(canvas,mqStudioSelected,{...currentOpts(),highlight:forExport?null:mqStudioFocus,suppressSelection:!!forExport});queuePreviewFollow();if(!forExport){root._mqSyncActions?.();scheduleStudioHistory()}}
+    function update(forExport=false){if(!mqStudioSelected)return;{const lb=field('logo-rmbg');if(lb)lb.style.display=mqStudioLogo?'':'none';}if(field('quick-brand'))field('quick-brand').value=field('color').value;if(field('quick-accent'))field('quick-accent').value=field('accent-color').value;const quickRemove=field('photo-remove-quick');if(quickRemove){quickRemove.disabled=!mqStudioPhoto;quickRemove.style.opacity=mqStudioPhoto?'1':'.45';quickRemove.title=mqStudioPhoto?'Remove the background image':'No background image to remove';}syncRangeLabels();const canvas=field('canvas');const sizes={square:[1080,1080],portrait:[1080,1350],story:[1080,1920],poster:[1080,1620],landscape:[1620,1080]};const fmt=field('size').value;{const fs=sizes[fmt]||sizes.square,fk=Math.min(fs[0]/1080,fs[1]/1080);mqStudioCustomLayers.forEach(l=>{if(l.fullBleed&&l._fbFmt!==fmt){l.x=0;l.y=0;l.w=Math.round(fs[0]/fk);l.h=Math.round(fs[1]/fk);l._fbFmt=fmt;}});}const quickFmt=field('quick-size');if(quickFmt&&quickFmt.value!==fmt)quickFmt.value=fmt;const dims=sizes[fmt]||sizes.square;if(field('format-dimensions'))field('format-dimensions').textContent=dims.join(' × ')+' px';if(canvas.width!==dims[0])canvas.width=dims[0];if(canvas.height!==dims[1])canvas.height=dims[1];paint(canvas,mqStudioSelected,{...currentOpts(),highlight:forExport?null:mqStudioFocus,suppressSelection:!!forExport});queuePreviewFollow();if(!forExport){root._mqSyncActions?.();scheduleStudioHistory()}}
     function setDefaults(){
       field('shop-font').value='playfair';field('shop-color').value=mqStudioSelected && mqStudioSelected.mode==='minimal'?'#382b36':'#ffffff';field('shop-scale').value='100';field('shop-spacing').value='2';field('shop-x').value='0';field('shop-y').value='0';field('logo-scale').value='100';field('composition').value='original';field('focal').value='50';field('finish').value='cinematic';field('overlay').value='46';field('accent').value='none';field('accent-color').value='#d9be97';
       field('url-text').value='';field('url-x').value='0';field('url-y').value='0';field('url-color').value=mqStudioSelected?.mode==='minimal'?'#45323e':'#e8d9dd';field('url-scale').value='100';
@@ -23448,6 +23450,162 @@ if(field('rotation-plus'))field('rotation-plus').addEventListener('click',e=>{co
 if(field('rotation-number'))field('rotation-number').addEventListener('change',e=>setStudioRotation(e.target.value));
 if(field('layer-rotation'))field('layer-rotation').addEventListener('input',()=>{if(field('rotation-number'))field('rotation-number').value=Number(field('layer-rotation').value).toFixed(1);});
 ['layer-name','layer-place','layer-x','layer-y','layer-w','layer-h','layer-opacity','layer-rotation','layer-shadow-color','layer-shadow-blur','layer-shadow-x','layer-shadow-y','layer-text','layer-font','layer-align','layer-color','layer-size','layer-spacing','layer-curve','layer-fx','layer-style','layer-text-stroke-width','layer-shape','layer-radius','layer-fill','layer-stroke','layer-stroke-width','layer-fit','layer-image-radius','layer-image-stroke','layer-image-stroke-width'].forEach(id=>{const el=field(id);if(!el)return;el.addEventListener('input',()=>{applyLayerControls();if(id==='layer-rotation'&&field('rotation-number'))field('rotation-number').value=Number(field('layer-rotation').value).toFixed(1);update();});if(el.tagName==='SELECT')el.addEventListener('change',()=>{applyLayerControls();update();});});
+      // ── Remove background (Dec 18, Jordan) ─────────────────────────────
+      // "Clear a colour": finds the background colour around the edges,
+      // clears everything connected to it, softens the edge and takes the
+      // white/coloured halo off. Tap any other spot to clear that too.
+      // Runs on the shop owner's device: free, instant, no upload.
+      function mqRmbgOpen(srcImg, title, onDone) {
+        if (!srcImg || !(srcImg.naturalWidth || srcImg.width)) return;
+        const MAX = 2000;
+        const sw = srcImg.naturalWidth || srcImg.width, sh = srcImg.naturalHeight || srcImg.height;
+        const k = Math.min(1, MAX / Math.max(sw, sh));
+        const W = Math.max(1, Math.round(sw * k)), H = Math.max(1, Math.round(sh * k));
+        const base = document.createElement('canvas'); base.width = W; base.height = H;
+        const bctx = base.getContext('2d', { willReadFrequently: true });
+        bctx.drawImage(srcImg, 0, 0, W, H);
+        let src;
+        try { src = bctx.getImageData(0, 0, W, H); } catch (e) { alert('This picture can’t be edited here. Try uploading it again from your computer or phone.'); return; }
+        const N = W * H, S = src.data;
+        // Picks: { x, y, rgb, all } — each tap adds one.
+        const st = { picks: [], tol: 30, all: false, alpha: null };
+        const dist = (i, c) => { const r = S[i * 4] - c[0], g = S[i * 4 + 1] - c[1], b = S[i * 4 + 2] - c[2]; return Math.sqrt(r * r * 0.3 + g * g * 0.59 + b * b * 0.11) * 1.6; };
+        const colorAt = (x, y) => { const i = (y * W + x) * 4; return [S[i], S[i + 1], S[i + 2]]; };
+        // The most common colour around the outside edge.
+        function edgeColour() {
+          const bins = new Map(); let best = null, bestN = 0, total = 0;
+          const add = (x, y) => { const i = (y * W + x) * 4; if (S[i + 3] < 20) return; total++; const key = (S[i] >> 4) + ',' + (S[i + 1] >> 4) + ',' + (S[i + 2] >> 4); const v = (bins.get(key) || 0) + 1; bins.set(key, v); if (v > bestN) { bestN = v; best = [x, y]; } };
+          const step = Math.max(1, Math.round((W + H) / 800));
+          for (let x = 0; x < W; x += step) { add(x, 0); add(x, H - 1); }
+          for (let y = 0; y < H; y += step) { add(0, y); add(W - 1, y); }
+          if (!best || bestN < total * 0.35) return null; // no clear background colour
+          return best;
+        }
+        function compute() {
+          const a = new Float32Array(N).fill(1);
+          const tol = st.tol, soft = Math.max(6, tol * 0.6);
+          st.picks.forEach(p => {
+            const c = p.rgb;
+            if (p.all) {
+              for (let i = 0; i < N; i++) { const d = dist(i, c); if (d < tol + soft) a[i] = Math.min(a[i], d <= tol ? 0 : (d - tol) / soft); }
+              return;
+            }
+            // Flood fill from the tapped spot, or from every edge pixel of
+            // that colour when it came from "find the background".
+            const seen = new Uint8Array(N); const stack = [];
+            const push = i => { if (!seen[i]) { seen[i] = 1; stack.push(i); } };
+            if (p.edges) {
+              for (let x = 0; x < W; x++) { push(x); push((H - 1) * W + x); }
+              for (let y = 0; y < H; y++) { push(y * W); push(y * W + W - 1); }
+            } else push(p.y * W + p.x);
+            while (stack.length) {
+              const i = stack.pop();
+              const d = S[i * 4 + 3] < 10 ? 0 : dist(i, c);
+              if (d >= tol + soft) continue;
+              a[i] = Math.min(a[i], d <= tol ? 0 : (d - tol) / soft);
+              if (d > tol) continue; // soft edge: stop spreading here
+              const x = i % W;
+              if (x > 0) push(i - 1); if (x < W - 1) push(i + 1);
+              if (i >= W) push(i - W); if (i < N - W) push(i + W);
+            }
+          });
+          st.alpha = a;
+        }
+        function output() {
+          const out = new ImageData(W, H), O = out.data, a = st.alpha;
+          const bg = st.picks.length ? st.picks[0].rgb : null;
+          for (let i = 0; i < N; i++) {
+            const o = i * 4, al = a[i] * (S[o + 3] / 255);
+            let r = S[o], g = S[o + 1], b = S[o + 2];
+            // Take the background's colour back out of half-see-through edge
+            // pixels, so a logo cut off white doesn't keep a white rim.
+            if (bg && al > 0 && al < 0.999 && a[i] < 1) {
+              const t = a[i];
+              r = Math.max(0, Math.min(255, (r - (1 - t) * bg[0]) / t));
+              g = Math.max(0, Math.min(255, (g - (1 - t) * bg[1]) / t));
+              b = Math.max(0, Math.min(255, (b - (1 - t) * bg[2]) / t));
+            }
+            O[o] = r; O[o + 1] = g; O[o + 2] = b; O[o + 3] = Math.round(al * 255);
+          }
+          return out;
+        }
+        // ---- the window ----
+        document.getElementById('mq-rmbg') && document.getElementById('mq-rmbg').remove();
+        const wrap = document.createElement('div');
+        wrap.id = 'mq-rmbg';
+        wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit';
+        wrap.innerHTML = `<div role="dialog" aria-label="Remove background" style="background:#fff;border-radius:16px;width:min(620px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:18px 18px 16px;box-shadow:0 24px 60px rgba(0,0,0,.3);color:#111;box-sizing:border-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px"><div style="font-size:17px;font-weight:800">✨ Remove background${title ? ` <span style="font-weight:600;color:#6b7280;font-size:14px">· ${mqEscHtml(title)}</span>` : ''}</div><button type="button" data-a="x" aria-label="Close" style="border:0;background:none;font-size:24px;line-height:1;cursor:pointer;color:#6b7280;padding:2px 6px">×</button></div>
+          <div id="mq-rmbg-msg" style="font-size:13px;color:#4b5563;margin-bottom:10px;min-height:36px">Works best on logos and pictures with a plain background (like white). <b>Tap any spot you want gone.</b></div>
+          <div style="position:relative;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;background-color:#fff;background-image:linear-gradient(45deg,#e5e7eb 25%,transparent 25%,transparent 75%,#e5e7eb 75%),linear-gradient(45deg,#e5e7eb 25%,transparent 25%,transparent 75%,#e5e7eb 75%);background-size:20px 20px;background-position:0 0,10px 10px;display:flex;align-items:center;justify-content:center;height:min(46vh,380px)">
+            <canvas id="mq-rmbg-cv" style="max-width:100%;max-height:100%;cursor:crosshair;touch-action:manipulation"></canvas>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13px;flex-wrap:wrap">
+            <label style="display:flex;align-items:center;gap:8px;flex:1;min-width:220px;font-weight:600">How much to clear<input id="mq-rmbg-tol" type="range" min="4" max="120" value="30" style="flex:1"></label>
+          </div>
+          <label style="display:flex;align-items:flex-start;gap:8px;margin-top:8px;font-size:13px;color:#374151;cursor:pointer"><input id="mq-rmbg-all" type="checkbox" style="margin-top:2px"> <span>Also clear that colour <b>inside</b> the picture (like the middle of an “O”)</span></label>
+          <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+            <button type="button" data-a="undo" class="mq-studio-muted-btn" style="flex:0 0 auto">↶ Undo last tap</button>
+            <button type="button" data-a="reset" class="mq-studio-muted-btn" style="flex:0 0 auto">Start over</button>
+            <span style="flex:1"></span>
+            <button type="button" data-a="x" class="mq-studio-muted-btn" style="flex:0 0 auto">Cancel</button>
+            <button type="button" data-a="ok" style="flex:0 0 auto;background:#111;color:#fff;border:0;border-radius:9px;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit">Use this</button>
+          </div></div>`;
+        try { wrap.style.fontFamily = getComputedStyle(field('layer-rmbg') || document.getElementById('midasquote-dashboard') || document.body).fontFamily; } catch (e) {}
+        document.body.appendChild(wrap);
+        const cv = wrap.querySelector('#mq-rmbg-cv'); cv.width = W; cv.height = H;
+        const cctx = cv.getContext('2d');
+        const msg = t => { wrap.querySelector('#mq-rmbg-msg').innerHTML = t; };
+        let raf = 0;
+        const draw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { compute(); cctx.clearRect(0, 0, W, H); cctx.putImageData(output(), 0, 0); }); };
+        const close = () => { cancelAnimationFrame(raf); wrap.remove(); document.removeEventListener('keydown', onKey, true); };
+        const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+        document.addEventListener('keydown', onKey, true);
+        // Start by clearing the background colour found around the edges.
+        const e0 = edgeColour();
+        if (e0) { st.picks.push({ x: e0[0], y: e0[1], rgb: colorAt(e0[0], e0[1]), edges: true, all: false }); msg('We cleared the background colour around the edges. <b>Tap any spot that’s still there</b> to clear it too, or slide “How much to clear”.'); }
+        else msg('This picture doesn’t have one plain background colour, so <b>tap the part you want gone</b>. Photos with busy backgrounds won’t come out clean this way.');
+        draw();
+        cv.addEventListener('click', ev => {
+          const r = cv.getBoundingClientRect();
+          const x = Math.max(0, Math.min(W - 1, Math.floor((ev.clientX - r.left) / r.width * W)));
+          const y = Math.max(0, Math.min(H - 1, Math.floor((ev.clientY - r.top) / r.height * H)));
+          if (S[(y * W + x) * 4 + 3] < 10) return;
+          st.picks.push({ x, y, rgb: colorAt(x, y), all: wrap.querySelector('#mq-rmbg-all').checked });
+          msg('Cleared. <b>Tap another spot</b> if you see more, or press <b>Use this</b>.');
+          draw();
+        });
+        wrap.querySelector('#mq-rmbg-tol').addEventListener('input', e => { st.tol = +e.target.value; draw(); });
+        wrap.querySelector('#mq-rmbg-all').addEventListener('change', e => { st.picks.forEach(p => { if (!p.edges) p.all = e.target.checked; }); if (e.target.checked) st.picks.forEach(p => { if (p.edges) p.all = true; }); else st.picks.forEach(p => { if (p.edges) p.all = false; }); draw(); });
+        wrap.addEventListener('click', e => {
+          const b = e.target.closest('[data-a]'); if (!b) { if (e.target === wrap) close(); return; }
+          const a = b.dataset.a;
+          if (a === 'x') close();
+          else if (a === 'undo') { if (st.picks.length) st.picks.pop(); draw(); }
+          else if (a === 'reset') { st.picks = []; draw(); msg('Back to the original. <b>Tap the part you want gone.</b>'); }
+          else if (a === 'ok') {
+            compute();
+            const outC = document.createElement('canvas'); outC.width = W; outC.height = H;
+            outC.getContext('2d').putImageData(output(), 0, 0);
+            const url = outC.toDataURL('image/png');
+            const img = new Image();
+            img.onload = () => { close(); onDone(url, img); };
+            img.src = url;
+          }
+        });
+      }
+      window.mqRmbgOpen = mqRmbgOpen;
+      function mqRmbgLayer() {
+        const layer = currentLayer();
+        if (!layer || layer.type !== 'image' || !layer.image) return;
+        mqRmbgOpen(layer.image, layer.name || 'Image', (url, img) => { layer.dataUrl = url; layer.image = img; update(); });
+      }
+      function mqRmbgLogo() {
+        if (!mqStudioLogo) return;
+        mqRmbgOpen(mqStudioLogo, 'Shop logo', (url, img) => { mqStudioLogo = img; update(); });
+      }
+      field('layer-rmbg').addEventListener('click',mqRmbgLayer);
+      field('logo-rmbg').addEventListener('click',mqRmbgLogo);
 field('layer-image-file').addEventListener('change',e=>{const layer=currentLayer();const file=e.target.files&&e.target.files[0];if(!layer||layer.type!=='image'||!file)return;const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{layer.dataUrl=reader.result;layer.image=img;update();};img.src=reader.result;};reader.readAsDataURL(file);e.target.value='';});
 field('layer-delete').addEventListener('click',()=>deleteStudioLayer(mqStudioSelectedLayerId));field('reset-layer-position').addEventListener('click',()=>{const l=currentLayer();if(!l)return;const c=field('canvas'),k=c._mqUnit||1;const cw=c.width/k,ch=c.height/k;l.x=Math.round(Math.max(18,(cw-(l.w||200))/2));l.y=Math.round(Math.max(18,(ch-(l.h||50))/2));l.rotation=0;l.hidden=false;l.locked=false;syncLayerControls();update();mqShowToast('Layer returned to the centre');});if(field('delete-selected'))field('delete-selected').addEventListener('click',()=>{if(mqStudioSelectedLayerId)deleteStudioLayer(mqStudioSelectedLayerId);else mqShowToast('Select an element first','error')});
 field('layer-dup').addEventListener('click',()=>{const layer=currentLayer();if(!layer)return;const copy=hydrateLayer({...cloneObj(layer),id:layerUid(),name:(layer.name||layer.type)+' copy',x:(layer.x||0)+24,y:(layer.y||0)+24});mqStudioCustomLayers.push(copy);mqStudioSelectedLayerId=copy.id;syncLayerControls();update();});
@@ -23819,7 +23977,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         if(layer&&(layer.type==='text'||layer.type==='button'))items.push(['✎','Edit text',()=>editLayerInline(layer)]);
         if(!layer&&hit&&MQ_INLINE_TPL[hit])items.push(['✎','Edit text',()=>editTemplateInline(hit)]);
         if(layer&&layer.type==='image'&&!layer.qrCode&&layer.image)items.push(['✂','Crop image',()=>mqStudioCropOpen(layer)]);
-        if(layer&&layer.type==='image'&&!layer.qrCode)items.push(['▧','Replace image',()=>field('layer-image-file').click()]);
+        if(layer&&layer.type==='image'&&!layer.qrCode)items.push(['▧','Replace image',()=>field('layer-image-file').click()]);if(layer&&layer.type==='image'&&!layer.qrCode&&layer.image)items.push(['✨','Remove background',()=>mqRmbgLayer()]);
         items.push(['📋','Paste image',()=>mqStudioPasteFromClipboard()]);
         if(layer){items.push(['⧉','Duplicate',()=>duplicateLayer(layer.id)]);items.push(['✕','Delete',()=>{deleteStudioLayer(layer.id);syncFixedActions();update();},'#b91c1c']);}
         const m=document.createElement('div');m.id='mq-studio-ctx';
