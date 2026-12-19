@@ -25913,7 +25913,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const WHAT = { 'Door styles': 'Cabinet doors', 'Cabinet materials': 'Cabinets (colour and material)', 'Countertops': 'Countertops', 'Trim & moulding': 'Trim and moulding', 'Tall cabinets': 'Tall cabinets', 'Hinges': 'Hinges', 'Drawers': 'Drawers' };
     const SPACES = ['Kitchen', 'Bathroom', 'House front', 'Living room', 'Basement', 'Deck / yard', 'Floor'];
     const AD_STYLES = ['Warm & cozy', 'Modern & clean', 'Luxury', 'Bright & airy', 'Bold & dramatic'];
-    const S = { o: null, tool: 'looks', photo: null, real: null, adPhoto: null, space: '', picks: [], perSample: false, notes: '', realNotes: '', headline: '', style: 'Warm & cozy', shape: 'square', results: [], cat: null, catErr: '', status: null, q: '', addOpen: false, edit: false, hidden: null };
+    const S = { o: null, tool: 'looks', photo: null, real: null, adPhoto: null, space: '', picks: [], perSample: false, notes: '', realNotes: '', headline: '', adNotes: '', style: 'Warm & cozy', shape: 'square', results: [], cat: null, catErr: '', status: null, q: '', addOpen: false, edit: false, hidden: null };
     let uid = 0;
     function css() {
       if (document.getElementById('mqais-css')) return;
@@ -26075,6 +26075,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         <div class="chips">${AD_STYLES.map(x => `<button type="button" class="chip ${S.style === x ? 'on' : ''}" data-a="style" data-v="${E(x)}">${E(x)}</button>`).join('')}</div>
         <div class="step">4. Size</div>
         <div class="chips">${[['square', 'Square post'], ['portrait', 'Story / tall'], ['landscape', 'Wide']].map(([v, t]) => `<button type="button" class="chip ${S.shape === v ? 'on' : ''}" data-a="shape" data-v="${v}">${t}</button>`).join('')}</div>
+        <div class="step">5. Your instructions <span style="font-weight:400;color:#6b7280">(optional)</span></div>
+        <textarea id="mqais-adnotes" rows="2" maxlength="1000" placeholder="e.g. Warm evening light. Add a bowl of lemons on the island. Make it feel like Christmas. Keep the left side clear for my sale price.">${E(S.adNotes)}</textarea>
         <button type="button" class="btn go" data-a="make" ${S.adPhoto ? '' : 'disabled'}>✨ Make my ad · uses 1 picture</button>`;
     }
     function resultsHtml() {
@@ -26113,6 +26115,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       if (v('mqais-notes') !== null) S.notes = v('mqais-notes');
       if (v('mqais-rnotes') !== null) S.realNotes = v('mqais-rnotes');
       if (v('mqais-hl') !== null) S.headline = v('mqais-hl');
+      if (v('mqais-adnotes') !== null) S.adNotes = v('mqais-adnotes');
     }
     function pickFile(key, camera) {
       const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
@@ -26154,7 +26157,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       } else if (S.tool === 'real') {
         jobs.push({ id: 'r' + (++uid), tool: 'real', label: 'Made to look real', body: { task: 'real', source_b64: S.real.b64, source_type: S.real.type, prompt: S.realNotes.trim(), shape: shapeFor(S.real) } });
       } else {
-        jobs.push({ id: 'r' + (++uid), tool: 'ad', label: S.headline.trim() || 'Your ad', headline: S.headline.trim(), body: { task: 'ad', source_b64: S.adPhoto.b64, source_type: S.adPhoto.type, style: S.style, shape: S.shape, trade: S.o.trade || '', prompt: '' } });
+        jobs.push({ id: 'r' + (++uid), tool: 'ad', label: S.headline.trim() || 'Your ad', headline: S.headline.trim(), body: { task: 'ad', source_b64: S.adPhoto.b64, source_type: S.adPhoto.type, style: S.style, shape: S.shape, trade: S.o.trade || '', prompt: S.adNotes.trim() } });
       }
       S.results = jobs.concat(S.results);
       paint();
