@@ -28612,14 +28612,14 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       ['Open a quote to add, rename, switch off or delete project types, and add cover photos and how-to-measure guides', '#mq-rooms-cabinet-card|#mq-rooms-ct-card|#mq-rooms-qt-cards'],
     ] },
     { pg: 'pricing', page: true, items: [
-      ['Show only one quote or project type at a time', 't:Show only'],
+      ['Show only one quote or project type at a time', '#mqcc-fbar|t:Show only'],
       ['Set the prices for each of your quotes', '#mq-pricing-helper-v2'],
       ['Add steps and options to any quote', 't:New step'],
     ] },
     { pg: 'specialty', page: true, items: [
       ['Add extras like add-ons, upgrades or delivery', 't:New item'],
       ['Switch between quotes with the tabs at the top', '#mq-spec-groupbar'],
-      ['Set each item’s price, project types, photo and sizes or colours', '#mq-spec-table-wrap'],
+      ['Set each item’s price, which project types it shows for, and sizes or colours', '#mq-spec-table-wrap'],
     ] },
     { pg: 'products', page: true, items: [
       ['Add photos to everything customers pick from', '#mq-products-content'],
@@ -28636,7 +28636,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       ['Steps for Wix, Squarespace, WordPress and others', 't:Installation help'],
     ] },
     { pg: 'embed', m: /^\s*\S*\s*Direct link/, items: [
-      ['A link to your quote tool for social media, texts and Google', 't:Direct quote link'],
+      ['No website? Get a direct link to your quote tool to share anywhere: texts, emails, social media or Google', 't:Direct quote link'],
       ['Put your quote tool on your phone’s home screen', 't:shortcut to your homescreen'],
     ] },
     { pg: 'embed', m: /^\s*\S*\s*MidasQuote Pro\s*$/, items: [
