@@ -8001,7 +8001,8 @@
             <div style="font-size:12px;color:#9ca3af;white-space:nowrap">${new Date(r.createdTime).toLocaleDateString()}</div>
           </div>
           ${contact ? `<div style="font-size:12.5px;color:#6b7280;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${contact}</div>` : ''}
-          <div style="font-size:13px;color:#374151;margin-top:4px">${mqRqEsc(mqLeadWhat(f))}${est ? ` · <strong>${est}</strong>` : ''}${sent ? ' · <span style="color:#7c3aed;font-weight:700">📄 Proposal sent</span>' : ''}</div>`;
+          <div style="font-size:13px;color:#374151;margin-top:4px">${mqRqEsc(mqLeadWhat(f))}${est ? ` · <strong>${est}</strong>` : ''}${sent ? ' · <span style="color:#7c3aed;font-weight:700">📄 Proposal sent</span>' : ''}</div>
+          ${f['Source'] && f['Source'] !== 'Website' ? `<div style="font-size:11.5px;color:#6b7280;margin-top:3px">📍 ${mqRqEsc(f['Source'])}</div>` : ''}`;
         return (r.hasInputs
           ? `<button type="button" onclick="mqOpenLeadQuote('${r.id}')" style="display:block;width:100%;text-align:left;background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;margin-bottom:10px;cursor:pointer;font-family:inherit" onmouseover="this.style.borderColor='#0f2a52'" onmouseout="this.style.borderColor='#e5e7eb'">${inner}<div style="margin-top:8px;font-size:13px;font-weight:700;color:#0f2a52">📥 Open this quote →</div></button>`
           : `<div style="border:1px dashed #e5e7eb;border-radius:10px;padding:12px 14px;margin-bottom:10px;opacity:0.7">${inner}<div style="margin-top:6px;font-size:12px;color:#9ca3af">Made before quotes were saved with leads, so it can't be opened here.</div></div>`) + bookRow;

@@ -44,6 +44,47 @@
   // Generate a session ID once per page load — used to group quote attempts
   // from the same visitor in the dashboard, even if they skip contact info.
   const _mqSessionId = Math.random().toString(36).slice(2,10).toUpperCase();
+  // Dec 18 (Jordan): "where leads come from". 1) a ?src= / utm_source tag on
+  // the link they opened (our QR codes and shared links carry one), 2) the
+  // site they came from (Google, Facebook…), 3) otherwise "Your website" or
+  // "Direct link". Remembered for 30 days in this browser so someone who
+  // saw a Facebook post and comes back later still counts as Facebook.
+  const MQ_SRC_TAGS = { qr: 'QR code', poster: 'QR code', google: 'Google listing', gbp: 'Google listing', link: 'Direct link', social: 'Social media post', message: 'Message / text', text: 'Message / text', sms: 'Message / text', email: 'Email', facebook: 'Facebook', fb: 'Facebook', instagram: 'Instagram', ig: 'Instagram', showroom: 'Showroom', card: 'Business card', sign: 'Yard sign', tiktok: 'TikTok', pro: 'MidasQuote Pro' };
+  const MQ_SRC_SITES = [[/(^|\.)google\./, 'Google search'], [/(^|\.)(bing|yahoo|duckduckgo|ecosia|brave)\./, 'Other search engine'], [/(^|\.)(facebook|fb)\.(com|me)$|^l\.facebook\.com$|^lm\.facebook\.com$|^m\.facebook\.com$/, 'Facebook'], [/(^|\.)instagram\.com$/, 'Instagram'], [/(^|\.)pinterest\./, 'Pinterest'], [/(^|\.)tiktok\.com$/, 'TikTok'], [/(^|\.)(youtube\.com|youtu\.be)$/, 'YouTube'], [/(^|\.)houzz\./, 'Houzz'], [/(^|\.)(homestars|nextdoor|kijiji|yelp)\./, 'Review / listing site'], [/(^|\.)(linkedin\.com|lnkd\.in)$/, 'LinkedIn'], [/(^|\.)(t\.co|twitter\.com|x\.com)$/, 'X (Twitter)'], [/(^|\.)reddit\.com$/, 'Reddit'], [/(^|\.)(mail\.google\.com|outlook\.|mail\.yahoo\.)/, 'Email']];
+  function mqDetectSource() {
+    let sp; try { sp = new URLSearchParams(window.location.search); } catch (e) { sp = new URLSearchParams(''); }
+    // A tracked link the shop made (Marketing → Tracked links): its exact name.
+    const own = String(sp.get('mqsrc') || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (own) return own;
+    const tag = String(sp.get('src') || sp.get('utm_source') || '').trim().toLowerCase().slice(0, 40);
+    let ref = ''; try { ref = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : ''; } catch (e) {}
+    const here = String(window.location.hostname || '').toLowerCase().replace(/^www\./, '');
+    const refOut = ref && ref.replace(/^www\./, '') !== here && !/midasquote\.com$/.test(ref);
+    const site = refOut ? (MQ_SRC_SITES.find(([re]) => re.test(ref)) || [])[1] : '';
+    // The same link gets pasted everywhere (Dec 19, Jordan: "do I need new
+    // links every time I post?" -- no). So a general tag (direct link,
+    // copied post, message) gives way to the site it was clicked on:
+    // the direct link posted on Facebook counts as Facebook.
+    const GENERAL = ['link', 'social', 'message', 'text', 'sms'];
+    const clickId = sp.get('gclid') || sp.get('gbraid') || sp.get('wbraid') || sp.get('fbclid');
+    if (tag && !(GENERAL.includes(tag) && (refOut || clickId))) return MQ_SRC_TAGS[tag] || tag.replace(/[^a-z0-9 _-]/g, '').replace(/[_-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).slice(0, 30) || '';
+    if (sp.get('gclid') || sp.get('gbraid') || sp.get('wbraid')) return 'Google ad';
+    if (sp.get('fbclid')) return 'Facebook';
+    if (site) return site;
+    if (refOut) return 'Another website (' + ref.replace(/^www\./, '').slice(0, 40) + ')';
+    if (tag) return MQ_SRC_TAGS[tag] || '';
+    return '';
+  }
+  const _mqLeadSource = (() => {
+    const KEY = 'mq_src_' + shopToken;
+    const found = mqDetectSource();
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (found) { try { localStorage.setItem(KEY, JSON.stringify({ v: found, t: Date.now() })); } catch (e) {} return found; }
+    if (saved && saved.v && Date.now() - (saved.t || 0) < 30 * 864e5) return saved.v;
+    return /(^|\.)midasquote\.com$/.test(String(window.location.hostname || '')) ? 'Direct link' : 'Your website';
+  })();
+  window._mqLeadSource = _mqLeadSource;
 
   // Retry helper — mobile connections (switching wifi/cellular, brief drops)
   // are far more likely to hit a transient network blip than desktop.
@@ -308,6 +349,7 @@
     try {
       const pto = shop['Hidden widget tabs'] ? JSON.parse(shop['Hidden widget tabs']) : null;
       window._mqTabOrder = (pto && Array.isArray(pto.tabOrder)) ? pto.tabOrder.filter(x => typeof x === 'string') : [];
+      window._mqBookCfg = (pto && pto.book && pto.book.on) ? { on: true, type: String(pto.book.type || 'Consultation').slice(0, 40) } : null;
     } catch(e) { window._mqTabOrder = []; }
     // Safety net: the dashboard itself refuses to let a shop hide every tab,
     // but the widget shouldn't render a completely tab-less, broken page if
@@ -598,9 +640,11 @@
     // Only if it still fails after every attempt does the shop get the
     // "didn't save" alert (below), now including the actual reason.
     const requestId = `${_mqSessionId}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    window._mqLastQuote = { type: quoteType || '', room: roomType || '', low: low || 0, high: high || 0 };
     mqPostLead({
       shopToken, name: lead.name, email: lead.email, phone: lead.phone,
       quoteType, roomType: roomType||'', sessionId: _mqSessionId, low, high, lines, requestId,
+      source: _mqLeadSource,
       quoteInputs: (() => { try { const q = window.mqBuildQuoteInputs ? JSON.stringify(window.mqBuildQuoteInputs()) : ''; return q.length <= 95000 ? q : ''; } catch(e) { return ''; } })(),
     }).then(result => {
       if (result.ok) return;
@@ -655,6 +699,7 @@
           <tr><td style="padding:6px 8px;border-bottom:1px solid #eee;color:#666">Name</td><td style="padding:6px 8px;border-bottom:1px solid #eee">${lead.name || 'Not provided'}</td></tr>
           <tr><td style="padding:6px 8px;border-bottom:1px solid #eee;color:#666">Email</td><td style="padding:6px 8px;border-bottom:1px solid #eee">${lead.email || 'Not provided'}</td></tr>
           <tr><td style="padding:6px 8px;border-bottom:1px solid #eee;color:#666">Phone</td><td style="padding:6px 8px;border-bottom:1px solid #eee">${lead.phone || 'Not provided'}</td></tr>
+          ${_mqLeadSource ? `<tr><td style="padding:6px 8px;border-bottom:1px solid #eee;color:#666">Came from</td><td style="padding:6px 8px;border-bottom:1px solid #eee">${mqEsc(_mqLeadSource)}</td></tr>` : ''}
         </table>
         <table style="width:100%;border-collapse:collapse;margin-bottom:16px">
           <tr><td style="padding:8px;background:#f9fafb;font-weight:600" colspan="2">Quote breakdown</td></tr>${lineRows}
@@ -8711,6 +8756,112 @@
       window.mqShowLead(()=>{});
     };
 
+    // ── Book a time (Dec 18, Jordan) ──────────────────────────────────
+    // When the shop turns on Online booking, "Book a consultation" opens
+    // a picker of the shop's open times instead of their link/email.
+    window.mqBookOn = () => !!(window._mqBookCfg && window._mqBookCfg.on);
+    window.mqBookBtnLabel = () => window.mqBookOn() ? 'Book a ' + String(window._mqBookCfg.type || 'consultation').toLowerCase() : 'Book a consultation';
+    window.mqBookOrConsult = () => { if (window.mqBookOn()) window.mqBookOpen(); else window.mqShowConsultModal(); };
+    const mqBkEsc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    let _mqBk = null;
+    function mqBkShell(inner) {
+      let ov = document.getElementById('mq-book-ov');
+      if (!ov) {
+        ov = document.createElement('div'); ov.id = 'mq-book-ov';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;font-family:inherit';
+        ov.addEventListener('click', e => { if (e.target === ov) window.mqBookClose(); });
+        try { ov.style.fontFamily = getComputedStyle(document.getElementById('midasquote-widget') || document.body).fontFamily; } catch (e) {}
+        document.body.appendChild(ov);
+        document.addEventListener('keydown', mqBkKey, true);
+      }
+      ov.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Book a time" style="background:#fff;color:#111;border-radius:16px;width:min(460px,100%);max-height:calc(100vh - 28px);overflow:auto;box-sizing:border-box;padding:18px 18px 16px;box-shadow:0 24px 60px rgba(0,0,0,.3)">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px"><div style="font-size:18px;font-weight:800">📅 ${mqBkEsc(window.mqBookBtnLabel())}</div><button type="button" onclick="mqBookClose()" aria-label="Close" style="border:0;background:none;font-size:26px;line-height:1;color:#6b7280;cursor:pointer;padding:0 4px">×</button></div>
+        ${inner}</div>`;
+      return ov;
+    }
+    function mqBkKey(e) { if (e.key === 'Escape') window.mqBookClose(); }
+    window.mqBookClose = () => { const ov = document.getElementById('mq-book-ov'); if (ov) ov.remove(); document.removeEventListener('keydown', mqBkKey, true); };
+    const mqBkAccent = () => window._mqFocalColor || '#111';
+    window.mqBookOpen = async () => {
+      _mqBk = { day: 0, slot: null, days: [] };
+      mqBkShell(`<div style="padding:30px 0;text-align:center;color:#6b7280;font-size:14px">Finding open times…</div>`);
+      try {
+        const r = await fetch(`${CONFIG.PROXY_WORKER}/book-slots?shop=${encodeURIComponent(shopToken)}`, { cache: 'no-store' });
+        const j = await r.json();
+        if (!j.on) { window.mqBookClose(); window.mqShowConsultModal(); return; }
+        _mqBk.days = j.days || []; _mqBk.type = j.type;
+        mqBkDays();
+      } catch (e) {
+        mqBkShell(`<div style="font-size:14px;color:#b91c1c;padding:12px 0">Couldn’t load open times. Check your connection and try again.</div><button type="button" onclick="mqBookOpen()" style="margin-top:6px;border:1px solid #d1d5db;background:#fff;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;font-family:inherit">Try again</button>`);
+      }
+    };
+    function mqBkDays(msg) {
+      const d = _mqBk.days, a = mqBkAccent();
+      if (!d.length) {
+        mqBkShell(`<div style="font-size:14px;color:#374151;line-height:1.55;padding:6px 0 14px">There are no open times right now. You can still reach us and we’ll find a time with you.</div>
+          <button type="button" onclick="mqBookClose();mqShowConsultModal()" style="width:100%;border:0;background:${a};color:#fff;border-radius:10px;padding:12px;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit">Contact us instead</button>`);
+        return;
+      }
+      const day = d[_mqBk.day] || d[0];
+      mqBkShell(`${msg ? `<div style="background:#fef3c7;border:1px solid #fde68a;color:#92400e;border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:10px">${mqBkEsc(msg)}</div>` : ''}
+        <div style="font-size:13px;font-weight:700;color:#374151;margin-bottom:6px">1. Pick a day</div>
+        <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch">${d.map((x, i) => { const on = i === _mqBk.day; const [wd, md] = x.label.split(', '); return `<button type="button" onclick="mqBookDay(${i})" style="flex:0 0 auto;min-width:70px;border:2px solid ${on ? a : '#e5e7eb'};background:${on ? a : '#fff'};color:${on ? '#fff' : '#111'};border-radius:12px;padding:8px 10px;cursor:pointer;font-family:inherit;text-align:center"><div style="font-size:12px;font-weight:700;opacity:.85">${mqBkEsc(wd)}</div><div style="font-size:14px;font-weight:800">${mqBkEsc(md || '')}</div></button>`; }).join('')}</div>
+        <div style="font-size:13px;font-weight:700;color:#374151;margin:12px 0 6px">2. Pick a time on ${mqBkEsc(day.long)}</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px">${day.slots.map((s, i) => `<button type="button" onclick="mqBookSlot(${i})" style="border:1.5px solid #d1d5db;background:#fff;color:#111;border-radius:10px;padding:11px 6px;font-size:14.5px;font-weight:700;cursor:pointer;font-family:inherit">${mqBkEsc(s.label)}</button>`).join('')}</div>
+        <div style="font-size:12px;color:#6b7280;margin-top:12px">Times are in the shop’s local time.</div>`);
+    }
+    window.mqBookDay = i => { _mqBk.day = i; mqBkDays(); };
+    window.mqBookSlot = i => {
+      const day = _mqBk.days[_mqBk.day]; _mqBk.slot = day.slots[i];
+      let saved = {}; try { saved = Object.assign({}, JSON.parse(localStorage.getItem('mq_lead_info') || '{}'), window._mqSessionLead || {}); } catch (e) { saved = window._mqSessionLead || {}; }
+      if (_mqBk.form) saved = Object.assign({}, saved, _mqBk.form); // typed before "that time was just taken"
+      const inp = (id, label, type, val, ph, req) => `<label style="display:block;font-size:13px;font-weight:700;color:#374151;margin:10px 0 4px">${label}${req ? '' : ' <span style="font-weight:400;color:#9ca3af">(optional)</span>'}</label><input id="${id}" type="${type}" value="${mqBkEsc(val || '')}" placeholder="${mqBkEsc(ph)}" autocomplete="${type === 'email' ? 'email' : type === 'tel' ? 'tel' : id === 'mq-bk-name' ? 'name' : id === 'mq-bk-addr' ? 'street-address' : 'off'}" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border:1.5px solid #d1d5db;border-radius:10px;font-family:inherit">`;
+      mqBkShell(`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px"><div><div style="font-size:12px;color:#6b7280;font-weight:600">${mqBkEsc(_mqBk.type || '')}</div><div style="font-size:15px;font-weight:800">${mqBkEsc(day.long)} at ${mqBkEsc(_mqBk.slot.label)}</div></div><button type="button" onclick="mqBookDay(${_mqBk.day})" style="border:0;background:none;color:#2563eb;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">Change</button></div>
+        <div style="font-size:13px;font-weight:700;color:#374151;margin:14px 0 0">3. Your details</div>
+        ${inp('mq-bk-name', 'Your name', 'text', saved.name, 'First and last name', true)}
+        ${inp('mq-bk-email', 'Email', 'email', saved.email, 'you@example.com', true)}
+        ${inp('mq-bk-phone', 'Phone', 'tel', saved.phone, 'Best number to reach you', false)}
+        ${inp('mq-bk-addr', 'Address of the job', 'text', saved.address, 'Street, town', false)}
+        <label style="display:block;font-size:13px;font-weight:700;color:#374151;margin:10px 0 4px">Anything we should know? <span style="font-weight:400;color:#9ca3af">(optional)</span></label>
+        <textarea id="mq-bk-note" rows="2" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border:1.5px solid #d1d5db;border-radius:10px;font-family:inherit;resize:vertical">${mqBkEsc(saved.note || '')}</textarea>
+        <div id="mq-bk-err" style="color:#b91c1c;font-size:13px;font-weight:600;margin-top:8px;min-height:18px"></div>
+        <button type="button" id="mq-bk-go" onclick="mqBookSend()" style="width:100%;border:0;background:${mqBkAccent()};color:#fff;border-radius:12px;padding:13px;font-weight:800;font-size:16px;cursor:pointer;font-family:inherit;margin-top:4px">Book it</button>
+        <div style="font-size:12px;color:#6b7280;margin-top:8px;text-align:center">We’ll email you a confirmation you can add to your calendar.</div>`);
+      setTimeout(() => { const n = document.getElementById(saved.name ? (saved.email ? 'mq-bk-phone' : 'mq-bk-email') : 'mq-bk-name'); if (n) n.focus(); }, 50);
+    };
+    window.mqBookSend = async () => {
+      const v = id => (document.getElementById(id) || {}).value || '';
+      const err = t => { const e = document.getElementById('mq-bk-err'); if (e) e.textContent = t; };
+      const cust = { name: v('mq-bk-name').trim(), email: v('mq-bk-email').trim(), phone: v('mq-bk-phone').trim(), address: v('mq-bk-addr').trim() };
+      if (!cust.name) { err('Please add your name.'); document.getElementById('mq-bk-name').focus(); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cust.email)) { err('Please add a real email so we can send your confirmation.'); document.getElementById('mq-bk-email').focus(); return; }
+      err('');
+      _mqBk.form = Object.assign({}, cust, { note: v('mq-bk-note') });
+      const btn = document.getElementById('mq-bk-go'); if (btn) { btn.disabled = true; btn.textContent = 'Booking…'; btn.style.opacity = '.7'; }
+      _mqBk.req = _mqBk.req || (Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
+      try { localStorage.setItem('mq_lead_info', JSON.stringify({ name: cust.name, email: cust.email, phone: cust.phone })); } catch (e) {}
+      let j = {};
+      try {
+        const r = await fetch(`${CONFIG.PROXY_WORKER}/book`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify({ shopToken, start: _mqBk.slot.start, cust, note: v('mq-bk-note'), quote: window._mqLastQuote || {}, requestId: _mqBk.req, source: window._mqLeadSource || '' }) });
+        j = await r.json().catch(() => ({}));
+      } catch (e) { j = { error: 'network', message: 'No connection — check your internet and try again.' }; }
+      if (j.ok) {
+        const shopName = (window._mqShopData || {})['Shop name'] || 'us';
+        mqBkShell(`<div style="text-align:center;padding:10px 0 4px"><div style="font-size:44px;line-height:1">✅</div>
+          <div style="font-size:19px;font-weight:800;margin-top:8px">You’re booked!</div>
+          <div style="font-size:15px;font-weight:700;margin-top:10px">${mqBkEsc(j.type || '')}</div>
+          <div style="font-size:15px;margin-top:2px">${mqBkEsc(_mqBk.days[_mqBk.day].long)} at ${mqBkEsc(_mqBk.slot.label)}</div>
+          <div style="font-size:13.5px;color:#4b5563;margin-top:12px;line-height:1.5">${j.mailed ? `We emailed a confirmation to <strong>${mqBkEsc(cust.email)}</strong>. Tap “Add to my calendar” in it so you don’t forget.` : `${mqBkEsc(shopName)} has your booking and will be in touch to confirm.`}</div>
+          <button type="button" onclick="mqBookClose()" style="margin-top:16px;width:100%;border:0;background:${mqBkAccent()};color:#fff;border-radius:12px;padding:12px;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit">Done</button></div>`);
+        _mqBk.req = null;
+        return;
+      }
+      if (j.error === 'taken') { _mqBk.days = j.days || []; _mqBk.day = 0; _mqBk.req = null; mqBkDays('Sorry — that time was just taken. Please pick another one.'); return; }
+      if (j.error === 'off') { window.mqBookClose(); window.mqShowConsultModal(); return; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Book it'; btn.style.opacity = ''; }
+      err(j.message || 'Couldn’t book — please try again.');
+    };
+
     window.mqOpenConsultMailto=()=>{
       const email = window._mqConsultEmail||'';
       if (!email) return;
@@ -10869,7 +11020,7 @@
           </div>
           <div id="mq-sticky-ctas">
             ${window._mqAskQuestionBtn || `<button onclick="mqShowConsultModal()">Ask a question ↗</button>`}
-            <button class="mq-pri" style="background:${accent};color:#fff" onclick="mqShowConsultModal()">Book a consultation ↗</button>
+            <button class="mq-pri" style="background:${accent};color:#fff" onclick="mqBookOrConsult()">${window.mqBookOn && window.mqBookOn() ? mqEsc(window.mqBookBtnLabel()) + ' 📅' : 'Book a consultation ↗'}</button>
           </div>
         </div>
         <div id="mq-sticky-breakdown" style="display:none;padding:0 16px 12px;font-size:12.5px;color:rgba(255,255,255,0.9)"></div>
@@ -12600,7 +12751,7 @@
       const live = window.mqPriceLive && window.mqPriceLive(prefix);
       const html = `<div class="mq-fx-cta-txt"><div class="mq-fx-cta-h">${live ? 'Want this in writing?' : 'Ready for the next step?'}</div><div class="mq-fx-cta-sub">${live ? `Get your detailed quote by email, or talk it through with ${shopName} — free, no obligation.` : `Talk it through with ${shopName} — free, no obligation.`}</div></div>
         ${live ? `<div class="mq-fx-cta-row" style="margin-bottom:10px"><button type="button" class="mq-fx-cta-btn mq-fx-cta-pri" style="flex:1 1 100%" onclick="mqEmailMyQuote()">📧 Email me my detailed quote <span class="mq-fx-cta-arr">→</span></button></div>` : ''}
-        <div class="mq-fx-cta-row"><button type="button" class="mq-fx-cta-btn ${finLink ? 'mq-fx-cta-sec' : 'mq-fx-cta-pri'}" onclick="mqShowConsultModal()">📅 Book a consultation <span class="mq-fx-cta-arr">→</span></button>${second}</div>`;
+        <div class="mq-fx-cta-row"><button type="button" class="mq-fx-cta-btn ${finLink ? 'mq-fx-cta-sec' : 'mq-fx-cta-pri'}" onclick="mqBookOrConsult()">📅 ${window.mqBookOn && window.mqBookOn() ? mqEsc(window.mqBookBtnLabel()) : 'Book a consultation'} <span class="mq-fx-cta-arr">→</span></button>${second}</div>`;
       if (cta._mqHtml !== html) { cta.innerHTML = html; cta._mqHtml = html; }
       const fin = res.querySelector(':scope > .mq-financing-box');
       const anchor = (fin && fin.style.display !== 'none') ? fin : (res.querySelector(':scope > .mq-addq-box') || res.querySelector(':scope > .mq-line-items'));

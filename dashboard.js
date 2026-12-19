@@ -4,6 +4,18 @@
  * Loads based on Memberstack member's shopToken
  * This is a test
  */
+// Dec 18 (Jordan): "where leads come from". Links the shop hands out carry
+// a hidden ?src= tag so the lead says "QR code", "Google listing" etc. Only
+// our own quote links get tagged; a shop's own custom link is left alone.
+window.mqTagLink = function(url, src) {
+  try {
+    const u = new URL(String(url || ''));
+    if (u.hostname !== 'widget.midasquote.com' || !u.searchParams.get('shop') || u.searchParams.get('src') || u.searchParams.get('mqsrc')) return String(url || '');
+    u.searchParams.set('src', src);
+    return u.toString();
+  } catch (e) { return String(url || ''); }
+};
+
 
 (function () {
 
@@ -968,6 +980,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         <p><strong>🏆 Best seller badge</strong> — mark any item's photo to show a small badge on the widget; the badge's label (default "Best seller") is customizable from the top of the "My Products" page.</p>
       `
     },
+    tracking: {
+      title: 'Tracked links & QR codes',
+      body: `
+        <p>Make a separate link or QR code for <strong>each place you advertise</strong> — a billboard, your truck, a yard sign, Facebook ad 1, Facebook ad 2 — so you can see which one brings in customers.</p>
+        <h4 style="font-size:12px;font-weight:800;color:#92400e;text-transform:uppercase;letter-spacing:0.03em;margin:16px 0 8px">🔗 Make one</h4>
+        <p>1. Type a name for where you’ll use it, like <strong>Billboard Hwy 2</strong>.<br>2. Pick where it goes: <strong>the quote page on your website</strong>, or your <strong>MidasQuote quote link</strong> if you don’t have a website.<br>3. Tap <strong>+ Make tracked link</strong>, then <strong>📋 Copy link</strong> for an ad or post, or <strong>⬇️ QR code</strong> for anything printed.</p>
+        <h4 style="font-size:12px;font-weight:800;color:#92400e;text-transform:uppercase;letter-spacing:0.03em;margin:16px 0 8px">📈 See what works</h4>
+        <p>Every customer who uses it shows up with that name on <strong>Leads</strong> and in <strong>📈 Your results</strong> on the Overview, and each link shows how many leads it brought in.</p>
+        <p>In <strong>Design Studio</strong>, pick a tracked link under <strong>QR code goes to</strong> and the QR code on that design uses it.</p>
+        <p><strong>Tip:</strong> point website links at the page your quote tool is on, not your homepage. If someone lands on your homepage first, we can’t tell which ad they came from.</p>
+      `
+    },
     google: {
       title: 'Google listing',
       body: `
@@ -1202,7 +1226,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // since MQ_HELP_CONTENT.templates itself is untouched — it's only
   // excluded from this guide's tab order.
   // ============================================================
-  const MQ_HELP_GUIDE_ORDER = ['gettingstarted','overview','leads','shop','rooms','pricing','specialty','products','embed','midasquotepro','marketing','showroom','google','proposals','invoices','schedule','billing'];
+  const MQ_HELP_GUIDE_ORDER = ['gettingstarted','overview','leads','shop','rooms','pricing','specialty','products','embed','midasquotepro','marketing','showroom','tracking','google','proposals','invoices','schedule','billing'];
   const MQ_HELP_GUIDE_ICONS = {
     gettingstarted:'🚀', overview:'📊', leads:'👥', shop:'🏪', rooms:'🚪', pricing:'💰',
     specialty:'⭐', products:'📦', showroom:'🖼️', embed:'🔗', midasquotepro:'📱', marketing:'📣',
@@ -1236,7 +1260,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ['Set up your estimator', ['shop', 'rooms', 'pricing', 'specialty', 'products', 'embed']],
     ['Leads & quotes', ['overview', 'leads']],
     ['MidasQuote Pro', ['midasquotepro', 'proposals', 'invoices', 'schedule']],
-    ['Marketing', ['marketing', 'showroom', 'google']],
+    ['Marketing', ['marketing', 'showroom', 'tracking', 'google']],
     ['Account', ['billing']],
   ];
   const MQH_I = {
@@ -1247,6 +1271,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     specialty: '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>',
     products: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
     google: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    tracking: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
     showroom: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
     embed: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
     overview: '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
@@ -1658,12 +1683,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // never see it again, tracked by storing that version string on the shop
   // record. Brand new shops never see past announcements — they get the
   // current app as-is, so nothing worth announcing to them retroactively.
-  const MQ_LATEST_ANNOUNCEMENT = 'v3-repeat';
+  const MQ_LATEST_ANNOUNCEMENT = 'v3-book';
   // Nov 19 2026: updates live in the "What's new" box on the Dashboard page
   // instead of a pop-up. Add new entries at the TOP and set
   // MQ_LATEST_ANNOUNCEMENT to the new entry's id (that also reloads open tabs
   // on deploy). Entries newer than the shop's 'Announcement seen' get a New tag.
   const MQ_UPDATES = [
+    { id: 'v3-book', date: 'Dec 18, 2026', title: 'Customers can book a time from their estimate', body: 'Turn on <strong>🌐 Online booking</strong> in MidasQuote Pro → Schedule and set your open times (for example Tue &amp; Thu, 1–3 pm), how many a day, the notice you need and how far ahead. Your widget’s <strong>Book a consultation</strong> button becomes <strong>Book a measure</strong>: customers pick a time, it lands in your Schedule, they get a confirmation email and you get a notification. Times you already have booked are never offered. Off until you turn it on.' },
+    { id: 'v3-results', date: 'Dec 18, 2026', title: 'See where your leads come from + your results', body: 'Every new lead now says where the customer came from: Google search, Facebook, your QR codes, your Google listing, your direct link and more. You’ll see 📍 on each lead. The new <strong>📈 Your results</strong> card on the Overview shows quotes, bookings, close rate, dollars still open and where customers came from, for this month, last month or all time.' },
+    { id: 'v3-extras', date: 'Dec 18, 2026', title: 'Quote order, “How many?”, remove background', body: '<strong>Reorder your quotes:</strong> Business info → Quote types → Order on your widget (the top one is where customers start). <strong>How many?</strong> In the size calculator, enter 30 × 14 once and set How many? to 5. <strong>✨ Remove background</strong> in Design Studio clears a logo’s plain background. And most sections now have a <strong>ⓘ What’s in here</strong> button.' },
     { id: 'v3-repeat', date: 'Dec 17, 2026', title: 'Repeating bookings + “remind me again”', body: 'In MidasQuote Pro, a booking can now <strong>repeat</strong>: every week (or every 2, 3… weeks) on the days you pick, every month on a date like the 1st, or on a weekday like the 3rd Friday. The customer is optional now too, so “Inventory every Wednesday” works. Tap <strong>Skip</strong> or <strong>Done</strong> on a single repeat. When a reminder pops up, tap it for <strong>Remind me again in 5 min · 15 min · 1 hour · 4 hours · 8 hours · Tomorrow</strong> (Android phones also get two quick buttons right on the notification).' },
     { id: 'v3-push-b', date: 'Dec 17, 2026', title: 'Price doors by the square foot', body: 'In the cabinet pricing wizard, the door steps now have <strong>💡 Easier: I price doors by the square foot</strong>. Type your price per sq ft (and what you charge for one hinge, if it isn’t included) and MidasQuote works out the job total for you. Hinge steps have the same thing: <strong>I price hinges each</strong>.' },
     { id: 'v3-push', date: 'Dec 15, 2026', title: 'Appointment reminders on your phone', body: 'MidasQuote Pro can now send real phone notifications before every booking, like any app. Pick the reminder times on each booking (1 day, 1 hour, 15 minutes before…), with a default in Booking settings. Each phone can get everyone’s bookings or just their own. On each phone, open MidasQuote Pro → <strong>Schedule</strong> → <strong>Get reminders on your phone</strong> → <strong>Turn on notifications</strong>, then tap Allow. On iPhone, open Pro from its Home Screen icon first. Pro also has a fresh new look.' },
@@ -2277,7 +2305,7 @@ window.logoutMember = async function () {
   const MQ_TV_PAGES = [
     ['overview', 'Dashboard'], ['leads', 'Leads'], ['shop', 'Business info'], ['rooms', 'Project types'], ['pricing', 'Pricing'],
     ['islandPanel', 'Pricing → Island panels'], ['specialty', 'Specialty items'], ['products', 'My products'], ['embed', 'Embed code'],
-    ['marketing', 'Design Studio'], ['showroom', 'Showroom'], ['pro', 'MidasQuote Pro'], ['proposals', 'Proposals'], ['invoices', 'Invoices'], ['schedule', 'Schedule'], ['billing', 'Billing'], ['support', 'Support'],
+    ['marketing', 'Design Studio'], ['showroom', 'Showroom'], ['tracking', 'Tracked links & QR codes'], ['google', 'Google listing'], ['pro', 'MidasQuote Pro'], ['proposals', 'Proposals'], ['invoices', 'Invoices'], ['schedule', 'Schedule'], ['billing', 'Billing'], ['support', 'Support'],
   ];
   // Pages whose markup already places the video (others get it right under the page header).
   const MQ_TV_INLINE = ['shop', 'rooms', 'specialty', 'products', 'pricing', 'islandPanel'];
@@ -2541,6 +2569,7 @@ window.logoutMember = async function () {
     x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
     dot: '<rect width="16" height="16" x="4" y="4" rx="3"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
   };
   const mqtSvg = (k, sz, sw) => `<svg width="${sz || 16}" height="${sz || 16}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw || 1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MQT_I[k] || MQT_I.dot}</svg>`;
   // Nov 22: popups show the real-looking buttons (Need help? / Help guide /
@@ -2688,7 +2717,7 @@ window.logoutMember = async function () {
   }
   // Menu: outline icons instead of glyphs/emojis.
   const MQT_GROUP_ICON = { overview: 'home', setup: 'gear', leads: 'users', pro: 'zap', marketing: 'palette', account: 'user' };
-  const MQT_PAGE_ICON = { google: 'globe', showroom: 'image', overview: 'chart', leads: 'users', pro: 'zap', proposals: 'file', invoices: 'receipt', schedule: 'calendar', marketing: 'palette', billing: 'card', helpguide: 'book', support: 'chat', templates: 'wrench' };
+  const MQT_PAGE_ICON = { tracking: 'link', google: 'globe', showroom: 'image', overview: 'chart', leads: 'users', pro: 'zap', proposals: 'file', invoices: 'receipt', schedule: 'calendar', marketing: 'palette', billing: 'card', helpguide: 'book', support: 'chat', templates: 'wrench' };
   function mqtStripLead(el) {
     // Drops the leading glyph/emoji (and &nbsp;) from an element's first text.
     for (const n of el.childNodes) {
@@ -3038,6 +3067,7 @@ ${W} .mqs2-fhead{position:static}
             <div class="mq-nav-item" data-mq-group="pro" onclick="mqNav('schedule',this)">📅 &nbsp; Schedule</div>
             <div class="mq-nav-item" data-mq-group="marketing" onclick="mqNav('marketing',this)">🎨 &nbsp; Design Studio</div>
             <div class="mq-nav-item" data-mq-group="marketing" onclick="mqNav('showroom',this)">🖼️ &nbsp; Showroom</div>
+            <div class="mq-nav-item" data-mq-group="marketing" onclick="mqNav('tracking',this)">🔗 &nbsp; Tracked links &amp; QR codes</div>
             <div class="mq-nav-item" data-mq-group="marketing" onclick="mqNav('google',this)">🌐 &nbsp; Google listing</div>
             <div class="mq-nav-item" data-mq-group="account" onclick="mqNav('billing',this)">💳 &nbsp; My account</div>
             <div class="mq-nav-item${showHelpGuideNudge ? ' mq-nav-item-nudge' : ''}" data-mq-group="account" id="mq-nav-helpguide" onclick="mqNav('helpguide',this)">📖 &nbsp; Help guide</div>
@@ -3061,6 +3091,11 @@ ${W} .mqs2-fhead{position:static}
               <div class="mq-stat mq-stat-purple"><div class="mq-stat-val" id="mq-stat-contacts">—</div><div class="mq-stat-lbl">With contact info</div></div>
               <div class="mq-stat"><div class="mq-stat-val" id="mq-stat-booked">—</div><div class="mq-stat-lbl">Booked</div></div>
               <div class="mq-stat"><div class="mq-stat-val" id="mq-stat-value">—</div><div class="mq-stat-lbl">Est. pipeline value</div></div>
+            </div>
+            <!-- Dec 18 (Jordan): results card -->
+            <div class="mq-card" id="mq-results-card">
+              <div class="mq-card-title">📈 Your results</div>
+              <div id="mq-results"><div class="mq-loading">Loading…</div></div>
             </div>
             <div id="mq-updates-slot"></div>
             <div class="mq-card">
@@ -3759,10 +3794,10 @@ ${W} .mqs2-fhead{position:static}
                 <div class="mq-card">
                   <div class="mq-card-title">📱 Direct quote link</div>
                   <p style="font-size:13px;color:#6b7280;margin-bottom:1rem">Opens your quote tool directly — share on social media, Google Business Profile, email signature, or anywhere online. No website needed. Or use it for walk-in customers, right on the spot.</p>
-                  <div class="mq-embed-box">https://widget.midasquote.com/?shop=${token}&mode=shop
+                  <div class="mq-embed-box">https://widget.midasquote.com/?shop=${token}&mode=shop&src=link
                     <div style="position:absolute;top:8px;right:8px;display:flex;gap:6px">
-                      <button onclick="window.open('https://widget.midasquote.com/?shop=${token}&mode=shop','_blank')" style="background:#374151;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;font-family:inherit">Open ↗</button>
-                      <button class="mq-copy-btn" style="position:static" onclick="mqCopyText('https://widget.midasquote.com/?shop=${token}&mode=shop',this)">Copy</button>
+                      <button onclick="window.open('https://widget.midasquote.com/?shop=${token}&mode=shop&src=link','_blank')" style="background:#374151;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;font-family:inherit">Open ↗</button>
+                      <button class="mq-copy-btn" style="position:static" onclick="mqCopyText('https://widget.midasquote.com/?shop=${token}&mode=shop&src=link',this)">Copy</button>
                     </div>
                   </div>
                 </div>
@@ -3909,6 +3944,17 @@ ${W} .mqs2-fhead{position:static}
             <div id="mq-products-content"><div class="mq-loading">Loading your products...</div></div>
           </div>
 
+          <!-- TRACKED LINKS & QR CODES (Dec 19, Jordan: its own Marketing section) -->
+          <div class="mq-page" id="mq-page-tracking">
+            <button class="mq-help-btn" onclick="mqShowHelp('tracking')"><span class="mq-help-badge">?</span> Need help?</button>
+            <div class="mq-page-title">🔗 Tracked links &amp; QR codes</div>
+            <div class="mq-page-sub" style="max-width:680px">Make a separate link or QR code for each place you advertise, and see which one brings in the most customers.</div>
+            <div class="mq-card" data-mq-nodirty="1" data-mq-autosave="1">
+              <div class="mq-card-title">🔗 Your tracked links</div>
+              <div id="mq-tl"><div class="mq-loading">Loading…</div></div>
+            </div>
+          </div>
+
           <!-- GOOGLE LISTING (Nov 30) -->
           <div class="mq-page" id="mq-page-google">
             <button class="mq-help-btn" onclick="mqShowHelp('google')"><span class="mq-help-badge">?</span> Need help?</button>
@@ -3918,7 +3964,7 @@ ${W} .mqs2-fhead{position:static}
               <div class="mq-card-title">🔗 Your quote link</div>
               <p style="font-size:13px;color:#6b7280;margin:0 0 10px">Paste this link into Google — it opens your quote tool on its own page, so it works even without a website. <strong style="color:#374151">Have the quote tool on your website already?</strong> You can use the link to that page instead (e.g. <em>yourwebsite.com/quote</em>), so people land on your own site.</p>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-                <input id="mq-gbp-link" type="text" readonly value="https://widget.midasquote.com/?shop=${token}&mode=shop" style="flex:1;min-width:240px;max-width:520px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px" onclick="this.select()"/>
+                <input id="mq-gbp-link" type="text" readonly value="https://widget.midasquote.com/?shop=${token}&mode=shop&src=google" style="flex:1;min-width:240px;max-width:520px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px" onclick="this.select()"/>
                 <button class="mq-btn mq-btn-primary mq-btn-sm" onclick="mqCopyText(document.getElementById('mq-gbp-link').value,this)">Copy</button>
                 <button class="mq-btn mq-btn-sm" onclick="window.open(document.getElementById('mq-gbp-link').value,'_blank')">Open</button>
               </div>
@@ -5093,7 +5139,7 @@ ${W} .mqs2-fhead{position:static}
                         <label>Name vertical <input type="range" id="mq-studio-shop-y" min="-1920" max="1920" value="0"></label>
                       </div>
                       <label>Shop logo (optional)<input id="mq-studio-logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>
-                      <button type="button" class="mq-studio-muted-btn" id="mq-studio-logo-rmbg" style="display:none;width:100%;margin:-4px 0 10px">✨ Remove logo background</button>
+                      <button type="button" class="mq-studio-muted-btn" id="mq-studio-logo-rmbg" style="display:none!important;width:100%;margin:-4px 0 10px">✨ Remove logo background</button>
                       <label>Logo size<input id="mq-studio-logo-scale" type="range" min="30" max="230" value="100"></label>
                     </div><div class="mq-studio-control-card">
                       <div class="mq-studio-card-title">Typography</div>
@@ -5254,6 +5300,7 @@ ${W} .mqs2-fhead{position:static}
       <div id="mq-studio-layer-image-fields" class="mq-studio-layer-section">
         <label>Replace image<input id="mq-studio-layer-image-file" type="file" accept="image/*"></label>
         <button type="button" class="mq-studio-muted-btn" id="mq-studio-layer-rmbg" style="width:100%;margin:2px 0 10px">✨ Remove background</button>
+        <div id="mq-studio-qrdest-wrap" style="display:none;margin:2px 0 10px"><label>QR code goes to<select id="mq-studio-qrdest"><option value="">My quote link</option></select></label><span style="display:block;font-size:11.5px;color:#6b7280;margin-top:4px;line-height:1.4">Pick a tracked link (like “Truck decal”) and every lead from this QR code shows that name.</span></div>
         <div class="mq-studio-two-col">
           <label>Fit<select id="mq-studio-layer-fit"><option value="cover">Cover</option><option value="contain">Contain</option><option value="stretch">Stretch</option></select></label>
           <label>Border radius<input id="mq-studio-layer-image-radius" type="range" min="0" max="120" value="0"></label>
@@ -5497,6 +5544,10 @@ ${W} .mqs2-fhead{position:static}
             <div class="mq-card" style="margin-top:1.5rem" data-mq-nodirty="1" data-mq-autosave="1">
               <div class="mq-card-title">⚙️ Booking settings</div>
               <div id="mq-dsched-set"><div class="mq-loading">Loading...</div></div>
+            </div>
+            <div class="mq-card" style="margin-top:1.5rem" data-mq-nodirty="1" data-mq-autosave="1">
+              <div class="mq-card-title">🌐 Online booking</div>
+              <div id="mq-dsched-online"><div class="mq-loading">Loading...</div></div>
             </div>
           </div>
 
@@ -9397,7 +9448,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
       const room = mqEscHtml(mqLeadRoom(f));
       return `<tr>
         ${selectCell}
-        <td style="white-space:nowrap;color:#4b5563">${formatLeadDate(r.createdTime)}</td>
+        <td style="white-space:nowrap;color:#4b5563">${formatLeadDate(r.createdTime)}${mqLeadSrc(f) ? `<div style="font-size:11px;color:#6b7280;margin-top:3px" title="Where this customer came from">📍 ${mqEscHtml(mqLeadSrc(f))}</div>` : ''}</td>
         <td style="min-width:150px"><strong>${f['Customer name'] || '—'}</strong>${contact ? `<div style="font-size:12px;line-height:1.5;margin-top:2px;word-break:break-word">${contact}</div>` : ''}${sessionBadge ? '<div style="margin-top:4px">'+sessionBadge+'</div>' : ''}</td>
         <td>${mqEscHtml(mqLeadQt(f)) || '—'}${room ? `<div style="font-size:12px;color:#6b7280;margin-top:2px">${room}</div>` : ''}</td>
         <td style="white-space:nowrap">${f['Estimate low'] ? (f['Estimate low'] === f['Estimate high'] ? fmt(f['Estimate low']) : fmt(f['Estimate low']) + ' –<br>' + fmt(f['Estimate high'])) : '—'}</td>
@@ -9432,6 +9483,55 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     set('mq-stat-booked', booked);
     set('mq-stat-value', fmt(pipeline));
     set('mq-stat-contacts', withContact);
+    try { mqRenderResults(leads); } catch (e) {}
+  }
+
+  // Dec 18 (Jordan): where a lead came from. Leads saved before tracking
+  // all say "Website" -- those show nothing.
+  function mqLeadSrc(f) {
+    const v = String((f && f['Source']) || '').trim();
+    return v && v !== 'Website' ? v : '';
+  }
+  window.mqLeadSrc = mqLeadSrc;
+  // Dec 18 (Jordan): "results card" -- quotes, booked, close rate, dollars,
+  // and where customers came from, for this month / last month / 90 days / all.
+  window._mqResultsPeriod = window._mqResultsPeriod || 'month';
+  window.mqRenderResults = leads => mqRenderResults(leads);
+  window.mqResultsPeriod = function(p) { window._mqResultsPeriod = p; mqRenderResults(window._mqLeads || []); };
+  function mqRenderResults(leads) {
+    const box = el('mq-results'); if (!box) return;
+    const p = window._mqResultsPeriod || 'month';
+    const now = new Date();
+    let from = null, to = null, label = '';
+    if (p === 'month') { from = new Date(now.getFullYear(), now.getMonth(), 1); label = now.toLocaleDateString('en-US', { month: 'long' }); }
+    else if (p === 'last') { from = new Date(now.getFullYear(), now.getMonth() - 1, 1); to = new Date(now.getFullYear(), now.getMonth(), 1); label = from.toLocaleDateString('en-US', { month: 'long' }); }
+    else if (p === '90') { from = new Date(now.getTime() - 90 * 864e5); label = 'the last 90 days'; }
+    else label = 'all time';
+    const inP = (leads || []).filter(r => { const d = new Date(r.fields['Created'] || r.createdTime); return (!from || d >= from) && (!to || d < to); });
+    const mid = f => { const lo = +f['Estimate low'] || 0, hi = +f['Estimate high'] || lo; return Math.round((lo + hi) / 2); };
+    const contact = inP.filter(r => r.fields['Customer email'] || r.fields['Customer phone']);
+    const booked = inP.filter(r => r.fields['Status'] === 'Booked');
+    const open = inP.filter(r => !['Booked', 'Lost'].includes(r.fields['Status']) && (r.fields['Customer email'] || r.fields['Customer phone']));
+    const rate = contact.length ? Math.round(booked.length / contact.length * 100) : 0;
+    const bookedVal = booked.reduce((a, r) => a + mid(r.fields), 0);
+    const openVal = open.reduce((a, r) => a + mid(r.fields), 0);
+    const src = {}; let untracked = 0;
+    inP.forEach(r => { const v = mqLeadSrc(r.fields); if (v) src[v] = (src[v] || 0) + 1; else untracked++; });
+    const srcList = Object.entries(src).sort((a, b) => b[1] - a[1]);
+    const max = srcList.length ? srcList[0][1] : 1;
+    const tab = (k, t) => `<button type="button" onclick="mqResultsPeriod('${k}')" style="border:1px solid ${p === k ? '#111' : '#e5e7eb'};background:${p === k ? '#111' : '#fff'};color:${p === k ? '#fff' : '#374151'};border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">${t}</button>`;
+    const tile = (val, lbl, sub) => `<div style="flex:1 1 140px;background:#f9fafb;border-radius:10px;padding:12px 14px;min-width:0"><div style="font-size:22px;font-weight:800;color:#111;line-height:1.2">${val}</div><div style="font-size:12px;color:#4b5563;margin-top:2px;font-weight:600">${lbl}</div>${sub ? `<div style="font-size:11px;color:#6b7280;margin-top:2px">${sub}</div>` : ''}</div>`;
+    box.innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${tab('month', 'This month')}${tab('last', 'Last month')}${tab('90', 'Last 90 days')}${tab('all', 'All time')}</div>
+      ${inP.length ? `<div style="display:flex;gap:10px;flex-wrap:wrap">
+        ${tile(inP.length, 'Quotes', contact.length + ' left their contact info')}
+        ${tile(booked.length, 'Booked', bookedVal ? fmt(bookedVal) + ' in booked work' : '')}
+        ${tile(contact.length ? rate + '%' : '—', 'Close rate', 'booked ÷ quotes with contact info')}
+        ${tile(fmt(openVal), 'Still open', open.length + ' quote' + (open.length === 1 ? '' : 's') + ' not booked or lost yet')}
+      </div>
+      <div style="margin-top:16px;font-size:13px;font-weight:700;color:#111">Where customers came from</div>
+      ${srcList.length ? `<div style="margin-top:8px">${srcList.slice(0, 8).map(([k, n]) => `<div style="display:flex;align-items:center;gap:10px;margin:6px 0;font-size:13px"><span style="width:150px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#374151" title="${mqEscHtml(k)}">${mqEscHtml(k)}</span><span style="flex:1;height:10px;background:#f3f4f6;border-radius:6px;overflow:hidden"><span style="display:block;height:100%;width:${Math.max(4, Math.round(n / max * 100))}%;background:#c9a45c;border-radius:6px"></span></span><span style="width:34px;text-align:right;font-weight:700;color:#111">${n}</span></div>`).join('')}</div>` : ''}
+      <div style="font-size:12px;color:#6b7280;margin-top:${srcList.length ? '6' : '6'}px">${untracked ? `${untracked} older quote${untracked === 1 ? '' : 's'} came in before we started tracking this. ` : ''}${srcList.length ? 'Tip: QR codes, your direct link and your Google listing link are tracked exactly.' : 'New quotes will show here: Google, Facebook, your QR codes, your direct link and more.'}</div>`
+      : `<div style="font-size:13px;color:#6b7280;padding:6px 0">No quotes in ${mqEscHtml(label)} yet.</div>`}`;
   }
 
   // A real dropdown of every category already in use — one click to reuse
@@ -9529,7 +9629,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     const dg = Math.min(10, Math.max(0, parseInt(c.digits, 10) || 0));
     return yr(c.prefix == null ? 'INV-' : c.prefix) + String(n == null ? c.next : n).padStart(dg, '0') + yr(c.suffix || '');
   }
-  const mqInvRows = { snip: null, inv: null };
+  const mqInvRows = { snip: null, inv: null, links: null };
   let mqSnips = [], mqInvCfg = Object.assign({}, MQ_INV_DEFAULTS), mqInvNextTouched = false, mqInvTpls = [];
   async function mqInvRowGet(name) {
     const tok = String((window._mqShopRecord?.fields || {})['Shop token'] || '').replace(/"/g, '');
@@ -9569,6 +9669,116 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     if (row && row.id) await atUpdate(CONFIG.PROPOSAL_TEMPLATES_TABLE, row.id, { 'Body': json });
     else { const rec = await atCreate(CONFIG.PROPOSAL_TEMPLATES_TABLE, { 'Shop': [shopRec.id], 'Template name': name, 'Body': json }); mqInvRows[key] = { id: rec && rec.id, body }; }
   }
+  // ── 🔗 Tracked links & QR codes (Dec 19, Jordan) ──────────────────
+  // "Billboard, truck decal, bar ad, Facebook ad 1 / ad 2 — so you can really
+  // track". Each link = the shop's quote page (or our quote link) plus
+  // ?mqsrc=<the name they typed>. Every lead from it says exactly that name.
+  const MQ_TL_NAME = 'MQSTUDIO:__links';
+  let mqTl = null, mqTlRowId = null;
+  const mqTlShop = () => (window._mqShopRecord && window._mqShopRecord.fields) || {};
+  const mqTlDirect = () => `https://widget.midasquote.com/?shop=${encodeURIComponent(mqTlShop()['Shop token'] || '')}&mode=shop`;
+  function mqTlBuild(dest, name) {
+    try { const u = new URL(dest); u.searchParams.delete('src'); u.searchParams.set('mqsrc', name); return u.toString(); } catch (e) { return ''; }
+  }
+  function mqTlLeadCount(name) {
+    return (window._mqLeads || []).filter(r => String(r.fields['Source'] || '').toLowerCase() === name.toLowerCase()).length;
+  }
+  function mqTlQrPng(url, name) {
+    const qr = MQ_QR_LIB_FACTORY()(0, 'M'); qr.addData(url); qr.make();
+    const n = qr.getModuleCount(), cell = Math.max(8, Math.floor(1000 / n)), m = cell * 3, size = n * cell + m * 2;
+    const c = document.createElement('canvas'); c.width = size; c.height = size + 90;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) g.fillRect(m + k * cell, m + r * cell, cell, cell);
+    g.fillStyle = '#6b7280'; g.font = '600 34px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(name.slice(0, 40), size / 2, size + 50);
+    return c.toDataURL('image/png');
+  }
+  // Loaded once; Design Studio's "QR code goes to" uses the same list.
+  let mqTlLoading = null;
+  window.mqTlLoad = function (reload) {
+    if (mqTl && !reload) return Promise.resolve(mqTl);
+    if (mqTlLoading && !reload) return mqTlLoading;
+    mqTlLoading = mqInvRowGet(MQ_TL_NAME).then(r => {
+      mqTlRowId = r.id; mqTl = Array.isArray(r.body.links) ? r.body.links : []; mqInvRows.links = r.id ? { id: r.id, body: r.body } : null;
+      try { window.mqStudioQrDestFill && window.mqStudioQrDestFill(); } catch (e) {}
+      return mqTl;
+    }).finally(() => { mqTlLoading = null; });
+    return mqTlLoading;
+  };
+  window.mqTlList = () => (mqTl || []).slice();
+  // The site address to send tracked links to (their quote page), if set.
+  window.mqTlDefaultSite = function () {
+    let site = (el('mq-mk-post-link') && el('mq-mk-post-link').value.trim()) || mqTlShop()['Marketing link'] || '';
+    return /midasquote\.com/i.test(site) ? '' : site;
+  };
+  // Shared by the Tracked links page and Design Studio. Returns {link} or {error}.
+  window.mqTlCreate = async function (rawName, dest, siteUrl) {
+    await window.mqTlLoad().catch(() => {});
+    const name = String(rawName || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (!name) return { error: 'Give it a name first, like “Billboard Hwy 2”.', field: 'name' };
+    if ((mqTl || []).some(l => l.name.toLowerCase() === name.toLowerCase())) return { error: 'You already have a link with that name. Pick a different name.', field: 'name' };
+    let base = mqTlDirect();
+    if (dest === 'site') {
+      let u = String(siteUrl || '').trim();
+      if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u;
+      try { const p = new URL(u); if (!/\./.test(p.hostname)) throw 0; base = p.toString(); } catch (e) { return { error: 'Add the address of your quote page, like https://yoursite.com/get-a-quote', field: 'url' }; }
+    }
+    const link = { id: 'tl' + Date.now().toString(36), name, dest, url: mqTlBuild(base, name), created: new Date().toISOString() };
+    mqTl = (mqTl || []).concat([link]);
+    try { await mqTlSave(); } catch (e) { mqTl = mqTl.filter(x => x !== link); return { error: 'Couldn’t save — check your connection.' }; }
+    try { window.mqStudioQrDestFill && window.mqStudioQrDestFill(); } catch (e) {}
+    return { link };
+  };
+  window.mqTlRender = async function (reload) {
+    const box = el('mq-tl'); if (!box) return;
+    try { await window.mqTlLoad(reload); }
+    catch (e) { box.innerHTML = '<div style="color:#b91c1c;font-size:13px">Couldn’t load your links. Refresh the page to try again.</div>'; return; }
+    const f = mqTlShop();
+    const site = window.mqTlDefaultSite();
+    const e = mqEscHtml;
+    box.innerHTML = `
+      <div style="font-size:13px;color:#4b5563;line-height:1.55;margin-bottom:12px">Make a separate link or QR code for <strong>each place you advertise</strong> (billboard, truck, Facebook ad 1, Facebook ad 2…). Every customer who uses it shows up with that name on Leads and in 📈 Your results on the Overview, so you can see which ad works.</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;align-items:end">
+        <div><label class="mq-label" for="mq-tl-name">Name it (where you’ll use it)</label><input id="mq-tl-name" class="mq-input" style="width:100%;box-sizing:border-box;font-size:15px;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-family:inherit" maxlength="40" placeholder="e.g. Billboard Hwy 2, Truck decal, FB ad – spring" onkeydown="if(event.key==='Enter')mqTlAdd()"></div>
+        <div><label class="mq-label" for="mq-tl-dest">Where it goes</label>
+          <select id="mq-tl-dest" class="mq-input" style="width:100%;box-sizing:border-box;font-size:15px;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-family:inherit" onchange="document.getElementById('mq-tl-url-wrap').style.display=this.value==='site'?'':'none'">
+            <option value="site" ${site ? 'selected' : ''}>The quote page on my website</option>
+            <option value="direct" ${site ? '' : 'selected'}>My MidasQuote quote link (no website needed)</option>
+          </select></div>
+      </div>
+      <div id="mq-tl-url-wrap" style="margin-top:10px;${site ? '' : 'display:none'}"><label class="mq-label" for="mq-tl-url">Your quote page address</label><input id="mq-tl-url" class="mq-input" style="width:100%;box-sizing:border-box;font-size:15px;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-family:inherit" type="url" value="${e(site)}" placeholder="https://yoursite.com/get-a-quote"><span class="mq-hint">The page your quote tool is on, not your homepage. If someone lands on your homepage first, we can’t tell which ad they came from.</span></div>
+      <div id="mq-tl-err" style="color:#b91c1c;font-size:13px;font-weight:600;min-height:18px;margin-top:6px"></div>
+      <button type="button" class="mq-btn mq-btn-primary" onclick="mqTlAdd()">+ Make tracked link</button>
+      <div style="margin-top:16px">${mqTl.length ? mqTl.map((l, i) => `
+        <div style="border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;margin-bottom:10px">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <div style="flex:1;min-width:160px"><div style="font-size:14px;font-weight:700;color:#111">${e(l.name)}</div><div style="font-size:12px;color:#6b7280;margin-top:2px">${mqTlLeadCount(l.name)} lead${mqTlLeadCount(l.name) === 1 ? '' : 's'} so far · goes to ${l.dest === 'direct' ? 'your MidasQuote quote link' : 'your website'}</div></div>
+            <button type="button" class="mq-btn mq-btn-sm" onclick="mqCopyText(${e(JSON.stringify(l.url))},this)">📋 Copy link</button>
+            <button type="button" class="mq-btn mq-btn-sm" onclick="mqTlQr(${i})">⬇️ QR code</button>
+            <button type="button" onclick="mqTlDel(${i})" aria-label="Delete ${e(l.name)}" title="Delete" style="border:0;background:none;color:#9ca3af;font-size:18px;cursor:pointer;padding:2px 6px">✕</button>
+          </div>
+          <div style="font-size:12px;color:#4b5563;margin-top:8px;word-break:break-all;background:#f9fafb;border-radius:6px;padding:6px 8px">${e(l.url)}</div>
+        </div>`).join('') : '<div style="font-size:13px;color:#9ca3af">No tracked links yet.</div>'}</div>`;
+  };
+  function mqTlSave() { return mqInvRowPut(MQ_TL_NAME, 'links', { links: mqTl }); }
+  window.mqTlAdd = async function () {
+    const err = t => { const x = el('mq-tl-err'); if (x) x.textContent = t; };
+    const r = await window.mqTlCreate(el('mq-tl-name').value, el('mq-tl-dest').value, el('mq-tl-url') && el('mq-tl-url').value);
+    if (r.error) { err(r.error); const f = el(r.field === 'url' ? 'mq-tl-url' : 'mq-tl-name'); if (f) f.focus(); return; }
+    window.mqTlRender();
+    showMsg('mq-shop-msg', `✓ “${r.link.name}” is ready — copy the link or download its QR code.`);
+  };
+  window.mqTlDel = async function (i) {
+    const l = mqTl && mqTl[i]; if (!l) return;
+    if (!confirm(`Delete “${l.name}”?\n\nAnything already printed or posted with it still works, and its leads stay as they are. It just won’t be listed here.`)) return;
+    mqTl = mqTl.filter((x, j) => j !== i); window.mqTlRender();
+    try { window.mqStudioQrDestFill && window.mqStudioQrDestFill(); } catch (e) {}
+    try { await mqTlSave(); } catch (e) { showMsg('mq-shop-msg', 'Couldn’t save — check your connection.', 'error'); }
+  };
+  window.mqTlQr = function (i) {
+    const l = mqTl && mqTl[i]; if (!l) return;
+    const a = document.createElement('a'); a.href = mqTlQrPng(l.url, l.name);
+    a.download = 'QR - ' + l.name.replace(/[\\/:*?"<>|]+/g, '-') + '.png'; document.body.appendChild(a); a.click(); a.remove();
+  };
   window.mqInvSetupLoad = async function () {
     const sb = document.getElementById('mq-snip-box') || document.getElementById('mq-snip-box-p'), ib = document.getElementById('mq-inv-box');
     if (!sb && !ib) return;
@@ -22212,11 +22422,30 @@ function applyProjectPhotoToTargets(image,applyToAllEmpty=false){
   if(first){mark(first);return 1;}
   return 0;
 }
+// Dec 19 (Jordan): "generate them in the design studio as well, but clean".
+// The design's "QR code goes to" picks one of the shop's tracked links.
+function mqStudioQrUrl(layer){
+  if(layer===undefined)layer=(typeof mqStudioCustomLayers!=='undefined'?mqStudioCustomLayers:[]).find(l=>l.qrCode&&l.qrLinkId)||null;
+  const id=layer&&layer.qrLinkId;
+  const t=id&&window.mqTlList?window.mqTlList().find(l=>l.id===id):null;
+  return t?t.url:mqTagLink(quoteLink(),'qr');
+}
+window.mqStudioQrDestFill=function(){
+  const sel=document.getElementById('mq-studio-qrdest');if(!sel)return;
+  const cur=sel.value||sel.dataset.want||'';
+  const list=window.mqTlList?window.mqTlList():[];
+  const e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  sel.innerHTML='<option value="">My quote link (shows as “QR code”)</option>'+(list.length?'<optgroup label="Your tracked links">'+list.map(l=>`<option value="${e(l.id)}">${e(l.name)}</option>`).join('')+'</optgroup>':'')+'<option value="__new">+ Make a new tracked link…</option>';
+  sel.value=list.some(l=>l.id===cur)?cur:'';
+  delete sel.dataset.want;
+  // Designs opened before the list loaded: draw their chosen QR now.
+  try{window._mqStudioQrRedraw&&window._mqStudioQrRedraw();}catch(e){}
+};
 function makeQrDataUrl(link,size=512){
   try{
     window.mqQrGen = window.mqQrGen || MQ_QR_LIB_FACTORY();
     const qr = window.mqQrGen(0,'M');
-    qr.addData(String(link||quoteLink()||''));
+    qr.addData(mqTagLink(String(link||quoteLink()||''),'qr'));
     qr.make();
     const count=qr.getModuleCount();
     const margin=Math.round(size*0.10);
@@ -22238,7 +22467,7 @@ function defaultQrLayer(){
   const H=canvas? Math.round(canvas.height/unit):1080;
   const size=Math.round(Math.min(208,W*.27));
   const pad=Math.round(Math.max(32,W*.06));
-  const dataUrl=makeQrDataUrl(quoteLink(),640);
+  const dataUrl=makeQrDataUrl(mqStudioQrUrl(null),640);
   const img=dataUrl? new Image():null;
   if(img){ img.onload=()=>{ if(mqStudioCustomLayers.some(l=>l.image===img))update(); }; img.onerror=()=>mqShowToast('QR image could not load','error'); img.src=dataUrl; }
   return {id:layerUid(),type:'image',qrCode:true,name:'QR code',place:'front',x:Math.round(W-size-pad),y:Math.round(H-size-62),w:size,h:size,rotation:0,opacity:100,shadowColor:'#000000',shadowBlur:0,shadowX:0,shadowY:0,fit:'contain',radius:12,stroke:'#ffffff',strokeWidth:10,fill:'#ffffff',image:img,dataUrl};
@@ -22401,7 +22630,7 @@ function syncLayerControls(){const body=field('layer-controls-body');const layer
   if(field('flip-row'))field('flip-row').style.display=(layer.type==='shape'||layer.type==='image')?'flex':'none';
   if(layer.type==='text'||layer.type==='button'||shapeText){field('layer-text-fields').classList.add('show');field('layer-text').value=layer.text||'';field('layer-font').value=layer.font||'playfair';field('layer-font')._mqRefreshFont?.();field('layer-align').value=layer.align||'left';field('layer-color').value=layer.color||(layer.type==='shape'?'#1a1a1a':'#ffffff');field('layer-size').value=layer.size||(layer.type==='shape'?40:56);field('layer-spacing').value=layer.spacing||0;if(field('layer-curve'))field('layer-curve').value=layer.curve||0;if(field('curve-value'))field('curve-value').textContent=(Number(layer.curve)||0)>0?'Arch up · '+layer.curve:(Number(layer.curve)||0)<0?'Arch down · '+Math.abs(layer.curve):'Straight · 0';field('layer-fx').value=layer.fx||'none';if(field('layer-style'))field('layer-style').value='custom';if(field('layer-text-stroke-width'))field('layer-text-stroke-width').value=layer.textStrokeWidth||0;}
   if(layer.type==='shape'||layer.type==='button'){field('layer-shape-fields').classList.add('show');field('layer-shape').value=layer.shape||'rect';field('layer-shape')._mqRefreshFont?.();field('layer-radius').value=layer.radius||0;field('layer-fill').value=layer.fill||'#ffffff';field('layer-stroke').value=layer.stroke||'#ffffff';field('layer-stroke-width').value=layer.strokeWidth||0;}
-  if(layer.type==='image'){field('layer-image-fields').classList.add('show');if(field('layer-rmbg'))field('layer-rmbg').style.display=layer.qrCode?'none':'';field('layer-fit').value=layer.fit||'cover';field('layer-image-radius').value=layer.radius||0;field('layer-image-stroke').value=layer.stroke||'#ffffff';field('layer-image-stroke-width').value=layer.strokeWidth||0;}
+  if(layer.type==='image'){field('layer-image-fields').classList.add('show');if(field('layer-rmbg'))field('layer-rmbg').style.setProperty('display',layer.qrCode?'none':'inline-flex','important');if(field('qrdest-wrap')){const qw=field('qrdest-wrap');if(!qw.dataset.moved){const ln=field('layer-name');const top=ln&&(ln.closest('.mq-studio-two-col')||ln.closest('label'));if(top&&top.parentNode){top.parentNode.insertBefore(qw,top);qw.dataset.moved='1';qw.style.margin='0 0 14px';}}qw.style.display=layer.qrCode?'':'none';if(field('layer-rmbg'))field('layer-rmbg').style.setProperty('display',layer.qrCode?'none':'inline-flex','important');if(layer.qrCode){window.mqStudioQrDestFill();field('qrdest').value=(window.mqTlList&&window.mqTlList().some(l=>l.id===layer.qrLinkId))?layer.qrLinkId:'';}}field('layer-fit').value=layer.fit||'cover';field('layer-image-radius').value=layer.radius||0;field('layer-image-stroke').value=layer.stroke||'#ffffff';field('layer-image-stroke-width').value=layer.strokeWidth||0;}
   mqStudioMarkNA(layer);
   renderLayerList();
 }
@@ -22880,7 +23109,7 @@ function drawCustomLayer(ctx,layer,k,regions,highlight){const x=(layer.x||0)*k,y
       ctx.textAlign='left';
 
       if(t.category==='qr' && !opts.detached && typeof MQ_QR_LIB_FACTORY==='function'){
-        try{const qr=MQ_QR_LIB_FACTORY()(0,'M');qr.addData(quoteLink());qr.make();const n=qr.getModuleCount(),size=Math.min(208*k,W*.27),qx=W-size-pad,qy=H-size-62*k,step=size/n;
+        try{const qr=MQ_QR_LIB_FACTORY()(0,'M');qr.addData(mqStudioQrUrl());qr.make();const n=qr.getModuleCount(),size=Math.min(208*k,W*.27),qx=W-size-pad,qy=H-size-62*k,step=size/n;
           ctx.fillStyle='#fff';rounded(ctx,qx-17*k,qy-17*k,size+34*k,size+34*k,13*k);ctx.fill();
           ctx.fillStyle='#171717';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))ctx.fillRect(qx+c*step,qy+r*step,Math.ceil(step),Math.ceil(step));
         }catch(e){}
@@ -23104,7 +23333,7 @@ function drawCustomLayer(ctx,layer,k,regions,highlight){const x=(layer.x||0)*k,y
         mqStudioPhoto=mqMyTplLoadImg(b.photo);mqStudioLogo=b.logo?mqMyTplLoadImg(b.logo):mqStudioLogo;
         mqStudioCustomLayers=(b.layers||[]).map(l=>{const c={...l};
           if(c.type==='image'){
-            if(c.qrCode){c.dataUrl=makeQrDataUrl(quoteLink(),640);if(c.dataUrl){const i=new Image();i.onload=()=>update();i.src=c.dataUrl;c.image=i;}}
+            if(c.qrCode){c.dataUrl=makeQrDataUrl(mqStudioQrUrl(c),640);if(c.dataUrl){const i=new Image();i.onload=()=>update();i.src=c.dataUrl;c.image=i;}}
             else if(c.dataUrl){c.image=mqMyTplLoadImg(c.dataUrl);}
           }
           return c;});
@@ -23259,7 +23488,7 @@ function drawCustomLayer(ctx,layer,k,regions,highlight){const x=(layer.x||0)*k,y
     function rememberSessionDesign(){if(!mqStudioSelected||mqMyTplOpen)return;clearTimeout(mqHistoryTimer);mqSessionDesigns.set(mqStudioSelected.id,captureStudioState());}
     function restoreSessionDesign(id){const saved=mqSessionDesigns.get(id);if(!saved)return false;restoreStudioState(saved);mqStudioSelectedLayerId=null;renderLayerList();syncLayerControls();update();resetStudioHistory();return true;}
 
-    function update(forExport=false){if(!mqStudioSelected)return;{const lb=field('logo-rmbg');if(lb)lb.style.display=mqStudioLogo?'':'none';}if(field('quick-brand'))field('quick-brand').value=field('color').value;if(field('quick-accent'))field('quick-accent').value=field('accent-color').value;const quickRemove=field('photo-remove-quick');if(quickRemove){quickRemove.disabled=!mqStudioPhoto;quickRemove.style.opacity=mqStudioPhoto?'1':'.45';quickRemove.title=mqStudioPhoto?'Remove the background image':'No background image to remove';}syncRangeLabels();const canvas=field('canvas');const sizes={square:[1080,1080],portrait:[1080,1350],story:[1080,1920],poster:[1080,1620],landscape:[1620,1080]};const fmt=field('size').value;{const fs=sizes[fmt]||sizes.square,fk=Math.min(fs[0]/1080,fs[1]/1080);mqStudioCustomLayers.forEach(l=>{if(l.fullBleed&&l._fbFmt!==fmt){l.x=0;l.y=0;l.w=Math.round(fs[0]/fk);l.h=Math.round(fs[1]/fk);l._fbFmt=fmt;}});}const quickFmt=field('quick-size');if(quickFmt&&quickFmt.value!==fmt)quickFmt.value=fmt;const dims=sizes[fmt]||sizes.square;if(field('format-dimensions'))field('format-dimensions').textContent=dims.join(' × ')+' px';if(canvas.width!==dims[0])canvas.width=dims[0];if(canvas.height!==dims[1])canvas.height=dims[1];paint(canvas,mqStudioSelected,{...currentOpts(),highlight:forExport?null:mqStudioFocus,suppressSelection:!!forExport});queuePreviewFollow();if(!forExport){root._mqSyncActions?.();scheduleStudioHistory()}}
+    function update(forExport=false){if(!mqStudioSelected)return;{const lb=field('logo-rmbg');if(lb)lb.style.setProperty('display',mqStudioLogo?'inline-flex':'none','important');}if(field('quick-brand'))field('quick-brand').value=field('color').value;if(field('quick-accent'))field('quick-accent').value=field('accent-color').value;const quickRemove=field('photo-remove-quick');if(quickRemove){quickRemove.disabled=!mqStudioPhoto;quickRemove.style.opacity=mqStudioPhoto?'1':'.45';quickRemove.title=mqStudioPhoto?'Remove the background image':'No background image to remove';}syncRangeLabels();const canvas=field('canvas');const sizes={square:[1080,1080],portrait:[1080,1350],story:[1080,1920],poster:[1080,1620],landscape:[1620,1080]};const fmt=field('size').value;{const fs=sizes[fmt]||sizes.square,fk=Math.min(fs[0]/1080,fs[1]/1080);mqStudioCustomLayers.forEach(l=>{if(l.fullBleed&&l._fbFmt!==fmt){l.x=0;l.y=0;l.w=Math.round(fs[0]/fk);l.h=Math.round(fs[1]/fk);l._fbFmt=fmt;}});}const quickFmt=field('quick-size');if(quickFmt&&quickFmt.value!==fmt)quickFmt.value=fmt;const dims=sizes[fmt]||sizes.square;if(field('format-dimensions'))field('format-dimensions').textContent=dims.join(' × ')+' px';if(canvas.width!==dims[0])canvas.width=dims[0];if(canvas.height!==dims[1])canvas.height=dims[1];paint(canvas,mqStudioSelected,{...currentOpts(),highlight:forExport?null:mqStudioFocus,suppressSelection:!!forExport});queuePreviewFollow();if(!forExport){root._mqSyncActions?.();scheduleStudioHistory()}}
     function setDefaults(){
       field('shop-font').value='playfair';field('shop-color').value=mqStudioSelected && mqStudioSelected.mode==='minimal'?'#382b36':'#ffffff';field('shop-scale').value='100';field('shop-spacing').value='2';field('shop-x').value='0';field('shop-y').value='0';field('logo-scale').value='100';field('composition').value='original';field('focal').value='50';field('finish').value='cinematic';field('overlay').value='46';field('accent').value='none';field('accent-color').value='#d9be97';
       field('url-text').value='';field('url-x').value='0';field('url-y').value='0';field('url-color').value=mqStudioSelected?.mode==='minimal'?'#45323e':'#e8d9dd';field('url-scale').value='100';
@@ -23605,13 +23834,30 @@ if(field('layer-rotation'))field('layer-rotation').addEventListener('input',()=>
         mqRmbgOpen(mqStudioLogo, 'Shop logo', (url, img) => { mqStudioLogo = img; update(); });
       }
       field('layer-rmbg').addEventListener('click',mqRmbgLayer);
+      // QR code goes to (on a QR code layer): which tracked link it opens.
+      const mqQrDraw=c=>{c.dataUrl=makeQrDataUrl(mqStudioQrUrl(c),640);if(c.dataUrl){const i=new Image();i.onload=()=>update();i.src=c.dataUrl;c.image=i;}};
+      window._mqStudioQrRedraw=()=>{let n=0;mqStudioCustomLayers.forEach(c=>{if(c.qrCode&&c.qrLinkId){mqQrDraw(c);n++;}});if(n)update();};
+      field('qrdest').addEventListener('change',async()=>{
+        const sel=field('qrdest'),layer=currentLayer();
+        if(!layer||!layer.qrCode)return;
+        if(sel.value!=='__new'){layer.qrLinkId=sel.value||undefined;mqQrDraw(layer);update();return;}
+        sel.value=layer.qrLinkId||'';
+        const name=prompt('Name your tracked link (where this QR code will go):\n\nfor example: Truck decal, Billboard Hwy 2, Yard sign');
+        if(!name||!name.trim())return;
+        const site=window.mqTlDefaultSite?window.mqTlDefaultSite():'';
+        const r=await window.mqTlCreate(name,site?'site':'direct',site);
+        if(r.error){mqShowToast(r.error,'error');return;}
+        layer.qrLinkId=r.link.id;window.mqStudioQrDestFill();sel.value=r.link.id;mqQrDraw(layer);update();
+        mqShowToast(`✓ “${r.link.name}” made. It’s in Tracked links & QR codes too.`);
+      });
+      if(window.mqTlLoad)window.mqTlLoad().catch(()=>{});
       field('logo-rmbg').addEventListener('click',mqRmbgLogo);
 field('layer-image-file').addEventListener('change',e=>{const layer=currentLayer();const file=e.target.files&&e.target.files[0];if(!layer||layer.type!=='image'||!file)return;const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{layer.dataUrl=reader.result;layer.image=img;update();};img.src=reader.result;};reader.readAsDataURL(file);e.target.value='';});
 field('layer-delete').addEventListener('click',()=>deleteStudioLayer(mqStudioSelectedLayerId));field('reset-layer-position').addEventListener('click',()=>{const l=currentLayer();if(!l)return;const c=field('canvas'),k=c._mqUnit||1;const cw=c.width/k,ch=c.height/k;l.x=Math.round(Math.max(18,(cw-(l.w||200))/2));l.y=Math.round(Math.max(18,(ch-(l.h||50))/2));l.rotation=0;l.hidden=false;l.locked=false;syncLayerControls();update();mqShowToast('Layer returned to the centre');});if(field('delete-selected'))field('delete-selected').addEventListener('click',()=>{if(mqStudioSelectedLayerId)deleteStudioLayer(mqStudioSelectedLayerId);else mqShowToast('Select an element first','error')});
 field('layer-dup').addEventListener('click',()=>{const layer=currentLayer();if(!layer)return;const copy=hydrateLayer({...cloneObj(layer),id:layerUid(),name:(layer.name||layer.type)+' copy',x:(layer.x||0)+24,y:(layer.y||0)+24});mqStudioCustomLayers.push(copy);mqStudioSelectedLayerId=copy.id;syncLayerControls();update();});
 field('layer-back').addEventListener('click',()=>moveStudioLayer(mqStudioSelectedLayerId,-1));
 field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSelectedLayerId,1));
-      field('copy-caption').addEventListener('click',()=>{const caption=[field('headline').value,field('subline').value,field('cta').value+': '+quoteLink()].join('\n\n');if(navigator.clipboard?.writeText)navigator.clipboard.writeText(caption).then(()=>mqShowToast('Caption copied')).catch(()=>mqShowToast('Could not copy caption','error'));else mqShowToast('Clipboard not available','error')});
+      field('copy-caption').addEventListener('click',()=>{const caption=[field('headline').value,field('subline').value,field('cta').value+': '+mqTagLink(quoteLink(),'social')].join('\n\n');if(navigator.clipboard?.writeText)navigator.clipboard.writeText(caption).then(()=>mqShowToast('Caption copied')).catch(()=>mqShowToast('Could not copy caption','error'));else mqShowToast('Clipboard not available','error')});
       const canvas=field('canvas');
       let inlineEditor=null;
       // Nov 22 (Jordan): double-click text to edit it RIGHT THERE — the box now
@@ -24253,10 +24499,10 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     }
 
     const quoteLink = _mqCustomPostLink || defaultQuoteLink;
-    const socialPosts = buildSocialPosts(quoteLink);
+    const socialPosts = buildSocialPosts(mqTagLink(quoteLink, 'social'));
     mqInitMarketingStudio(shopRecord);
 
-    const dmTemplate = `Hi [Name]! Just wanted to let you know ${shopName} now has an instant online quote tool if you ever want a quick ballpark on a future project — no need to wait for a callback. Here's the link if you ever want to check it out: ${quoteLink}`;
+    const dmTemplate = `Hi [Name]! Just wanted to let you know ${shopName} now has an instant online quote tool if you ever want a quick ballpark on a future project — no need to wait for a callback. Here's the link if you ever want to check it out: ${mqTagLink(quoteLink, 'message')}`;
 
     // Sync the Embed page's color pickers to whatever this shop has saved
     // (or the built-in defaults, if they've never touched them) — safe to
@@ -24857,7 +25103,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       }
 
       function getQrLink() {
-        return _mqCustomPostLink || defaultQuoteLink;
+        return mqTagLink(_mqCustomPostLink || defaultQuoteLink, 'qr');
       }
 
       let qrLink = getQrLink();
@@ -24994,7 +25240,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const SQW = standaloneQrCanvas.width, SQH = standaloneQrCanvas.height;
 
       function getStandaloneQrLink() {
-        return _mqCustomPostLink || defaultQuoteLink;
+        return mqTagLink(_mqCustomPostLink || defaultQuoteLink, 'qr');
       }
       let standaloneQrLink = getStandaloneQrLink();
 
@@ -27164,6 +27410,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     if (!calBox) return;
     try { const r = await mqInvRowGet(MQ_SCHED_NAME); mqInvRows.sched = r; mqDSched = Object.assign({}, MQ_DSCHED_DEF, r.body || {}); } catch (x) {}
     mqDSchedSetRender();
+    try { mqObRender(); } catch (x) {}
     let res = null;
     try { res = await mqDash({ op: 'appt-list' }); } catch (x) { res = { error: String(x && x.message || x) }; }
     if (!res || !res.ok) {
@@ -27334,6 +27581,82 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     });
     box.innerHTML = tabs + html + `<div style="font-size:12px;color:#6b7280;margin-top:8px">Book, change or cancel in MidasQuote Pro → Schedule.</div>`;
   }
+  // ── 🌐 Online booking (Dec 18, Jordan) ──
+  // "Allow it first… say what time slots are open… maybe 1-3 every day or two
+  // days a week". Saved in the same booking settings (online: {...}); the
+  // widget only needs on/type, kept in 'Hidden widget tabs' → book.
+  const MQ_OB_DEF = { on: false, type: '', dur: 60, step: 30, perDay: 0, notice: 24, ahead: 30, hours: { 2: [[780, 900]], 4: [[780, 900]] } };
+  const MQ_OB_DAYS = [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], [5, 'Friday'], [6, 'Saturday'], [0, 'Sunday']];
+  function mqOb() { const o = Object.assign({}, MQ_OB_DEF, mqDSched.online || {}); o.hours = Object.assign({}, (mqDSched.online && mqDSched.online.hours) || MQ_OB_DEF.hours); return o; }
+  const mqObT = m => { const h = Math.floor(m / 60), mi = m % 60; return String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0'); };
+  const mqObM = v => { const [h, m] = String(v || '').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+  function mqObRender() {
+    const box = document.getElementById('mq-dsched-online'); if (!box) return;
+    const e = mqEscHtml, o = mqOb(), lab = 'font-size:13px;font-weight:600;color:#111;display:block;margin:14px 0 4px';
+    const types = (mqDSched.types && mqDSched.types.length ? mqDSched.types : MQ_DSCHED_DEF.types);
+    const type = o.type && types.includes(o.type) ? o.type : (types.find(t => /measure/i.test(t)) || types.find(t => /consult/i.test(t)) || types[0]);
+    const sel = (fn, list, cur) => `<select class="mq-input" onchange="${fn}" style="max-width:240px">${list.map(([v, t]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+    const toggle = `<label class="mq-toggle-row" style="display:flex;align-items:center;gap:12px;cursor:pointer">
+        <input type="checkbox" id="mq-ob-on" ${o.on ? 'checked' : ''} onchange="mqObSet('on',this.checked)" style="width:20px;height:20px;flex-shrink:0">
+        <span style="font-size:14px;font-weight:700;color:#111">Let customers book a time from their estimate</span></label>
+      <div style="font-size:12.5px;color:#6b7280;margin:4px 0 0 32px;line-height:1.5">When this is on, the <strong>Book a consultation</strong> button on your widget lets customers pick one of your open times. It goes straight into your Schedule, they get a confirmation email, and you get a notification. When it's off, the button works like it does now.</div>`;
+    if (!o.on) { box.innerHTML = toggle; return; }
+    const dayRows = MQ_OB_DAYS.map(([d, name]) => {
+      const w = Array.isArray(o.hours[d]) ? o.hours[d] : [];
+      return `<div style="display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid #f3f4f6;flex-wrap:wrap">
+        <label style="display:flex;align-items:center;gap:8px;width:130px;flex-shrink:0;font-size:13.5px;font-weight:600;cursor:pointer;padding-top:6px"><input type="checkbox" ${w.length ? 'checked' : ''} onchange="mqObDay(${d},this.checked)" style="width:17px;height:17px"> ${name}</label>
+        <div style="flex:1;min-width:200px">${w.length ? w.map(([s, en], i) => `<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap">
+            <input type="time" class="mq-input" value="${mqObT(s)}" step="900" onchange="mqObWin(${d},${i},0,this.value)" style="width:auto;padding:6px 8px" aria-label="${name} from">
+            <span style="color:#6b7280;font-size:13px">to</span>
+            <input type="time" class="mq-input" value="${mqObT(en)}" step="900" onchange="mqObWin(${d},${i},1,this.value)" style="width:auto;padding:6px 8px" aria-label="${name} until">
+            <button type="button" onclick="mqObWinDel(${d},${i})" aria-label="Remove these hours" title="Remove" style="border:0;background:none;color:#9ca3af;font-size:18px;cursor:pointer;padding:2px 6px">✕</button>
+          </div>`).join('') + `<button type="button" onclick="mqObWinAdd(${d})" style="border:0;background:none;color:#2563eb;font-size:12.5px;font-weight:600;cursor:pointer;padding:0;font-family:inherit">+ Add more hours on ${name}</button>`
+          : `<div style="font-size:13px;color:#9ca3af;padding-top:7px">Closed for bookings</div>`}</div></div>`;
+    }).join('');
+    const lens = [[30, '30 min'], [45, '45 min'], [60, '1 hour'], [90, '1½ hours'], [120, '2 hours'], [180, '3 hours']];
+    box.innerHTML = toggle + `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px">
+        <div><label style="${lab}">What customers book</label>${sel("mqObSet('type',this.value)", types.map(t => [e(t), e(t)]), e(type))}</div>
+        <div><label style="${lab}">How long it takes</label>${sel("mqObSet('dur',+this.value)", lens, o.dur)}</div>
+      </div>
+      <label style="${lab}">Your open times <span style="font-weight:400;color:#6b7280">(when customers can pick a time)</span></label>
+      <div>${dayRows}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px">
+        <div><label style="${lab}">Most customer bookings a day</label>${sel("mqObSet('perDay',+this.value)", [[0, 'No limit'], [1, '1 a day'], [2, '2 a day'], [3, '3 a day'], [4, '4 a day'], [5, '5 a day'], [6, '6 a day'], [8, '8 a day']], o.perDay)}</div>
+        <div><label style="${lab}">Notice you need</label>${sel("mqObSet('notice',+this.value)", [[2, '2 hours'], [4, '4 hours'], [12, '12 hours'], [24, '1 day'], [48, '2 days'], [72, '3 days'], [168, '1 week']], o.notice)}</div>
+        <div><label style="${lab}">How far ahead they can book</label>${sel("mqObSet('ahead',+this.value)", [[7, '1 week'], [14, '2 weeks'], [21, '3 weeks'], [30, '30 days'], [60, '60 days'], [90, '90 days']], o.ahead)}</div>
+        <div><label style="${lab}">Start times every</label>${sel("mqObSet('step',+this.value)", [[15, '15 min'], [30, '30 min'], [60, '1 hour'], [120, '2 hours']], o.step)}</div>
+      </div>
+      <div style="font-size:12.5px;color:#6b7280;margin-top:12px;line-height:1.5">✓ Times already taken by anything in your Schedule (repeats too) are never offered.<br>✓ Customers get the confirmation email with “Message in the customer’s confirmation email” from Booking settings.</div>
+      <div style="margin-top:12px"><a href="https://widget.midasquote.com/?shop=${encodeURIComponent((window._mqShopRecord.fields || {})['Shop token'] || '')}" target="_blank" rel="noopener" class="mq-btn mq-btn-sm" style="text-decoration:none">See it as a customer ↗</a></div>`;
+  }
+  let mqObTm = null;
+  function mqObSave() {
+    const o = mqOb();
+    const types = (mqDSched.types && mqDSched.types.length ? mqDSched.types : MQ_DSCHED_DEF.types);
+    if (!o.type || !types.includes(o.type)) o.type = types.find(t => /measure/i.test(t)) || types.find(t => /consult/i.test(t)) || types[0];
+    try { o.tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (x) {}
+    mqDSched.online = o;
+    clearTimeout(mqObTm);
+    mqObTm = setTimeout(async () => {
+      try {
+        await mqInvRowPut(MQ_SCHED_NAME, 'sched', mqDSched);
+        const anyHours = Object.values(o.hours || {}).some(w => w && w.length);
+        await mqSaveTabsCfg({ book: o.on && anyHours ? { on: true, type: o.type } : null });
+        showMsg('mq-sched-msg', o.on ? (anyHours ? '✓ Online booking saved.' : 'Saved — pick at least one open day so customers can book.') : '✓ Online booking turned off.');
+      } catch (x) { showMsg('mq-sched-msg', 'Couldn’t save — check your connection.', 'error'); }
+    }, 600);
+  }
+  window.mqObSet = function (k, v) { const o = mqOb(); o[k] = v; mqDSched.online = o; mqObSave(); if (k === 'on') mqObRender(); };
+  window.mqObDay = function (d, on) { const o = mqOb(); if (on) o.hours[d] = [[540, 720]]; else delete o.hours[d]; mqDSched.online = o; mqObSave(); mqObRender(); };
+  window.mqObWinAdd = function (d) { const o = mqOb(); const w = (o.hours[d] || []).slice(); const last = w[w.length - 1]; const s = last ? Math.min(1380, last[1] + 60) : 540; w.push([s, Math.min(1440, s + 120)]); o.hours[d] = w; mqDSched.online = o; mqObSave(); mqObRender(); };
+  window.mqObWinDel = function (d, i) { const o = mqOb(); const w = (o.hours[d] || []).slice(); w.splice(i, 1); if (w.length) o.hours[d] = w; else delete o.hours[d]; mqDSched.online = o; mqObSave(); mqObRender(); };
+  window.mqObWin = function (d, i, k, v) {
+    const o = mqOb(); const w = (o.hours[d] || []).map(x => x.slice()); if (!w[i]) return;
+    w[i][k] = mqObM(v);
+    if (w[i][1] <= w[i][0]) { if (k === 0) w[i][1] = Math.min(1440, w[i][0] + 60); else w[i][0] = Math.max(0, w[i][1] - 60); }
+    o.hours[d] = w; mqDSched.online = o; mqObSave(); mqObRender();
+  };
   function mqDSchedSetRender() {
     const e = mqEscHtml, box = document.getElementById('mq-dsched-set'); if (!box) return;
     const c = mqDSched, lab = 'font-size:13px;font-weight:600;color:#111;display:block;margin:12px 0 4px';
@@ -28472,6 +28795,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     }
     mqCheckForNewerDeploy();
     mqToggleFloatingSave(MQ_PAGE_SAVE_ACTIONS[page] || null);
+    if (page === 'tracking' && window.mqTlRender) { try { window.mqTlRender(); } catch (e) {} }
+    if (page === 'marketing' && window.mqTlLoad) { window.mqTlLoad().catch(() => {}); }
     if (page === 'marketing' || page === 'embed') {
       const socialEl = document.getElementById('mq-mk-social');
       if (socialEl && !socialEl.dataset.loaded && window._mqShopRecord) {
@@ -28709,6 +29034,10 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   // (a bottom sheet on phones).
   const MQ_CAPS = [
     // Overview
+    { pg: 'overview', m: /Your results/, items: [
+      ['See quotes, bookings, close rate and dollars for this month, last month or all time', '#mq-results'],
+      ['See where your customers came from: Google, Facebook, your QR codes and more', 't:Where customers came from'],
+    ] },
     { pg: 'overview', m: /Recent leads/, items: [['See the newest quotes from your widget', '#mq-recent-leads']] },
     { pg: 'overview', m: /Your widget embed code/, items: [['Copy the code that puts your quote tool on your website', '#mq-copy-embed-1']] },
     // Leads (no sections: chip on the page title)
@@ -28826,6 +29155,11 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     ] },
     { pg: 'showroom', m: /Live preview/, items: [['See your real showroom as customers do', '#mq-showroom-preview-frame']] },
     // Marketing
+    { pg: 'tracking', m: /Your tracked links/, items: [
+      ['Make a separate link or QR code for each ad, sign or post', '#mq-tl-name'],
+      ['Copy a link or download its QR code', '#mq-tl'],
+      ['See how many leads each one brought in', '#mq-tl'],
+    ] },
     { pg: 'marketing', m: /Social media posts/, items: [['Ready-to-copy posts with your quote link', '#mq-mk-social']] },
     { pg: 'marketing', m: /Social graphic/, items: [
       ['Change the headline on the picture', '#mq-mk-graphic-headline'],
@@ -28859,6 +29193,11 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       ['See bookings in your phone’s calendar', 't:Also see bookings'],
     ] },
     { pg: 'schedule', m: /Appointments/, items: [['See bookings coming up and past ones', '#mq-dsched-list']] },
+    { pg: 'schedule', m: /Online booking/, items: [
+      ['Let customers book a time from their estimate (off until you turn it on)', '#mq-ob-on'],
+      ['Set your open times for each day (turn it on first)', 't:Your open times|#mq-ob-on'],
+      ['Limit bookings a day, the notice you need and how far ahead', 't:Most customer bookings a day|#mq-ob-on'],
+    ] },
     { pg: 'schedule', m: /Booking settings/, items: [
       ['The kinds of appointments you book', 't:Kinds of appointments'],
       ['Your team names', 't:Your team'],
@@ -29029,7 +29368,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       glow.scrollIntoView({ behavior: 'smooth', block: 'center' });
       glow.classList.remove('mq-caps-glow'); void glow.offsetWidth;
       glow.classList.add('mq-caps-glow');
-      setTimeout(() => glow.classList.remove('mq-caps-glow'), 2400);
+      clearTimeout(glow._mqCapsT); // a second tap on the same thing gets its full glow
+      glow._mqCapsT = setTimeout(() => glow.classList.remove('mq-caps-glow'), 2400);
     };
     if (opener && body && !mqCapsVisible(body)) { opener.click(); setTimeout(finish, 260); }
     else finish();
