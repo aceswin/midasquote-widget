@@ -25913,7 +25913,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const WHAT = { 'Door styles': 'Cabinet doors', 'Cabinet materials': 'Cabinets (colour and material)', 'Countertops': 'Countertops', 'Trim & moulding': 'Trim and moulding', 'Tall cabinets': 'Tall cabinets', 'Hinges': 'Hinges', 'Drawers': 'Drawers' };
     const SPACES = ['Kitchen', 'Bathroom', 'House front', 'Living room', 'Basement', 'Deck / yard', 'Floor'];
     const AD_STYLES = ['Warm & cozy', 'Modern & clean', 'Luxury', 'Bright & airy', 'Bold & dramatic'];
-    const S = { o: null, tool: 'looks', photo: null, real: null, adPhoto: null, space: '', picks: [], perSample: false, notes: '', realNotes: '', headline: '', style: 'Warm & cozy', shape: 'square', results: [], cat: null, catErr: '', status: null, q: '', addOpen: false };
+    const S = { o: null, tool: 'looks', photo: null, real: null, adPhoto: null, space: '', picks: [], perSample: false, notes: '', realNotes: '', headline: '', style: 'Warm & cozy', shape: 'square', results: [], cat: null, catErr: '', status: null, q: '', addOpen: false, edit: false, hidden: null };
     let uid = 0;
     function css() {
       if (document.getElementById('mqais-css')) return;
@@ -26000,7 +26000,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       paint();
     }
     async function loadStatus() {
-      try { const j = await S.o.aiPost('/status', {}); if (j && !j.error) S.status = j; } catch (e) {}
+      try { const j = await S.o.aiPost('/status', {}); if (j && !j.error) { S.status = j; if (S.hidden === null) { S.hidden = new Set(j.hiddenSamples || []); if (S.tool === 'looks') paint(); } } } catch (e) {}
       paintCredits();
     }
     function paintCredits() {
@@ -26025,7 +26025,10 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     function looksHtml() {
       const cat = S.cat;
       const q = S.q.trim().toLowerCase();
-      const list = (cat || []).filter(s => !q || (s.name + ' ' + s.group).toLowerCase().includes(q));
+      const hid = S.hidden || new Set();
+      const all = (cat || []).filter(s => !q || (s.name + ' ' + s.group).toLowerCase().includes(q));
+      const list = S.edit ? all : all.filter(s => !hid.has(s.id));
+      const nHidden = (cat || []).filter(s => hid.has(s.id)).length;
       const groups = [...new Set(list.map(s => s.group))];
       const picked = id => S.picks.some(p => p.s.id === id);
       const n = S.perSample ? Math.max(1, S.picks.length) : 1;
@@ -26035,17 +26038,23 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         <div class="chips">${SPACES.map(x => `<button type="button" class="chip ${S.space === x ? 'on' : ''}" data-a="space" data-v="${E(x)}">${E(x)}</button>`).join('')}</div>
         <input type="text" id="mqais-space" placeholder="Or type it (e.g. Ensuite, Garage)" value="${SPACES.includes(S.space) ? '' : E(S.space)}" style="margin-top:8px">
         <div class="step">3. Pick your samples <span style="font-weight:500;color:#6b7280">(up to 4)</span></div>
-        ${S.picks.length ? `<div>${S.picks.map((p, i) => `<div class="pick"><img src="${E(p.s.url)}" alt=""><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700">${E(p.s.name)}</div><label style="font-size:11.5px;color:#6b7280;display:block;margin-top:3px">What it changes</label><input type="text" data-a="what" data-v="${i}" value="${E(p.what)}" style="padding:6px 9px;font-size:14px"></div><button type="button" class="x" data-a="unpick" data-v="${i}" aria-label="Remove">×</button></div>`).join('')}</div>` : ''}
-        <input type="text" id="mqais-q" placeholder="🔎 Search your samples" value="${E(S.q)}" style="margin-bottom:4px">
-        ${cat === null ? '<div style="padding:16px;color:#6b7280;font-size:13px">Loading your samples…</div>' : S.catErr ? `<div class="err">${E(S.catErr)}</div>` : !list.length ? `<div style="padding:10px 0;color:#6b7280;font-size:13px">${q ? 'Nothing matches that.' : 'No samples yet. Add photos to your options on My Products, or add a sample below.'}</div>` : groups.map(g => `<div class="grp">${E(g)}</div><div class="grid">${list.filter(s => s.group === g).map(s => `<div style="position:relative"><button type="button" class="smp ${picked(s.id) ? 'on' : ''}" data-a="smp" data-v="${E(s.id)}" title="${E(s.name)}" style="width:100%"><img src="${E(s.url)}" alt="" loading="lazy"><span>${E(s.name)}</span></button>${s.src === 'mine' && S.o.saveExtras ? `<button type="button" data-a="del-smp" data-v="${E(s.id)}" aria-label="Remove this sample" title="Remove this sample" style="position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#b91c1c;font-size:14px;font-weight:800;cursor:pointer;line-height:1">×</button>` : ''}</div>`).join('')}</div>`).join('')}
+        ${S.picks.length ? `<div>${S.picks.map((p, i) => `<div class="pick" style="align-items:flex-start"><img src="${E(p.s.url)}" alt=""><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700">${E(p.s.name)}</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px 10px;margin-top:4px">
+              <label style="font-size:11.5px;color:#6b7280">What it changes<input type="text" data-a="what" data-v="${i}" value="${E(p.what)}" style="padding:6px 9px;font-size:14px;margin-top:2px"></label>
+              <label style="font-size:11.5px;color:#6b7280">Change anything about it? <span style="color:#9ca3af">(optional)</span><input type="text" data-a="adj" data-v="${i}" value="${E(p.adjust || '')}" placeholder="e.g. stain it dark brown" style="padding:6px 9px;font-size:14px;margin-top:2px"></label>
+            </div></div><button type="button" class="x" data-a="unpick" data-v="${i}" aria-label="Remove">×</button></div>`).join('')}</div>` : ''}
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:4px"><input type="text" id="mqais-q" placeholder="🔎 Search your samples" value="${E(S.q)}" style="flex:1">
+          <button type="button" class="btn ${S.edit ? 'p' : ''}" data-a="edit" style="flex-shrink:0">${S.edit ? '✓ Done' : '✏️ Edit list'}</button></div>
+        ${S.edit ? `<div style="font-size:12.5px;color:#374151;background:#fef9c3;border-radius:10px;padding:8px 10px;margin:6px 0">Tap a sample to <strong>hide it</strong> from this list (it stays in your quoter). Tap a hidden one to bring it back. Saved for the dashboard and MidasQuote Pro.</div>` : nHidden ? `<div style="font-size:12px;color:#6b7280;margin:4px 0 2px">${nHidden} hidden · tap ✏️ Edit list to bring them back</div>` : ''}
+        ${cat === null ? '<div style="padding:16px;color:#6b7280;font-size:13px">Loading your samples…</div>' : S.catErr ? `<div class="err">${E(S.catErr)}</div>` : !list.length ? `<div style="padding:10px 0;color:#6b7280;font-size:13px">${q ? 'Nothing matches that.' : 'No samples yet. Add photos to your options on My Products, or add a sample below.'}</div>` : groups.map(g => `<div class="grp">${E(g)}</div><div class="grid">${list.filter(s => s.group === g).map(s => `<div style="position:relative${S.edit && hid.has(s.id) ? ';opacity:.4' : ''}"><button type="button" class="smp ${!S.edit && picked(s.id) ? 'on' : ''}" data-a="${S.edit ? 'hide' : 'smp'}" data-v="${E(s.id)}" title="${E(s.name)}" style="width:100%"><img src="${E(s.url)}" alt="" loading="lazy"><span>${S.edit ? (hid.has(s.id) ? '🙈 Hidden — ' : '') : ''}${E(s.name)}</span></button>${s.src === 'mine' && S.o.saveExtras && !S.edit ? `<button type="button" data-a="del-smp" data-v="${E(s.id)}" aria-label="Remove this sample" title="Remove this sample" style="position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#b91c1c;font-size:14px;font-weight:800;cursor:pointer;line-height:1">×</button>` : ''}</div>`).join('')}</div>`).join('')}
         <div style="margin-top:12px">${S.addOpen ? `<div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px">
             <div style="font-size:13px;font-weight:800;margin-bottom:8px">Add a sample${S.o.saveExtras ? '' : ' <span style="font-weight:500;color:#6b7280">(for this picture only — add lasting ones in the dashboard)</span>'}</div>
             <input type="text" id="mqais-an" placeholder="Name (e.g. Brittanicca quartz)" style="margin-bottom:8px">
             <input type="text" id="mqais-ag" list="mqais-groups" placeholder="Group (e.g. Countertops, Siding, Flooring)" style="margin-bottom:8px"><datalist id="mqais-groups">${[...new Set((cat || []).map(s => s.group))].map(g => `<option value="${E(g)}">`).join('')}</datalist>
             <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn p" data-a="add-file">📁 Pick its photo and add</button><button type="button" class="btn" data-a="add-close">Cancel</button></div>
             <div class="err" id="mqais-aerr" style="margin-top:6px"></div></div>` : `<button type="button" class="btn" data-a="add-open">＋ Add a sample that isn’t in your quoter</button>`}</div>
-        <div class="step">4. Anything else? <span style="font-weight:500;color:#6b7280">(optional)</span></div>
-        <textarea id="mqais-notes" rows="2" placeholder="e.g. Keep the island as it is. Black hardware.">${E(S.notes)}</textarea>
+        <div class="step">4. Your instructions <span style="font-weight:500;color:#6b7280">(optional — these win over the samples)</span></div>
+        <textarea id="mqais-notes" rows="2" placeholder="e.g. Make the maple doors dark brown to match the floor. Keep the island as it is. Black hardware.">${E(S.notes)}</textarea>
         ${S.picks.length > 1 ? `<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13.5px;cursor:pointer"><input type="checkbox" data-a="per" ${S.perSample ? 'checked' : ''} style="margin-top:3px;width:17px;height:17px"> <span><strong>Make one picture per sample</strong> to compare them side by side (like 3 sidings = 3 pictures). Otherwise all your picks go into one picture.</span></label>` : ''}
         <button type="button" class="btn go" data-a="make" ${S.photo && (S.picks.length || S.notes.trim()) ? '' : 'disabled'}>✨ Make ${n === 1 ? 'it' : n + ' pictures'} · uses ${n} picture${n === 1 ? '' : 's'}</button>`;
     }
@@ -26078,15 +26087,23 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
           ${r.url ? `<button type="button" class="btn" data-a="copy" data-v="${r.id}">🔗 Copy link</button>` : r.upErr ? '' : `<span style="font-size:12px;color:#9ca3af;align-self:center">Saving…</span>`}
           ${r.tool === 'ad' && S.o.onAd ? `<button type="button" class="btn p" data-a="to-studio" data-v="${r.id}">🎨 Add logo &amp; headline in Design Studio</button>` : ''}
           ${S.o.addToProposal && r.url ? `<button type="button" class="btn p" data-a="to-prop" data-v="${r.id}">📄 Add to proposal</button>` : ''}
-        </div><div class="note">AI preview — the real job may look a little different.</div>` : r.status === 'error' ? `<div class="ft"><button type="button" class="btn" data-a="retry" data-v="${r.id}">Try again</button></div>` : ''}
+        </div>
+        <div style="padding:0 10px 10px"><div style="display:flex;gap:6px"><input type="text" data-a="tw" data-v="${r.id}" value="${E(r.tw || '')}" placeholder="✏️ Tweak it: e.g. make the doors darker" style="font-size:14px;padding:8px 10px"><button type="button" class="btn" data-a="tweak" data-v="${r.id}" title="Uses 1 picture" style="flex-shrink:0">Tweak</button></div></div>
+        <div class="note">AI preview — the real job may look a little different. Tweaks use 1 picture each.</div>` : r.status === 'error' ? `<div class="ft"><button type="button" class="btn" data-a="retry" data-v="${r.id}">Try again</button></div>` : ''}
       </div>`).join('')}</div>`;
     }
     function paint() {
       const w = document.getElementById('mqais'); if (!w) return;
       const bd = w.querySelector('.bd'), top = bd ? bd.scrollTop : 0;
+      // Keep the cursor where it was if a picture finishes while they're typing.
+      const ae = document.activeElement, keep = ae && w.contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName) ? { id: ae.id, a: ae.dataset.a, v: ae.dataset.v, s: ae.selectionStart, e: ae.selectionEnd } : null;
       w.querySelector('.tabs-wrap').innerHTML = S.o.tools.length > 1 ? tabs() : '';
       bd.innerHTML = (S.tool === 'looks' ? looksHtml() : S.tool === 'real' ? realHtml() : adHtml()) + resultsHtml();
       bd.scrollTop = top;
+      if (keep) {
+        const n = keep.id ? document.getElementById(keep.id) : w.querySelector(`[data-a="${keep.a}"][data-v="${keep.v}"]`);
+        if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(keep.s, keep.e); } catch (x) {} }
+      }
       paintCredits();
     }
     function readInputs() {
@@ -26130,7 +26147,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         const space = S.space || 'space';
         const groups = S.perSample ? S.picks.map(p => [p]) : [S.picks];
         for (const g of groups) {
-          const refs = await Promise.all(g.map(async p => Object.assign(await sampleRef(p.s), { label: `${p.what || p.s.group} (${p.s.group}: ${p.s.name})` })));
+          const refs = await Promise.all(g.map(async p => Object.assign(await sampleRef(p.s), { label: `${p.what || p.s.group} (${p.s.group}: ${p.s.name})`, adjust: (p.adjust || '').trim() })));
           jobs.push({ id: 'r' + (++uid), tool: 'looks', label: g.length ? g.map(p => p.s.name).join(' + ') : 'Your changes', body: { task: 'looks', space, source_b64: S.photo.b64, source_type: S.photo.type, refs, prompt: S.notes.trim(), shape: shapeFor(S.photo) } });
         }
       } else if (S.tool === 'real') {
@@ -26144,6 +26161,23 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       // Two at a time: quick, without flooding the picture service.
       const q = jobs.slice();
       await Promise.all([0, 1].map(async () => { while (q.length) await run(q.shift()); }));
+    }
+    async function tweak(id) {
+      const r = S.results.find(x => x.id === id); if (!r || !r.dataUrl) return;
+      const text = String(r.tw || '').trim();
+      if (!text) { alert('Type what to change first, like “make the doors dark brown”.'); return; }
+      let src; try { src = await shrink(r.dataUrl, 1536); } catch (e) { alert('Couldn’t use that picture — try again.'); return; }
+      const refs = (r.body && Array.isArray(r.body.refs)) ? r.body.refs : [];
+      const job = { id: 'r' + (++uid), tool: r.tool, label: (r.label || 'Picture') + ' · ' + text.slice(0, 40), headline: r.headline, body: { task: 'tweak', source_b64: src.b64, source_type: src.type, refs, prompt: text, shape: shapeFor(src) } };
+      r.tw = '';
+      const at = S.results.indexOf(r); S.results.splice(at, 0, job);
+      paint();
+      await run(job);
+    }
+    let hideTm = 0;
+    function saveHidden() {
+      clearTimeout(hideTm);
+      hideTm = setTimeout(() => { S.o.aiPost('/samples-hidden', { hidden: [...(S.hidden || [])] }).catch(() => {}); }, 500);
     }
     async function addSample() {
       const name = (document.getElementById('mqais-an').value || '').trim().slice(0, 60);
@@ -26188,6 +26222,9 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         paint();
       }
       else if (a === 'unpick') { S.picks.splice(+v, 1); paint(); }
+      else if (a === 'edit') { S.edit = !S.edit; if (S.hidden === null) S.hidden = new Set(); paint(); }
+      else if (a === 'hide') { if (S.hidden === null) S.hidden = new Set(); if (S.hidden.has(v)) S.hidden.delete(v); else { S.hidden.add(v); S.picks = S.picks.filter(p => p.s.id !== v); } saveHidden(); paint(); }
+      else if (a === 'tweak') { tweak(v); }
       else if (a === 'del-smp') {
         const x = (S.extra || []).find(y => y.id === v); if (!x || !confirm(`Remove “${x.name}” from your samples?`)) return;
         S.extra = S.extra.filter(y => y.id !== v); S.cat = (S.cat || []).filter(y => y.id !== v); S.picks = S.picks.filter(p => p.s.id !== v);
@@ -26208,6 +26245,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const t = e.target;
       if (t.id === 'mqais-q') { S.q = t.value; const pos = t.selectionStart; paint(); const n = document.getElementById('mqais-q'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } }
       else if (t.dataset && t.dataset.a === 'what') { const p = S.picks[+t.dataset.v]; if (p) p.what = t.value; }
+      else if (t.dataset && t.dataset.a === 'adj') { const p = S.picks[+t.dataset.v]; if (p) p.adjust = t.value; }
+      else if (t.dataset && t.dataset.a === 'tw') { const r = S.results.find(x => x.id === t.dataset.v); if (r) r.tw = t.value; }
       else if (t.id === 'mqais-notes' || t.id === 'mqais-space') {
         readInputs();
         const b = document.querySelector('#mqais [data-a="make"]'); if (b && S.tool === 'looks') b.disabled = !(S.photo && (S.picks.length || S.notes.trim()));
@@ -26228,6 +26267,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
           try { const host = document.getElementById('midasquote-dashboard') || document.getElementById('midasquote-widget') || document.body; const ff = getComputedStyle(host).fontFamily; w.style.fontFamily = /serif/.test(ff) && !/sans/.test(ff) ? 'Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif' : ff; } catch (e) {}
           w.addEventListener('click', onClick);
           w.addEventListener('input', onInput);
+          w.addEventListener('keydown', e => { const t = e.target; if (e.key === 'Enter' && t.dataset && t.dataset.a === 'tw') { e.preventDefault(); tweak(t.dataset.v); } });
           w.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.a === 'per') onClick(e); });
           document.body.appendChild(w);
           document.addEventListener('keydown', onKey, true);
