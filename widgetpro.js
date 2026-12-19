@@ -2479,14 +2479,20 @@
     if (!saved || saved.mode !== 'sqft' || !Array.isArray(saved.sections)) return { typed: cur, pieces: [] };
     const tot = mqCalcComputeTotalFor(saved.sections, 'sqft', saved.unit);
     if (!(cur > 0) || (Math.abs(Math.round(tot * 100) / 100 - cur) >= 0.011 && Math.abs(Math.round(tot * 10) / 10 - cur) >= 0.011)) return { typed: cur, pieces: [] };
-    return { typed: cur, unit: saved.unit, pieces: saved.sections.map((sc, i) => ({ i, w: String(sc.w).trim(), h: String(sc.h).trim(), wf: mqCalcToFeet(sc.w, saved.unit), hf: mqCalcToFeet(sc.h, saved.unit) })).filter(x => x.wf > 0 && x.hf > 0) };
+    return { typed: cur, unit: saved.unit, pieces: saved.sections.map((sc, i) => ({ i, w: String(sc.w).trim(), h: String(sc.h).trim(), wf: mqCalcToFeet(sc.w, saved.unit), hf: mqCalcToFeet(sc.h, saved.unit), q: mqCalcQty(sc) })).filter(x => x.wf > 0 && x.hf > 0) };
   };
+  // Dec 18 (Jordan): "if I have 5 items that are 30 x 14, add it once".
+  // Each section can say how many of that size there are (blank = 1).
+  function mqCalcQty(s) {
+    const n = parseInt(String(s && s.q != null ? s.q : '').replace(/[^\d]/g, ''), 10);
+    return n > 0 ? Math.min(n, 999) : 1;
+  }
   function mqCalcComputeTotalFor(sections, mode, unit) {
     if (mode === 'linear' || mode === 'inches') {
-      const totalUnits = sections.reduce((sum, s) => sum + mqCalcParse(s.val), 0);
+      const totalUnits = sections.reduce((sum, s) => sum + mqCalcParse(s.val) * (mode === 'inches' ? 1 : mqCalcQty(s)), 0);
       return mode === 'inches' ? mqCalcToInches(totalUnits, unit) : mqCalcToFeet(totalUnits, unit);
     }
-    return sections.reduce((sum, s) => sum + mqCalcToFeet(s.w, unit) * mqCalcToFeet(s.h, unit), 0);
+    return sections.reduce((sum, s) => sum + mqCalcToFeet(s.w, unit) * mqCalcToFeet(s.h, unit) * mqCalcQty(s), 0);
   }
 
   function mqEnsureCalcModal() {
@@ -2568,6 +2574,24 @@
     _mqCalcSections[idx][field] = val;
     mqRenderCalcTotal();
   };
+  window.mqCalcStepQty = function(idx, d) {
+    const s = _mqCalcSections[idx]; if (!s) return;
+    s.q = String(Math.max(1, Math.min(999, mqCalcQty(s) + d)));
+    const inp = document.getElementById('mq-calc-q-' + idx); if (inp) inp.value = s.q;
+    mqRenderCalcTotal();
+  };
+  function mqCalcQtyRowHTML(idx) {
+    if (_mqCalcMode !== 'linear' && _mqCalcMode !== 'sqft') return '';
+    const s = _mqCalcSections[idx] || {};
+    const b = 'width:30px;height:30px;border-radius:6px;border:1px solid #d1d5db;background:#fff;color:#111;font-size:16px;font-weight:700;line-height:1;cursor:pointer;font-family:inherit;padding:0;flex-shrink:0';
+    return `<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:-2px 0 12px 72px;font-size:12.5px;color:#4b5563">
+        <span>How many?</span>
+        <button type="button" onclick="mqCalcStepQty(${idx},-1)" aria-label="One less" style="${b}">−</button>
+        <input id="mq-calc-q-${idx}" type="text" inputmode="numeric" autocomplete="off" value="${mqCalcEsc(s.q == null || s.q === '' ? '1' : s.q)}" oninput="mqCalcUpdateSection(${idx},'q',this.value)" onblur="if(!(parseInt(this.value,10)>0)){this.value='1';mqCalcUpdateSection(${idx},'q','1')}" aria-label="How many this size" style="width:44px;font-size:16px;padding:4px 6px;border:1px solid #d1d5db;border-radius:6px;text-align:center;font-family:inherit;box-sizing:border-box">
+        <button type="button" onclick="mqCalcStepQty(${idx},1)" aria-label="One more" style="${b}">+</button>
+        <span id="mq-calc-sub-${idx}" style="font-weight:600;color:#166534"></span>
+      </div>`;
+  }
 
   function mqCalcComputeTotal() {
     return mqCalcComputeTotalFor(_mqCalcSections, _mqCalcMode, _mqCalcUnit);
@@ -2578,6 +2602,13 @@
     if (!totalEl) return;
     const total = mqCalcComputeTotal();
     totalEl.textContent = _mqCalcMode === 'linear' ? `${total.toFixed(2)} linear ft` : _mqCalcMode === 'inches' ? `${total.toFixed(2)} in` : `${total.toFixed(2)} sq ft`;
+    // "× 5 = 14.58 sq ft" next to a section that has more than one.
+    _mqCalcSections.forEach((s, i) => {
+      const el = document.getElementById('mq-calc-sub-' + i); if (!el) return;
+      const q = mqCalcQty(s);
+      const one = mqCalcComputeTotalFor([{ val: s.val, w: s.w, h: s.h, q: 1 }], _mqCalcMode, _mqCalcUnit);
+      el.textContent = q > 1 && one > 0 ? `= ${(one * q).toFixed(2)} ${_mqCalcMode === 'linear' ? 'linear ft' : 'sq ft'}` : '';
+    });
   }
 
   // Nov 26: fractions in MidasQuote Pro's calculator too (ported from widget.js).
@@ -2609,7 +2640,7 @@
         <span style="font-size:13px;color:#4b5563;width:44px">${unitLabel}</span>
         ${_mqCalcSections.length > 1 ? `<button type="button" onclick="mqCalcRemoveSection(${idx})" style="background:none;border:none;color:#dc2626;font-size:16px;cursor:pointer;padding:0 4px">✕</button>` : '<span style="width:20px;flex-shrink:0"></span>'}
       </div>`
-    ).join('');
+    ).map((h, idx) => h + mqCalcQtyRowHTML(idx)).join('');
 
     card.innerHTML = `
       <div style="font-size:16px;font-weight:700;color:#111;margin-bottom:4px">${_mqCalcMode === 'sqft' ? '📐 Square footage calculator' : '📏 Measurement calculator'}${_mqCalcFieldLabel ? ` <span style="font-weight:600;color:#2563eb">(${_mqCalcFieldLabel})</span>` : ''}</div>
@@ -3361,7 +3392,7 @@
     });
     return out;
   }
-  const mqEdgeSig = pc => `${pc.w}|${pc.h}`;
+  const mqEdgeSig = pc => `${pc.w}|${pc.h}` + ((pc.q || 1) > 1 ? `|${pc.q}` : '');
   function mqEdgeLen(src, pc, side) { return side === 0 || side === 2 ? pc.wf : pc.hf; }
   // Drop picks whose piece changed or went away; total the rest.
   function mqEdgeTally(p, cat, it, keepStale) {
@@ -3373,8 +3404,8 @@
       const pc = src && src.pieces.find(x => String(x.i) === idx);
       if (!pc || picks[k].sig !== mqEdgeSig(pc)) { dropped = true; return; }
       const e = (picks[k].e || []).map(Boolean); if (!e.some(Boolean)) return;
-      live[k] = { sig: picks[k].sig, e: e.map(v => v ? 1 : 0) }; pieces++;
-      e.forEach((on, si) => { if (on) { total += mqEdgeLen(src, pc, si); n++; } });
+      live[k] = { sig: picks[k].sig, e: e.map(v => v ? 1 : 0) }; const pq = pc.q || 1; pieces += pq;
+      e.forEach((on, si) => { if (on) { total += mqEdgeLen(src, pc, si) * pq; n += pq; } });
     });
     return { live, total: mqEdgeR2(total), n, pieces, dropped, had: Object.keys(picks).length > 0, srcs, st };
   }
@@ -3433,7 +3464,7 @@
     t.srcs.forEach(src => src.pieces.forEach(pc => {
       const pk = t.live[`${src.target}#${pc.i}`]; if (!pk) return;
       const sides = pk.e.every(Boolean) ? 'all edges' : MQ_EDGE_SIDES.filter((_, si) => pk.e[si]).join(', ');
-      parts.push(`${src.label} ${pc.w}×${pc.h}${src.unit === 'ft' ? ' ft' : src.unit === 'mm' ? ' mm' : '"'}${src.pieces.length > 1 ? ` #${pc.i + 1}` : ''}: ${sides}`);
+      parts.push(`${src.label} ${pc.w}×${pc.h}${src.unit === 'ft' ? ' ft' : src.unit === 'mm' ? ' mm' : '"'}${(pc.q || 1) > 1 ? ` ×${pc.q}` : ''}${src.pieces.length > 1 ? ` #${pc.i + 1}` : ''}: ${sides}`);
     }));
     return parts.length ? ` — ${parts.join('; ')}` : '';
   }
@@ -3475,13 +3506,13 @@
       const k = `${src.target}#${pc.i}`; const cur = (c.picks[k] && c.picks[k].e) || [0, 0, 0, 0];
       const mx = Math.max(pc.wf, pc.hf), W = Math.max(30, Math.round(120 * pc.wf / mx)), H = Math.max(30, Math.round(120 * pc.hf / mx)), pad = 7;
       const pts = [[pad, pad, W + pad, pad], [W + pad, pad, W + pad, H + pad], [W + pad, H + pad, pad, H + pad], [pad, H + pad, pad, pad]];
-      cur.forEach((on, si) => { if (on) total += si % 2 ? pc.hf : pc.wf; });
+      cur.forEach((on, si) => { if (on) total += (si % 2 ? pc.hf : pc.wf) * (pc.q || 1); });
       const lines = pts.map((q, si) => { const u = used[k + ':' + si]; const on = !!cur[si];
         return `<line x1="${q[0]}" y1="${q[1]}" x2="${q[2]}" y2="${q[3]}" stroke="${on ? '#2563eb' : u ? '#d1d5db' : '#94a3b8'}" stroke-width="${on ? 9 : 6}" stroke-linecap="round" ${u ? 'stroke-dasharray="4 5"' : ''} style="cursor:${u ? 'not-allowed' : 'pointer'}" ${u ? '' : `onclick="mqEdgeTap('${k}',${si})"`}><title>${u ? 'Already: ' + mqCcEsc(u) : MQ_EDGE_SIDES[si] + ' — ' + mqEdgeR2(si % 2 ? pc.hf : pc.wf) + ' ft'}</title></line>`; }).join('');
       const un = src.unit === 'ft' ? ' ft' : src.unit === 'mm' ? ' mm' : '"';
       const allOn = cur.every((v, si) => v || used[k + ':' + si]);
       return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">
-        <div style="font-size:12px;font-weight:700;color:#111">${src.pieces.length > 1 ? `#${pc.i + 1} · ` : ''}${mqCcEsc(pc.w)} × ${mqCcEsc(pc.h)}${un}</div>
+        <div style="font-size:12px;font-weight:700;color:#111">${src.pieces.length > 1 ? `#${pc.i + 1} · ` : ''}${mqCcEsc(pc.w)} × ${mqCcEsc(pc.h)}${un}${(pc.q || 1) > 1 ? ` <span style="color:#166534">(×${pc.q})</span>` : ''}</div>
         <svg width="${W + pad * 2}" height="${H + pad * 2}" style="overflow:visible"><rect x="${pad}" y="${pad}" width="${W}" height="${H}" fill="#f1f5f9" rx="2"/>${lines}</svg>
         <button type="button" onclick="mqEdgeAll('${k}',${allOn ? 0 : 1})" style="font-size:12px;font-weight:600;border:1px solid #d1d5db;background:${allOn ? '#eff6ff' : '#fff'};border-radius:7px;padding:4px 9px;cursor:pointer;font-family:inherit">${allOn ? '✓ All edges' : 'All edges'}</button>
       </div>`;
@@ -3513,7 +3544,7 @@
     const c = _mqEdgeCur; if (!c) return;
     const hit = mqCcFind(c.itemId); const { cat, it } = hit;
     let total = 0; const live = {};
-    (c.srcs || []).forEach(src => src.pieces.forEach(pc => { const k = `${src.target}#${pc.i}`; const v = c.picks[k]; if (!v || !v.e.some(Boolean)) return; live[k] = { sig: mqEdgeSig(pc), e: v.e }; v.e.forEach((on, si) => { if (on) total += si % 2 ? pc.hf : pc.wf; }); }));
+    (c.srcs || []).forEach(src => src.pieces.forEach(pc => { const k = `${src.target}#${pc.i}`; const v = c.picks[k]; if (!v || !v.e.some(Boolean)) return; live[k] = { sig: mqEdgeSig(pc), e: v.e }; v.e.forEach((on, si) => { if (on) total += (si % 2 ? pc.hf : pc.wf) * (pc.q || 1); }); }));
     total = mqEdgeR2(total);
     mqEdgeSet(c.p, it.id, Object.keys(live).length ? { picks: live, tot: total } : null);
     const box = document.getElementById(mqEdgeTarget(c.p, cat, it));
