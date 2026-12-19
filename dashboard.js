@@ -1683,12 +1683,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // never see it again, tracked by storing that version string on the shop
   // record. Brand new shops never see past announcements — they get the
   // current app as-is, so nothing worth announcing to them retroactively.
-  const MQ_LATEST_ANNOUNCEMENT = 'v3-book';
+  const MQ_LATEST_ANNOUNCEMENT = 'v3-aistudio';
   // Nov 19 2026: updates live in the "What's new" box on the Dashboard page
   // instead of a pop-up. Add new entries at the TOP and set
   // MQ_LATEST_ANNOUNCEMENT to the new entry's id (that also reloads open tabs
   // on deploy). Entries newer than the shop's 'Announcement seen' get a New tag.
   const MQ_UPDATES = [
+    { id: 'v3-aistudio', date: 'Dec 19, 2026', title: '✨ AI Studio: show customers new looks', body: 'Marketing → Design Studio → <strong>✨ AI Studio</strong>. <strong>Try new looks:</strong> take a photo of the customer’s kitchen, house or floor, tap your own door styles, countertops, sidings, flooring… and see it before you build it. <strong>Make it look real:</strong> turn a Mozaik / Cabinet Vision / 2020 rendering into a real-looking photo. <strong>Make an ad:</strong> your photo becomes a polished ad with your real logo and headline. In MidasQuote Pro, tap <strong>✨ New looks</strong> to do it with the customer and add it to the proposal. Each picture uses 1 picture credit.' },
+    { id: 'v3-tracking', date: 'Dec 19, 2026', title: 'Tracked links & QR codes', body: 'Marketing → <strong>🔗 Tracked links &amp; QR codes</strong>: make a link or QR code for each ad (billboard, truck, Facebook ad 1…) and see exactly which one brings in leads. In Design Studio, click a QR code → <strong>QR code goes to</strong> to use one.' },
     { id: 'v3-book', date: 'Dec 18, 2026', title: 'Customers can book a time from their estimate', body: 'Turn on <strong>🌐 Online booking</strong> in MidasQuote Pro → Schedule and set your open times (for example Tue &amp; Thu, 1–3 pm), how many a day, the notice you need and how far ahead. Your widget’s <strong>Book a consultation</strong> button becomes <strong>Book a measure</strong>: customers pick a time, it lands in your Schedule, they get a confirmation email and you get a notification. Times you already have booked are never offered. Off until you turn it on.' },
     { id: 'v3-results', date: 'Dec 18, 2026', title: 'See where your leads come from + your results', body: 'Every new lead now says where the customer came from: Google search, Facebook, your QR codes, your Google listing, your direct link and more. You’ll see 📍 on each lead. The new <strong>📈 Your results</strong> card on the Overview shows quotes, bookings, close rate, dollars still open and where customers came from, for this month, last month or all time.' },
     { id: 'v3-extras', date: 'Dec 18, 2026', title: 'Quote order, “How many?”, remove background', body: '<strong>Reorder your quotes:</strong> Business info → Quote types → Order on your widget (the top one is where customers start). <strong>How many?</strong> In the size calculator, enter 30 × 14 once and set How many? to 5. <strong>✨ Remove background</strong> in Design Studio clears a logo’s plain background. And most sections now have a <strong>ⓘ What’s in here</strong> button.' },
@@ -4679,7 +4681,8 @@ ${W} .mqs2-fhead{position:static}
 }
 
 /* Design Studio creative hub: original tools remain fully functional. */
-#mq-page-marketing .mq-creative-hub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 20px}
+#mq-page-marketing .mq-creative-hub{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 20px}
+@media(max-width:1180px){#mq-page-marketing .mq-creative-hub{grid-template-columns:1fr 1fr}}
 #mq-page-marketing .mq-creative-choice{display:flex;align-items:center;gap:12px;text-align:left;border:1px solid #e4d9e2;background:#fff;border-radius:14px;padding:17px 14px;cursor:pointer;color:#2c2432;min-width:0;box-shadow:0 5px 16px #3021350a}
 #mq-page-marketing .mq-creative-choice:hover,#mq-page-marketing .mq-creative-choice:focus-visible{border-color:#aa7a95;background:#faf6f9;outline:2px solid transparent;box-shadow:0 0 0 2px #ddc5d3}
 #mq-page-marketing .mq-creative-choice>span:nth-child(2){flex:1;min-width:0}
@@ -5106,6 +5109,9 @@ ${W} .mqs2-fhead{position:static}
                 </button>
                 <button type="button" class="mq-creative-choice" id="mq-creative-open-qr">
                   <span class="mq-creative-emoji" aria-hidden="true">▦</span><span><strong>QR Promotions</strong><small>Browse ready-made QR templates inside Design Studio</small></span><span aria-hidden="true">→</span>
+                </button>
+                <button type="button" class="mq-creative-choice" id="mq-creative-open-ai" onclick="mqOpenAIStudio()">
+                  <span class="mq-creative-emoji" aria-hidden="true">✨</span><span><strong>AI Studio</strong><small>Show customers new looks on their own photo, make 3D renderings look real, and make ads</small></span><span aria-hidden="true">→</span>
                 </button>
               </div>
               <div class="mq-studio-mobile-notice" role="note">📱 <strong>Design Studio works best on a tablet or desktop.</strong> You can explore templates on your phone, but precise editing (dragging, resizing and rotating) is easier on a larger screen. <button type="button" id="mq-studio-mobile-continue">Continue on phone anyway</button></div>
@@ -9629,7 +9635,7 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     const dg = Math.min(10, Math.max(0, parseInt(c.digits, 10) || 0));
     return yr(c.prefix == null ? 'INV-' : c.prefix) + String(n == null ? c.next : n).padStart(dg, '0') + yr(c.suffix || '');
   }
-  const mqInvRows = { snip: null, inv: null, links: null };
+  const mqInvRows = { snip: null, inv: null, links: null, samples: null };
   let mqSnips = [], mqInvCfg = Object.assign({}, MQ_INV_DEFAULTS), mqInvNextTouched = false, mqInvTpls = [];
   async function mqInvRowGet(name) {
     const tok = String((window._mqShopRecord?.fields || {})['Shop token'] || '').replace(/"/g, '');
@@ -23612,6 +23618,25 @@ function drawCustomLayer(ctx,layer,k,regions,highlight){const x=(layer.x||0)*k,y
       root.querySelector('.mq-studio-fields').addEventListener('focusin',markFocus);
       root.querySelector('.mq-studio-fields').addEventListener('input',markFocus);
       field('logo').addEventListener('change',e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith('image/'))return;const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{URL.revokeObjectURL(url);mqStudioLogo=img;update()};img.onerror=()=>{URL.revokeObjectURL(url);mqShowToast('Could not load logo','error')};img.src=url});
+      // Dec 19: AI Studio → "Add logo & headline in Design Studio".
+      window.mqStudioOpenWithPhoto=(url,headline,shape)=>{
+        const want=shape==='portrait'?['story','tall','portrait']:shape==='landscape'?['wide','landscape','banner']:['square','social'];
+        const t=MQ_STUDIO_TEMPLATES.find(x=>x.id==='launch')||MQ_STUDIO_TEMPLATES.find(x=>x.category==='social');
+        select(t);
+        setTimeout(()=>{
+          try{const sz=field('size');if(sz){const o=[...sz.options].find(op=>want.some(w=>(op.value+' '+op.textContent).toLowerCase().includes(w)));if(o&&sz.value!==o.value){sz.value=o.value;sz.dispatchEvent(new Event('change',{bubbles:true}));}}}catch(e){}
+          if(headline&&field('headline')){field('headline').value=headline;field('headline').dispatchEvent(new Event('input',{bubbles:true}));}
+          // Text already turned into movable layers: change the headline layer itself.
+          if(headline){const hl=mqStudioCustomLayers.find(l=>l.type==='text'&&/headline/i.test(l.name||''));if(hl)hl.text=headline;}
+          // The AI picture is the star: only a light shade over it.
+          if(field('overlay')){field('overlay').value='22';field('overlay').dispatchEvent(new Event('input',{bubbles:true}));}
+          const image=new Image();image.crossOrigin='anonymous';
+          image.onload=()=>{mqStudioPhoto=image;const filled=applyProjectPhotoToTargets(image,true);if(!filled){const pa=projectPhotoLayer();if(pa){pa.image=image;pa.dataUrl=image.src;pa.sharedProjectPhoto=true;}}update();mqShowToast('Your AI picture is in — your logo and headline are on top. Move or change anything.');};
+          image.onerror=()=>mqShowToast('Could not load the picture','error');
+          image.src=url;
+          try{workspace.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}
+        },350);
+      };
       field('photo').addEventListener('change',e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!file.type.startsWith('image/'))return;const blob=URL.createObjectURL(file);const image=new Image();image.onload=()=>{URL.revokeObjectURL(blob);mqStudioPhoto=image;const filled=applyProjectPhotoToTargets(image,true);if(!filled){const photoArea=projectPhotoLayer();if(photoArea){photoArea.image=image;photoArea.dataUrl=image.src;photoArea.sharedProjectPhoto=true;}}update();mqShowToast(filled>1?'Background image added to all empty photo areas':'Background image added');};image.onerror=()=>{URL.revokeObjectURL(blob);mqShowToast('Could not read image','error')};image.src=blob});
       const removeProjectPhoto=()=>{mqStudioPhoto=null;mqStudioCustomLayers.forEach(layer=>{if(layer.type==='image'&&(layer.projectPhoto||layer.sharedProjectPhoto)){layer.image=null;delete layer.dataUrl;}});field('photo').value='';update();mqShowToast('Background image removed');};
       field('remove-photo').addEventListener('click',removeProjectPhoto);
@@ -25829,6 +25854,409 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     // Cards still waiting when the page was closed stay clickable; typing a
     // message instead answers them (mqAiSend).
   }
+  // ── Samples for "Try new looks" (Dec 19, Jordan) ──────────────────────
+  // Every option in the shop's quoter that has a photo (doors, materials,
+  // countertops, their own quote steps, specialty items and their variants),
+  // grouped by where it lives, plus the shop's extra samples. Built straight
+  // from /shop-data, so it's always up to date.
+  window.mqLooksCatalog = function (data, extra) {
+    const shopF = (data && data.shop && data.shop.fields) || {};
+    let photos = {}; try { photos = JSON.parse(shopF['Photos'] || '{}') || {}; } catch (e) {}
+    let cats = []; try { cats = JSON.parse(shopF['Custom categories'] || '[]') || []; } catch (e) {}
+    const norm = n => String(n || '').replace(/\s*—\s*(uppers|bases|some drawers|mostly drawers|with doors|no doors)\s*$/i, '').trim().replace(/[^a-z0-9]/gi, '_').toLowerCase();
+    const pretty = s => String(s || '').replace(/_+/g, ' ').trim().replace(/\b\w/g, c => c.toUpperCase());
+    const BUILT = { door: 'Door styles', material: 'Cabinet materials', countertop: 'Countertops', hinge: 'Hinges', drawer: 'Drawers', tall_cabinet: 'Tall cabinets' };
+    const catName = {}; cats.forEach(c => { if (c && c.id) catName[c.id] = String(c.name || '').trim() || 'Options'; });
+    const names = {}; // "cat|norm" -> real name
+    (data.lineItems || []).forEach(r => { const f = r.fields || {}; if (f['Active'] === false) return; const nm = String(f['Name'] || '').trim(); if (nm) names[String(f['Category'] || '') + '|' + norm(nm)] = names['*|' + norm(nm)] = nm.replace(/\s*—\s*(uppers|bases|some drawers|mostly drawers|with doors|no doors)\s*$/i, ''); });
+    const out = [], seen = new Set();
+    const add = (group, name, url, id) => { if (!url || !/^https?:\/\//.test(url) || seen.has(url)) return; seen.add(url); out.push({ id: id || url, group, name: String(name || '').trim() || group, url, src: 'quote' }); };
+    Object.keys(photos).forEach(k => {
+      const url = photos[k];
+      let m = k.match(/^li_(door|material|countertop|hinge|drawer|tall_cabinet)_(.+)$/);
+      if (m) return add(BUILT[m[1]], names['*|' + m[2]] || pretty(m[2]), url, k);
+      m = k.match(/^li_trim_[a-z0-9]+_(.+)$/i);
+      if (m) return add('Trim & moulding', names['*|' + m[1]] || pretty(m[1]), url, k);
+    });
+    // Options in the shop's own steps (photo in the shop's photo map, or on the option itself), and their variants.
+    (data.lineItems || []).forEach(r => {
+      const f = r.fields || {}, c = String(f['Category'] || '');
+      if (f['Active'] === false || !/^cc_/.test(c)) return;
+      let cfg = {}; try { cfg = JSON.parse(f['Custom pricing'] || '{}') || {}; } catch (e) {}
+      const ph = cfg && cfg.ph && typeof cfg.ph === 'object' ? cfg.ph : {};
+      const nm = String(f['Name'] || '').trim(), key = 'li_' + c + '_' + norm(nm), g = catName[c] || 'Options';
+      add(g, nm, photos[key] || ph[''], key);
+      (Array.isArray(cfg.variants) ? cfg.variants : []).forEach(v => { if (v && v.id) add(g, nm + (v.label ? ' — ' + String(v.label).trim() : ''), photos[key + '_v' + v.id] || ph['v' + v.id], key + '_v' + v.id); });
+    });
+    // Specialty items and their variants.
+    (data.specialty || []).forEach(r => {
+      const f = r.fields || {}; if (f['Active'] === false) return;
+      const nm = String(f['Item name'] || f['Name'] || '').trim(); const g = String(f['Category'] || '').trim() || 'Extras';
+      add(g, nm, photos['spec_' + r.id], 'spec_' + r.id);
+      let vs = []; try { vs = JSON.parse(f['Variants'] || '[]') || []; } catch (e) {}
+      vs.forEach((v, i) => { const vid = (v && v.id) || ('i' + i); add(g, nm + (v && v.label ? ' — ' + v.label : ''), photos['spec_' + r.id + '_v' + vid], 'spec_' + r.id + '_v' + vid); });
+    });
+    (extra || []).forEach(x => { if (x && x.url) out.push({ id: x.id, group: String(x.group || '').trim() || 'My samples', name: String(x.name || '').trim() || 'Sample', url: x.url, src: 'mine' }); });
+    return out;
+  };
+  // ── ✨ AI Studio (Dec 19, Jordan) ──────────────────────────────────────
+  // One window, used by the dashboard (Design Studio → AI Studio) and by
+  // MidasQuote Pro. Three guided jobs:
+  //   looks — the customer's photo with the shop's samples swapped in
+  //   real  — a 3D rendering (Mozaik, Cabinet Vision, 2020…) made to look real
+  //   ad    — an ad picture from their photo (the dashboard opens it in Design
+  //           Studio with the real logo + headline)
+  // Each picture uses 1 picture credit.
+  (function () {
+    if (window.mqAIS) return;
+    const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const WHAT = { 'Door styles': 'Cabinet doors', 'Cabinet materials': 'Cabinets (colour and material)', 'Countertops': 'Countertops', 'Trim & moulding': 'Trim and moulding', 'Tall cabinets': 'Tall cabinets', 'Hinges': 'Hinges', 'Drawers': 'Drawers' };
+    const SPACES = ['Kitchen', 'Bathroom', 'House front', 'Living room', 'Basement', 'Deck / yard', 'Floor'];
+    const AD_STYLES = ['Warm & cozy', 'Modern & clean', 'Luxury', 'Bright & airy', 'Bold & dramatic'];
+    const S = { o: null, tool: 'looks', photo: null, real: null, adPhoto: null, space: '', picks: [], perSample: false, notes: '', realNotes: '', headline: '', style: 'Warm & cozy', shape: 'square', results: [], cat: null, catErr: '', status: null, q: '', addOpen: false };
+    let uid = 0;
+    function css() {
+      if (document.getElementById('mqais-css')) return;
+      const st = document.createElement('style'); st.id = 'mqais-css';
+      st.textContent = `
+        #mqais{position:fixed;inset:0;z-index:2147483640;background:rgba(17,24,39,.6);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box}
+        #mqais *{box-sizing:border-box}
+        #mqais .w{background:#fff;color:#111;border-radius:18px;width:min(980px,100%);max-height:calc(100vh - 28px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+        #mqais .hd{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #eee}
+        #mqais .hd h2{font-size:19px;font-weight:800;margin:0;flex:1;min-width:0;white-space:nowrap}
+        #mqais .cr{font-size:12.5px;color:#374151;background:#f3f4f6;border-radius:999px;padding:5px 11px;white-space:nowrap}
+        #mqais .cr a{color:#1d4ed8;font-weight:700;margin-left:6px}
+        #mqais .x{border:0;background:none;font-size:28px;line-height:1;color:#6b7280;cursor:pointer;padding:0 4px}
+        #mqais .tabs{display:flex;gap:6px;padding:10px 18px 0;flex-wrap:wrap}
+        #mqais .tab{border:1.5px solid #e5e7eb;background:#fff;border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:700;line-height:1;font-family:inherit;cursor:pointer;color:#374151}
+        #mqais .tab.on{background:#111;border-color:#111;color:#fff}
+        #mqais .bd{overflow:auto;padding:16px 18px 20px}
+        #mqais .lead{font-size:13.5px;color:#4b5563;margin:0 0 14px;line-height:1.5}
+        #mqais .step{font-size:13px;font-weight:800;color:#111;margin:16px 0 8px}
+        #mqais .drop{border:2px dashed #d1d5db;border-radius:14px;padding:18px;text-align:center;background:#fafafa;cursor:pointer}
+        #mqais .drop img{max-width:100%;max-height:260px;border-radius:10px;display:block;margin:0 auto}
+        #mqais .btn{border:1.5px solid #d1d5db;background:#fff;color:#111;border-radius:10px;padding:9px 14px;font-size:13.5px;font-weight:700;line-height:1.2;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+        #mqais .btn.p{background:#111;border-color:#111;color:#fff}
+        #mqais .btn.go{background:#111;border-color:#111;color:#fff;font-size:15.5px;padding:13px 20px;width:100%;justify-content:center;margin-top:16px}
+        #mqais .btn[disabled]{opacity:.5;cursor:default}
+        #mqais .chips{display:flex;gap:6px;flex-wrap:wrap}
+        #mqais .chip{border:1.5px solid #e5e7eb;background:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;line-height:1.2;font-family:inherit;cursor:pointer;color:#374151}
+        #mqais .chip.on{border-color:#111;background:#111;color:#fff}
+        #mqais input[type=text],#mqais textarea,#mqais select{width:100%;font-size:15px;line-height:1.3;font-family:inherit;padding:9px 11px;border:1.5px solid #d1d5db;border-radius:10px;background:#fff;color:#111}
+        #mqais .grp{margin:10px 0 4px;font-size:12px;font-weight:800;color:#6b7280;text-transform:uppercase;letter-spacing:.03em}
+        #mqais .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+        #mqais .smp{border:2px solid #e5e7eb;border-radius:10px;overflow:hidden;cursor:pointer;background:#fff;padding:0;text-align:left;font:inherit;position:relative}
+        #mqais .smp img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#f3f4f6}
+        #mqais .smp span{display:block;font-size:11.5px;font-weight:600;padding:5px 6px;line-height:1.25;color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        #mqais .smp.on{border-color:#111;box-shadow:0 0 0 2px #111}
+        #mqais .smp.on::after{content:'✓';position:absolute;top:5px;right:5px;width:22px;height:22px;border-radius:50%;background:#111;color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
+        #mqais .pick{display:flex;align-items:center;gap:10px;border:1px solid #e5e7eb;border-radius:12px;padding:8px;margin-bottom:8px}
+        #mqais .pick img{width:52px;height:52px;object-fit:cover;border-radius:8px;flex-shrink:0}
+        #mqais .res{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:8px}
+        #mqais .card{border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;background:#fff}
+        #mqais .card .im{background:#f3f4f6;min-height:200px;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:13.5px;text-align:center;padding:0}
+        #mqais .card .im img{width:100%;display:block}
+        #mqais .card .ft{padding:10px;display:flex;gap:6px;flex-wrap:wrap}
+        #mqais .card .lb{font-size:12px;color:#374151;font-weight:700;padding:8px 10px 0}
+        #mqais .note{font-size:11.5px;color:#9ca3af;padding:0 10px 10px}
+        #mqais .err{color:#b91c1c;font-size:13px;font-weight:600}
+        #mqais .spin{width:28px;height:28px;border:3px solid #d1d5db;border-top-color:#111;border-radius:50%;animation:mqaisSpin 0.9s linear infinite;margin:0 auto 10px}
+        @keyframes mqaisSpin{to{transform:rotate(360deg)}}
+        @media(max-width:640px){#mqais .cr{font-size:11.5px;padding:4px 8px}#mqais .hd{padding:12px 14px}#mqais .bd{padding:14px}#mqais{padding:0}#mqais .w{border-radius:0;max-height:100vh;height:100%}#mqais .grid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}}
+      `;
+      document.head.appendChild(st);
+    }
+    // A picture → JPEG, longest side `max`, as base64 (no "data:" prefix).
+    function shrink(src, max) {
+      return new Promise((ok, no) => {
+        const img = new Image();
+        img.onload = () => {
+          const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+          const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+          const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+          try { const d = c.toDataURL('image/jpeg', 0.9); ok({ b64: d.split(',')[1], type: 'image/jpeg', preview: d, w: c.width, h: c.height }); } catch (e) { no(e); }
+        };
+        img.onerror = () => no(new Error('Could not read that picture.'));
+        img.src = src;
+      });
+    }
+    function fileTo(file, max) { return new Promise((ok, no) => { const u = URL.createObjectURL(file); shrink(u, max).then(r => { URL.revokeObjectURL(u); ok(r); }, e => { URL.revokeObjectURL(u); no(e); }); }); }
+    async function sampleRef(s) {
+      try { const r = await fetch(s.url, { mode: 'cors' }); if (!r.ok) throw 0; const b = await r.blob(); const p = await fileTo(b, 1024); return { b64: p.b64, type: p.type }; }
+      catch (e) { return { url: s.url }; } // the picture service fetches it instead
+    }
+    function shapeFor(p) { if (!p || !p.w) return undefined; const r = p.w / p.h; return r > 1.2 ? 'landscape' : r < 0.83 ? 'portrait' : 'square'; }
+    async function loadCatalog(force) {
+      if (S.cat && !force) return;
+      S.catErr = '';
+      try {
+        const [d, extra] = await Promise.all([
+          fetch(`${S.o.proxy}/shop-data?shop=${encodeURIComponent(S.o.shop)}`, { cache: 'no-store' }).then(r => r.json()),
+          S.o.loadExtras ? S.o.loadExtras().catch(() => []) : Promise.resolve([]),
+        ]);
+        S.extra = extra || [];
+        S.cat = window.mqLooksCatalog(d, S.extra);
+      } catch (e) { S.cat = []; S.catErr = 'Couldn’t load your samples — check your connection.'; }
+      paint();
+    }
+    async function loadStatus() {
+      try { const j = await S.o.aiPost('/status', {}); if (j && !j.error) S.status = j; } catch (e) {}
+      paintCredits();
+    }
+    function paintCredits() {
+      const el = document.getElementById('mqais-cr'); if (!el) return;
+      const s = S.status;
+      if (!s) { el.innerHTML = ''; return; }
+      const buy = s.imageBigUrl || s.imagePackUrl;
+      el.innerHTML = `🎨 ${s.images} picture${s.images === 1 ? '' : 's'} left${buy ? `<a href="${E(buy)}" target="_blank" rel="noopener">Buy more</a>` : ''}`;
+    }
+    function tabs() {
+      const T = { looks: '🪄 Try new looks', real: '🏠 Make it look real', ad: '📣 Make an ad' };
+      return `<div class="tabs">${S.o.tools.map(t => `<button type="button" class="tab ${S.tool === t ? 'on' : ''}" data-a="tool" data-v="${t}">${T[t]}</button>`).join('')}</div>`;
+    }
+    function drop(key, label, hint) {
+      const p = S[key];
+      return `<div class="drop" data-a="pick-file" data-v="${key}">${p ? `<img src="${p.preview}" alt="">` : `<div style="font-size:30px">📷</div><div style="font-weight:800;margin-top:4px">${label}</div><div style="font-size:12.5px;color:#6b7280;margin-top:3px">${hint}</div>`}</div>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+          <button type="button" class="btn" data-a="pick-file" data-v="${key}">${p ? '🔁 Use a different picture' : '📁 Upload a picture'}</button>
+          <button type="button" class="btn" data-a="camera" data-v="${key}">📷 Take a photo</button>
+        </div>`;
+    }
+    function looksHtml() {
+      const cat = S.cat;
+      const q = S.q.trim().toLowerCase();
+      const list = (cat || []).filter(s => !q || (s.name + ' ' + s.group).toLowerCase().includes(q));
+      const groups = [...new Set(list.map(s => s.group))];
+      const picked = id => S.picks.some(p => p.s.id === id);
+      const n = S.perSample ? Math.max(1, S.picks.length) : 1;
+      return `<p class="lead">Take or upload a photo of the customer’s space, pick the samples you want to show, and see it before you build it. Works for any trade: doors, countertops, siding, flooring, paint, fencing…</p>
+        <div class="step">1. The customer’s photo</div>${drop('photo', 'Add the customer’s photo', 'Their kitchen, bathroom, house front, floor…')}
+        <div class="step">2. What is it?</div>
+        <div class="chips">${SPACES.map(x => `<button type="button" class="chip ${S.space === x ? 'on' : ''}" data-a="space" data-v="${E(x)}">${E(x)}</button>`).join('')}</div>
+        <input type="text" id="mqais-space" placeholder="Or type it (e.g. Ensuite, Garage)" value="${SPACES.includes(S.space) ? '' : E(S.space)}" style="margin-top:8px">
+        <div class="step">3. Pick your samples <span style="font-weight:500;color:#6b7280">(up to 4)</span></div>
+        ${S.picks.length ? `<div>${S.picks.map((p, i) => `<div class="pick"><img src="${E(p.s.url)}" alt=""><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700">${E(p.s.name)}</div><label style="font-size:11.5px;color:#6b7280;display:block;margin-top:3px">What it changes</label><input type="text" data-a="what" data-v="${i}" value="${E(p.what)}" style="padding:6px 9px;font-size:14px"></div><button type="button" class="x" data-a="unpick" data-v="${i}" aria-label="Remove">×</button></div>`).join('')}</div>` : ''}
+        <input type="text" id="mqais-q" placeholder="🔎 Search your samples" value="${E(S.q)}" style="margin-bottom:4px">
+        ${cat === null ? '<div style="padding:16px;color:#6b7280;font-size:13px">Loading your samples…</div>' : S.catErr ? `<div class="err">${E(S.catErr)}</div>` : !list.length ? `<div style="padding:10px 0;color:#6b7280;font-size:13px">${q ? 'Nothing matches that.' : 'No samples yet. Add photos to your options on My Products, or add a sample below.'}</div>` : groups.map(g => `<div class="grp">${E(g)}</div><div class="grid">${list.filter(s => s.group === g).map(s => `<div style="position:relative"><button type="button" class="smp ${picked(s.id) ? 'on' : ''}" data-a="smp" data-v="${E(s.id)}" title="${E(s.name)}" style="width:100%"><img src="${E(s.url)}" alt="" loading="lazy"><span>${E(s.name)}</span></button>${s.src === 'mine' && S.o.saveExtras ? `<button type="button" data-a="del-smp" data-v="${E(s.id)}" aria-label="Remove this sample" title="Remove this sample" style="position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#b91c1c;font-size:14px;font-weight:800;cursor:pointer;line-height:1">×</button>` : ''}</div>`).join('')}</div>`).join('')}
+        <div style="margin-top:12px">${S.addOpen ? `<div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px">
+            <div style="font-size:13px;font-weight:800;margin-bottom:8px">Add a sample${S.o.saveExtras ? '' : ' <span style="font-weight:500;color:#6b7280">(for this picture only — add lasting ones in the dashboard)</span>'}</div>
+            <input type="text" id="mqais-an" placeholder="Name (e.g. Brittanicca quartz)" style="margin-bottom:8px">
+            <input type="text" id="mqais-ag" list="mqais-groups" placeholder="Group (e.g. Countertops, Siding, Flooring)" style="margin-bottom:8px"><datalist id="mqais-groups">${[...new Set((cat || []).map(s => s.group))].map(g => `<option value="${E(g)}">`).join('')}</datalist>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn p" data-a="add-file">📁 Pick its photo and add</button><button type="button" class="btn" data-a="add-close">Cancel</button></div>
+            <div class="err" id="mqais-aerr" style="margin-top:6px"></div></div>` : `<button type="button" class="btn" data-a="add-open">＋ Add a sample that isn’t in your quoter</button>`}</div>
+        <div class="step">4. Anything else? <span style="font-weight:500;color:#6b7280">(optional)</span></div>
+        <textarea id="mqais-notes" rows="2" placeholder="e.g. Keep the island as it is. Black hardware.">${E(S.notes)}</textarea>
+        ${S.picks.length > 1 ? `<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13.5px;cursor:pointer"><input type="checkbox" data-a="per" ${S.perSample ? 'checked' : ''} style="margin-top:3px;width:17px;height:17px"> <span><strong>Make one picture per sample</strong> to compare them side by side (like 3 sidings = 3 pictures). Otherwise all your picks go into one picture.</span></label>` : ''}
+        <button type="button" class="btn go" data-a="make" ${S.photo && (S.picks.length || S.notes.trim()) ? '' : 'disabled'}>✨ Make ${n === 1 ? 'it' : n + ' pictures'} · uses ${n} picture${n === 1 ? '' : 's'}</button>`;
+    }
+    function realHtml() {
+      return `<p class="lead">Upload a 3D rendering from Mozaik, Cabinet Vision, 2020, SketchUp or any design program, and get back a real-looking photo of the same design. The layout and colours stay the same.</p>
+        <div class="step">1. Your rendering</div>${drop('real', 'Add your rendering', 'A screenshot or export works')}
+        <div class="step">2. Anything else? <span style="font-weight:500;color:#6b7280">(optional)</span></div>
+        <textarea id="mqais-rnotes" rows="2" placeholder="e.g. Evening light, warm under-cabinet lights on">${E(S.realNotes)}</textarea>
+        <button type="button" class="btn go" data-a="make" ${S.real ? '' : 'disabled'}>✨ Make it look real · uses 1 picture</button>`;
+    }
+    function adHtml() {
+      return `<p class="lead">Turn one of your photos into a polished ad. ${S.o.onAd ? 'Then it opens in Design Studio with <strong>your real logo and headline</strong> on top, so the words come out perfect and you can still change them.' : ''}</p>
+        <div class="step">1. Your photo</div>${drop('adPhoto', 'Add a photo of your work', 'Your best project photo')}
+        <div class="step">2. Your headline</div>
+        <input type="text" id="mqais-hl" maxlength="80" placeholder="e.g. Your kitchen should reflect your style" value="${E(S.headline)}">
+        <div class="step">3. Style</div>
+        <div class="chips">${AD_STYLES.map(x => `<button type="button" class="chip ${S.style === x ? 'on' : ''}" data-a="style" data-v="${E(x)}">${E(x)}</button>`).join('')}</div>
+        <div class="step">4. Size</div>
+        <div class="chips">${[['square', 'Square post'], ['portrait', 'Story / tall'], ['landscape', 'Wide']].map(([v, t]) => `<button type="button" class="chip ${S.shape === v ? 'on' : ''}" data-a="shape" data-v="${v}">${t}</button>`).join('')}</div>
+        <button type="button" class="btn go" data-a="make" ${S.adPhoto ? '' : 'disabled'}>✨ Make my ad · uses 1 picture</button>`;
+    }
+    function resultsHtml() {
+      const mine = S.results.filter(r => r.tool === S.tool);
+      if (!mine.length) return '';
+      return `<div class="step" style="margin-top:22px">Your pictures</div><div class="res">${mine.map(r => `<div class="card">
+        ${r.label ? `<div class="lb">${E(r.label)}</div>` : ''}
+        <div class="im" style="${r.status === 'done' ? '' : 'padding:30px 14px'}">${r.status === 'busy' ? `<div><div class="spin"></div>Making it… about a minute</div>` : r.status === 'error' ? `<div class="err">${E(r.error)}</div>` : `<img src="${r.dataUrl}" alt="">`}</div>
+        ${r.status === 'done' ? `<div class="ft">
+          <a class="btn" href="${r.dataUrl}" download="${E((r.label || 'ai-picture').replace(/[^\w -]+/g, '').slice(0, 40) || 'ai-picture')}.png">⬇️ Download</a>
+          ${r.url ? `<button type="button" class="btn" data-a="copy" data-v="${r.id}">🔗 Copy link</button>` : r.upErr ? '' : `<span style="font-size:12px;color:#9ca3af;align-self:center">Saving…</span>`}
+          ${r.tool === 'ad' && S.o.onAd ? `<button type="button" class="btn p" data-a="to-studio" data-v="${r.id}">🎨 Add logo &amp; headline in Design Studio</button>` : ''}
+          ${S.o.addToProposal && r.url ? `<button type="button" class="btn p" data-a="to-prop" data-v="${r.id}">📄 Add to proposal</button>` : ''}
+        </div><div class="note">AI preview — the real job may look a little different.</div>` : r.status === 'error' ? `<div class="ft"><button type="button" class="btn" data-a="retry" data-v="${r.id}">Try again</button></div>` : ''}
+      </div>`).join('')}</div>`;
+    }
+    function paint() {
+      const w = document.getElementById('mqais'); if (!w) return;
+      const bd = w.querySelector('.bd'), top = bd ? bd.scrollTop : 0;
+      w.querySelector('.tabs-wrap').innerHTML = S.o.tools.length > 1 ? tabs() : '';
+      bd.innerHTML = (S.tool === 'looks' ? looksHtml() : S.tool === 'real' ? realHtml() : adHtml()) + resultsHtml();
+      bd.scrollTop = top;
+      paintCredits();
+    }
+    function readInputs() {
+      const v = id => { const el = document.getElementById(id); return el ? el.value : null; };
+      if (v('mqais-space') !== null && v('mqais-space').trim()) S.space = v('mqais-space').trim();
+      if (v('mqais-notes') !== null) S.notes = v('mqais-notes');
+      if (v('mqais-rnotes') !== null) S.realNotes = v('mqais-rnotes');
+      if (v('mqais-hl') !== null) S.headline = v('mqais-hl');
+    }
+    function pickFile(key, camera) {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+      if (camera) inp.setAttribute('capture', 'environment');
+      inp.onchange = async () => {
+        const f = inp.files && inp.files[0]; if (!f) return;
+        try { S[key] = await fileTo(f, 1536); } catch (e) { alert(e.message || 'Could not read that picture.'); }
+        readInputs(); paint();
+      };
+      inp.click();
+    }
+    async function run(job) {
+      job.status = 'busy'; paint();
+      let j = null;
+      try { j = await S.o.aiPost('/image', job.body); } catch (e) { j = { error: 'No connection — check your internet and try again.' }; }
+      if (j && j.status) { S.status = j.status; }
+      if (j && j.b64) {
+        job.status = 'done'; job.dataUrl = 'data:image/png;base64,' + j.b64; paint();
+        try {
+          const bin = atob(j.b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+          job.url = await S.o.upload(new File([u8], 'ai-studio-' + Date.now() + '.png', { type: 'image/png' }));
+        } catch (e) { job.upErr = true; }
+      } else {
+        job.status = 'error';
+        job.error = j && j.error === 'no_credits' ? 'You’re out of pictures. Buy more with the link at the top, then try again.' : ((j && j.error) || 'Something went wrong — try again.');
+      }
+      paint();
+    }
+    async function make() {
+      readInputs();
+      const jobs = [];
+      if (S.tool === 'looks') {
+        const space = S.space || 'space';
+        const groups = S.perSample ? S.picks.map(p => [p]) : [S.picks];
+        for (const g of groups) {
+          const refs = await Promise.all(g.map(async p => Object.assign(await sampleRef(p.s), { label: `${p.what || p.s.group} (${p.s.group}: ${p.s.name})` })));
+          jobs.push({ id: 'r' + (++uid), tool: 'looks', label: g.length ? g.map(p => p.s.name).join(' + ') : 'Your changes', body: { task: 'looks', space, source_b64: S.photo.b64, source_type: S.photo.type, refs, prompt: S.notes.trim(), shape: shapeFor(S.photo) } });
+        }
+      } else if (S.tool === 'real') {
+        jobs.push({ id: 'r' + (++uid), tool: 'real', label: 'Made to look real', body: { task: 'real', source_b64: S.real.b64, source_type: S.real.type, prompt: S.realNotes.trim(), shape: shapeFor(S.real) } });
+      } else {
+        jobs.push({ id: 'r' + (++uid), tool: 'ad', label: S.headline.trim() || 'Your ad', headline: S.headline.trim(), body: { task: 'ad', source_b64: S.adPhoto.b64, source_type: S.adPhoto.type, style: S.style, shape: S.shape, trade: S.o.trade || '', prompt: '' } });
+      }
+      S.results = jobs.concat(S.results);
+      paint();
+      const bd = document.querySelector('#mqais .bd'); const res = bd && bd.querySelector('.res'); if (res) bd.scrollTop = Math.max(0, res.offsetTop - 60);
+      // Two at a time: quick, without flooding the picture service.
+      const q = jobs.slice();
+      await Promise.all([0, 1].map(async () => { while (q.length) await run(q.shift()); }));
+    }
+    async function addSample() {
+      const name = (document.getElementById('mqais-an').value || '').trim().slice(0, 60);
+      const group = (document.getElementById('mqais-ag').value || '').trim().slice(0, 40) || 'My samples';
+      const err = t => { const x = document.getElementById('mqais-aerr'); if (x) x.textContent = t; };
+      if (!name) { err('Give it a name first.'); return; }
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+      inp.onchange = async () => {
+        const f = inp.files && inp.files[0]; if (!f) return;
+        err('Adding…');
+        try {
+          const p = await fileTo(f, 1200);
+          const bin = atob(p.b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+          const url = await S.o.upload(new File([u8], 'sample-' + Date.now() + '.jpg', { type: 'image/jpeg' }));
+          const x = { id: 'smp' + Date.now().toString(36), name, group, url };
+          S.extra = (S.extra || []).concat([x]);
+          if (S.o.saveExtras) await S.o.saveExtras(S.extra);
+          const item = { id: x.id, group, name, url, src: 'mine' };
+          S.cat = (S.cat || []).concat([item]);
+          if (S.picks.length < 4) S.picks.push({ s: item, what: WHAT[group] || group });
+          S.addOpen = false; readInputs(); paint();
+        } catch (e) { err('Couldn’t add it — try again.'); }
+      };
+      inp.click();
+    }
+    function onClick(e) {
+      const t = e.target.closest('[data-a]');
+      if (!t) { if (e.target.id === 'mqais') window.mqAIS.close(); return; }
+      const a = t.dataset.a, v = t.dataset.v;
+      if (a === 'x') return window.mqAIS.close();
+      readInputs();
+      if (a === 'tool') { S.tool = v; if (v === 'looks') loadCatalog(); paint(); }
+      else if (a === 'pick-file') pickFile(v, false);
+      else if (a === 'camera') pickFile(v, true);
+      else if (a === 'space') { S.space = v; paint(); }
+      else if (a === 'style') { S.style = v; paint(); }
+      else if (a === 'shape') { S.shape = v; paint(); }
+      else if (a === 'smp') {
+        const i = S.picks.findIndex(p => p.s.id === v);
+        if (i >= 0) S.picks.splice(i, 1);
+        else { if (S.picks.length >= 4) { alert('Pick up to 4 samples at a time.'); return; } const s = (S.cat || []).find(x => x.id === v); if (s) S.picks.push({ s, what: WHAT[s.group] || s.group }); }
+        paint();
+      }
+      else if (a === 'unpick') { S.picks.splice(+v, 1); paint(); }
+      else if (a === 'del-smp') {
+        const x = (S.extra || []).find(y => y.id === v); if (!x || !confirm(`Remove “${x.name}” from your samples?`)) return;
+        S.extra = S.extra.filter(y => y.id !== v); S.cat = (S.cat || []).filter(y => y.id !== v); S.picks = S.picks.filter(p => p.s.id !== v);
+        if (S.o.saveExtras) S.o.saveExtras(S.extra).catch(() => {});
+        paint();
+      }
+      else if (a === 'per') { S.perSample = t.checked; paint(); }
+      else if (a === 'add-open') { S.addOpen = true; paint(); }
+      else if (a === 'add-close') { S.addOpen = false; paint(); }
+      else if (a === 'add-file') addSample();
+      else if (a === 'make') { if (!t.disabled) make(); }
+      else if (a === 'retry') { const r = S.results.find(x => x.id === v); if (r) run(r); }
+      else if (a === 'copy') { const r = S.results.find(x => x.id === v); if (r && r.url) { try { navigator.clipboard.writeText(r.url); t.textContent = '✓ Copied'; setTimeout(() => { t.textContent = '🔗 Copy link'; }, 1500); } catch (x) { prompt('Copy this link:', r.url); } } }
+      else if (a === 'to-studio') { const r = S.results.find(x => x.id === v); if (r && S.o.onAd) { window.mqAIS.close(); S.o.onAd(r.url || r.dataUrl, r.headline || '', S.shape); } }
+      else if (a === 'to-prop') { const r = S.results.find(x => x.id === v); if (r && r.url && S.o.addToProposal) { const ok = S.o.addToProposal(r.url, r.label); t.textContent = ok ? '✓ Added to proposal' : 'Open a proposal first'; } }
+    }
+    function onInput(e) {
+      const t = e.target;
+      if (t.id === 'mqais-q') { S.q = t.value; const pos = t.selectionStart; paint(); const n = document.getElementById('mqais-q'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } }
+      else if (t.dataset && t.dataset.a === 'what') { const p = S.picks[+t.dataset.v]; if (p) p.what = t.value; }
+      else if (t.id === 'mqais-notes' || t.id === 'mqais-space') {
+        readInputs();
+        const b = document.querySelector('#mqais [data-a="make"]'); if (b && S.tool === 'looks') b.disabled = !(S.photo && (S.picks.length || S.notes.trim()));
+        if (t.id === 'mqais-space') document.querySelectorAll('#mqais [data-a="space"]').forEach(c => c.classList.toggle('on', c.dataset.v === t.value.trim()));
+      }
+    }
+    function onKey(e) { if (e.key === 'Escape' && document.getElementById('mqais') && document.getElementById('mqais').style.display !== 'none') window.mqAIS.close(); }
+    window.mqAIS = {
+      // o: { tools, tool, aiPost(path, body), shop, proxy, upload(file), loadExtras(), saveExtras(list), onAd(url, headline, shape), addToProposal(url, label), trade }
+      open(o) {
+        S.o = Object.assign({ tools: ['looks', 'real', 'ad'] }, o || {});
+        if (o && o.tool) S.tool = o.tool; if (!S.o.tools.includes(S.tool)) S.tool = S.o.tools[0];
+        css();
+        let w = document.getElementById('mqais');
+        if (!w) {
+          w = document.createElement('div'); w.id = 'mqais';
+          w.innerHTML = `<div class="w" role="dialog" aria-modal="true" aria-label="AI Studio"><div class="hd"><h2>✨ AI Studio</h2><span class="cr" id="mqais-cr"></span><button type="button" class="x" data-a="x" aria-label="Close">×</button></div><div class="tabs-wrap"></div><div class="bd"></div></div>`;
+          try { const host = document.getElementById('midasquote-dashboard') || document.getElementById('midasquote-widget') || document.body; const ff = getComputedStyle(host).fontFamily; w.style.fontFamily = /serif/.test(ff) && !/sans/.test(ff) ? 'Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif' : ff; } catch (e) {}
+          w.addEventListener('click', onClick);
+          w.addEventListener('input', onInput);
+          w.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.a === 'per') onClick(e); });
+          document.body.appendChild(w);
+          document.addEventListener('keydown', onKey, true);
+        }
+        w.style.display = 'flex';
+        paint();
+        loadStatus();
+        if (S.tool === 'looks') loadCatalog();
+      },
+      close() { readInputs(); const w = document.getElementById('mqais'); if (w) w.style.display = 'none'; },
+      _state: S,
+    };
+  })();
+
+  const MQ_SAMPLES_NAME = 'MQSTUDIO:__samples';
+  window.mqOpenAIStudio = function (tool) {
+    const f = (window._mqShopRecord || {}).fields || {};
+    let trade = ''; try { trade = (JSON.parse(f['Hidden widget tabs'] || '{}').business || {}).industry || ''; } catch (e) {}
+    window.mqAIS.open({
+      tool, tools: ['looks', 'real', 'ad'],
+      aiPost: (p, b) => mqAiPost(p, b),
+      shop: f['Shop token'] || '', proxy: CONFIG.PROXY_WORKER,
+      upload: file => mqUploadImage(file, f['Shop token'], 'ai-images'),
+      loadExtras: async () => { const r = await mqInvRowGet(MQ_SAMPLES_NAME); mqInvRows.samples = r.id ? { id: r.id, body: r.body } : null; return Array.isArray(r.body.samples) ? r.body.samples : []; },
+      saveExtras: list => mqInvRowPut(MQ_SAMPLES_NAME, 'samples', { samples: list }),
+      onAd: (url, headline, shape) => { if (window.mqStudioOpenWithPhoto) window.mqStudioOpenWithPhoto(url, headline, shape); },
+      trade: trade || f['Business type'] || 'home renovation',
+    });
+  };
   async function mqAiPost(path, body) {
     const jwt = await mqMemberJwt();
     const adminShop = new URLSearchParams(location.search).get('shop');
@@ -26184,7 +26612,14 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     setTimeout(() => { el.classList.remove('mq-showme'); tag.style.opacity = '0'; }, 4800);
     setTimeout(() => { clearInterval(iv); tag.remove(); }, 5300);
   };
-  window.mqAiGo = function(page) { if (!page) return; if (window.innerWidth < 900) mqAiToggle(false); try { window.mqGoTo(page); } catch (e) {} };
+  window.mqAiGo = function(page) {
+    if (!page) return;
+    if (window.innerWidth < 900) mqAiToggle(false);
+    // Dec 19: AI Studio jobs open the tool itself.
+    const m = /^aistudio_(looks|real|ad)$/.exec(page);
+    if (m) { try { window.mqGoTo('marketing'); } catch (e) {} if (window.mqOpenAIStudio) window.mqOpenAIStudio(m[1]); return; }
+    try { window.mqGoTo(page); } catch (e) {}
+  };
 
   // ── Conversation loop ──
   // ── Pictures sent to the assistant (Dec 2026) ──
