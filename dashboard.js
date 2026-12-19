@@ -9717,10 +9717,10 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
     if (!name) return { error: 'Give it a name first, like “Billboard Hwy 2”.', field: 'name' };
     if ((mqTl || []).some(l => l.name.toLowerCase() === name.toLowerCase())) return { error: 'You already have a link with that name. Pick a different name.', field: 'name' };
     let base = mqTlDirect();
-    if (dest === 'site') {
+    if (dest === 'site' || dest === 'other') {
       let u = String(siteUrl || '').trim();
       if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u;
-      try { const p = new URL(u); if (!/\./.test(p.hostname)) throw 0; base = p.toString(); } catch (e) { return { error: 'Add the address of your quote page, like https://yoursite.com/get-a-quote', field: 'url' }; }
+      try { const p = new URL(u); if (!/\./.test(p.hostname)) throw 0; base = p.toString(); } catch (e) { return { error: dest === 'other' ? 'Add the web address, like https://example.com/page' : 'Add the address of your quote page, like https://yoursite.com/get-a-quote', field: 'url' }; }
     }
     const link = { id: 'tl' + Date.now().toString(36), name, dest, url: mqTlBuild(base, name), created: new Date().toISOString() };
     mqTl = (mqTl || []).concat([link]);
@@ -9740,18 +9740,19 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;align-items:end">
         <div><label class="mq-label" for="mq-tl-name">Name it (where you’ll use it)</label><input id="mq-tl-name" class="mq-input" style="width:100%;box-sizing:border-box;font-size:15px;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-family:inherit" maxlength="40" placeholder="e.g. Billboard Hwy 2, Truck decal, FB ad – spring" onkeydown="if(event.key==='Enter')mqTlAdd()"></div>
         <div><label class="mq-label" for="mq-tl-dest">Where it goes</label>
-          <select id="mq-tl-dest" class="mq-input" style="width:100%;box-sizing:border-box;font-size:15px;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-family:inherit" onchange="document.getElementById('mq-tl-url-wrap').style.display=this.value==='site'?'':'none'">
+          <select id="mq-tl-dest" class="mq-input" style="width:100%;box-sizing:border-box;font-size:15px;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-family:inherit" onchange="mqTlDestChange(this.value)">
             <option value="site" ${site ? 'selected' : ''}>The quote page on my website</option>
             <option value="direct" ${site ? '' : 'selected'}>My MidasQuote quote link (no website needed)</option>
+            <option value="other">Somewhere else (any web address)</option>
           </select></div>
       </div>
-      <div id="mq-tl-url-wrap" style="margin-top:10px;${site ? '' : 'display:none'}"><label class="mq-label" for="mq-tl-url">Your quote page address</label><input id="mq-tl-url" class="mq-input" style="width:100%;box-sizing:border-box;font-size:15px;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-family:inherit" type="url" value="${e(site)}" placeholder="https://yoursite.com/get-a-quote"><span class="mq-hint">The page your quote tool is on, not your homepage. If someone lands on your homepage first, we can’t tell which ad they came from.</span></div>
+      <div id="mq-tl-url-wrap" style="margin-top:10px;${site ? '' : 'display:none'}"><label class="mq-label" for="mq-tl-url" id="mq-tl-url-lab">Your quote page address</label><input id="mq-tl-url" class="mq-input" style="width:100%;box-sizing:border-box;font-size:15px;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-family:inherit" type="url" value="${e(site)}" placeholder="https://yoursite.com/get-a-quote"><span class="mq-hint" id="mq-tl-url-hint">The page your quote tool is on, not your homepage. If someone lands on your homepage first, we can’t tell which ad they came from.</span></div>
       <div id="mq-tl-err" style="color:#b91c1c;font-size:13px;font-weight:600;min-height:18px;margin-top:6px"></div>
       <button type="button" class="mq-btn mq-btn-primary" onclick="mqTlAdd()">+ Make tracked link</button>
       <div style="margin-top:16px">${mqTl.length ? mqTl.map((l, i) => `
         <div style="border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;margin-bottom:10px">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <div style="flex:1;min-width:160px"><div style="font-size:14px;font-weight:700;color:#111">${e(l.name)}</div><div style="font-size:12px;color:#6b7280;margin-top:2px">${mqTlLeadCount(l.name)} lead${mqTlLeadCount(l.name) === 1 ? '' : 's'} so far · goes to ${l.dest === 'direct' ? 'your MidasQuote quote link' : 'your website'}</div></div>
+            <div style="flex:1;min-width:160px"><div style="font-size:14px;font-weight:700;color:#111">${e(l.name)}</div><div style="font-size:12px;color:#6b7280;margin-top:2px">${mqTlLeadCount(l.name)} lead${mqTlLeadCount(l.name) === 1 ? '' : 's'} so far · goes to ${l.dest === 'direct' ? 'your MidasQuote quote link' : l.dest === 'other' ? (() => { try { return e(new URL(l.url).hostname.replace(/^www\./, '')); } catch (x) { return 'another page'; } })() : 'your website'}</div></div>
             <button type="button" class="mq-btn mq-btn-sm" onclick="mqCopyText(${e(JSON.stringify(l.url))},this)">📋 Copy link</button>
             <button type="button" class="mq-btn mq-btn-sm" onclick="mqTlQr(${i})">⬇️ QR code</button>
             <button type="button" onclick="mqTlDel(${i})" aria-label="Delete ${e(l.name)}" title="Delete" style="border:0;background:none;color:#9ca3af;font-size:18px;cursor:pointer;padding:2px 6px">✕</button>
@@ -9760,6 +9761,19 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
         </div>`).join('') : '<div style="font-size:13px;color:#9ca3af">No tracked links yet.</div>'}</div>`;
   };
   function mqTlSave() { return mqInvRowPut(MQ_TL_NAME, 'links', { links: mqTl }); }
+  window.mqTlDestChange = function (v) {
+    const w = el('mq-tl-url-wrap'), lab = el('mq-tl-url-lab'), hint = el('mq-tl-url-hint'), inp = el('mq-tl-url');
+    if (w) w.style.display = v === 'direct' ? 'none' : '';
+    if (v === 'other') {
+      if (lab) lab.textContent = 'Web address';
+      if (hint) hint.textContent = 'Any page you like. Leads are counted when the page has your quote tool on it.';
+      if (inp) { if (inp.value === window.mqTlDefaultSite()) inp.value = ''; inp.placeholder = 'https://…'; }
+    } else if (v === 'site') {
+      if (lab) lab.textContent = 'Your quote page address';
+      if (hint) hint.textContent = 'The page your quote tool is on, not your homepage. If someone lands on your homepage first, we can’t tell which ad they came from.';
+      if (inp) { if (!inp.value) inp.value = window.mqTlDefaultSite(); inp.placeholder = 'https://yoursite.com/get-a-quote'; }
+    }
+  };
   window.mqTlAdd = async function () {
     const err = t => { const x = el('mq-tl-err'); if (x) x.textContent = t; };
     const r = await window.mqTlCreate(el('mq-tl-name').value, el('mq-tl-dest').value, el('mq-tl-url') && el('mq-tl-url').value);
