@@ -28562,14 +28562,14 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     ] },
     // Business info
     { pg: 'shop', m: /What does your business do/, items: [
-      ['Tick what you quote: cabinets, countertops or other trades', '#mq-biz-chips'],
+      ['Tick the trades you quote', '#mq-biz-chips'],
       ['Add a ready-made starter quote for a trade', '#mq-biz-trades'],
       ['Untick a trade to hide its quotes', '#mq-biz-chips'],
     ] },
     { pg: 'shop', m: /Quote types/, items: [
       ['Change the order your quotes show in', '#mq-taborder'],
-      ['Show or hide Full project, Cabinets and Countertops', '#mq-builtin-tabs'],
-      ['Add your own quote, like Glass or Painting', '#mq-qt-add-closed'],
+      ['Show or hide a quote on your widget', '#mq-builtin-tabs|#mq-qt-list'],
+      ['Add a new quote type', '#mq-qt-add-closed'],
       ['Rename, switch off, make Pro only or delete a quote', '#mq-qt-list'],
     ] },
     { pg: 'shop', m: /Contact & details/, items: [
@@ -28608,18 +28608,16 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     ] },
     // Project types / Pricing / Specialty / My Products (page chips)
     { pg: 'rooms', page: true, items: [
-      ['Project types for cabinets (Kitchen, Bathroom…)', '#mq-rooms-cabinet-card'],
-      ['Project types for countertops', '#mq-rooms-ct-card'],
-      ['Project types for your own quotes', '#mq-rooms-qt-cards'],
-      ['Open a section to add, rename, switch off or delete project types, and add cover photos and how-to-measure guides', '#mq-rooms-cabinet-card'],
+      ['See the project types for each of your quotes', '#mq-rooms-cabinet-card|#mq-rooms-ct-card|#mq-rooms-qt-cards'],
+      ['Open a quote to add, rename, switch off or delete project types, and add cover photos and how-to-measure guides', '#mq-rooms-cabinet-card|#mq-rooms-ct-card|#mq-rooms-qt-cards'],
     ] },
     { pg: 'pricing', page: true, items: [
       ['Show only one quote or project type at a time', 't:Show only'],
-      ['Set your cabinet and countertop prices', '#mq-pricing-helper-v2'],
+      ['Set the prices for each of your quotes', '#mq-pricing-helper-v2'],
       ['Add steps and options to any quote', 't:New step'],
     ] },
     { pg: 'specialty', page: true, items: [
-      ['Add extras like pullouts, lighting or delivery', 't:New item'],
+      ['Add extras like add-ons, upgrades or delivery', 't:New item'],
       ['Switch between quotes with the tabs at the top', '#mq-spec-groupbar'],
       ['Set each item’s price, project types, photo and sizes or colours', '#mq-spec-table-wrap'],
     ] },
@@ -28834,6 +28832,10 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   function mqCapsVisible(el) { return !!(el && (el.offsetParent || el.getClientRects().length)); }
   function mqCapsFind(scope, target) {
     if (!scope) return null;
+    if (target.indexOf('|') > 0) {
+      const found = target.split('|').map(x => mqCapsFind(scope, x)).filter(Boolean);
+      return found.find(mqCapsVisible) || found[0] || null;
+    }
     if (target[0] === '#') { const el = document.getElementById(target.slice(1)); return el && (scope.contains(el) || scope === el) ? el : (el || null); }
     const words = target.slice(2).toLowerCase();
     let best = null;
