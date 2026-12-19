@@ -28542,6 +28542,348 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     }
   };
 
+  // ── "What's in here" (Dec 18, Jordan) ──────────────────────────────
+  // A small chip on each section title (and on pages that aren't split into
+  // sections). Tapping it lists what that section can do; each line has a
+  // "Show me" that opens the section, scrolls to the setting and makes it
+  // glow. Targets: '#id', or 't:words' = the smallest thing in the section
+  // whose text has those words. Nothing on the page moves: the list floats
+  // (a bottom sheet on phones).
+  const MQ_CAPS = [
+    // Overview
+    { pg: 'overview', m: /Recent leads/, items: [['See the newest quotes from your widget', '#mq-recent-leads']] },
+    { pg: 'overview', m: /Your widget embed code/, items: [['Copy the code that puts your quote tool on your website', '#mq-copy-embed-1']] },
+    // Leads (no sections: chip on the page title)
+    { pg: 'leads', page: true, items: [
+      ['See every quote customers finished on your widget', '#mq-leads-table'],
+      ['Show only New, Contacted, Proposal sent, Booked or Lost', '#mq-lead-filter'],
+      ['Sort by date, name or estimate (tap a column heading)', 't:Date'],
+      ['Change a lead’s status as you work it, or open it in MidasQuote Pro to make a proposal', 't:Status'],
+    ] },
+    // Business info
+    { pg: 'shop', m: /What does your business do/, items: [
+      ['Tick what you quote: cabinets, countertops or other trades', '#mq-biz-chips'],
+      ['Add a ready-made starter quote for a trade', '#mq-biz-trades'],
+      ['Untick a trade to hide its quotes', '#mq-biz-chips'],
+    ] },
+    { pg: 'shop', m: /Quote types/, items: [
+      ['Change the order your quotes show in', '#mq-taborder'],
+      ['Show or hide Full project, Cabinets and Countertops', '#mq-builtin-tabs'],
+      ['Add your own quote, like Glass or Painting', '#mq-qt-add-closed'],
+      ['Rename, switch off, make Pro only or delete a quote', '#mq-qt-list'],
+    ] },
+    { pg: 'shop', m: /Contact & details/, items: [
+      ['Business name, phone, city and website', '#mq-shop-name'],
+      ['Currency your prices show in', '#mq-shop-currency'],
+    ] },
+    { pg: 'shop', m: /Branding/, items: [
+      ['Brand colour for buttons and highlights', '#mq-shop-color'],
+      ['Highlight and box colours on the widget', '#mq-colorscheme-body'],
+      ['Upload your logo', '#mq-shop-logo'],
+    ] },
+    { pg: 'shop', m: /Widget text & quote settings/, items: [
+      ['How wide the price range is (% below and above)', '#mq-shop-range-low'],
+      ['The note under every estimate (disclaimer)', '#mq-shop-disclaimer'],
+      ['The title and hint above “Choose your project”', '#mq-shop-projecttype-title'],
+    ] },
+    { pg: 'shop', m: /Leads & consultations/, items: [
+      ['Where new lead emails go', '#mq-shop-email'],
+      ['Your “Book a consultation” button (link or email)', '#mq-shop-consult-group'],
+      ['Get an email for every estimate, even without contact info', '#mq-notify-every-toggle'],
+    ] },
+    { pg: 'shop', m: /Financing & extras/, items: [
+      ['Show monthly payments on estimates', '#mq-financing-toggle'],
+      ['Your lender’s pre-approval link', '#mq-financing-link'],
+      ['Interest rate and term', '#mq-financing-apr'],
+      ['Smallest and largest amount to show payments for', '#mq-financing-min'],
+      ['Show the “See our showroom” button', '#mq-showroom-toggle'],
+    ] },
+    { pg: 'shop', m: /Widget access/, items: [
+      ['Lock your widget with a password', '#mq-widgetpw-toggle'],
+      ['Give each password its own discount (for builders or trade)', '#mq-widgetpw-toggle'],
+    ] },
+    { pg: 'shop', m: /Widget layout/, items: [
+      ['Classic: tabs, every step on one page', '#mq-layout-classic'],
+      ['Focused: picture cards, one step at a time', '#mq-layout-focused'],
+    ] },
+    // Project types / Pricing / Specialty / My Products (page chips)
+    { pg: 'rooms', page: true, items: [
+      ['Project types for cabinets (Kitchen, Bathroom…)', '#mq-rooms-cabinet-card'],
+      ['Project types for countertops', '#mq-rooms-ct-card'],
+      ['Project types for your own quotes', '#mq-rooms-qt-cards'],
+      ['Open a section to add, rename, switch off or delete project types, and add cover photos and how-to-measure guides', '#mq-rooms-cabinet-card'],
+    ] },
+    { pg: 'pricing', page: true, items: [
+      ['Show only one quote or project type at a time', 't:Show only'],
+      ['Set your cabinet and countertop prices', '#mq-pricing-helper-v2'],
+      ['Add steps and options to any quote', 't:New step'],
+    ] },
+    { pg: 'specialty', page: true, items: [
+      ['Add extras like pullouts, lighting or delivery', 't:New item'],
+      ['Switch between quotes with the tabs at the top', '#mq-spec-groupbar'],
+      ['Set each item’s price, project types, photo and sizes or colours', '#mq-spec-table-wrap'],
+    ] },
+    { pg: 'products', page: true, items: [
+      ['Add photos to everything customers pick from', '#mq-products-content'],
+      ['Reuse your own photos from Your library', '#mq-mylib'],
+      ['Show only one quote or project type', '#mq-prod-fbar'],
+      ['Best seller badges, and hide items from the widget or showroom', '#mq-products-content'],
+    ] },
+    // Embed code
+    { pg: 'embed', m: /Code for websites/, items: [
+      ['Pick what goes on your site: header, trust bar, quote tool', '#mq-embed-chk-header'],
+      ['Change the header and trust bar wording and colours', '#mq-embed-txt-headline'],
+      ['Show your logo, name, phone and showroom button on top', '#mq-hdr-logo'],
+      ['Copy the code for your website', '#mq-combined-copy-btn'],
+      ['Steps for Wix, Squarespace, WordPress and others', 't:Installation help'],
+    ] },
+    { pg: 'embed', m: /^\s*\S*\s*Direct link/, items: [
+      ['A link to your quote tool for social media, texts and Google', 't:Direct quote link'],
+      ['Put your quote tool on your phone’s home screen', 't:shortcut to your homescreen'],
+    ] },
+    { pg: 'embed', m: /^\s*\S*\s*MidasQuote Pro\s*$/, items: [
+      ['Your private MidasQuote Pro link for you and your team', 't:Your MidasQuote Pro link'],
+      ['Put MidasQuote Pro on your phone’s home screen', 't:Pro shortcut'],
+    ] },
+    // Google listing
+    { pg: 'google', m: /Your quote link/, items: [
+      ['Copy the link to paste into your Google listing', '#mq-gbp-link'],
+      ['Steps to set up Google, add the link and get reviews', '#mq-gbp-guide'],
+    ] },
+    // Showroom
+    { pg: 'showroom', m: /Your showroom link/, items: [
+      ['Copy your showroom link', '#mq-showroomtab-copy-btn'],
+      ['Open your showroom', '#mq-showroomtab-open-btn'],
+    ] },
+    { pg: 'showroom', m: /Embed on a page/, items: [
+      ['Choose what shows: shop info, menu, banner, filter bar', '#mq-showroom-embed-shopinfo-toggle'],
+      ['Copy the code to put your showroom on your website', '#mq-showroom-embed-copy-btn'],
+    ] },
+    { pg: 'showroom', m: /See our showroom/, items: [
+      ['Open it as a pop-up over the quote tool', '#mq-showroom-target-popup'],
+      ['Or send people to a page on your own website', '#mq-showroom-target-page'],
+    ] },
+    { pg: 'showroom', m: /Build your showroom/, items: [
+      ['Add, rename and reorder showroom categories', '#mq-showroom-cats'],
+      ['The line under your showroom title', '#mq-showroom-subhead-wrap'],
+      ['Show or hide the filter bar', '#mq-srb-filterbar'],
+    ] },
+    { pg: 'showroom', m: /Live preview/, items: [['See your real showroom as customers do', '#mq-showroom-preview-frame']] },
+    // Marketing
+    { pg: 'marketing', m: /Social media posts/, items: [['Ready-to-copy posts with your quote link', '#mq-mk-social']] },
+    { pg: 'marketing', m: /Social graphic/, items: [
+      ['Change the headline on the picture', '#mq-mk-graphic-headline'],
+      ['Use your own photo behind it', '#mq-mk-bg-photo'],
+      ['Download it to post', '#mq-mk-download-btn'],
+    ] },
+    { pg: 'marketing', m: /Direct message template/, items: [['A message to send past customers', '#mq-mk-dm']] },
+    { pg: 'marketing', m: /Printable QR poster/, items: [
+      ['Change the headline, font and colour', '#mq-mk-qr-headline'],
+      ['Add a background photo', '#mq-mk-qr-bg-photo'],
+      ['Download it to print', '#mq-mk-qr-download-btn'],
+    ] },
+    { pg: 'marketing', m: /Where to post/, items: [['A list of places to share your quote link', '#mq-mk-body-whereto']] },
+    { pg: 'marketing', m: /QR code/, items: [['Download just the QR code', '#mq-mk-qrcode-download-btn']] },
+    { pg: 'marketing', m: /Pre-launch checklist/, items: [['Things to check before you tell customers', '#mq-mk-body-checklist']] },
+    // Proposals / Invoices
+    { pg: 'proposals', page: true, items: [
+      ['Make and edit proposal templates for MidasQuote Pro', '#mq-prop-list'],
+      ['Add a new template', 't:New template'],
+    ] },
+    { pg: 'proposals', m: /Saved descriptions/, items: [['Write descriptions of work once, reuse them in Pro', '#mq-snip-box-p']] },
+    { pg: 'invoices', m: /Saved descriptions/, items: [['Write descriptions of work once, reuse them in Pro', '#mq-snip-box']] },
+    { pg: 'invoices', m: /Invoice settings/, items: [
+      ['How your invoices look (live preview)', 't:How it looks'],
+      ['Invoice numbers', 't:number'],
+      ['When payment is due and how customers pay you', 't:pay'],
+    ] },
+    // Schedule
+    { pg: 'schedule', m: /Reminders on your phone/, items: [
+      ['Turn on booking reminders on your phone', 't:Turn on notifications'],
+      ['See bookings in your phone’s calendar', 't:Also see bookings'],
+    ] },
+    { pg: 'schedule', m: /Appointments/, items: [['See bookings coming up and past ones', '#mq-dsched-list']] },
+    { pg: 'schedule', m: /Booking settings/, items: [
+      ['The kinds of appointments you book', 't:Kinds of appointments'],
+      ['Your team names', 't:Your team'],
+      ['How long each one usually takes', 't:Usual length'],
+      ['When the team gets reminded', 't:Remind the team'],
+      ['The message in the customer’s confirmation email', 't:Message in the customer'],
+    ] },
+    // My account
+    { pg: 'billing', m: /Current plan/, items: [['Your plan, switch to yearly or change plan', '#mq-billing-plan']] },
+    { pg: 'billing', m: /Payment method/, items: [['Update your card', '#mq-billing-payment-card']] },
+    { pg: 'billing', m: /^\s*\S*\s*Invoices/, items: [['See and download what you’ve paid', '#mq-billing-invoices-card']] },
+    { pg: 'billing', m: /Account security/, items: [['Change your login password', '#mq-billing-security-card']] },
+    { pg: 'billing', m: /Cancel subscription/, items: [['Cancel any time', '#mq-billing-cancel-card']] },
+  ];
+  function mqCapsCss() {
+    if (document.getElementById('mq-caps-css')) return;
+    const st = document.createElement('style');
+    st.id = 'mq-caps-css';
+    st.textContent = `
+      .mq-caps-chip{display:inline-flex;align-items:center;gap:4px;flex-shrink:0;margin-left:auto;padding:3px 10px;border:1px solid #d1d5db;border-radius:999px;background:#fff;color:#4b5563;font-size:11.5px;font-weight:600;line-height:1.4;font-family:inherit;cursor:pointer;white-space:nowrap;letter-spacing:0;text-transform:none;vertical-align:middle}
+      .mq-caps-chip:hover{border-color:#c9a45c;color:#111;background:#fffdf7}
+      #midasquote-dashboard .mq-caps-chip{padding:3px 10px!important;border:1px solid #d1d5db!important;border-radius:999px!important;background:#fff!important;height:auto!important;min-height:0!important;box-shadow:none!important;width:auto!important}
+      #midasquote-dashboard .mq-caps-chip:hover{border-color:#c9a45c!important;background:#fffdf7!important}
+      @media(max-width:560px){#midasquote-dashboard .mq-caps-chip{padding:4px!important}.mq-caps-chip .mq-caps-lbl{display:none}.mq-caps-chip svg{width:16px;height:16px}}
+      .mq-caps-chip svg{width:13px;height:13px}
+      .mq-caps-chip.mq-caps-onpage{margin-left:12px;position:relative;top:-3px}
+      #midasquote-dashboard .mq-caps-chip.mq-caps-onpage{margin-left:14px!important}
+      .mq-sr-title .mq-caps-chip,.mq-caps-inl{margin-left:12px}
+      #mq-caps-pop{box-sizing:border-box;position:fixed;z-index:100050;width:min(360px,calc(100vw - 24px));background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 18px 40px -12px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.06);padding:14px 14px 10px;font-family:inherit;color:#111}
+      #mq-caps-pop .mq-caps-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:700;margin-bottom:6px}
+      #mq-caps-pop .mq-caps-x{border:0;background:none;font-size:20px;line-height:1;color:#6b7280;cursor:pointer;padding:2px 6px}
+      #mq-caps-pop .mq-caps-row{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid #f3f4f6;font-size:13px;line-height:1.45}
+      #mq-caps-pop .mq-caps-row:first-of-type{border-top:0}
+      #mq-caps-pop .mq-caps-row span{flex:1}
+      #mq-caps-pop .mq-caps-go{flex-shrink:0;border:0;background:none;color:#1d4ed8;font-size:12.5px;font-weight:600;font-family:inherit;cursor:pointer;padding:0;white-space:nowrap}
+      #mq-caps-pop .mq-caps-go:hover{text-decoration:underline}
+      #mq-caps-bd{position:fixed;inset:0;z-index:100049;background:rgba(0,0,0,.35)}
+      @media(max-width:640px){#mq-caps-pop{left:0!important;right:0;top:auto!important;bottom:0;width:100%;border-radius:16px 16px 0 0;padding:16px 18px calc(14px + env(safe-area-inset-bottom))}#mq-caps-pop .mq-caps-row{padding:11px 0;font-size:14px}}
+      @keyframes mqCapsGlow{0%,100%{box-shadow:0 0 0 0 rgba(215,164,46,0)}25%,75%{box-shadow:0 0 0 6px rgba(215,164,46,.45)}}
+      .mq-caps-glow{animation:mqCapsGlow 1.1s ease 2;border-radius:8px;outline:2px solid #d7a42e;outline-offset:3px}
+    `;
+    document.head.appendChild(st);
+  }
+  const MQ_CAPS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
+  function mqCapsTitleText(el) {
+    const c = el.cloneNode(true);
+    c.querySelectorAll('.mq-caps-chip').forEach(x => x.remove());
+    return c.textContent.replace(/[▶▼▲]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  window.mqCapsScan = mqCapsScan;
+  function mqCapsScan() {
+    const root = document.getElementById('midasquote-dashboard');
+    if (!root) return;
+    mqCapsCss();
+    root.querySelectorAll('.mq-card-title:not([data-mq-caps]), .mq-sr-title:not([data-mq-caps]), .mq-page .mq-page-title:not([data-mq-caps])').forEach(t => {
+      t.setAttribute('data-mq-caps', '');
+      const page = t.closest('.mq-page');
+      const pg = page ? page.id.replace('mq-page-', '') : '';
+      const isPage = t.classList.contains('mq-page-title');
+      if (isPage && (!page || page.querySelector('.mq-page-title') !== t)) return;
+      const txt = mqCapsTitleText(t);
+      const i = MQ_CAPS.findIndex(c => c.pg === pg && (isPage ? c.page : (!c.page && c.m && c.m.test(txt))));
+      if (i < 0) return;
+      // Only top-level section titles (not item cards inside a section).
+      if (!isPage && t.closest('.mq-product-category-card')) return;
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'mq-caps-chip' + (isPage ? ' mq-caps-onpage' : '');
+      chip.innerHTML = MQ_CAPS_ICON + '<span class="mq-caps-lbl">What’s in here</span>';
+      chip.title = 'What’s in here';
+      chip.setAttribute('aria-label', 'What can I do in ' + txt.replace(/^[^\w]+/, ''));
+      chip.onclick = e => { e.stopPropagation(); e.preventDefault(); mqCapsOpen(i, chip); };
+      // Inside a section title that's on one line with its chevron, keep the
+      // chevron at the far right: the chip goes just before it.
+      const chev = !isPage && t.querySelector(':scope > span[id$="-chevron"]');
+      if (chev && t.firstElementChild === chev) { chip.style.marginLeft = 'auto'; t.appendChild(chip); }
+      else if (t.classList.contains('mq-sr-title') || t.parentElement.getAttribute('onclick')) { chip.classList.add('mq-caps-inl'); chip.style.marginLeft = '12px'; t.appendChild(chip); if (getComputedStyle(t).display.indexOf('flex') < 0) { t.style.display = 'flex'; t.style.alignItems = 'center'; t.style.flexWrap = 'wrap'; t.style.gap = t.style.gap || '0'; } }
+      else t.appendChild(chip);
+    });
+  }
+  window.mqCapsClose = function() {
+    ['mq-caps-pop', 'mq-caps-bd'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
+    document.removeEventListener('keydown', mqCapsKey, true);
+    document.removeEventListener('mousedown', mqCapsOutside, true);
+    window.removeEventListener('scroll', mqCapsScrollClose, true);
+  };
+  function mqCapsKey(e) { if (e.key === 'Escape') window.mqCapsClose(); }
+  function mqCapsOutside(e) { const p = document.getElementById('mq-caps-pop'); if (p && !p.contains(e.target) && !(e.target.closest && e.target.closest('.mq-caps-chip'))) window.mqCapsClose(); }
+  // The page scrolling under it: follow the chip, close once it's gone off screen.
+  function mqCapsScrollClose(e) {
+    const p = document.getElementById('mq-caps-pop'), chip = window._mqCapsChip;
+    if (!p || window.innerWidth <= 640 || (e.target && p.contains && p.contains(e.target))) return;
+    const r = chip && chip.getBoundingClientRect();
+    if (!r || !r.width || r.bottom < 0 || r.top > window.innerHeight) { window.mqCapsClose(); return; }
+    mqCapsPlace(p, chip);
+  }
+  function mqCapsPlace(pop, chip) {
+    const r = chip.getBoundingClientRect();
+    const w = pop.offsetWidth, h = pop.offsetHeight;
+    const left = Math.min(Math.max(12, r.right - w), window.innerWidth - w - 12);
+    let top = r.bottom + 8;
+    if (top + h > window.innerHeight - 12 && r.top - h - 8 > 12) top = r.top - h - 8;
+    pop.style.left = left + 'px'; pop.style.top = Math.max(12, top) + 'px';
+  }
+  function mqCapsOpen(i, chip) {
+    const was = window._mqCapsChip === chip && document.getElementById('mq-caps-pop');
+    window.mqCapsClose();
+    if (was) { window._mqCapsChip = null; return; }
+    window._mqCapsChip = chip;
+    const c = MQ_CAPS[i];
+    const phone = window.innerWidth <= 640;
+    if (phone) { const bd = document.createElement('div'); bd.id = 'mq-caps-bd'; bd.onclick = window.mqCapsClose; document.body.appendChild(bd); }
+    const pop = document.createElement('div');
+    pop.id = 'mq-caps-pop';
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', 'What you can do here');
+    pop.innerHTML = `<div class="mq-caps-h"><span>${c.page ? 'On this page you can:' : 'In this section you can:'}</span><button type="button" class="mq-caps-x" aria-label="Close" onclick="mqCapsClose()">×</button></div>`
+      + c.items.map((it, j) => `<div class="mq-caps-row"><span>${mqEscHtml(it[0])}</span><button type="button" class="mq-caps-go" onclick="mqCapsShow(${i},${j})">Show me →</button></div>`).join('');
+    try { pop.style.fontFamily = getComputedStyle(chip).fontFamily; } catch (e) {}
+    document.body.appendChild(pop);
+    if (!phone) mqCapsPlace(pop, chip);
+    setTimeout(() => {
+      document.addEventListener('keydown', mqCapsKey, true);
+      document.addEventListener('mousedown', mqCapsOutside, true);
+      window.addEventListener('scroll', mqCapsScrollClose, true);
+    }, 0);
+    pop.tabIndex = -1; pop.style.outline = 'none'; pop.focus({ preventScroll: true });
+  }
+  function mqCapsVisible(el) { return !!(el && (el.offsetParent || el.getClientRects().length)); }
+  function mqCapsFind(scope, target) {
+    if (!scope) return null;
+    if (target[0] === '#') { const el = document.getElementById(target.slice(1)); return el && (scope.contains(el) || scope === el) ? el : (el || null); }
+    const words = target.slice(2).toLowerCase();
+    let best = null;
+    scope.querySelectorAll('label,button,a,strong,b,span,div,th,td,h3,h4,p,summary,option').forEach(e => {
+      if (e.closest('.mq-caps-chip') || e.tagName === 'OPTION') return;
+      const t = (e.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (!t.includes(words) || t.length > words.length + 160) return;
+      if (!best || t.length < best.t || (t.length === best.t && mqCapsVisible(e) && !mqCapsVisible(best.e))) best = { e, t: t.length };
+    });
+    return best ? best.e : null;
+  }
+  window.mqCapsShow = function(i, j) {
+    const chip = window._mqCapsChip;
+    window.mqCapsClose();
+    const c = MQ_CAPS[i]; const target = c.items[j][1];
+    if (!chip) return;
+    const title = chip.closest('.mq-card-title, .mq-sr-title, .mq-page-title');
+    const scope = c.page ? chip.closest('.mq-page') : (chip.closest('.mq-card') || chip.closest('.mq-page'));
+    const opener = !c.page && title ? (title.getAttribute('onclick') ? title : title.closest('[onclick]')) : null;
+    const body = !c.page && scope ? scope.querySelector('[id$="-body"], [id^="mq-sr-body-"], [id^="mq-mk-body-"], .mq-sr-body') : null;
+    const finish = () => {
+      let el = mqCapsFind(scope, target);
+      if (el && !mqCapsVisible(el)) {
+        // A hidden input (file picker) or a not-yet-shown box: point at the
+        // nearest thing that is on screen.
+        let p = el.parentElement; while (p && p !== scope && !mqCapsVisible(p)) p = p.parentElement;
+        el = p && p !== scope ? p : null;
+      }
+      if (el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) el = el.closest('.mq-field, .mq-form-group, .mq-toggle-row, label') || el.parentElement || el;
+      if (el && el.classList && el.classList.contains('mq-toggle')) el = el.closest('.mq-toggle-row') || el;
+      const glow = el || title || scope;
+      if (!glow) return;
+      glow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      glow.classList.remove('mq-caps-glow'); void glow.offsetWidth;
+      glow.classList.add('mq-caps-glow');
+      setTimeout(() => glow.classList.remove('mq-caps-glow'), 2400);
+    };
+    if (opener && body && !mqCapsVisible(body)) { opener.click(); setTimeout(finish, 260); }
+    else finish();
+  };
+  // Titles come and go as pages redraw: look again shortly after any change.
+  (function mqCapsWatch() {
+    // Throttled, not debounced: parts of the dashboard change all the time
+    // (timers, previews), so a debounce would never get to run.
+    let tm = 0;
+    const run = () => { if (tm) return; tm = setTimeout(() => { tm = 0; try { mqCapsScan(); } catch (e) {} }, 300); };
+    try { new MutationObserver(run).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+    run();
+  })();
+
   init();
 
 })();
