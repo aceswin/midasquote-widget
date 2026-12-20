@@ -26059,6 +26059,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         #mqais .emf{display:grid;gap:8px;margin:0 10px 10px;padding:10px;border:1px solid #e5e7eb;border-radius:12px;background:#f9fafb}#mqais .sheetbar{border:1px solid #ddd6fe;background:#f5f3ff;border-radius:12px;padding:10px 12px;margin:-4px 0 12px;font-size:13.5px}#mqais .favs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}#mqais .fav{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #fde68a;background:#fffbeb;border-radius:999px;padding:5px 6px 5px 11px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;color:#92400e}#mqais .fav i{font-style:normal;color:#b45309;opacity:.7;padding:0 4px}
         #mqais-mark{position:absolute;inset:0;z-index:5;background:rgba(17,24,39,.88);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}#mqais-mark .cw{background:#fff;border-radius:16px;max-width:760px;width:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden}#mqais-mark .ch{padding:14px 16px 8px}#mqais-mark .ch b{font-size:16px}#mqais-mark .cs{font-size:13px;color:#4b5563;margin-top:3px;line-height:1.45}#mqais-mark .st{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px;background:#111827;touch-action:none}#mqais-mark .iw{position:relative;line-height:0}#mqais-mark .iw img{max-width:100%;max-height:56vh;display:block;pointer-events:none;user-select:none}#mqais-mark canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.55;touch-action:none;cursor:crosshair}#mqais-mark .cb{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:12px 16px}
         #mqais .adph{margin-top:10px;border:1px solid #e5e7eb;border-radius:12px;padding:10px;display:grid;gap:8px}#mqais .adr{display:flex;gap:10px;align-items:center}#mqais .adr img{width:64px;height:48px;object-fit:cover;border-radius:8px;flex-shrink:0}#mqais .adr label{flex:1;font-size:12.5px;color:#4b5563;display:flex;flex-direction:column;gap:3px}#mqais .adr select{padding:7px 9px;border:1.5px solid #e5e7eb;border-radius:9px;font-family:inherit;font-size:14px;background:#fff}
+        #mqais-full{position:fixed;inset:0;z-index:2147483646;background:#0b0f19;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#fff}#mqais-full .fh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;min-height:56px;box-sizing:border-box}#mqais-full .fh b{font-size:15px;max-width:40vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mqais-full .fb{border:1.5px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}#mqais-full .fb.on{background:#fff;color:#111;border-color:#fff}#mqais-full .fs{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 12px 14px;box-sizing:border-box}#mqais-full .fw{position:relative;max-height:100%;line-height:0;user-select:none;-webkit-user-select:none;touch-action:pan-y;border-radius:10px;overflow:hidden}#mqais-full .fw img{width:100%;height:100%;object-fit:contain;display:block}#mqais-full .fw .bfr{position:absolute;inset:0}#mqais-full .cl{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 8px rgba(0,0,0,.5);pointer-events:none}#mqais-full .cl span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:48px;height:48px;border-radius:50%;background:#fff;color:#111;font-size:22px;line-height:48px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.4)}#mqais-full em{position:absolute;top:12px;font-style:normal;font-size:14px;font-weight:800;line-height:1;background:rgba(0,0,0,.6);padding:7px 11px;border-radius:99px;pointer-events:none}#mqais-full .t1{left:12px}#mqais-full .t2{right:12px}#mqais-full input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;-webkit-appearance:none;appearance:none}#mqais-full input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:56px;height:56px}
         #mqais .chip{border:1.5px solid #e5e7eb;background:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;line-height:1.2;font-family:inherit;cursor:pointer;color:#374151}
         #mqais .chip.on{border-color:#111;background:#111;color:#fff}
         #mqais input[type=text],#mqais textarea,#mqais select{width:100%;font-size:15px;line-height:1.3;font-family:inherit;padding:9px 11px;border:1.5px solid #d1d5db;border-radius:10px;background:#fff;color:#111}
@@ -26274,6 +26275,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         <div class="im" style="${r.status === 'done' ? '' : 'padding:30px 14px'}">${img}</div>
         ${r.status === 'done' ? `<div class="ft">
           ${canCmp ? `<button type="button" class="btn ${r.cmp ? 'p' : ''}" data-a="cmp" data-v="${r.id}">↔ Before / after</button>` : ''}
+          <button type="button" class="btn" data-a="full" data-v="${r.id}" title="Show it full screen">⛶ Full screen</button>
           <a class="btn" href="${r.dataUrl}" download="${E((r.label || 'ai-picture').replace(/[^\w -]+/g, '').slice(0, 40) || 'ai-picture')}.${r.kind === 'sheet' ? 'jpg' : 'png'}">⬇️ Download</a>
           ${r.url ? `<button type="button" class="btn" data-a="copy" data-v="${r.id}">🔗 Copy link</button>` : r.upErr ? '' : `<span style="font-size:12px;color:#9ca3af;align-self:center">Saving…</span>`}
           ${S.o.sendEmail ? `<button type="button" class="btn ${r.em ? 'p' : ''}" data-a="em-open" data-v="${r.id}">✉️ Email</button>` : ''}
@@ -26465,6 +26467,34 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       if (j && j.ok) { r.emOk = true; r.emNote = '✓ Sent to ' + to.split(/[\s,;]+/).filter(Boolean).length + (to.split(/[\s,;]+/).filter(Boolean).length > 1 ? ' people' : ' person'); }
       else { r.emOk = false; r.emNote = (j && j.message) || 'Couldn’t send — try again.'; }
       paint();
+    }
+    // ⛶ Full screen (Dec 19, Jordan): big view, with the before/after slider when there's a "before".
+    function openFull(r, cmp) {
+      const old = document.getElementById('mqais-full'); if (old) old.remove();
+      const im = new Image();
+      im.onload = () => {
+        const ar = (im.naturalWidth || 4) / (im.naturalHeight || 3), hasB = !!r.before && r.kind !== 'sheet';
+        let at = r.cmpAt || 50, mode = hasB && cmp !== false;
+        const ov = document.createElement('div'); ov.id = 'mqais-full';
+        const draw = () => {
+          ov.innerHTML = `<div class="fh"><b>${E(r.label || 'Your picture')}</b><span style="flex:1"></span>
+              ${hasB ? `<button type="button" class="fb ${mode ? 'on' : ''}" data-f="cmp">↔ Before / after</button><button type="button" class="fb ${mode ? '' : 'on'}" data-f="new">Just the new look</button>` : ''}
+              <button type="button" class="fb x" data-f="x" aria-label="Close">✕ Close</button></div>
+            <div class="fs"><div class="fw" style="aspect-ratio:${ar};width:min(100%, calc((100vh - 96px) * ${ar}))">
+              <img src="${r.dataUrl}" alt="">${mode ? `<img class="bfr" src="${r.before}" alt="" style="clip-path:inset(0 ${100 - at}% 0 0)"><div class="cl" style="left:${at}%"><span>↔</span></div><em class="t1">Before</em><em class="t2">After</em><input type="range" min="0" max="100" value="${at}" aria-label="Before and after">` : ''}
+            </div></div>`;
+          const rg = ov.querySelector('input[type=range]');
+          if (rg) rg.addEventListener('input', () => { at = +rg.value; r.cmpAt = at; ov.querySelector('.bfr').style.clipPath = `inset(0 ${100 - at}% 0 0)`; ov.querySelector('.cl').style.left = at + '%'; });
+        };
+        draw();
+        ov.addEventListener('click', e => { const f = e.target.dataset && e.target.dataset.f; if (f === 'x' || e.target.classList.contains('fs')) close(); else if (f === 'cmp') { mode = true; draw(); } else if (f === 'new') { mode = false; draw(); } });
+        const key = e => { if (e.key === 'Escape') close(); else if (mode && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { at = Math.max(0, Math.min(100, at + (e.key === 'ArrowLeft' ? -5 : 5))); r.cmpAt = at; draw(); } };
+        const close = () => { document.removeEventListener('keydown', key, true); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} ov.remove(); paint(); };
+        document.addEventListener('keydown', key, true);
+        document.body.appendChild(ov);
+        try { if (ov.requestFullscreen && window.matchMedia('(pointer:fine)').matches) ov.requestFullscreen().catch(() => {}); } catch (e) {}
+      };
+      im.src = r.dataUrl;
     }
     function mainKey() { return S.tool === 'real' ? 'real' : S.tool === 'ad' ? (S.adPhoto ? 'adExtraNew' : 'adPhoto') : 'photo'; }
     async function usePasted(key, file) {
@@ -26685,6 +26715,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       else if (a === 'camera') pickFile(v, true);
       else if (a === 'paste') pasteBtn(v);
       else if (a === 'keep-clear') keepClear();
+      else if (a === 'full') { const r = S.results.find(x => x.id === v); if (r && r.dataUrl) openFull(r, r.cmp || undefined); }
       else if (a === 'cmp') { const r = S.results.find(x => x.id === v); if (r) { r.cmp = !r.cmp; paint(); } }
       else if (a === 'again') { const r = S.results.find(x => x.id === v); if (r && r.body) { const job = Object.assign({}, r, { id: 'r' + (++uid), status: 'busy', dataUrl: '', url: '', upErr: false, quality: '', textCheck: '', cmp: false, em: false, emNote: '', tw: '', twMask: null, start: 0, body: Object.assign({}, r.body) }); S.results.splice(S.results.indexOf(r), 0, job); paint(); run(job); } }
       else if (a === 'em-open') { const r = S.results.find(x => x.id === v); if (r) { r.em = !r.em; if (r.em && !r.emTo && S.o.customerEmail) { try { r.emTo = S.o.customerEmail() || ''; } catch (x) {} } paint(); const inp = r.em && document.querySelector(`#mqais [data-a="em-to"][data-v="${v}"]`); if (inp && !inp.value) inp.focus(); } }
