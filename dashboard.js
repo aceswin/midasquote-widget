@@ -27072,13 +27072,14 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
 
   const MQ_SAMPLES_NAME = 'MQSTUDIO:__samples';
   window.mqOpenAIStudio = function (tool) {
+    setTimeout(() => { window._mqAisOpened = true; }, 0);
     const f = (window._mqShopRecord || {}).fields || {};
     // the template previews with real photos come from Design Studio's gallery
     try { if (window.mqStudioWarmThumbs) window.mqStudioWarmThumbs(); } catch (e) {}
     [2500, 6000, 12000].forEach(ms => setTimeout(() => { try { if (window.mqAIS && window.mqAIS.refreshAd) window.mqAIS.refreshAd(); } catch (e) {} }, ms));
     let trade = ''; try { trade = (JSON.parse(f['Hidden widget tabs'] || '{}').business || {}).industry || ''; } catch (e) {}
     window.mqAIS.open({
-      tool, tools: ['looks', 'real', 'ad'],
+      tool: tool || (window._mqAisOpened ? undefined : 'ad'), tools: ['ad', 'looks', 'real'], // Make an ad first; later opens return to the last tab (Dec 20, Jordan)
       aiPost: (p, b) => mqAiPost(p, b),
       shop: f['Shop token'] || '', proxy: CONFIG.PROXY_WORKER,
       upload: file => mqUploadImage(file, f['Shop token'], 'ai-images'),
