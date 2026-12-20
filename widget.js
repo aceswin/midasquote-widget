@@ -349,6 +349,7 @@
     try {
       const pto = shop['Hidden widget tabs'] ? JSON.parse(shop['Hidden widget tabs']) : null;
       window._mqTabOrder = (pto && Array.isArray(pto.tabOrder)) ? pto.tabOrder.filter(x => typeof x === 'string') : [];
+      setTimeout(() => { try { window.mqBookVerify && window.mqBookVerify(); } catch (e) {} }, 1500);
       window._mqBookCfg = (pto && pto.book && pto.book.on) ? { on: true, type: String(pto.book.type || 'Consultation').slice(0, 40), types: Array.isArray(pto.book.types) ? pto.book.types.map(t => String(t).slice(0, 40)).filter(Boolean).slice(0, 8) : [] } : null;
     } catch(e) { window._mqTabOrder = []; }
     // Safety net: the dashboard itself refuses to let a shop hide every tab,
@@ -8773,6 +8774,26 @@
     window.mqBookOn = () => !!(window._mqBookCfg && window._mqBookCfg.on);
     window.mqBookBtnLabel = () => !window.mqBookOn() ? 'Book a consultation' : (window._mqBookCfg.types || []).length > 1 ? 'Book a time' : 'Book a ' + String(((window._mqBookCfg.types || [])[0]) || window._mqBookCfg.type || 'consultation').toLowerCase();
     window.mqBookOrConsult = () => { if (window.mqBookOn()) window.mqBookOpen(); else window.mqShowConsultModal(); };
+    // Dec 19 (Jordan): the shop's saved setting can lag behind (or be turned off
+    // while the page is open). Ask the booking server once; if booking is off,
+    // every Book button goes back to "Book a consultation" and 📅 Book now hides.
+    window.mqBookVerify = async () => {
+      if (!window.mqBookOn()) return;
+      try {
+        const r = await fetch(`${CONFIG.PROXY_WORKER}/book-slots?shop=${encodeURIComponent(shopToken)}`, { cache: 'no-store' });
+        const j = await r.json();
+        if (j && j.on === false) { window._mqBookCfg = null; window.mqBookUiOff(); return; }
+        if (j && j.on) { window._mqBkPre = { at: Date.now(), j }; if (Array.isArray(j.types) && j.types.length) window._mqBookCfg.types = j.types; }
+      } catch (e) {}
+    };
+    window.mqBookUiOff = () => {
+      const pill = document.getElementById('mq-sticky-book-link'); if (pill) pill.remove();
+      document.querySelectorAll('[onclick="mqBookOrConsult()"]').forEach(b => {
+        if (b.id === 'mq-sticky-book-link') return;
+        if (b.classList.contains('mq-fx-cta-btn')) { const arr = b.querySelector('.mq-fx-cta-arr'); b.textContent = '📅 Book a consultation '; if (arr) b.appendChild(arr); }
+        else if (b.classList.contains('mq-pri')) b.textContent = 'Book a consultation ↗';
+      });
+    };
     const mqBkEsc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     let _mqBk = null;
     function mqBkShell(inner) {
@@ -8797,9 +8818,9 @@
       _mqBk = { day: 0, slot: null, days: [] };
       mqBkShell(`<div style="padding:30px 0;text-align:center;color:#6b7280;font-size:14px">Finding open times…</div>`);
       try {
-        const r = await fetch(`${CONFIG.PROXY_WORKER}/book-slots?shop=${encodeURIComponent(shopToken)}`, { cache: 'no-store' });
-        const j = await r.json();
-        if (!j.on) { window.mqBookClose(); window.mqShowConsultModal(); return; }
+        const pre = window._mqBkPre && Date.now() - window._mqBkPre.at < 60000 ? window._mqBkPre.j : null; window._mqBkPre = null;
+        const j = pre || await (await fetch(`${CONFIG.PROXY_WORKER}/book-slots?shop=${encodeURIComponent(shopToken)}`, { cache: 'no-store' })).json();
+        if (!j.on) { window._mqBookCfg = null; window.mqBookUiOff(); window.mqBookClose(); window.mqShowConsultModal(); return; }
         _mqBk.days = j.days || []; _mqBk.type = j.type; _mqBk.types = Array.isArray(j.types) && j.types.length ? j.types : [j.type]; if (!_mqBk.types.includes(_mqBk.pick)) _mqBk.pick = _mqBk.types[0];
         mqBkDays();
       } catch (e) {
