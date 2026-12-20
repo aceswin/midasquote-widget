@@ -11826,7 +11826,7 @@
       const groups = [...new Set(list.map(s => s.group))];
       const picked = id => S.picks.some(p => p.s.id === id);
       const n = S.perSample ? Math.max(1, S.picks.length) : 1;
-      return `<p class="lead">Take or upload a photo of the customer’s space, pick the samples you want to show, and see it before you build it. Works for any trade: doors, countertops, siding, flooring, paint, fencing…</p>
+      return `${freshBar()}<p class="lead">Take or upload a photo of the customer’s space, pick the samples you want to show, and see it before you build it. Works for any trade: doors, countertops, siding, flooring, paint, fencing…</p>
         <div class="step">1. The customer’s photo</div>${drop('photo', 'Add the customer’s photo', 'Their kitchen, bathroom, house front, floor…')}
         ${S.photo ? `<div style="margin-top:8px">${S.photo.mask ? `<span style="font-size:13px;color:#6d28d9;font-weight:700">🎯 Only the spot you marked will change</span> <button type="button" class="btn" data-a="spot" data-v="photo">Change spot</button> <button type="button" class="btn" data-a="spot-x">✕ Whole picture</button>` : `<button type="button" class="btn" data-a="spot" data-v="photo">🎯 Only change one spot (optional)</button>`}</div>` : ''}
         <div class="step">2. What is it?</div>
@@ -11857,7 +11857,7 @@
     }
     function realHtml() {
       const chip = (a, v, cur, t) => `<button type="button" class="chip ${cur === v ? 'on' : ''}" data-a="${a}" data-v="${v}">${t}</button>`;
-      return `<p class="lead">Upload a 3D rendering from Mozaik, Cabinet Vision, 2020, SketchUp or any design program, and get back a photo of the same design that looks like it was really built and photographed.</p>
+      return `${freshBar()}<p class="lead">Upload a 3D rendering from Mozaik, Cabinet Vision, 2020, SketchUp or any design program, and get back a photo of the same design that looks like it was really built and photographed.</p>
         <div class="step">1. Your rendering</div>${drop('real', 'Add your rendering', 'A screenshot or export works')}
         <div class="step">2. How real?</div>
         <div class="chips">${chip('real-mode', 'photo', S.realMode, '📸 Real photo (best)')}${chip('real-mode', 'close', S.realMode, '📐 Stay very close to my drawing')}</div>
@@ -11882,7 +11882,7 @@
       const show = tpls.filter(t => S.adCat === 'all' || t.category === S.adCat);
       const n = S.adCount, canMake = !S.adBusy && (full || !tpls.length || S.adTpl);
       const info = S.o.shopInfo || {};
-      return `<p class="lead">Say what the ad is for. The AI writes the words, makes the picture and puts it all together.</p>
+      return `${freshBar()}<p class="lead">Say what the ad is for. The AI writes the words, makes the picture and puts it all together.</p>
         <div class="step">1. What’s this ad for?</div>
         <textarea id="mqais-goal" rows="2" maxlength="600" placeholder="e.g. Spring sale — 10% off quartz countertops until April 30. Free in-home measure.">${E(S.adGoal)}</textarea>
         <div class="step">2. Your photos <span style="font-weight:400;color:#6b7280">(optional — up to 4: before &amp; after, a badge, a collage…)</span></div>
@@ -12162,6 +12162,24 @@
       };
       im.src = r.dataUrl;
     }
+    // 🆕 Start fresh (Dec 19, Jordan): empties this tab's form. Finished pictures stay below.
+    function freshDirty() {
+      if (S.tool === 'looks') return !!(S.photo || S.picks.length || S.notes || S.space);
+      if (S.tool === 'real') return !!(S.real || S.realNotes || S.realMode !== 'photo' || S.realLight !== 'day' || S.realLife);
+      return !!(S.adGoal || S.adPhoto || S.adExtras.length || S.adTpl || S.headline || S.adSub || S.adCta || S.adNotes || S.adCount !== 1 || S.adSize);
+    }
+    function freshBar() {
+      return freshDirty() ? `<div style="display:flex;justify-content:flex-end;margin:-4px 0 6px"><button type="button" class="btn" data-a="fresh" title="Empty this form (your pictures stay below)">🆕 Start fresh</button></div>` : '';
+    }
+    function startFresh() {
+      if (S.tool === 'looks') Object.assign(S, { photo: null, picks: [], notes: '', space: '', perSample: false, favOpen: false });
+      else if (S.tool === 'real') Object.assign(S, { real: null, realNotes: '', realMode: 'photo', realLight: 'day', realLife: false });
+      else Object.assign(S, { adGoal: '', adPhoto: null, adExtras: [], adRole: 'main', adMainLabel: '', adLayout: 'auto', adLayoutText: '', adTpl: '', adCat: 'all', adSize: '', adCount: 1, adOwn: false, headline: '', adSub: '', adCta: '', adNotes: '', adErr: '', style: 'Warm & cozy' });
+      // the boxes on screen are read back on every redraw — empty them first
+      document.querySelectorAll('#mqais .bd input[type=text], #mqais .bd textarea').forEach(el => { if (!el.closest('.card')) el.value = ''; });
+      paint(); keepSave();
+      const bd = document.querySelector('#mqais .bd'); if (bd) bd.scrollTop = 0;
+    }
     function mainKey() { return S.tool === 'real' ? 'real' : S.tool === 'ad' ? (S.adPhoto ? 'adExtraNew' : 'adPhoto') : 'photo'; }
     async function usePasted(key, file) {
       try { setPhoto(key, await fileTo(file, 1536)); } catch (e) { alert(e.message || 'Could not read that picture.'); }
@@ -12396,6 +12414,7 @@
       else if (a === 'pick-file') pickFile(v, false);
       else if (a === 'camera') pickFile(v, true);
       else if (a === 'paste') pasteBtn(v);
+      else if (a === 'fresh') startFresh();
       else if (a === 'real-mode') { S.realMode = v; paint(); }
       else if (a === 'real-light') { S.realLight = v; paint(); }
       else if (a === 'real-life') { S.realLife = !!t.checked; }
