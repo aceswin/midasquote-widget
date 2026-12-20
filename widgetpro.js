@@ -11566,6 +11566,26 @@
   // stores and cabinet shops"). Every phrase below reads naturally for
   // either trade.
   const MQ_LOADING_PHRASES = ['Sharpening the pencils…','Measuring twice…','Squaring up the corners…','Warming up the workshop…','Dusting off the blueprints…','Double-checking the numbers…','Leveling things out…','Fine-tuning your estimate…'];
+  // ── 👥 Activity pings (Dec 20, Jordan) ── about once a minute while someone is
+  // actively using it (tab visible + a tap/key/scroll in the last 3 minutes).
+  function mqActivityStart(send, pageNow) {
+    if (window._mqActOn) return; window._mqActOn = true;
+    let sid = ''; try { sid = sessionStorage.getItem('mq_act_sid') || ''; } catch (e) {}
+    if (!sid) { sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); try { sessionStorage.setItem('mq_act_sid', sid); } catch (e) {} }
+    let lastAct = Date.now(), lastPage = '';
+    ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove', 'wheel'].forEach(ev => window.addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true, capture: true }));
+    const go = why => {
+      if (document.visibilityState !== 'visible') return;
+      if (why === 'tick' && Date.now() - lastAct > 180000) return;
+      let page = ''; try { page = String(pageNow() || '').slice(0, 40); } catch (e) {}
+      lastPage = page;
+      try { send({ sid, page, why }); } catch (e) {}
+    };
+    setTimeout(() => go('start'), 2500);
+    setInterval(() => go('tick'), 60000);
+    setInterval(() => { let p = ''; try { p = String(pageNow() || ''); } catch (e) {} if (p && p !== lastPage && Date.now() - lastAct < 180000) go('page'); }, 5000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { lastAct = Date.now(); go('back'); } });
+  }
   async function init() {
     const container=document.getElementById('midasquote-widget');
     if(!container){console.error('MidasQuote: Add <div id="midasquote-widget"></div> to your page.');return;}
@@ -11621,6 +11641,12 @@
       return;
     }
 
+    try {
+      let pk = (window.mqProKey && window.mqProKey()) || '';
+      if (!pk) { try { pk = new URLSearchParams(window.location.search).get('k') || localStorage.getItem('mq_pro_k_' + shopToken) || ''; } catch (e) {} }
+      mqActivityStart(b => { fetch(CONFIG.PROXY_WORKER + '/pro-ping', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ shopToken, k: pk || ((window.mqProKey && window.mqProKey()) || '') }, b)) }).catch(() => {}); },
+        () => { if (document.getElementById('mqais') && document.getElementById('mqais').style.display !== 'none') return 'Pro · AI Studio'; const on = document.querySelector('#midasquote-widget .mq-pro-nav-btn.on'); return 'Pro · ' + ((on && on.textContent.trim().replace(/\s+/g, ' ').slice(0, 24)) || 'Quote'); });
+    } catch (e) {}
     // AI pictures (looks catalog, AI Studio, mqOpenProAI) are set up before the
     // free-plan gate so they keep working after the trial (Dec 19, Jordan).
   // Every option in the shop's quoter that has a photo (doors, materials,

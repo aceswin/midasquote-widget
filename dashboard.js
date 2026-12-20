@@ -3077,7 +3077,7 @@ ${W} .mqs2-fhead{position:static}
             <div class="mq-nav-item" data-mq-group="account" onclick="mqNav('billing',this)">💳 &nbsp; My account</div>
             <div class="mq-nav-item${showHelpGuideNudge ? ' mq-nav-item-nudge' : ''}" data-mq-group="account" id="mq-nav-helpguide" onclick="mqNav('helpguide',this)">📖 &nbsp; Help guide</div>
             <div class="mq-nav-item" data-mq-group="account" onclick="mqNav('support',this)">💬 &nbsp; Support</div>
-            <div class="mq-nav-item" data-mq-group="account" id="mq-nav-templates" onclick="mqNav('templates',this)" style="display:none">🔧 &nbsp; Templates (Admin)</div>
+            <div class="mq-nav-item" data-mq-group="account" id="mq-nav-templates" onclick="mqNav('templates',this)" style="display:none">🔧 &nbsp; Admin</div>
           </div>
         </div>
 
@@ -4106,8 +4106,10 @@ ${W} .mqs2-fhead{position:static}
           <!-- TEMPLATES (ADMIN ONLY) -->
           <div class="mq-page" id="mq-page-templates">
             <button class="mq-help-btn" onclick="mqShowHelp('templates')"><span class="mq-help-badge">?</span> Need help?</button>
-            <div class="mq-page-title">🔧 Templates (Admin)</div>
-            <div class="mq-page-sub">Manage the master specialty items for Refacing, Repainting, and Restaining. These are what every new shop gets automatically — add real door styles, prices, and photos here so shop owners never start from a blank page.</div>
+            <div class="mq-page-title">🔧 Admin</div>
+            <div class="mq-page-sub">Your shops and how they use MidasQuote, update emails, and the starter content every shop gets.</div>
+            <div id="mq-admin-tabbar" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px"></div>
+            <div id="mq-users-card" data-admin-tab="users"><div class="mq-loading">Loading your shops…</div></div>
             <div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:10px;padding:1rem 1.25rem;margin-bottom:1.5rem;font-size:13px;color:#991b1b;line-height:1.6">
               <strong>⚠️ Editing here alone changes nothing live.</strong> Changes only apply to a shop once you actually click "Push" — but be aware: pushing to an item a shop already has now <strong>fully overwrites</strong> its name, price, units, project types, and photo to match the master (this is intentional while you're still setting things up, since there's nothing real to protect yet — this should get smarter once real shops exist and may have customized their own copies).
             </div>
@@ -6280,6 +6282,142 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
   // specialty items. Never shown to real customers — just an anchor for
   // linked-record storage, same shape as any other shop.
   const MASTER_TEMPLATE_SHOP_NAME = 'MASTER_TEMPLATE';
+  // ── 🔧 Admin page: tabs + 👥 Users (Dec 20, Jordan) ──
+  // Tabs just show/hide the page's existing cards; nothing inside them changes.
+  const MQ_ADMIN_TABS = [['users', '👥 Users'], ['emails', '📣 Emails'], ['content', '🧰 Starter content'], ['system', '🔧 System']];
+  function mqAdminTabOf(el) {
+    if (el.dataset.adminTab) return el.dataset.adminTab;
+    if (el.id === 'mq-news-card') return 'emails';
+    if (el.id === 'mq-templates-msg' || el.id === 'mq-admin-tabbar' || el.classList.contains('mq-help-btn') || el.classList.contains('mq-page-title') || el.classList.contains('mq-page-sub')) return '';
+    const t = (el.querySelector('.mq-card-title') || {}).textContent || '';
+    if (/AI assistant usage|Storage check/i.test(t)) return 'system';
+    return 'content';
+  }
+  window.mqAdminTab = function (tab) {
+    const page = document.getElementById('mq-page-templates'); if (!page) return;
+    try { localStorage.setItem('mq_admin_tab', tab); } catch (e) {}
+    [...page.children].forEach(el => { const g = mqAdminTabOf(el); if (g) el.style.display = g === tab ? '' : 'none'; });
+    const bar = document.getElementById('mq-admin-tabbar');
+    if (bar) bar.innerHTML = MQ_ADMIN_TABS.map(([k, l]) => `<button type="button" onclick="mqAdminTab('${k}')" style="border:1.5px solid ${k === tab ? '#111' : '#e5e7eb'};background:${k === tab ? '#111' : '#fff'};color:${k === tab ? '#fff' : '#111'};border-radius:999px;padding:8px 16px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">${l}</button>`).join('');
+    if (tab === 'users' && !window._mqUsers) mqUsersLoad();
+  };
+  window.mqAdminTabsInit = function () {
+    if (window._mqAdminTabsOn) return; window._mqAdminTabsOn = true;
+    let t = 'users'; try { t = localStorage.getItem('mq_admin_tab') || 'users'; } catch (e) {}
+    mqAdminTab(MQ_ADMIN_TABS.some(x => x[0] === t) ? t : 'users');
+  };
+
+  const mqU = { f: 'all', q: '', sort: 'seen', open: '' };
+  const mqUE = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const mqAgo = iso => { if (!iso) return 'never'; const m = (Date.now() - Date.parse(iso)) / 60000; if (!(m >= 0)) return 'never'; if (m < 2) return 'just now'; if (m < 60) return Math.round(m) + ' min ago'; if (m < 1440) return Math.round(m / 60) + ' h ago'; if (m < 2880) return 'yesterday'; if (m < 60 * 24 * 60) return Math.round(m / 1440) + ' days ago'; return new Date(iso).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }); };
+  const mqMins = m => { m = Math.round(m || 0); if (!m) return '—'; if (m < 60) return m + ' min'; const h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + r + ' min' : ''); };
+  const mqDay = iso => iso ? new Date(iso).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+  function mqUserStats(o) {
+    const a = o.act || {}, now = Date.now(), DAY = 86400000;
+    const days = a.days || {}, dn = a.dn || {};
+    let min30 = 0, vis30 = 0, min7 = 0;
+    Object.keys(days).forEach(d => { const age = (now - Date.parse(d + 'T12:00:00Z')) / DAY; if (age <= 30) min30 += days[d]; if (age <= 7) min7 += days[d]; });
+    Object.keys(dn).forEach(d => { const age = (now - Date.parse(d + 'T12:00:00Z')) / DAY; if (age <= 30) vis30 += dn[d]; });
+    const seen = o.lastSeen ? (now - Date.parse(o.lastSeen)) / DAY : Infinity;
+    let trialEnd = null; if (o.plan === 'Free Trial') { const st = Date.parse(o.trialStart || o.created); if (st) trialEnd = new Date(st + 30 * DAY); }
+    const paying = o.status === 'Active' && !['Free Trial', 'Demo', ''].includes(o.plan);
+    return { min30, min7, vis30, seen, trialEnd, paying, newish: (now - Date.parse(o.created)) / DAY <= 30 };
+  }
+  async function mqUsersLoad() {
+    const box = document.getElementById('mq-users-card'); if (!box) return;
+    box.innerHTML = '<div class="mq-loading">Loading your shops…</div>';
+    try {
+      const jwt = await mqMemberJwt();
+      const r = await fetch(CONFIG.PROXY_WORKER + '/dash', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(jwt ? { Authorization: 'Bearer ' + jwt } : {}) }, body: JSON.stringify({ op: 'admin-users' }) });
+      const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Could not load');
+      let ai = {}; try { const d = await mqAiPost('/admin/usage', {}); (d.rows || []).forEach(x => { ai[String(x.shop || '').toLowerCase()] = x; }); } catch (e) {}
+      j.shops.forEach(o => { o.ai = ai[String(o.name).toLowerCase()] || null; o.st = mqUserStats(o); });
+      window._mqUsers = j; mqUsersRender();
+    } catch (e) { box.innerHTML = `<div class="mq-card"><div style="color:#b91c1c">Couldn’t load your shops: ${mqUE(e.message)}</div><button class="mq-btn" style="margin-top:10px" onclick="mqUsersReload()">Try again</button></div>`; }
+  }
+  window.mqUsersReload = () => { window._mqUsers = null; mqUsersLoad(); };
+  window.mqUsersSet = (k, v) => { mqU[k] = v; if (k !== 'open') mqU.open = ''; mqUsersRender(k === 'q'); };
+  window.mqUsersOpen = id => { mqU.open = mqU.open === id ? '' : id; mqUsersRender(); };
+  window.mqUsersCopy = t => { try { navigator.clipboard.writeText(t); mqShowToast('Copied'); } catch (e) {} };
+  function mqUsersRender(keepFocus) {
+    const box = document.getElementById('mq-users-card'), J = window._mqUsers; if (!box || !J) return;
+    const all = J.shops, E = mqUE;
+    const tile = (n, l, c) => `<div style="flex:1 1 100px;min-width:0;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px"><div style="font-size:24px;font-weight:800;color:${c || '#111'};line-height:1.1">${n}</div><div style="font-size:12px;color:#6b7280;margin-top:2px">${l}</div></div>`;
+    const paying = all.filter(o => o.st.paying).length, trial = all.filter(o => o.plan === 'Free Trial').length, free = all.filter(o => o.plan === 'Demo').length;
+    const today = all.filter(o => o.st.seen < 1).length, week = all.filter(o => o.st.seen < 7).length, never = all.filter(o => !o.lastSeen).length;
+    const leads30 = all.reduce((t, o) => t + o.leads30, 0);
+    const F = {
+      all: ['All', () => true], active: ['🟢 Active this week', o => o.st.seen < 7], quiet: ['😴 Quiet 7+ days', o => o.lastSeen && o.st.seen >= 7],
+      trial: ['⏳ Trial ends in 7 days', o => o.st.trialEnd && o.st.trialEnd - Date.now() < 7 * 86400000], paying: ['💳 Paying', o => o.st.paying],
+      newish: ['🆕 Joined this month', o => o.st.newish], never: ['🚫 Never tracked', o => !o.lastSeen],
+    };
+    const q = mqU.q.trim().toLowerCase();
+    let list = all.filter(F[mqU.f][1]).filter(o => !q || [o.name, o.email, o.phone, o.industry, o.website].join(' ').toLowerCase().includes(q));
+    const S = { seen: (a, b) => (b.lastSeen || '').localeCompare(a.lastSeen || ''), time: (a, b) => b.st.min30 - a.st.min30, leads: (a, b) => b.leads30 - a.leads30 || b.leads90 - a.leads90, newest: (a, b) => (b.created || '').localeCompare(a.created || ''), name: (a, b) => a.name.localeCompare(b.name) };
+    list.sort(S[mqU.sort] || S.seen);
+    const dot = o => o.st.seen < 1 ? '#16a34a' : o.st.seen < 7 ? '#84cc16' : o.st.seen < 30 ? '#f59e0b' : '#d1d5db';
+    const planChip = o => { const t = o.st.paying ? 'Paying' : o.plan === 'Free Trial' ? 'Trial' : o.plan === 'Demo' ? 'Free plan' : (o.plan || o.status || '—'); const c = o.st.paying ? ['#dcfce7', '#166534'] : o.plan === 'Free Trial' ? ['#fef3c7', '#92400e'] : ['#f3f4f6', '#374151']; return `<span style="background:${c[0]};color:${c[1]};font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap">${t}</span>`; };
+    const ic = (on, t) => `<span title="${t}" style="opacity:${on ? 1 : .22}">${t.split(' ')[0]}</span>`;
+    const row = o => `<tr onclick="mqUsersOpen('${o.id}')" style="cursor:pointer;border-top:1px solid #f3f4f6;${mqU.open === o.id ? 'background:#fafaf9' : ''}">
+        <td style="padding:10px 8px"><div style="display:flex;align-items:center;gap:8px"><span style="width:9px;height:9px;border-radius:50%;background:${dot(o)};flex-shrink:0"></span><div><div style="font-weight:700">${E(o.name)}</div><div style="font-size:12px;color:#6b7280">${E(o.industry || o.email || '')}</div></div></div></td>
+        <td style="padding:10px 8px">${planChip(o)}${o.st.trialEnd ? `<div style="font-size:11.5px;color:#92400e;margin-top:3px">ends ${o.st.trialEnd.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}</div>` : ''}</td>
+        <td style="padding:10px 8px;white-space:nowrap">${mqAgo(o.lastSeen)}${o.act && o.act.lastSrc === 'pro' ? ' <span style="font-size:11px;color:#6b7280">(Pro)</span>' : ''}</td>
+        <td style="padding:10px 8px;white-space:nowrap">${mqMins(o.st.min30)}</td>
+        <td style="padding:10px 8px">${o.st.vis30 || '—'}</td>
+        <td style="padding:10px 8px">${o.leads30 || '—'}</td>
+        <td style="padding:10px 8px;white-space:nowrap">${o.props || o.invoices ? `${o.props} / ${o.invoices}` : '—'}</td>
+        <td style="padding:10px 8px">${o.ai ? (o.ai.imagesThisMonth || 0) : '—'}</td>
+        <td style="padding:10px 8px;white-space:nowrap;font-size:15px">${ic(o.logo, '🖼️ Logo added')} ${ic(o.booking, '📅 Online booking on')} ${ic(o.pro, '📱 MidasQuote Pro used')} ${ic(o.leads90 > 0, '🧲 Widget getting leads')}</td>
+      </tr>${mqU.open === o.id ? `<tr><td colspan="9" style="padding:0 8px 16px">${mqUserDetail(o)}</td></tr>` : ''}`;
+    box.innerHTML = `
+      ${J.tracking ? '' : `<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.5;color:#78350f"><b>Turn on activity tracking:</b> in Airtable → <b>Shops</b>, add two fields: <b>Activity</b> (Long text) and <b>Last seen</b> (Date, with time). Visits, time spent and last seen start filling in as soon as people use the dashboard or MidasQuote Pro. Leads, quotes and AI numbers below already work.</div>`}
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+        ${tile(all.length, 'Shops')}${tile(paying, 'Paying', '#166534')}${tile(trial, 'On free trial', '#92400e')}${tile(free, 'Free plan')}
+        ${tile(today, 'Used it today', '#16a34a')}${tile(week, 'Used it this week')}${tile(never, 'Not tracked yet', '#9ca3af')}${tile(leads30, 'Leads, last 30 days')}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+        <input id="mq-users-q" class="mq-input" placeholder="Search name, email, phone, trade…" value="${E(mqU.q)}" oninput="mqUsersSet('q', this.value)" style="max-width:280px">
+        <select class="mq-input" style="max-width:190px" onchange="mqUsersSet('sort', this.value)">${[['seen', 'Sort: last seen'], ['time', 'Sort: most time'], ['leads', 'Sort: most leads'], ['newest', 'Sort: newest'], ['name', 'Sort: name']].map(([v, l]) => `<option value="${v}" ${mqU.sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <button class="mq-btn" onclick="mqUsersReload()">↻ Refresh</button>
+        <span style="font-size:12px;color:#9ca3af;margin-left:auto">Updated ${mqAgo(J.now)}</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${Object.entries(F).map(([k, [l, fn]]) => `<button type="button" onclick="mqUsersSet('f','${k}')" style="border:1.5px solid ${mqU.f === k ? '#111' : '#e5e7eb'};background:${mqU.f === k ? '#111' : '#fff'};color:${mqU.f === k ? '#fff' : '#374151'};border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit">${l} <span style="opacity:.6">${all.filter(fn).length}</span></button>`).join('')}</div>
+      <div class="mq-card" style="padding:0;overflow:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:13.5px;min-width:860px">
+          <thead><tr style="text-align:left;font-size:11.5px;color:#6b7280;text-transform:uppercase;letter-spacing:.03em"><th style="padding:10px 8px">Shop</th><th style="padding:10px 8px">Plan</th><th style="padding:10px 8px">Last seen</th><th style="padding:10px 8px">Time · 30 days</th><th style="padding:10px 8px">Visits · 30 days</th><th style="padding:10px 8px">Leads · 30 days</th><th style="padding:10px 8px">Quotes / invoices</th><th style="padding:10px 8px">AI pics · month</th><th style="padding:10px 8px">Set up</th></tr></thead>
+          <tbody>${list.map(row).join('') || `<tr><td colspan="9" style="padding:20px;color:#6b7280;text-align:center">No shops match.</td></tr>`}</tbody>
+        </table>
+      </div>
+      <div style="font-size:12px;color:#9ca3af;margin-top:8px">Tap a shop for its details. Dot: 🟢 today · 🟡 this week · 🟠 this month · ⚪ longer. Time counts only while someone is actively using the dashboard or Pro.</div>`;
+    if (keepFocus) { const i = document.getElementById('mq-users-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+  }
+  function mqUserDetail(o) {
+    const E = mqUE, a = o.act || {}, st = o.st;
+    const sec = (t, body) => `<div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px"><div style="font-size:12px;font-weight:800;color:#6b7280;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">${t}</div>${body}</div>`;
+    const kv = (k, v) => v === '' || v == null ? '' : `<div style="display:flex;gap:10px;font-size:13px;padding:3px 0"><span style="color:#6b7280;min-width:110px">${k}</span><span style="font-weight:600;word-break:break-word">${v}</span></div>`;
+    // minutes per day, last 30 days
+    const days = a.days || {}, bars = []; let max = 1;
+    for (let i = 29; i >= 0; i--) { const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10); const v = days[d] || 0; max = Math.max(max, v); bars.push([d, v]); }
+    const chart = `<svg viewBox="0 0 300 70" style="width:100%;height:80px;display:block">${bars.map(([d, v], i) => `<rect x="${i * 10 + 1}" y="${62 - Math.max(v ? 2 : 0, v / max * 58)}" width="8" height="${Math.max(v ? 2 : 0, v / max * 58)}" rx="2" fill="${v ? '#7c3aed' : '#e5e7eb'}"><title>${d}: ${mqMins(v)}</title></rect>`).join('')}<line x1="0" y1="63" x2="300" y2="63" stroke="#e5e7eb"/></svg><div style="display:flex;justify-content:space-between;font-size:11px;color:#9ca3af"><span>30 days ago</span><span>today</span></div>`;
+    const sess = (a.s || []).slice().reverse().slice(0, 12);
+    const sessT = sess.length ? `<table style="width:100%;border-collapse:collapse;font-size:12.5px">${sess.map(x => `<tr style="border-top:1px solid #f3f4f6"><td style="padding:5px 4px;white-space:nowrap">${mqDay(new Date(x.t0).toISOString())} ${new Date(x.t0).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' })}</td><td style="padding:5px 4px;white-space:nowrap">${mqMins(x.m || 0)}</td><td style="padding:5px 4px">${x.a === 'pro' ? '📱 Pro' : '🖥️ Dashboard'}</td><td style="padding:5px 4px;color:#4b5563">${E(Object.keys(x.p || {}).slice(0, 6).join(', '))}</td><td style="padding:5px 4px;color:#9ca3af;white-space:nowrap">${E(x.d || '')}${x.l ? ' · ' + E(x.l) : ''}</td></tr>`).join('')}</table>` : '<div style="font-size:13px;color:#6b7280">No visits recorded yet.</div>';
+    const pg = Object.entries(a.pg || {}).sort((x, y) => y[1] - x[1]).slice(0, 8); const pmax = pg.length ? pg[0][1] : 1;
+    const pages = pg.length ? pg.map(([p, m]) => `<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin:4px 0"><span style="min-width:130px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(p)}</span><span style="flex:1;height:8px;background:#f3f4f6;border-radius:9px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(4, m / pmax * 100)}%;background:#a78bfa"></i></span><span style="min-width:60px;text-align:right;color:#6b7280">${mqMins(m)}</span></div>`).join('') : '<div style="font-size:13px;color:#6b7280">Nothing yet.</div>';
+    const srcs = Object.entries(o.src || {}).sort((x, y) => y[1] - x[1]).map(([k, v]) => `<span style="display:inline-block;background:#f3f4f6;border-radius:99px;padding:2px 9px;margin:2px 4px 2px 0;font-size:12px">${E(k)} · ${v}</span>`).join('');
+    const sessCount = (a.s || []).length, avg = sessCount ? (a.s.reduce((t, x) => t + (x.m || 0), 0) / sessCount) : 0;
+    const devices = [...new Set((a.s || []).map(x => x.d).filter(Boolean))].slice(-3).join(' / ');
+    const where = [...new Set((a.s || []).map(x => x.l).filter(Boolean))].slice(-2).join(' / ');
+    const ai = o.ai;
+    const check = (ok, t) => `<div style="font-size:13px;padding:2px 0">${ok ? '✅' : '⬜'} ${t}</div>`;
+    return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:6px">
+      ${sec('Contact & account', kv('Email', o.email ? `<a href="mailto:${E(o.email)}">${E(o.email)}</a>` : '—') + kv('Phone', o.phone ? `<a href="tel:${E(o.phone)}">${E(o.phone)}</a>` : '') + kv('Website', o.website ? `<a href="${E(/^https?:/.test(o.website) ? o.website : 'https://' + o.website)}" target="_blank" rel="noopener">${E(o.website)}</a>` : '') + kv('Trade', E(o.industry)) + kv('Joined', o.created ? new Date(o.created).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' }) + ` (${Math.max(0, Math.round((Date.now() - Date.parse(o.created)) / 86400000))} days ago)` : '') + kv('Plan', E([o.plan, o.status].filter(Boolean).join(' · '))) + kv('Trial ends', st.trialEnd ? st.trialEnd.toLocaleDateString('en-CA', { month: 'long', day: 'numeric' }) : '') + kv('Card on file', o.stripe ? 'Yes' : 'No') + kv('Update emails', o.noNews ? 'Turned off' : 'On') + `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${o.email ? `<a class="mq-btn" href="mailto:${E(o.email)}">✉️ Email them</a>` : ''}<button class="mq-btn" onclick="event.stopPropagation();mqUsersCopy('${E(o.token)}')">📋 Copy shop token</button></div>`)}
+      ${sec('Activity', kv('Last seen', mqAgo(o.lastSeen) + (a.lastPage ? ` · on ${E(a.lastPage)}` : '')) + kv('First seen', a.first ? mqAgo(a.first) : '') + kv('Time · 7 days', mqMins(st.min7)) + kv('Time · 30 days', mqMins(st.min30)) + kv('All time', mqMins(a.mins) + (a.n ? ` over ${a.n} visit${a.n === 1 ? '' : 's'}` : '')) + kv('Average visit', sessCount ? mqMins(avg) : '') + kv('Device', E(devices)) + kv('Where', E(where)) + chart)}
+      ${sec('Leads & documents', kv('Leads · 30 days', o.leads30) + kv('Leads · 90 days', o.leads90) + kv('Last lead', o.lastLead ? mqAgo(o.lastLead) : 'none yet') + (srcs ? `<div style="margin:6px 0 2px">${srcs}</div>` : '') + kv('Proposals', o.props) + kv('Invoices', o.invoices) + kv('Total quoted', o.quoted ? '$' + o.quoted.toLocaleString() : ''))}
+      ${sec('AI & set-up', (ai ? kv('AI pictures', `${ai.imagesThisMonth || 0} this month · ${ai.imagesTotal || 0} total · ${ai.imagesLeft || 0} left`) + kv('Midas chat', `${ai.messages || 0} messages this month`) + kv('Bought', ai.paidCents ? '$' + (ai.paidCents / 100).toFixed(2) : 'nothing yet') : kv('AI', 'Not used yet')) + `<div style="margin-top:8px">${check(o.logo, 'Logo added')}${check(o.booking, 'Online booking on')}${check(o.pro, 'MidasQuote Pro used')}${check(o.leads90 > 0, 'Widget getting leads (90 days)')}${check(o.props + o.invoices > 0, 'Made a proposal or invoice')}</div>`)}
+      <div style="grid-column:1/-1">${sec('Most used', pages)}</div>
+      <div style="grid-column:1/-1">${sec('Recent visits', sessT)}</div>
+    </div>`;
+  }
   // ── 📣 Update emails (admin page, Dec 19) ── sent by the proxy (/dash op admin-news).
   const MQ_NEWS_DRAFT = { subject: 'What’s new in MidasQuote: AI Studio, online booking & more', text: "Hi there,\n\nWe've been busy! Here's everything new in MidasQuote this month. Nothing to install: it's all in your dashboard and MidasQuote Pro right now.\n\n## \u2728 AI Studio: show customers their new look\nMarketing \u2192 Design Studio \u2192 \u2728 AI Studio (or \u2728 New looks in MidasQuote Pro).\n- **Try new looks:** take a photo of the customer's kitchen, house or floor, tap your own samples (door styles, countertops, siding, flooring\u2026) and see it before you build it.\n- **Make it look real:** turn a 3D drawing from Mozaik, Cabinet Vision, 2020 or SketchUp into a real-looking photo. Paste a screenshot or crop a photo of your screen.\n- **Make an ad:** say what the ad is for and the AI writes the words and builds it, either as an editable design on your Design Studio templates or as a finished ad with your logo (spelling checked for you).\n- **Before / after slider, email it, choices sheet:** drag to compare with the original photo, email the picture straight to your customer, or put your options side by side on one page.\n- **Tweak it, mark one spot, save favourites:** \"make the doors darker\", change only the island, and save combos like \"White shaker + Calacatta\" for one tap next time.\n- Every picture is checked for mistakes and remade for free if something looks off.\n\nAI pictures come in packs. You'll see how many you have left at the top of AI Studio, and you can tap Buy more any time.\n\n## \ud83d\udcc5 Customers can book a time from their estimate\nTurn on Online booking in MidasQuote Pro \u2192 Schedule, pick your open times, and customers can book a consult right from their quote. You also get repeating bookings and appointment reminders on your phone.\n\n## \ud83d\udccd See where your leads come from\nEvery new lead now says where the customer came from (Google, Facebook, your QR codes, your Google listing\u2026). The new \ud83d\udcc8 Your results card on your dashboard shows how your leads are adding up and where they're coming from.\n\n## \ud83d\udd17 Tracked links & QR codes\nMarketing \u2192 Tracked links & QR codes. Make a link or QR code for each ad (truck decal, billboard, yard sign, Facebook post) and see exactly which one brings in work.\n\n## A few handy extras\n- Reorder your quote types so customers start on the one you sell most.\n- \"How many?\" in the size calculator: enter 30 \u00d7 14 once for 5 pieces.\n- Remove background in Design Studio for logos and product photos.\n- Price doors by the square foot in the cabinet pricing wizard.\n\nQuestions or ideas? Just reply to this email. I read every one.\n\nThanks for building with us,\nJordan\nMidasQuote\n" };
   async function mqNewsCall(b) {
@@ -25789,6 +25927,10 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     }
 
     window._mqShopRecord = shopRecord;
+    try {
+      mqActivityStart(async b => { const jwt = await mqMemberJwt(); fetch(CONFIG.PROXY_WORKER + '/dash', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', ...(jwt ? { Authorization: 'Bearer ' + jwt } : {}) }, body: JSON.stringify(Object.assign({ op: 'ping' }, b)) }).catch(() => {}); },
+        () => { const a = document.querySelector('#midasquote-dashboard .mq-page.active'); const id = a && a.id ? a.id.replace('mq-page-', '') : 'home'; const nav = document.querySelector(`#midasquote-dashboard [onclick*="mqNav('${id}'"]`); return (nav && nav.textContent.trim().replace(/\s+/g, ' ').slice(0, 30)) || id; });
+    } catch (e) {}
 
     if (!shopRecord.fields['Welcome popup seen']) {
       window.mqShowWelcomeModal();
@@ -25862,7 +26004,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const navTemplates = el('mq-nav-templates');
       if (navTemplates) navTemplates.style.display = 'flex';
       window._mqIsAdminShop = true;
-      setTimeout(() => { try { window.mqNewsInit(); } catch (e) {} }, 1500);
+      setTimeout(() => { try { window.mqNewsInit(); } catch (e) {} try { window.mqAdminTabsInit(); } catch (e) {} }, 1500);
     } else {
       // Every other shop: remove the admin tab AND its page outright, so no
       // CSS rule can ever bring them back into view (Oct 2026 — a newer
@@ -29935,6 +30077,27 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       else if (page === 'products' && window._mqLineItems && window._mqShopRecord) initProductsTab(window._mqShopRecord, window._mqLineItems);
       else if (page === 'shop' && window._mqShopRecord) populateShop(window._mqShopRecord);
     } catch(e) {}
+  }
+
+  // ── 👥 Activity pings (Dec 20, Jordan) ── about once a minute while someone is
+  // actively using it (tab visible + a tap/key/scroll in the last 3 minutes).
+  function mqActivityStart(send, pageNow) {
+    if (window._mqActOn) return; window._mqActOn = true;
+    let sid = ''; try { sid = sessionStorage.getItem('mq_act_sid') || ''; } catch (e) {}
+    if (!sid) { sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); try { sessionStorage.setItem('mq_act_sid', sid); } catch (e) {} }
+    let lastAct = Date.now(), lastPage = '';
+    ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove', 'wheel'].forEach(ev => window.addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true, capture: true }));
+    const go = why => {
+      if (document.visibilityState !== 'visible') return;
+      if (why === 'tick' && Date.now() - lastAct > 180000) return;
+      let page = ''; try { page = String(pageNow() || '').slice(0, 40); } catch (e) {}
+      lastPage = page;
+      try { send({ sid, page, why }); } catch (e) {}
+    };
+    setTimeout(() => go('start'), 2500);
+    setInterval(() => go('tick'), 60000);
+    setInterval(() => { let p = ''; try { p = String(pageNow() || ''); } catch (e) {} if (p && p !== lastPage && Date.now() - lastAct < 180000) go('page'); }, 5000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { lastAct = Date.now(); go('back'); } });
   }
   window.mqNav = async function(page, navEl) {
     const curEl = document.querySelector('#midasquote-dashboard .mq-page.active');
