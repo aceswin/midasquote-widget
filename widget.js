@@ -1169,6 +1169,17 @@
       .mq-sticky-delta.show{animation:mqDeltaFloat 1.2s ease forwards}
       @keyframes mqDeltaFloat{0%{opacity:0;transform:translate(-50%,4px) scale(0.8)}20%{opacity:1;transform:translate(-50%,-6px) scale(1.05)}100%{opacity:0;transform:translate(-50%,-30px) scale(1)}}
       #mq-sticky-ctas{display:flex;gap:6px;flex-shrink:0}
+      /* Dec 19 (Jordan): the little links became tidy pills, plus 📅 Book now when the shop takes online bookings */
+      #mq-sticky-links-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+      #mq-sticky-links-row .mq-sl{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;font-size:11.5px;font-weight:600;line-height:1.2;white-space:nowrap;cursor:pointer;font-family:inherit;transition:background .15s,transform .15s}
+      #mq-sticky-links-row .mq-sl:active{transform:scale(.96)}
+      @media (hover:hover){#mq-sticky-links-row .mq-sl:hover{background:rgba(255,255,255,.16)}}
+      #mq-sticky-links-row .mq-sl-book{order:-1;border-color:transparent;background:var(--mq-sl-acc,#fbbf24);font-weight:800;box-shadow:0 0 0 0 var(--mq-sl-acc,#fbbf24);animation:mqSlGlow 2.4s ease-out 1.2s 2}
+      @keyframes mqSlGlow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--mq-sl-acc,#fbbf24) 70%,transparent)}100%{box-shadow:0 0 0 9px transparent}}
+      @media (prefers-reduced-motion:reduce){#mq-sticky-links-row .mq-sl-book{animation:none}}
+      @media (max-width:380px){#mq-sticky-links-row{gap:5px}#mq-sticky-links-row .mq-sl{padding:5px 8px;font-size:11px}}
+      /* the big "Book a …" button is already in the bar? then no second one */
+      html:not(.mq-fx-res-cta) #mq-sticky-links-row .mq-sl-book{display:none}
       #mq-sticky-ctas button{font-size:12px;font-weight:600;padding:9px 10px;border-radius:8px;white-space:nowrap;cursor:pointer;font-family:inherit;border:1px solid rgba(255,255,255,0.25);background:rgba(255,255,255,0.08);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,0.2)}
       #mq-sticky-ctas button.mq-pri{border-color:transparent;font-weight:700}
       #mq-sticky-financing{margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.14);text-align:center}
@@ -11019,7 +11030,7 @@
               <button id="mq-sticky-breakdown-toggle" onclick="mqToggleStickyBreakdown()" aria-label="Show price breakdown" style="display:none;align-items:center;justify-content:center;width:26px;height:26px;flex-shrink:0;background:rgba(255,255,255,0.08);border:1.5px solid rgba(255,255,255,0.5);border-radius:6px;color:#fff;font-size:16px;line-height:1;cursor:pointer;font-family:inherit;padding:0">▾</button>
             </div>
             <div id="mq-sticky-price-wrap"><span id="mq-sticky-price">—</span></div>
-            <div id="mq-sticky-links-row" style="margin-top:2px"><button id="mq-sticky-email-link" onclick="mqEmailMyQuote()" style="background:none;border:none;padding:0;font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);text-decoration:underline;cursor:pointer;font-family:inherit;vertical-align:middle">📧 Email me a copy</button> <button id="mq-sticky-contact-link" onclick="mqRequestContact()" style="background:none;border:none;padding:0;margin-left:9px;font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);text-decoration:underline;cursor:pointer;font-family:inherit;vertical-align:middle">🙋 I'd like to be contacted</button></div>
+            <div id="mq-sticky-links-row"><button id="mq-sticky-email-link" class="mq-sl" onclick="mqEmailMyQuote()">📧 Email a copy</button><button id="mq-sticky-contact-link" class="mq-sl" onclick="mqRequestContact()">🙋 Contact me</button>${window.mqBookOn && window.mqBookOn() ? `<button id="mq-sticky-book-link" class="mq-sl mq-sl-book" style="--mq-sl-acc:${accent};color:${(() => { const m = /^#?([0-9a-f]{6})$/i.exec(String(accent).trim()); if (!m) return '#fff'; const n = parseInt(m[1], 16), L = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; return L > 0.62 ? '#111' : '#fff'; })()}" onclick="mqBookOrConsult()">📅 Book now</button>` : ''}</div>
           </div>
           <div id="mq-sticky-ctas">
             ${window._mqAskQuestionBtn || `<button onclick="mqShowConsultModal()">Ask a question ↗</button>`}
@@ -11117,7 +11128,7 @@
     } catch(e) { console.error('Email me a copy failed', e); }
     if (linkEl) {
       linkEl.textContent = '✓ Sent!';
-      setTimeout(() => { linkEl.textContent = '📧 Email me a copy'; }, 2500);
+      setTimeout(() => { linkEl.textContent = '📧 Email a copy'; }, 2500);
     }
   }
   window.mqEmailMyQuote = async function() {
@@ -11154,7 +11165,7 @@
     } catch(e) { console.error('Contact request failed', e); }
     if (linkEl) {
       linkEl.textContent = '✓ Request sent!';
-      setTimeout(() => { linkEl.textContent = "🙋 I'd like to be contacted"; }, 2500);
+      setTimeout(() => { linkEl.textContent = '🙋 Contact me'; }, 2500);
     }
   }
   window.mqRequestContact = async function() {
@@ -13023,7 +13034,8 @@
       #mq-sticky-bar.mq-fx-sbar #mq-sticky-breakdown button,
       #mq-sticky-bar.mq-fx-sbar #mq-sticky-breakdown div{color:var(--fxs-ink)!important;border-color:var(--fxs-line2)!important}
       #mq-sticky-bar.mq-fx-sbar #mq-sticky-breakdown-toggle{background:var(--fxs-card)!important;border-color:var(--fxs-line2)!important;color:var(--fxs-ink)!important}
-      #mq-sticky-bar.mq-fx-sbar #mq-sticky-links-row button{color:var(--fxs-soft)!important}
+      #mq-sticky-bar.mq-fx-sbar #mq-sticky-links-row .mq-sl{color:var(--fxs-ink)!important;background:var(--fxs-card);border-color:var(--fxs-line2)}
+      #mq-sticky-bar.mq-fx-sbar #mq-sticky-links-row .mq-sl-book{background:var(--fxs-focal)!important;color:var(--fxs-focal-ink)!important;border-color:transparent;--mq-sl-acc:var(--fxs-focal)}
       #mq-sticky-bar.mq-fx-sbar #mq-sticky-ctas button{background:var(--fxs-card);border-color:var(--fxs-line2);color:var(--fxs-ink);box-shadow:none}
       #mq-sticky-bar.mq-fx-sbar #mq-sticky-ctas button.mq-pri{border-color:transparent;background:var(--fxs-focal)!important;color:var(--fxs-focal-ink)!important}
       #mq-sticky-bar.mq-fx-sbar #mq-sticky-financing{border-top-color:var(--fxs-line)}
@@ -13046,7 +13058,7 @@
         #mq-sticky-bar.mq-fx-sbar-side #mq-sticky-ctas{order:2;flex-direction:column-reverse;gap:8px}
         #mq-sticky-bar.mq-fx-sbar-side #mq-sticky-ctas button{width:100%;padding:12px 10px;font-size:13.5px;white-space:normal;border-radius:10px}
         #mq-sticky-bar.mq-fx-sbar-side #mq-sticky-content{order:3;flex:none}
-        #mq-sticky-bar.mq-fx-sbar-side #mq-sticky-links-row{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:0!important}
+        #mq-sticky-bar.mq-fx-sbar-side #mq-sticky-links-row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:0!important}
         #mq-sticky-bar.mq-fx-sbar-side #mq-sticky-links-row button{margin:0!important;font-size:12.5px!important}
         /* On the results screen every step is done, so the step list gives its
            room to the quote actions. */
