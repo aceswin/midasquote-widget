@@ -11792,6 +11792,17 @@
       const T = { looks: '🪄 Try new looks', real: '🏠 Make it look real', ad: '📣 Make an ad' };
       return `<div class="tabs">${S.o.tools.map(t => `<button type="button" class="tab ${S.tool === t ? 'on' : ''}" data-a="tool" data-v="${t}">${T[t]}</button>`).join('')}</div>`;
     }
+    // Most people don't know the screenshot keys exist — say them right by Paste.
+    function shotTip() {
+      const mac = /Mac|iPhone|iPad|iPod/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '') || /Macintosh|Mac OS X/i.test(navigator.userAgent || ''), touch = window.matchMedia && matchMedia('(pointer:coarse)').matches;
+      const k = t => `<b style="display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border-radius:6px;background:#fff;padding:0 6px;margin:1px 0;font-size:12px;line-height:20px;color:#111">${t}</b>`;
+      const body = touch
+        ? `On a phone or tablet: take a screenshot (iPhone: press the side button + volume up together · Android: power + volume down), then tap <b>📁 Upload a picture</b> and pick it.`
+        : mac
+          ? `Picture on your screen (a drawing, a website, an email)? Press ${k('⌘ Cmd')} + ${k('Ctrl')} + ${k('Shift')} + ${k('4')} and drag a box over it. Then press ${k('⌘ Cmd')} + ${k('V')} right here — or tap <b>📋 Paste</b>.`
+          : `Picture on your screen (a drawing, a website, an email)? Press ${k('⊞ Windows')} + ${k('Shift')} + ${k('S')} and drag a box over it. Then press ${k('Ctrl')} + ${k('V')} right here — or tap <b>📋 Paste</b>.`;
+      return `<div class="tip" style="font-size:12.5px;color:#374151;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;padding:9px 11px;margin-top:8px;line-height:1.7">📸 <b>Screenshot shortcut:</b> ${body}</div>`;
+    }
     function drop(key, label, hint) {
       const p = S[key];
       return `<div class="drop" data-a="pick-file" data-v="${key}">${p ? `<img src="${p.preview}" alt="">` : `<div style="font-size:30px">📷</div><div style="font-weight:800;margin-top:4px">${label}</div><div style="font-size:12.5px;color:#6b7280;margin-top:3px">${hint}</div>`}</div>
@@ -11801,7 +11812,7 @@
           <button type="button" class="btn" data-a="paste" data-v="${key}">📋 Paste</button>
           ${p ? `<button type="button" class="btn" data-a="crop" data-v="${key}">✂️ Crop</button>` : ''}
         </div>
-        ${key === 'real' ? `<div class="tip" style="font-size:12.5px;color:#4b5563;background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:9px 11px;margin-top:8px;line-height:1.5">📸 <b>Screenshot it:</b> on Windows press <b>Windows + Shift + S</b> and drag over your drawing · on a Mac press <b>Cmd + Ctrl + Shift + 4</b> and drag. Then press <b>Ctrl + V</b> (Mac: <b>Cmd + V</b>) here, or tap 📋 Paste.</div>` : ''}`;
+        ${shotTip()}`;
     }
     function looksHtml() {
       const cat = S.cat;
