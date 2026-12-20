@@ -26273,7 +26273,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const s = S.status;
       if (!s) { el.innerHTML = ''; return; }
       const buy = s.imageBigUrl || s.imagePackUrl;
-      el.innerHTML = `🎨 ${s.images} picture${s.images === 1 ? '' : 's'} left${buy ? `<a href="${E(buy)}" target="_blank" rel="noopener">Buy more</a>` : ''}`;
+      el.innerHTML = s.gift && !s.tried && s.images > 0 && s.images <= s.gift ? `🎁 ${s.images} free picture${s.images === 1 ? '' : 's'} to try — on us` : `🎨 ${s.images} picture${s.images === 1 ? '' : 's'} left${buy ? `<a href="${E(buy)}" target="_blank" rel="noopener">Buy more</a>` : ''}`;
     }
     function tabs() {
       const T = { looks: '🪄 Try new looks', real: '🏠 Make it look real', ad: '📣 Make an ad' };
