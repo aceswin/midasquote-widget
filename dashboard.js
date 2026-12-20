@@ -1689,7 +1689,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // MQ_LATEST_ANNOUNCEMENT to the new entry's id (that also reloads open tabs
   // on deploy). Entries newer than the shop's 'Announcement seen' get a New tag.
   const MQ_UPDATES = [
-    { id: 'v3-aistudio', date: 'Dec 19, 2026', title: '✨ AI Studio: show customers new looks', body: 'Marketing → Design Studio → <strong>✨ AI Studio</strong>. <strong>Try new looks:</strong> take a photo of the customer’s kitchen, house or floor, tap your own door styles, countertops, sidings, flooring… and see it before you build it. <strong>Make it look real:</strong> turn a Mozaik / Cabinet Vision / 2020 rendering into a real-looking photo. <strong>Make an ad:</strong> your photo becomes a polished ad with your real logo and headline. In MidasQuote Pro, tap <strong>✨ New looks</strong> to do it with the customer and add it to the proposal. Each picture uses 1 picture credit.' },
+    { id: 'v3-aistudio', date: 'Dec 19, 2026', title: '✨ AI Studio: show customers new looks', body: 'Marketing → Design Studio → <strong>✨ AI Studio</strong>. <strong>Try new looks:</strong> take a photo of the customer’s kitchen, house or floor, tap your own door styles, countertops, sidings, flooring… and see it before you build it. <strong>Make it look real:</strong> turn a Mozaik / Cabinet Vision / 2020 rendering into a real-looking photo. <strong>Make an ad:</strong> say what it’s for and the AI writes the words and builds it — as an editable design on any of your templates, or as a finished ad with words and logo (spelling checked). In MidasQuote Pro, tap <strong>✨ New looks</strong> to do it with the customer and add it to the proposal. Each picture uses 1 picture credit.' },
     { id: 'v3-tracking', date: 'Dec 19, 2026', title: 'Tracked links & QR codes', body: 'Marketing → <strong>🔗 Tracked links &amp; QR codes</strong>: make a link or QR code for each ad (billboard, truck, Facebook ad 1…) and see exactly which one brings in leads. In Design Studio, click a QR code → <strong>QR code goes to</strong> to use one.' },
     { id: 'v3-book', date: 'Dec 18, 2026', title: 'Customers can book a time from their estimate', body: 'Turn on <strong>🌐 Online booking</strong> in MidasQuote Pro → Schedule and set your open times (for example Tue &amp; Thu, 1–3 pm), how many a day, the notice you need and how far ahead. Your widget’s <strong>Book a consultation</strong> button becomes <strong>Book a measure</strong>: customers pick a time, it lands in your Schedule, they get a confirmation email and you get a notification. Times you already have booked are never offered. Off until you turn it on.' },
     { id: 'v3-results', date: 'Dec 18, 2026', title: 'See where your leads come from + your results', body: 'Every new lead now says where the customer came from: Google search, Facebook, your QR codes, your Google listing, your direct link and more. You’ll see 📍 on each lead. The new <strong>📈 Your results</strong> card on the Overview shows quotes, bookings, close rate, dollars still open and where customers came from, for this month, last month or all time.' },
@@ -23545,7 +23545,7 @@ function drawCustomLayer(ctx,layer,k,regions,highlight){const x=(layer.x||0)*k,y
         return;
       }
       if(!thumbMode)mqMyTplOpen=null;
-      mqStudioSelected=t;field('edit-title').textContent=t.title;if(field('template-select'))field('template-select').value=t.id;field('shop-name').value=shopName;field('headline').value=t.headline;field('subline').value=t.sub;field('cta').value=t.cta;field('color').value=safeColor(color);field('quick-brand').value=safeColor(color);field('quick-surface').value='#e9d9c8';field('quick-accent').value='#d9be97';field('size').value=mqStudioDefaultSize(t);setDefaults();field('composition').value=t.id==='premium'?'cinema':mqStudioIsYard(t)?'split':t.id==='before'?'original':t.id==='poster'?'window':'original';if(t.id==='yardbefore'||t.id.startsWith('ys-'))field('composition').value='original';if(MQ_BLEED_YARD.has(t.id))field('composition').value='original';field('finish').value=t.mode==='luxury'?'bold':t.mode==='frame'?'editorial':(mqStudioIsYard(t)||t.category==='print')?'architect':'cinematic';field('accent').value=t.mode==='frame'?'frame':t.mode==='luxury'?'corner':mqStudioIsYard(t)?'stripe':'none';if(t.mode==='minimal'){field('headline-color').value='#382b36';field('sub-color').value='#685861'}if(t.id==='yardfinance'){field('cta-bg').value='#f4d84d';field('cta-color').value='#211a21';field('headline-color').value='#ffffff';field('sub-color').value='#fff5df';field('accent-color').value='#f4d84d';}if(t.id==='yardshowroom'){field('cta').value='BROWSE OUR SHOWROOM';field('headline-color').value='#ffffff';field('sub-color').value='#fff5df';field('accent-color').value='#c9a24b';}if(!thumbMode){workspace.style.display='flex';workspace.classList.add('mq-studio-fullscreen','mq-studio-canvas-first');lockStudioScroll();workspace.classList.remove('mq-studio-property-mode','mq-studio-show-layers');if(field('layers-toggle'))field('layers-toggle').textContent='☷ All layers';previewShift=0;preview.style.transform='';}update(true);if(t.id==='yardbefore'||t.id.startsWith('ys-')){mqStudioDetached=true;}else{detachBuiltIns(true);}const photoArea=(t.id==='yardbefore'||t.id.startsWith('ys-'))?null:(mqStudioUsesDefaultPhoto(t)?defaultProjectPhotoLayer(t,field('composition').value):null);if(photoArea){mqStudioCustomLayers.unshift(photoArea);if(photoArea.fullBleed){const tint={...defaultShapeLayer(),name:'Photo tint',place:'back',x:0,y:0,w:photoArea.w,h:photoArea.h,radius:0,fill:'#190c17',stroke:'#190c17',opacity:mqStudioIsYard(t)?48:MQ_BLEED_YARD.has(t.id)?58:75,fullBleed:true,_fbFmt:photoArea._fbFmt};mqStudioCustomLayers.splice(1,0,tint);}}const seededLayers=seededStudioLayers(t);if(seededLayers.length){mqStudioCustomLayers.push(...seededLayers);}if(thumbMode){return studioPopulateStarterPhotos(t);}renderLayerList();update();studioPopulateStarterPhotos(t);resetStudioHistory();requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      mqStudioSelected=t;field('edit-title').textContent=t.title;if(field('template-select'))field('template-select').value=t.id;field('shop-name').value=shopName;field('headline').value=t.headline;field('subline').value=t.sub;field('cta').value=t.cta;field('color').value=safeColor(color);field('quick-brand').value=safeColor(color);field('quick-surface').value='#e9d9c8';field('quick-accent').value='#d9be97';field('size').value=mqStudioDefaultSize(t);setDefaults();field('composition').value=t.id==='premium'?'cinema':mqStudioIsYard(t)?'split':t.id==='before'?'original':t.id==='poster'?'window':'original';if(t.id==='yardbefore'||t.id.startsWith('ys-'))field('composition').value='original';if(MQ_BLEED_YARD.has(t.id))field('composition').value='original';field('finish').value=t.mode==='luxury'?'bold':t.mode==='frame'?'editorial':(mqStudioIsYard(t)||t.category==='print')?'architect':'cinematic';field('accent').value=t.mode==='frame'?'frame':t.mode==='luxury'?'corner':mqStudioIsYard(t)?'stripe':'none';if(t.mode==='minimal'){field('headline-color').value='#382b36';field('sub-color').value='#685861'}if(t.id==='yardfinance'){field('cta-bg').value='#f4d84d';field('cta-color').value='#211a21';field('headline-color').value='#ffffff';field('sub-color').value='#fff5df';field('accent-color').value='#f4d84d';}if(t.id==='yardshowroom'){field('cta').value='BROWSE OUR SHOWROOM';field('headline-color').value='#ffffff';field('sub-color').value='#fff5df';field('accent-color').value='#c9a24b';}if(o&&o.prep){try{o.prep();}catch(e){}}if(!thumbMode){workspace.style.display='flex';workspace.classList.add('mq-studio-fullscreen','mq-studio-canvas-first');lockStudioScroll();workspace.classList.remove('mq-studio-property-mode','mq-studio-show-layers');if(field('layers-toggle'))field('layers-toggle').textContent='☷ All layers';previewShift=0;preview.style.transform='';}update(true);if(t.id==='yardbefore'||t.id.startsWith('ys-')){mqStudioDetached=true;}else{detachBuiltIns(true);}const photoArea=(t.id==='yardbefore'||t.id.startsWith('ys-'))?null:(mqStudioUsesDefaultPhoto(t)?defaultProjectPhotoLayer(t,field('composition').value):null);if(photoArea){mqStudioCustomLayers.unshift(photoArea);if(photoArea.fullBleed){const tint={...defaultShapeLayer(),name:'Photo tint',place:'back',x:0,y:0,w:photoArea.w,h:photoArea.h,radius:0,fill:'#190c17',stroke:'#190c17',opacity:mqStudioIsYard(t)?48:MQ_BLEED_YARD.has(t.id)?58:75,fullBleed:true,_fbFmt:photoArea._fbFmt};mqStudioCustomLayers.splice(1,0,tint);}}const seededLayers=seededStudioLayers(t);if(seededLayers.length){mqStudioCustomLayers.push(...seededLayers);}if(thumbMode){return studioPopulateStarterPhotos(t);}renderLayerList();update();studioPopulateStarterPhotos(t);resetStudioHistory();requestAnimationFrame(()=>requestAnimationFrame(()=>{
       // Browser chooses the actual scrollable ancestor (in Webflow .mq-content has overflow:visible).
       // scrollIntoView works on the document and nested scrollers, unlike manually altering .mq-content.
       if(workspace.classList.contains('mq-studio-fullscreen'))return;
@@ -23636,6 +23636,44 @@ function drawCustomLayer(ctx,layer,k,regions,highlight){const x=(layer.x||0)*k,y
           image.src=url;
           try{workspace.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}
         },350);
+      };
+      // Dec 19 (Jordan): AI Studio "Make an ad" → AI designs it here: picks up the
+      // chosen template with the AI's words, style pack, size, logo and photo —
+      // every spot filled, everything still editable.
+      window.mqStudioAdTemplates=()=>{try{mqStudioRefreshTemplates();}catch(e){}return MQ_STUDIO_TEMPLATES.map(t=>{let th='';try{th=thumb(t);}catch(e){}return {id:t.id,title:t.title,tag:t.tag,category:t.category,headline:t.headline,sub:t.sub,cta:t.cta,size:mqStudioDefaultSize(t),thumb:th};});};
+      window._mqStudioPeek=()=>mqStudioCustomLayers.map(l=>({n:l.name,t:l.type,x:l.x,y:l.y,w:l.w,h:l.h,o:l.opacity,f:l.fill,img:!!l.image}));
+      window.mqStudioOpenAd=(o)=>{
+        o=o||{};
+        const base=MQ_STUDIO_TEMPLATES.find(x=>x.id===o.templateId)||MQ_STUDIO_TEMPLATES.find(x=>x.id==='launch')||MQ_STUDIO_TEMPLATES[0];
+        const t=Object.assign({},base,{headline:o.headline||base.headline,sub:o.sub||base.sub,cta:o.cta||base.cta});
+        workspace.classList.add('mq-studio-phone-allowed');
+        const go=()=>{
+          select(t,{prep:()=>{
+            const sz=field('size');if(o.size&&sz&&[...sz.options].some(op=>op.value===o.size))sz.value=o.size;
+            const pack=stylePacks[o.pack];
+            if(pack){Object.entries(pack).forEach(([k,v])=>{if(k==='composition')return;const i=field(k);if(i)i.value=v;});field('style-pack').value=o.pack;}
+            if(o.emphasis&&field('emphasis')&&String(t.headline).toUpperCase().includes(String(o.emphasis).toUpperCase()))field('emphasis').value=o.emphasis;
+            if(o.urlText&&field('url-text'))field('url-text').value=o.urlText;
+            if(field('overlay'))field('overlay').value='22';
+          }});
+          setTimeout(()=>{
+            // The logo takes the shop name's spot (no overlap); a lighter tint so the AI photo shows.
+            try{
+              const L=mqStudioCustomLayers,logo=L.find(l=>l.type==='image'&&l.name==='Shop logo'),nm=L.find(l=>l.type==='text'&&l.name==='Shop name');
+              if(logo&&nm){const hl=L.find(l=>l.type==='text'&&l.name==='Headline'),bottom=Math.min((nm.y||0)+(nm.h||40),hl?hl.y-8:9999),h=Math.max(44,Math.min(120,bottom-24)),ar=(mqStudioLogo&&mqStudioLogo.naturalWidth&&mqStudioLogo.naturalHeight)?mqStudioLogo.naturalWidth/mqStudioLogo.naturalHeight:2.4;logo.h=Math.round(h);logo.w=Math.round(Math.min(420,h*ar));logo.x=nm.x;logo.y=Math.round(bottom-h);L.splice(L.indexOf(nm),1);}
+              if(o.url)L.forEach(l=>{if(l.name==='Photo tint')l.opacity=Math.min(l.opacity||30,30);});
+              renderLayerList();
+            }catch(e){}
+            if(!o.url){update();return;}
+            const image=new Image();image.crossOrigin='anonymous';
+            image.onload=()=>{mqStudioPhoto=image;const filled=applyProjectPhotoToTargets(image,true);if(!filled){const pa=projectPhotoLayer();if(pa){pa.image=image;pa.dataUrl=image.src;pa.sharedProjectPhoto=true;}}update();try{resetStudioHistory();}catch(e){}mqShowToast('Your ad is ready — tap any word, colour or picture to change it.');};
+            image.onerror=()=>mqShowToast('Could not load the picture','error');
+            image.src=o.url;
+          },350);
+        };
+        const logoUrl=String((shopRecord.fields||{})['Logo URL']||'').trim();
+        if(!mqStudioLogo&&/^https:\/\//.test(logoUrl)){const img=new Image();img.crossOrigin='anonymous';let done=false;const fin=()=>{if(done)return;done=true;go();};img.onload=()=>{mqStudioLogo=img;fin();};img.onerror=fin;setTimeout(fin,4000);img.src=logoUrl;}
+        else go();
       };
       field('photo').addEventListener('change',e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!file.type.startsWith('image/'))return;const blob=URL.createObjectURL(file);const image=new Image();image.onload=()=>{URL.revokeObjectURL(blob);mqStudioPhoto=image;const filled=applyProjectPhotoToTargets(image,true);if(!filled){const photoArea=projectPhotoLayer();if(photoArea){photoArea.image=image;photoArea.dataUrl=image.src;photoArea.sharedProjectPhoto=true;}}update();mqShowToast(filled>1?'Background image added to all empty photo areas':'Background image added');};image.onerror=()=>{URL.revokeObjectURL(blob);mqShowToast('Could not read image','error')};image.src=blob});
       const removeProjectPhoto=()=>{mqStudioPhoto=null;mqStudioCustomLayers.forEach(layer=>{if(layer.type==='image'&&(layer.projectPhoto||layer.sharedProjectPhoto)){layer.image=null;delete layer.dataUrl;}});field('photo').value='';update();mqShowToast('Background image removed');};
@@ -25913,7 +25951,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const WHAT = { 'Door styles': 'Cabinet doors', 'Cabinet materials': 'Cabinets (colour and material)', 'Countertops': 'Countertops', 'Trim & moulding': 'Trim and moulding', 'Tall cabinets': 'Tall cabinets', 'Hinges': 'Hinges', 'Drawers': 'Drawers' };
     const SPACES = ['Kitchen', 'Bathroom', 'House front', 'Living room', 'Basement', 'Deck / yard', 'Floor'];
     const AD_STYLES = ['Warm & cozy', 'Modern & clean', 'Luxury', 'Bright & airy', 'Bold & dramatic'];
-    const S = { o: null, tool: 'looks', photo: null, real: null, adPhoto: null, space: '', picks: [], perSample: false, notes: '', realNotes: '', headline: '', adNotes: '', style: 'Warm & cozy', shape: 'square', results: [], cat: null, catErr: '', status: null, q: '', addOpen: false, edit: false, hidden: null };
+    const S = { o: null, tool: 'looks', photo: null, real: null, adPhoto: null, space: '', picks: [], perSample: false, notes: '', realNotes: '', headline: '', adNotes: '', adGoal: '', adMode: 'studio', adTpl: '', adCat: 'all', adSize: '', adCount: 1, adOwn: false, adSub: '', adCta: '', adContact: true, adErr: '', adBusy: false, tpls: null, style: 'Warm & cozy', shape: 'square', results: [], cat: null, catErr: '', status: null, q: '', addOpen: false, edit: false, hidden: null };
     let uid = 0;
     function css() {
       if (document.getElementById('mqais-css')) return;
@@ -25940,6 +25978,10 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         #mqais .btn.go{background:#111;border-color:#111;color:#fff;font-size:15.5px;padding:13px 20px;width:100%;justify-content:center;margin-top:16px}
         #mqais .btn[disabled]{opacity:.5;cursor:default}
         #mqais .chips{display:flex;gap:6px;flex-wrap:wrap}
+        #mqais .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}#mqais .mode{border:2px solid #e5e7eb;border-radius:14px;background:#fff;padding:14px 14px 12px;text-align:left;cursor:pointer;font-family:inherit;color:#111;line-height:1.35}#mqais .mode b{display:block;font-size:15px;margin-bottom:4px}#mqais .mode span{display:block;font-size:12.5px;color:#4b5563}#mqais .mode.on{border-color:#111;background:#f9fafb;box-shadow:0 0 0 3px rgba(17,24,39,.08)}
+        #mqais .tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;max-height:330px;overflow:auto;padding:2px 2px 4px}#mqais .tpl{border:2px solid #e5e7eb;border-radius:12px;background:#fff;padding:0;overflow:hidden;cursor:pointer;text-align:left;font-family:inherit;color:#111;position:relative}#mqais .tpl .th{aspect-ratio:4/3;background:#f3f4f6;display:flex;align-items:center;justify-content:center;font-size:26px}#mqais .tpl img{width:100%;height:100%;object-fit:cover;display:block}#mqais .tpl b{display:block;font-size:12px;padding:6px 8px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mqais .tpl.on{border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,237,.18)}#mqais .tpl.on::after{content:'✓';position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:#7c3aed;color:#fff;font-size:13px;font-weight:800;line-height:22px;text-align:center}
+        #mqais .words{font-size:12.5px;color:#374151;padding:8px 10px 0;line-height:1.45}#mqais .words b{color:#111}#mqais .ok{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;margin:8px 10px 0}#mqais .row3{display:grid;grid-template-columns:1fr;gap:6px}
+        @media (max-width:560px){#mqais .modes{grid-template-columns:1fr}}
         #mqais .chip{border:1.5px solid #e5e7eb;background:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;line-height:1.2;font-family:inherit;cursor:pointer;color:#374151}
         #mqais .chip.on{border-color:#111;background:#111;color:#fff}
         #mqais input[type=text],#mqais textarea,#mqais select{width:100%;font-size:15px;line-height:1.3;font-family:inherit;padding:9px 11px;border:1.5px solid #d1d5db;border-radius:10px;background:#fff;color:#111}
@@ -26066,18 +26108,47 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         <textarea id="mqais-rnotes" rows="2" placeholder="e.g. Evening light, warm under-cabinet lights on">${E(S.realNotes)}</textarea>
         <button type="button" class="btn go" data-a="make" ${S.real ? '' : 'disabled'}>✨ Make it look real · uses 1 picture</button>`;
     }
+    const AD_SIZES = [['square', 'Square post'], ['portrait', 'Feed (tall)'], ['story', 'Story / Reel'], ['poster', 'Poster'], ['landscape', 'Wide / yard sign']];
+    const AD_CATS = [['all', 'All'], ['social', 'Social'], ['print', 'Print'], ['yard', 'Yard signs'], ['qr', 'QR']];
+    const adShape = sz => sz === 'square' ? 'square' : sz === 'landscape' ? 'landscape' : 'portrait';
+    function adTpls() { if (S.tpls === null || !S.tpls.length) { let l = []; try { l = (S.o.templates && S.o.templates()) || []; } catch (e) {} S.tpls = l; } return S.tpls; }
+    function adSizeNow() { const t = adTpls().find(x => x.id === S.adTpl); return S.adSize || (t && t.size) || 'square'; }
     function adHtml() {
-      return `<p class="lead">Turn one of your photos into a polished ad. ${S.o.onAd ? 'Then it opens in Design Studio with <strong>your real logo and headline</strong> on top, so the words come out perfect and you can still change them.' : ''}</p>
-        <div class="step">1. Your photo</div>${drop('adPhoto', 'Add a photo of your work', 'Your best project photo')}
-        <div class="step">2. Your headline</div>
-        <input type="text" id="mqais-hl" maxlength="80" placeholder="e.g. Your kitchen should reflect your style" value="${E(S.headline)}">
-        <div class="step">3. Style</div>
+      const full = S.adMode === 'full', tpls = adTpls();
+      const show = tpls.filter(t => S.adCat === 'all' || t.category === S.adCat);
+      const n = S.adCount, canMake = !S.adBusy && (full || !tpls.length || S.adTpl);
+      const info = S.o.shopInfo || {};
+      return `<p class="lead">Say what the ad is for. The AI writes the words, makes the picture and puts it all together.</p>
+        <div class="step">1. What’s this ad for?</div>
+        <textarea id="mqais-goal" rows="2" maxlength="600" placeholder="e.g. Spring sale — 10% off quartz countertops until April 30. Free in-home measure.">${E(S.adGoal)}</textarea>
+        <div class="step">2. Your photo <span style="font-weight:400;color:#6b7280">(optional)</span></div>
+        ${drop('adPhoto', 'Add a photo of your work', 'No photo? The AI creates the scene from your words.')}
+        ${S.adPhoto ? `<button type="button" class="btn" data-a="ad-nophoto" style="margin-top:8px">✕ Don’t use a photo</button>` : ''}
+        <div class="step">3. How should it be made?</div>
+        <div class="modes">
+          ${S.o.onAdDesign ? `<button type="button" class="mode ${!full ? 'on' : ''}" data-a="ad-mode" data-v="studio"><b>🎨 Editable design</b><span>The AI fills one of your Design Studio templates. Every word, colour and picture stays editable.</span></button>` : ''}
+          <button type="button" class="mode ${full ? 'on' : ''}" data-a="ad-mode" data-v="full"><b>✨ Finished ad</b><span>The AI designs the whole thing — words, logo and all — as one picture. Spelling is checked for you. Change it with Tweak.</span></button>
+        </div>
+        ${tpls.length ? `<div class="step">4. ${full ? 'Pick a look to follow <span style="font-weight:400;color:#6b7280">(optional)</span>' : 'Pick a template'}</div>
+        <div class="chips" style="margin-bottom:8px">${AD_CATS.filter(([c]) => c === 'all' || tpls.some(t => t.category === c)).map(([c, l]) => `<button type="button" class="chip ${S.adCat === c ? 'on' : ''}" data-a="ad-cat" data-v="${c}">${l}</button>`).join('')}</div>
+        <div class="tpls">${full ? `<button type="button" class="tpl ${!S.adTpl ? 'on' : ''}" data-a="ad-tpl" data-v=""><div class="th">🎲</div><b>AI’s choice</b></button>` : ''}${show.map(t => `<button type="button" class="tpl ${S.adTpl === t.id ? 'on' : ''}" data-a="ad-tpl" data-v="${E(t.id)}" title="${E(t.title + (t.tag ? ' · ' + t.tag : ''))}"><div class="th">${t.thumb ? `<img src="${E(t.thumb)}" alt="" loading="lazy">` : '🖼️'}</div><b>${E(t.title)}</b></button>`).join('')}</div>` : ''}
+        <div class="step">${tpls.length ? 5 : 4}. Size and style</div>
+        <div class="chips" style="margin-bottom:8px">${AD_SIZES.map(([v, t]) => `<button type="button" class="chip ${adSizeNow() === v ? 'on' : ''}" data-a="ad-size" data-v="${v}">${t}</button>`).join('')}</div>
         <div class="chips">${AD_STYLES.map(x => `<button type="button" class="chip ${S.style === x ? 'on' : ''}" data-a="style" data-v="${E(x)}">${E(x)}</button>`).join('')}</div>
-        <div class="step">4. Size</div>
-        <div class="chips">${[['square', 'Square post'], ['portrait', 'Story / tall'], ['landscape', 'Wide']].map(([v, t]) => `<button type="button" class="chip ${S.shape === v ? 'on' : ''}" data-a="shape" data-v="${v}">${t}</button>`).join('')}</div>
-        <div class="step">5. Your instructions <span style="font-weight:400;color:#6b7280">(optional)</span></div>
-        <textarea id="mqais-adnotes" rows="2" maxlength="1000" placeholder="e.g. Warm evening light. Add a bowl of lemons on the island. Make it feel like Christmas. Keep the left side clear for my sale price.">${E(S.adNotes)}</textarea>
-        <button type="button" class="btn go" data-a="make" ${S.adPhoto ? '' : 'disabled'}>✨ Make my ad · uses 1 picture</button>`;
+        <div class="step">${tpls.length ? 6 : 5}. Your words <span style="font-weight:400;color:#6b7280">(optional — the AI writes anything you leave blank)</span></div>
+        ${S.adOwn ? `<div class="row3">
+          <input type="text" id="mqais-hl" maxlength="80" placeholder="Headline — e.g. Spring into new counters" value="${E(S.headline)}">
+          <input type="text" id="mqais-sub" maxlength="140" placeholder="Supporting line — e.g. 10% off quartz until April 30" value="${E(S.adSub)}">
+          <input type="text" id="mqais-cta" maxlength="40" placeholder="Button — e.g. Get my price" value="${E(S.adCta)}">
+        </div>` : `<button type="button" class="btn" data-a="ad-own">✏️ Write some of the words myself</button>`}
+        ${full && (info.phone || info.website) ? `<label class="cb" style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" data-a="ad-contact" ${S.adContact ? 'checked' : ''}> Put my ${[info.phone ? 'phone number' : '', info.website ? 'website' : ''].filter(Boolean).join(' and ')} on it</label>` : ''}
+        <div class="step">${tpls.length ? 7 : 6}. Your instructions <span style="font-weight:400;color:#6b7280">(optional — these win)</span></div>
+        <textarea id="mqais-adnotes" rows="2" maxlength="1000" placeholder="e.g. Warm evening light. Add a bowl of lemons on the island. Make it feel like Christmas.">${E(S.adNotes)}</textarea>
+        <div class="step">How many versions?</div>
+        <div class="chips">${[1, 2, 3].map(k => `<button type="button" class="chip ${n === k ? 'on' : ''}" data-a="ad-count" data-v="${k}">${k}</button>`).join('')}<span style="font-size:12.5px;color:#6b7280;align-self:center">Each one is different — pick your favourite.</span></div>
+        ${S.adErr ? `<div class="err" style="margin-top:12px">${E(S.adErr)}</div>` : ''}
+        <button type="button" class="btn go" data-a="make" ${canMake ? '' : 'disabled'}>${S.adBusy ? '✍️ Writing your words…' : `✨ Make my ad · uses ${n} picture${n > 1 ? 's' : ''}`}</button>
+        ${!full && tpls.length && !S.adTpl ? `<div style="font-size:12.5px;color:#6b7280;text-align:center;margin-top:6px">Pick a template first.</div>` : ''}`;
     }
     function resultsHtml() {
       const mine = S.results.filter(r => r.tool === S.tool);
@@ -26088,15 +26159,18 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         ${r.status === 'done' ? `<div class="ft">
           <a class="btn" href="${r.dataUrl}" download="${E((r.label || 'ai-picture').replace(/[^\w -]+/g, '').slice(0, 40) || 'ai-picture')}.png">⬇️ Download</a>
           ${r.url ? `<button type="button" class="btn" data-a="copy" data-v="${r.id}">🔗 Copy link</button>` : r.upErr ? '' : `<span style="font-size:12px;color:#9ca3af;align-self:center">Saving…</span>`}
-          ${r.tool === 'ad' && S.o.onAd ? `<button type="button" class="btn p" data-a="to-studio" data-v="${r.id}">🎨 Add logo &amp; headline in Design Studio</button>` : ''}
+          ${r.tool === 'ad' && r.mode === 'studio' && S.o.onAdDesign ? `<button type="button" class="btn p" data-a="to-studio" data-v="${r.id}">🎨 Open in Design Studio</button>` : ''}
           ${S.o.addToProposal && r.url ? `<button type="button" class="btn p" data-a="to-prop" data-v="${r.id}">📄 Add to proposal</button>` : ''}
         </div>
+        ${r.tool === 'ad' && r.mode === 'full' ? (r.textCheck === 'ok' || r.textCheck === 'fixed' ? `<span class="ok" style="background:#dcfce7;color:#166534">✓ Spelling checked${r.textCheck === 'fixed' ? ' (and fixed)' : ''}</span>` : r.textCheck === 'unsure' ? `<span class="ok" style="background:#fef3c7;color:#92400e">⚠️ Check the words — fix any with Tweak</span>` : '') : ''}
+        ${r.tool === 'ad' && r.mode === 'studio' && r.copy ? `<div class="words"><b>${E(r.copy.headline)}</b>${r.copy.sub ? ' · ' + E(r.copy.sub) : ''}${r.copy.cta ? ` · <i>${E(r.copy.cta)}</i>` : ''}<br><span style="color:#6b7280">Opens on “${E(r.tplTitle || 'your template')}” — change anything there.</span></div>` : ''}
         <div style="padding:0 10px 10px"><div style="display:flex;gap:6px"><input type="text" data-a="tw" data-v="${r.id}" value="${E(r.tw || '')}" placeholder="✏️ Tweak it: e.g. make the doors darker" style="font-size:14px;padding:8px 10px"><button type="button" class="btn" data-a="tweak" data-v="${r.id}" title="Uses 1 picture" style="flex-shrink:0">Tweak</button></div></div>
-        <div class="note">AI preview — the real job may look a little different. Tweaks use 1 picture each.</div>` : r.status === 'error' ? `<div class="ft"><button type="button" class="btn" data-a="retry" data-v="${r.id}">Try again</button></div>` : ''}
+        <div class="note">${r.tool === 'ad' ? 'Tweaks use 1 picture each.' : 'AI preview — the real job may look a little different. Tweaks use 1 picture each.'}</div>` : r.status === 'error' ? `<div class="ft"><button type="button" class="btn" data-a="retry" data-v="${r.id}">Try again</button></div>` : ''}
       </div>`).join('')}</div>`;
     }
     function paint() {
       const w = document.getElementById('mqais'); if (!w) return;
+      readInputs(); // never lose what they typed when the window redraws
       const bd = w.querySelector('.bd'), top = bd ? bd.scrollTop : 0;
       // Keep the cursor where it was if a picture finishes while they're typing.
       const ae = document.activeElement, keep = ae && w.contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName) ? { id: ae.id, a: ae.dataset.a, v: ae.dataset.v, s: ae.selectionStart, e: ae.selectionEnd } : null;
@@ -26116,6 +26190,9 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       if (v('mqais-rnotes') !== null) S.realNotes = v('mqais-rnotes');
       if (v('mqais-hl') !== null) S.headline = v('mqais-hl');
       if (v('mqais-adnotes') !== null) S.adNotes = v('mqais-adnotes');
+      if (v('mqais-goal') !== null) S.adGoal = v('mqais-goal');
+      if (v('mqais-sub') !== null) S.adSub = v('mqais-sub');
+      if (v('mqais-cta') !== null) S.adCta = v('mqais-cta');
     }
     function pickFile(key, camera) {
       const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
@@ -26133,6 +26210,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       try { j = await S.o.aiPost('/image', job.body); } catch (e) { j = { error: 'No connection — check your internet and try again.' }; }
       if (j && j.status) { S.status = j.status; }
       if (j && j.b64) {
+        if (j.textCheck) job.textCheck = j.textCheck;
         job.status = 'done'; job.dataUrl = 'data:image/png;base64,' + j.b64; paint();
         try {
           const bin = atob(j.b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
@@ -26157,7 +26235,9 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       } else if (S.tool === 'real') {
         jobs.push({ id: 'r' + (++uid), tool: 'real', label: 'Made to look real', body: { task: 'real', source_b64: S.real.b64, source_type: S.real.type, prompt: S.realNotes.trim(), shape: shapeFor(S.real) } });
       } else {
-        jobs.push({ id: 'r' + (++uid), tool: 'ad', label: S.headline.trim() || 'Your ad', headline: S.headline.trim(), body: { task: 'ad', source_b64: S.adPhoto.b64, source_type: S.adPhoto.type, style: S.style, shape: S.shape, trade: S.o.trade || '', prompt: S.adNotes.trim() } });
+        if (S.adBusy) return;
+        const made = await adJobs(); if (!made) return;
+        jobs.push(...made);
       }
       S.results = jobs.concat(S.results);
       paint();
@@ -26166,13 +26246,51 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const q = jobs.slice();
       await Promise.all([0, 1].map(async () => { while (q.length) await run(q.shift()); }));
     }
+    function toPng(src, max) {
+      return new Promise((ok, no) => {
+        const im = new Image(); im.crossOrigin = 'anonymous';
+        im.onload = () => { try { const k = Math.min(1, max / Math.max(im.naturalWidth || 1, im.naturalHeight || 1)); const c = document.createElement('canvas'); c.width = Math.max(1, Math.round((im.naturalWidth || max) * k)); c.height = Math.max(1, Math.round((im.naturalHeight || max) * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok({ b64: c.toDataURL('image/png').split(',')[1], type: 'image/png' }); } catch (e) { no(e); } };
+        im.onerror = () => no(new Error('load')); im.src = src;
+      });
+    }
+    // "Make an ad" (Dec 19, Jordan): the AI writes the words first (one call for
+    // every version), then each version's picture is made.
+    async function adJobs() {
+      const full = S.adMode === 'full', tpls = adTpls(), info = S.o.shopInfo || {};
+      const tpl = tpls.find(t => t.id === S.adTpl) || null;
+      const size = adSizeNow(), shape = adShape(size), n = S.adCount;
+      S.adErr = ''; S.adBusy = true; paint();
+      let j = null;
+      try { j = await S.o.aiPost('/ad-copy', { goal: S.adGoal.trim(), count: n, template: tpl ? { title: tpl.title, tag: tpl.tag, category: tpl.category, headline: tpl.headline, sub: tpl.sub, cta: tpl.cta } : null, own: { headline: S.headline.trim(), sub: S.adSub.trim(), cta: S.adCta.trim() }, style: S.style, notes: S.adNotes.trim(), trade: S.o.trade || '', shopName: info.name || '' }); }
+      catch (e) { j = { error: (e && e.message) || 'No connection — check your internet and try again.' }; }
+      S.adBusy = false;
+      if (j && j.status) S.status = j.status;
+      const vs = (j && Array.isArray(j.versions)) ? j.versions : [];
+      if (!vs.length) { S.adErr = (j && j.error) || 'Couldn’t write the words — try again.'; paint(); return null; }
+      const photo = S.adPhoto ? { source_b64: S.adPhoto.b64, source_type: S.adPhoto.type } : {};
+      const refs = [];
+      if (full) {
+        if (/^https:\/\//.test(info.logo || '')) refs.push({ url: info.logo, label: 'logo' });
+        if (tpl && tpl.thumb) { try { const p = await toPng(tpl.thumb, 768); refs.push({ b64: p.b64, type: p.type, label: 'layout' }); } catch (e) {} }
+      }
+      const contact = full && S.adContact ? [info.phone, String(info.website || '').replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')].filter(Boolean).join(' · ') : '';
+      return vs.map(v => {
+        const copy = { name: info.name || '', headline: v.headline, sub: v.sub, cta: v.cta, contact };
+        const body = full
+          ? Object.assign({ task: 'adfull', refs, shape, style: S.style, brand: info.brand || '', trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim(), copy }, photo)
+          : Object.assign({ task: 'ad', shape, style: S.style, trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim() }, photo);
+        return { id: 'r' + (++uid), tool: 'ad', mode: full ? 'full' : 'studio', label: v.headline, headline: v.headline, copy: Object.assign({}, v, { contact }), tpl: tpl ? tpl.id : '', tplTitle: tpl ? tpl.title : '', size, body };
+      });
+    }
     async function tweak(id) {
       const r = S.results.find(x => x.id === id); if (!r || !r.dataUrl) return;
       const text = String(r.tw || '').trim();
       if (!text) { alert('Type what to change first, like “make the doors dark brown”.'); return; }
       let src; try { src = await shrink(r.dataUrl, 1536); } catch (e) { alert('Couldn’t use that picture — try again.'); return; }
       const refs = (r.body && Array.isArray(r.body.refs)) ? r.body.refs : [];
-      const job = { id: 'r' + (++uid), tool: r.tool, label: (r.label || 'Picture') + ' · ' + text.slice(0, 40), headline: r.headline, body: { task: 'tweak', source_b64: src.b64, source_type: src.type, refs, prompt: text, shape: shapeFor(src) } };
+      const fullAd = r.tool === 'ad' && r.mode === 'full' && r.copy;
+      const job = { id: 'r' + (++uid), tool: r.tool, mode: r.mode, copy: r.copy, tpl: r.tpl, tplTitle: r.tplTitle, size: r.size, label: (r.label || 'Picture') + ' · ' + text.slice(0, 40), headline: r.headline, body: { task: 'tweak', source_b64: src.b64, source_type: src.type, refs: r.tool === 'ad' ? [] : refs, prompt: text, shape: shapeFor(src) } };
+      if (fullAd) job.body.ad_text = [r.copy.headline, r.copy.sub, r.copy.cta, r.copy.contact].filter(Boolean).map(x => `"${x}"`).join(', ');
       r.tw = '';
       const at = S.results.indexOf(r); S.results.splice(at, 0, job);
       paint();
@@ -26242,7 +26360,15 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       else if (a === 'make') { if (!t.disabled) make(); }
       else if (a === 'retry') { const r = S.results.find(x => x.id === v); if (r) run(r); }
       else if (a === 'copy') { const r = S.results.find(x => x.id === v); if (r && r.url) { try { navigator.clipboard.writeText(r.url); t.textContent = '✓ Copied'; setTimeout(() => { t.textContent = '🔗 Copy link'; }, 1500); } catch (x) { prompt('Copy this link:', r.url); } } }
-      else if (a === 'to-studio') { const r = S.results.find(x => x.id === v); if (r && S.o.onAd) { window.mqAIS.close(); S.o.onAd(r.url || r.dataUrl, r.headline || '', S.shape); } }
+      else if (a === 'to-studio') { const r = S.results.find(x => x.id === v); if (r && S.o.onAdDesign) { window.mqAIS.close(); const c = r.copy || {}; S.o.onAdDesign({ url: r.url || r.dataUrl, templateId: r.tpl, headline: c.headline, sub: c.sub, cta: c.cta, emphasis: c.emphasis, pack: c.pack, size: r.size }); } }
+      else if (a === 'ad-mode') { readInputs(); S.adMode = v; S.adErr = ''; paint(); }
+      else if (a === 'ad-cat') { readInputs(); S.adCat = v; paint(); }
+      else if (a === 'ad-tpl') { readInputs(); S.adTpl = v; paint(); }
+      else if (a === 'ad-size') { readInputs(); S.adSize = v; paint(); }
+      else if (a === 'ad-count') { readInputs(); S.adCount = Math.max(1, Math.min(3, +v || 1)); paint(); }
+      else if (a === 'ad-own') { readInputs(); S.adOwn = true; paint(); const h = document.getElementById('mqais-hl'); if (h) h.focus(); }
+      else if (a === 'ad-nophoto') { readInputs(); S.adPhoto = null; paint(); }
+      else if (a === 'ad-contact') { S.adContact = !!t.checked; }
       else if (a === 'to-prop') { const r = S.results.find(x => x.id === v); if (r && r.url && S.o.addToProposal) { const ok = S.o.addToProposal(r.url, r.label); t.textContent = ok ? '✓ Added to proposal' : 'Open a proposal first'; } }
     }
     function onInput(e) {
@@ -26262,6 +26388,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       // o: { tools, tool, aiPost(path, body), shop, proxy, upload(file), loadExtras(), saveExtras(list), onAd(url, headline, shape), addToProposal(url, label), trade }
       open(o) {
         S.o = Object.assign({ tools: ['looks', 'real', 'ad'] }, o || {});
+        S.tpls = null; if (!S.o.onAdDesign) S.adMode = 'full';
         if (o && o.tool) S.tool = o.tool; if (!S.o.tools.includes(S.tool)) S.tool = S.o.tools[0];
         css();
         let w = document.getElementById('mqais');
@@ -26297,7 +26424,9 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       upload: file => mqUploadImage(file, f['Shop token'], 'ai-images'),
       loadExtras: async () => { const r = await mqInvRowGet(MQ_SAMPLES_NAME); mqInvRows.samples = r.id ? { id: r.id, body: r.body } : null; return Array.isArray(r.body.samples) ? r.body.samples : []; },
       saveExtras: list => mqInvRowPut(MQ_SAMPLES_NAME, 'samples', { samples: list }),
-      onAd: (url, headline, shape) => { if (window.mqStudioOpenWithPhoto) window.mqStudioOpenWithPhoto(url, headline, shape); },
+      onAdDesign: o => { if (window.mqStudioOpenAd) window.mqStudioOpenAd(o); },
+      templates: () => (window.mqStudioAdTemplates ? window.mqStudioAdTemplates() : []),
+      shopInfo: { name: f['Shop name'] || '', phone: f['Phone'] || '', website: f['Website'] || '', logo: f['Logo URL'] || '', brand: f['Brand colour'] || '' },
       trade: trade || f['Business type'] || 'home renovation',
     });
   };
