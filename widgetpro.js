@@ -11712,6 +11712,7 @@
         #mqais .tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;max-height:330px;overflow:auto;padding:2px 2px 4px}#mqais .tpl{border:2px solid #e5e7eb;border-radius:12px;background:#fff;padding:0;overflow:hidden;cursor:pointer;text-align:left;font-family:inherit;color:#111;position:relative}#mqais .tpl .th{aspect-ratio:4/3;background:#f3f4f6;display:flex;align-items:center;justify-content:center;font-size:26px}#mqais .tpl img{width:100%;height:100%;object-fit:cover;display:block}#mqais .tpl b{display:block;font-size:12px;padding:6px 8px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mqais .tpl.on{border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,237,.18)}#mqais .tpl.on::after{content:'✓';position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:#7c3aed;color:#fff;font-size:13px;font-weight:800;line-height:22px;text-align:center}
         #mqais .words{font-size:12.5px;color:#374151;padding:8px 10px 0;line-height:1.45}#mqais .words b{color:#111}#mqais .ok{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;margin:8px 10px 0}#mqais .row3{display:grid;grid-template-columns:1fr;gap:6px}
         @media (max-width:560px){#mqais .modes{grid-template-columns:1fr}}
+        @media (max-width:900px),(pointer:coarse){#mqais input,#mqais textarea,#mqais select{font-size:16px!important}}
         #mqais .chip{border:1.5px solid #e5e7eb;background:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;line-height:1.2;font-family:inherit;cursor:pointer;color:#374151}
         #mqais .chip.on{border-color:#111;background:#111;color:#fff}
         #mqais input[type=text],#mqais textarea,#mqais select{width:100%;font-size:15px;line-height:1.3;font-family:inherit;padding:9px 11px;border:1.5px solid #d1d5db;border-radius:10px;background:#fff;color:#111}
@@ -11793,7 +11794,9 @@
         <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
           <button type="button" class="btn" data-a="pick-file" data-v="${key}">${p ? '🔁 Use a different picture' : '📁 Upload a picture'}</button>
           <button type="button" class="btn" data-a="camera" data-v="${key}">📷 Take a photo</button>
-        </div>`;
+          <button type="button" class="btn" data-a="paste" data-v="${key}">📋 Paste</button>
+        </div>
+        ${key === 'real' ? `<div class="tip" style="font-size:12.5px;color:#4b5563;background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:9px 11px;margin-top:8px;line-height:1.5">📸 <b>Screenshot it:</b> on Windows press <b>Windows + Shift + S</b> and drag over your drawing · on a Mac press <b>Cmd + Ctrl + Shift + 4</b> and drag. Then press <b>Ctrl + V</b> (Mac: <b>Cmd + V</b>) here, or tap 📋 Paste.</div>` : ''}`;
     }
     function looksHtml() {
       const cat = S.cat;
@@ -11885,13 +11888,14 @@
       if (!mine.length) return '';
       return `<div class="step" style="margin-top:22px">Your pictures</div><div class="res">${mine.map(r => `<div class="card">
         ${r.label ? `<div class="lb">${E(r.label)}</div>` : ''}
-        <div class="im" style="${r.status === 'done' ? '' : 'padding:30px 14px'}">${r.status === 'busy' ? `<div><div class="spin"></div>Making it… about a minute</div>` : r.status === 'error' ? `<div class="err">${E(r.error)}</div>` : `<img src="${r.dataUrl}" alt="">`}</div>
+        <div class="im" style="${r.status === 'done' ? '' : 'padding:30px 14px'}">${r.status === 'busy' ? `<div><div class="spin"></div>Making it and checking it… about 1–2 minutes</div>` : r.status === 'error' ? `<div class="err">${E(r.error)}</div>` : `<img src="${r.dataUrl}" alt="">`}</div>
         ${r.status === 'done' ? `<div class="ft">
           <a class="btn" href="${r.dataUrl}" download="${E((r.label || 'ai-picture').replace(/[^\w -]+/g, '').slice(0, 40) || 'ai-picture')}.png">⬇️ Download</a>
           ${r.url ? `<button type="button" class="btn" data-a="copy" data-v="${r.id}">🔗 Copy link</button>` : r.upErr ? '' : `<span style="font-size:12px;color:#9ca3af;align-self:center">Saving…</span>`}
           ${r.tool === 'ad' && r.mode === 'studio' && S.o.onAdDesign ? `<button type="button" class="btn p" data-a="to-studio" data-v="${r.id}">🎨 Open in Design Studio</button>` : ''}
           ${S.o.addToProposal && r.url ? `<button type="button" class="btn p" data-a="to-prop" data-v="${r.id}">📄 Add to proposal</button>` : ''}
         </div>
+        ${r.quality === 'ok' || r.quality === 'fixed' ? `<span class="ok" style="background:#dcfce7;color:#166534">✓ Checked for mistakes${r.quality === 'fixed' ? ' (and fixed)' : ''}</span>` : r.quality === 'unsure' ? `<span class="ok" style="background:#fef3c7;color:#92400e">⚠️ Something may look off — check it, then Tweak or make it again</span>` : ''}
         ${r.tool === 'ad' && r.mode === 'full' ? (r.textCheck === 'ok' || r.textCheck === 'fixed' ? `<span class="ok" style="background:#dcfce7;color:#166534">✓ Spelling checked${r.textCheck === 'fixed' ? ' (and fixed)' : ''}</span>` : r.textCheck === 'unsure' ? `<span class="ok" style="background:#fef3c7;color:#92400e">⚠️ Check the words — fix any with Tweak</span>` : '') : ''}
         ${r.tool === 'ad' && r.mode === 'studio' && r.copy ? `<div class="words"><b>${E(r.copy.headline)}</b>${r.copy.sub ? ' · ' + E(r.copy.sub) : ''}${r.copy.cta ? ` · <i>${E(r.copy.cta)}</i>` : ''}<br><span style="color:#6b7280">Opens on “${E(r.tplTitle || 'your template')}” — change anything there.</span></div>` : ''}
         <div style="padding:0 10px 10px"><div style="display:flex;gap:6px"><input type="text" data-a="tw" data-v="${r.id}" value="${E(r.tw || '')}" placeholder="✏️ Tweak it: e.g. make the doors darker" style="font-size:14px;padding:8px 10px"><button type="button" class="btn" data-a="tweak" data-v="${r.id}" title="Uses 1 picture" style="flex-shrink:0">Tweak</button></div></div>
@@ -11905,7 +11909,10 @@
       // Keep the cursor where it was if a picture finishes while they're typing.
       const ae = document.activeElement, keep = ae && w.contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName) ? { id: ae.id, a: ae.dataset.a, v: ae.dataset.v, s: ae.selectionStart, e: ae.selectionEnd } : null;
       w.querySelector('.tabs-wrap').innerHTML = S.o.tools.length > 1 ? tabs() : '';
+      // Re-use pictures that are already showing so nothing flashes on a redraw.
+      const had = {}; bd.querySelectorAll('img').forEach(im => { if (im.complete && im.naturalWidth) (had[im.src] = had[im.src] || []).push(im); });
       bd.innerHTML = (S.tool === 'looks' ? looksHtml() : S.tool === 'real' ? realHtml() : adHtml()) + resultsHtml();
+      bd.querySelectorAll('img').forEach(im => { const l = had[im.src]; if (!l) return; const o = l.length > 1 ? l.shift() : l[0].isConnected ? l[0].cloneNode() : l[0]; o.className = im.className; o.alt = im.alt; o.style.cssText = im.style.cssText; o.loading = 'eager'; im.replaceWith(o); });
       bd.scrollTop = top;
       if (keep) {
         const n = keep.id ? document.getElementById(keep.id) : w.querySelector(`[data-a="${keep.a}"][data-v="${keep.v}"]`);
@@ -11924,6 +11931,24 @@
       if (v('mqais-sub') !== null) S.adSub = v('mqais-sub');
       if (v('mqais-cta') !== null) S.adCta = v('mqais-cta');
     }
+    function mainKey() { return S.tool === 'real' ? 'real' : S.tool === 'ad' ? 'adPhoto' : 'photo'; }
+    async function usePasted(key, file) {
+      try { S[key] = await fileTo(file, 1536); } catch (e) { alert(e.message || 'Could not read that picture.'); return; }
+      readInputs(); paint();
+    }
+    function onPaste(e) {
+      const w = document.getElementById('mqais'); if (!w || w.style.display === 'none') return;
+      const items = (e.clipboardData && e.clipboardData.items) || [];
+      for (const it of items) { if (it.kind === 'file' && /^image\//.test(it.type)) { const f = it.getAsFile(); if (f) { e.preventDefault(); usePasted(mainKey(), f); return; } } }
+    }
+    async function pasteBtn(key) {
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.read) throw new Error('no');
+        const items = await navigator.clipboard.read();
+        for (const it of items) { const t = it.types.find(x => /^image\//.test(x)); if (t) { const b = await it.getType(t); return usePasted(key, new File([b], 'pasted.png', { type: t })); } }
+        alert('There’s no picture copied yet. Take a screenshot first (Windows: Windows + Shift + S · Mac: Cmd + Ctrl + Shift + 4), then tap 📋 Paste.');
+      } catch (e) { alert('Press Ctrl + V (Mac: Cmd + V) to paste your screenshot here.'); }
+    }
     function pickFile(key, camera) {
       const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
       if (camera) inp.setAttribute('capture', 'environment');
@@ -11941,6 +11966,7 @@
       if (j && j.status) { S.status = j.status; }
       if (j && j.b64) {
         if (j.textCheck) job.textCheck = j.textCheck;
+        if (j.quality) job.quality = j.quality;
         job.status = 'done'; job.dataUrl = 'data:image/png;base64,' + j.b64; paint();
         try {
           const bin = atob(j.b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
@@ -12064,6 +12090,7 @@
       if (a === 'tool') { S.tool = v; if (v === 'looks') loadCatalog(); paint(); }
       else if (a === 'pick-file') pickFile(v, false);
       else if (a === 'camera') pickFile(v, true);
+      else if (a === 'paste') pasteBtn(v);
       else if (a === 'space') { S.space = v; paint(); }
       else if (a === 'style') { S.style = v; paint(); }
       else if (a === 'shape') { S.shape = v; paint(); }
@@ -12117,6 +12144,7 @@
     window.mqAIS = {
       // o: { tools, tool, aiPost(path, body), shop, proxy, upload(file), loadExtras(), saveExtras(list), onAd(url, headline, shape), addToProposal(url, label), trade }
       open(o) {
+        if (!window._mqaisPaste) { window._mqaisPaste = true; document.addEventListener('paste', e => onPaste(e)); }
         S.o = Object.assign({ tools: ['looks', 'real', 'ad'] }, o || {});
         S.tpls = null; if (!S.o.onAdDesign) S.adMode = 'full';
         if (o && o.tool) S.tool = o.tool; if (!S.o.tools.includes(S.tool)) S.tool = S.o.tools[0];
