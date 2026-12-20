@@ -25984,6 +25984,9 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         @media (max-width:560px){#mqais .modes{grid-template-columns:1fr}}
         @media (max-width:900px),(pointer:coarse){#mqais input,#mqais textarea,#mqais select{font-size:16px!important}}
         #mqais-crop{position:absolute;inset:0;z-index:5;background:rgba(17,24,39,.88);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}#mqais-crop .cw{background:#fff;border-radius:16px;max-width:760px;width:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden}#mqais-crop .ch{padding:14px 16px 8px}#mqais-crop .ch b{font-size:16px}#mqais-crop .cs{font-size:13px;color:#4b5563;margin-top:3px;line-height:1.45}#mqais-crop .st{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:14px 22px;background:#111827;touch-action:none}#mqais-crop .iw{position:relative;display:inline-block;line-height:0;user-select:none;-webkit-user-select:none}#mqais-crop .iw img{max-width:100%;max-height:58vh;display:block;pointer-events:none}#mqais-crop .sh{position:absolute;inset:0;background:rgba(0,0,0,.55);pointer-events:none}#mqais-crop .bx{position:absolute;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);cursor:move;touch-action:none;box-sizing:border-box}#mqais-crop .bx i{position:absolute;width:26px;height:26px;background:#fff;border:2px solid #7c3aed;border-radius:50%;box-sizing:border-box;touch-action:none}#mqais-crop .bx i[data-c=nw]{left:-13px;top:-13px;cursor:nwse-resize}#mqais-crop .bx i[data-c=ne]{right:-13px;top:-13px;cursor:nesw-resize}#mqais-crop .bx i[data-c=sw]{left:-13px;bottom:-13px;cursor:nesw-resize}#mqais-crop .bx i[data-c=se]{right:-13px;bottom:-13px;cursor:nwse-resize}#mqais-crop .cb{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:12px 16px}
+        #mqais .cmp{position:relative;overflow:hidden;line-height:0;user-select:none;-webkit-user-select:none;touch-action:pan-y}#mqais .cmp img{width:100%;display:block}#mqais .cmp .bfr{position:absolute;inset:0;height:100%;object-fit:cover}#mqais .cmp .cl{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.4);pointer-events:none}#mqais .cmp .cl span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:#fff;color:#111;font-size:18px;line-height:38px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.35);font-style:normal}#mqais .cmp em{position:absolute;top:10px;font-style:normal;font-size:12px;font-weight:800;line-height:1;color:#fff;background:rgba(0,0,0,.55);padding:5px 8px;border-radius:99px;pointer-events:none}#mqais .cmp .t1{left:10px}#mqais .cmp .t2{right:10px}#mqais .cmp input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;-webkit-appearance:none;appearance:none}#mqais .cmp input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px}
+        #mqais .emf{display:grid;gap:8px;margin:0 10px 10px;padding:10px;border:1px solid #e5e7eb;border-radius:12px;background:#f9fafb}#mqais .sheetbar{border:1px solid #ddd6fe;background:#f5f3ff;border-radius:12px;padding:10px 12px;margin:-4px 0 12px;font-size:13.5px}#mqais .favs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}#mqais .fav{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #fde68a;background:#fffbeb;border-radius:999px;padding:5px 6px 5px 11px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;color:#92400e}#mqais .fav i{font-style:normal;color:#b45309;opacity:.7;padding:0 4px}
+        #mqais-mark{position:absolute;inset:0;z-index:5;background:rgba(17,24,39,.88);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}#mqais-mark .cw{background:#fff;border-radius:16px;max-width:760px;width:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden}#mqais-mark .ch{padding:14px 16px 8px}#mqais-mark .ch b{font-size:16px}#mqais-mark .cs{font-size:13px;color:#4b5563;margin-top:3px;line-height:1.45}#mqais-mark .st{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px;background:#111827;touch-action:none}#mqais-mark .iw{position:relative;line-height:0}#mqais-mark .iw img{max-width:100%;max-height:56vh;display:block;pointer-events:none;user-select:none}#mqais-mark canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.55;touch-action:none;cursor:crosshair}#mqais-mark .cb{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:12px 16px}
         #mqais .chip{border:1.5px solid #e5e7eb;background:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;line-height:1.2;font-family:inherit;cursor:pointer;color:#374151}
         #mqais .chip.on{border-color:#111;background:#111;color:#fff}
         #mqais input[type=text],#mqais textarea,#mqais select{width:100%;font-size:15px;line-height:1.3;font-family:inherit;padding:9px 11px;border:1.5px solid #d1d5db;border-radius:10px;background:#fff;color:#111}
@@ -26082,15 +26085,18 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const n = S.perSample ? Math.max(1, S.picks.length) : 1;
       return `<p class="lead">Take or upload a photo of the customer’s space, pick the samples you want to show, and see it before you build it. Works for any trade: doors, countertops, siding, flooring, paint, fencing…</p>
         <div class="step">1. The customer’s photo</div>${drop('photo', 'Add the customer’s photo', 'Their kitchen, bathroom, house front, floor…')}
+        ${S.photo ? `<div style="margin-top:8px">${S.photo.mask ? `<span style="font-size:13px;color:#6d28d9;font-weight:700">🎯 Only the spot you marked will change</span> <button type="button" class="btn" data-a="spot" data-v="photo">Change spot</button> <button type="button" class="btn" data-a="spot-x">✕ Whole picture</button>` : `<button type="button" class="btn" data-a="spot" data-v="photo">🎯 Only change one spot (optional)</button>`}</div>` : ''}
         <div class="step">2. What is it?</div>
         <div class="chips">${SPACES.map(x => `<button type="button" class="chip ${S.space === x ? 'on' : ''}" data-a="space" data-v="${E(x)}">${E(x)}</button>`).join('')}</div>
         <input type="text" id="mqais-space" placeholder="Or type it (e.g. Ensuite, Garage)" value="${SPACES.includes(S.space) ? '' : E(S.space)}" style="margin-top:8px">
         <div class="step">3. Pick your samples <span style="font-weight:500;color:#6b7280">(up to 4)</span></div>
+        ${favs().length ? `<div class="favs">${favs().map(f => `<span class="fav" data-a="fav-use" data-v="${E(f.id)}" role="button" tabindex="0">⭐ ${E(f.name)}<i data-a="fav-del" data-v="${E(f.id)}" title="Remove this favourite">✕</i></span>`).join('')}</div>` : ''}
         ${S.picks.length ? `<div>${S.picks.map((p, i) => `<div class="pick" style="align-items:flex-start"><img src="${E(p.s.url)}" alt=""><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700">${E(p.s.name)}</div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px 10px;margin-top:4px">
               <label style="font-size:11.5px;color:#6b7280">What it changes<input type="text" data-a="what" data-v="${i}" value="${E(p.what)}" style="padding:6px 9px;font-size:14px;margin-top:2px"></label>
               <label style="font-size:11.5px;color:#6b7280">Change anything about it? <span style="color:#9ca3af">(optional)</span><input type="text" data-a="adj" data-v="${i}" value="${E(p.adjust || '')}" placeholder="e.g. stain it dark brown" style="padding:6px 9px;font-size:14px;margin-top:2px"></label>
-            </div></div><button type="button" class="x" data-a="unpick" data-v="${i}" aria-label="Remove">×</button></div>`).join('')}</div>` : ''}
+            </div></div><button type="button" class="x" data-a="unpick" data-v="${i}" aria-label="Remove">×</button></div>`).join('')}
+          ${S.favOpen ? `<div style="display:flex;gap:8px;margin:4px 0 10px"><input type="text" id="mqais-favn" maxlength="60" placeholder="Name it — e.g. White shaker + Calacatta" value="${E(S.favName || S.picks.map(p => p.s.name).join(' + ').slice(0, 60))}"><button type="button" class="btn p" data-a="fav-save" style="flex-shrink:0">Save</button><button type="button" class="btn" data-a="fav-cancel" style="flex-shrink:0">Cancel</button></div>` : `<button type="button" class="btn" data-a="fav-open" style="margin:2px 0 10px">⭐ Save these as a favourite</button>`}</div>` : ''}
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:4px"><input type="text" id="mqais-q" placeholder="🔎 Search your samples" value="${E(S.q)}" style="flex:1">
           <button type="button" class="btn ${S.edit ? 'p' : ''}" data-a="edit" style="flex-shrink:0">${S.edit ? '✓ Done' : '✏️ Edit list'}</button></div>
         ${S.edit ? `<div style="font-size:12.5px;color:#374151;background:#fef9c3;border-radius:10px;padding:8px 10px;margin:6px 0">Tap the samples you <strong>don’t want</strong> — a red ✓ marks them. Tap <strong>✓ Done</strong> and they’re gone (they stay in your quoter). To bring one back, tap ✏️ Edit list and tap it again.</div>` : nHidden ? `<div style="font-size:12px;color:#6b7280;margin:4px 0 2px">${nHidden} hidden · tap ✏️ Edit list to bring them back</div>` : ''}
@@ -26158,21 +26164,42 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     function resultsHtml() {
       const mine = S.results.filter(r => r.tool === S.tool);
       if (!mine.length) return '';
-      return `<div class="step" style="margin-top:22px">Your pictures</div><div class="res">${mine.map(r => `<div class="card">
-        ${r.label ? `<div class="lb">${E(r.label)}</div>` : ''}
-        <div class="im" style="${r.status === 'done' ? '' : 'padding:30px 14px'}">${r.status === 'busy' ? `<div style="width:100%;max-width:300px;margin:0 auto"><div class="spin"></div><div data-eta="${r.id}" style="font-weight:700">${etaText(r)}</div><div style="height:6px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin-top:10px"><i data-bar="${r.id}" style="display:block;height:100%;width:${etaPct(r)}%;background:#7c3aed;border-radius:99px;transition:width 1s linear"></i></div></div>` : r.status === 'error' ? `<div class="err">${E(r.error)}</div>` : `<img src="${r.dataUrl}" alt="">`}</div>
+      const done = mine.filter(r => r.status === 'done' && r.kind !== 'sheet');
+      const sheetBar = done.length >= 2 ? (S.sheetPick
+        ? `<div class="sheetbar"><b>🗂️ Tick the pictures for the sheet</b> (up to 6)<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn p" data-a="sheet-make">Make the sheet (${done.filter(r => r.inSheet).length})</button><button type="button" class="btn" data-a="sheet-cancel">Cancel</button></div></div>`
+        : `<button type="button" class="btn" data-a="sheet-start" style="margin:-4px 0 12px">🗂️ Put them side by side (choices sheet)</button>`) : '';
+      const ok = (bg, fg, t) => `<span class="ok" style="background:${bg};color:${fg}">${t}</span>`;
+      return `<div class="step" style="margin-top:22px">Your pictures</div>${sheetBar}<div class="res">${mine.map(r => {
+        const canCmp = r.status === 'done' && r.before && r.kind !== 'sheet';
+        const img = r.status === 'busy' ? `<div style="width:100%;max-width:300px;margin:0 auto"><div class="spin"></div><div data-eta="${r.id}" style="font-weight:700">${etaText(r)}</div><div style="height:6px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin-top:10px"><i data-bar="${r.id}" style="display:block;height:100%;width:${etaPct(r)}%;background:#7c3aed;border-radius:99px;transition:width 1s linear"></i></div></div>`
+          : r.status === 'error' ? `<div class="err">${E(r.error)}</div>`
+          : canCmp && r.cmp ? `<div class="cmp" data-cmp="${r.id}"><img src="${r.dataUrl}" alt=""><img class="bfr" src="${r.before}" alt="" style="clip-path:inset(0 ${100 - (r.cmpAt || 50)}% 0 0)"><div class="cl" style="left:${r.cmpAt || 50}%"><span>↔</span></div><em class="t1">Before</em><em class="t2">After</em><input type="range" min="0" max="100" value="${r.cmpAt || 50}" data-a="cmp-at" data-v="${r.id}" aria-label="Before and after"></div>`
+          : `<img src="${r.dataUrl}" alt="">`;
+        return `<div class="card">
+        ${r.label ? `<div class="lb">${S.sheetPick && r.status === 'done' && r.kind !== 'sheet' ? `<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-a="sheet-tick" data-v="${r.id}" ${r.inSheet ? 'checked' : ''}> ` : ''}${E(r.label)}${S.sheetPick && r.status === 'done' && r.kind !== 'sheet' ? '</label>' : ''}</div>` : ''}
+        <div class="im" style="${r.status === 'done' ? '' : 'padding:30px 14px'}">${img}</div>
         ${r.status === 'done' ? `<div class="ft">
-          <a class="btn" href="${r.dataUrl}" download="${E((r.label || 'ai-picture').replace(/[^\w -]+/g, '').slice(0, 40) || 'ai-picture')}.png">⬇️ Download</a>
+          ${canCmp ? `<button type="button" class="btn ${r.cmp ? 'p' : ''}" data-a="cmp" data-v="${r.id}">↔ Before / after</button>` : ''}
+          <a class="btn" href="${r.dataUrl}" download="${E((r.label || 'ai-picture').replace(/[^\w -]+/g, '').slice(0, 40) || 'ai-picture')}.${r.kind === 'sheet' ? 'jpg' : 'png'}">⬇️ Download</a>
           ${r.url ? `<button type="button" class="btn" data-a="copy" data-v="${r.id}">🔗 Copy link</button>` : r.upErr ? '' : `<span style="font-size:12px;color:#9ca3af;align-self:center">Saving…</span>`}
+          ${S.o.sendEmail ? `<button type="button" class="btn ${r.em ? 'p' : ''}" data-a="em-open" data-v="${r.id}">✉️ Email</button>` : ''}
           ${r.tool === 'ad' && r.mode === 'studio' && S.o.onAdDesign ? `<button type="button" class="btn p" data-a="to-studio" data-v="${r.id}">🎨 Open in Design Studio</button>` : ''}
           ${S.o.addToProposal && r.url ? `<button type="button" class="btn p" data-a="to-prop" data-v="${r.id}">📄 Add to proposal</button>` : ''}
+          ${r.body && r.kind !== 'sheet' ? `<button type="button" class="btn" data-a="again" data-v="${r.id}" title="Same choices, a new picture · uses 1 picture">🔁 Make it again</button>` : ''}
         </div>
-        ${r.quality === 'ok' || r.quality === 'fixed' ? `<span class="ok" style="background:#dcfce7;color:#166534">✓ Checked for mistakes${r.quality === 'fixed' ? ' (and fixed)' : ''}</span>` : r.quality === 'unsure' ? `<span class="ok" style="background:#fef3c7;color:#92400e">⚠️ Something may look off — check it, then Tweak or make it again</span>` : ''}
-        ${r.tool === 'ad' && r.mode === 'full' ? (r.textCheck === 'ok' || r.textCheck === 'fixed' ? `<span class="ok" style="background:#dcfce7;color:#166534">✓ Spelling checked${r.textCheck === 'fixed' ? ' (and fixed)' : ''}</span>` : r.textCheck === 'unsure' ? `<span class="ok" style="background:#fef3c7;color:#92400e">⚠️ Check the words — fix any with Tweak</span>` : '') : ''}
+        ${r.em ? `<div class="emf">
+          <input type="text" inputmode="email" data-a="em-to" data-v="${r.id}" value="${E(r.emTo || '')}" placeholder="Email address — add more with commas">
+          <textarea rows="2" data-a="em-msg" data-v="${r.id}" placeholder="Message (optional)">${E(r.emMsg == null ? (r.kind === 'sheet' ? 'Here are your options — let me know which one you like best!' : 'Here’s a preview of how it could look!') : r.emMsg)}</textarea>
+          ${S.o.canCopyMe ? `<label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" data-a="em-me" data-v="${r.id}" ${r.emMe ? 'checked' : ''}> Send me a copy</label>` : ''}
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn p" data-a="em-send" data-v="${r.id}" ${r.url && !r.emBusy ? '' : 'disabled'}>${r.emBusy ? 'Sending…' : r.url ? '✉️ Send' : 'Saving the picture…'}</button>${r.emNote ? `<span style="font-size:13px;font-weight:600;color:${r.emOk ? '#166534' : '#b91c1c'}">${E(r.emNote)}</span>` : ''}</div>
+        </div>` : ''}
+        ${r.quality === 'ok' || r.quality === 'fixed' ? ok('#dcfce7', '#166534', '✓ Checked for mistakes' + (r.quality === 'fixed' ? ' (and fixed)' : '')) : r.quality === 'unsure' ? ok('#fef3c7', '#92400e', '⚠️ Something may look off — Tweak it or tap 🔁 Make it again') : ''}
+        ${r.tool === 'ad' && r.mode === 'full' ? (r.textCheck === 'ok' || r.textCheck === 'fixed' ? ok('#dcfce7', '#166534', '✓ Spelling checked' + (r.textCheck === 'fixed' ? ' (and fixed)' : '')) : r.textCheck === 'unsure' ? ok('#fef3c7', '#92400e', '⚠️ Check the words — fix any with Tweak') : '') : ''}
         ${r.tool === 'ad' && r.mode === 'studio' && r.copy ? `<div class="words"><b>${E(r.copy.headline)}</b>${r.copy.sub ? ' · ' + E(r.copy.sub) : ''}${r.copy.cta ? ` · <i>${E(r.copy.cta)}</i>` : ''}<br><span style="color:#6b7280">Opens on “${E(r.tplTitle || 'your template')}” — change anything there.</span></div>` : ''}
-        <div style="padding:0 10px 10px"><div style="display:flex;gap:6px"><input type="text" data-a="tw" data-v="${r.id}" value="${E(r.tw || '')}" placeholder="✏️ Tweak it: e.g. make the doors darker" style="font-size:14px;padding:8px 10px"><button type="button" class="btn" data-a="tweak" data-v="${r.id}" title="Uses 1 picture" style="flex-shrink:0">Tweak</button></div></div>
-        <div class="note">${r.tool === 'ad' ? 'Tweaks use 1 picture each.' : 'AI preview — the real job may look a little different. Tweaks use 1 picture each.'}</div>` : r.status === 'error' ? `<div class="ft"><button type="button" class="btn" data-a="retry" data-v="${r.id}">Try again</button></div>` : ''}
-      </div>`).join('')}</div>`;
+        ${r.kind === 'sheet' ? '' : `<div style="padding:0 10px 10px"><div style="display:flex;gap:6px"><input type="text" data-a="tw" data-v="${r.id}" value="${E(r.tw || '')}" placeholder="✏️ Tweak it: e.g. make the doors darker" style="font-size:14px;padding:8px 10px"><button type="button" class="btn ${r.twMask ? 'p' : ''}" data-a="tw-spot" data-v="${r.id}" title="Only change one spot" style="flex-shrink:0;padding-left:10px;padding-right:10px">🎯</button><button type="button" class="btn" data-a="tweak" data-v="${r.id}" title="Uses 1 picture" style="flex-shrink:0">Tweak</button></div>${r.twMask ? `<div style="font-size:12px;color:#6d28d9;margin-top:4px">🎯 Only the spot you marked will change · <a href="#" data-a="tw-spot-x" data-v="${r.id}" style="color:#6d28d9">remove</a></div>` : ''}</div>`}
+        <div class="note">${r.kind === 'sheet' ? 'Your choices side by side — email it or add it to the proposal.' : r.tool === 'ad' ? 'Tweaks use 1 picture each.' : 'AI preview — the real job may look a little different. Tweaks use 1 picture each.'}</div>` : r.status === 'error' ? `<div class="ft"><button type="button" class="btn" data-a="retry" data-v="${r.id}">Try again</button></div>` : ''}
+      </div>`;
+      }).join('')}</div>`;
     }
     function paint() {
       const w = document.getElementById('mqais'); if (!w) return;
@@ -26261,6 +26288,81 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         }
       });
     }
+    function favs() { return (S.status && Array.isArray(S.status.favs)) ? S.status.favs : []; }
+    async function saveFavs(list) { if (!S.status) S.status = {}; S.status.favs = list; paint(); try { const j = await S.o.aiPost('/favs', { favs: list }); if (j && Array.isArray(j.favs)) S.status.favs = j.favs; } catch (e) { alert('Couldn’t save your favourites — check your connection.'); } }
+    // 🎯 Paint over the one spot to change. Mask = PNG the picture's size,
+    // see-through where they painted (what the picture AI expects).
+    function openMarker(src, done) {
+      const w = document.getElementById('mqais'); if (!w) return;
+      const ov = document.createElement('div'); ov.id = 'mqais-mark';
+      ov.innerHTML = `<div class="cw"><div class="ch"><b>🎯 Paint over the spot to change</b><div class="cs">Rub your finger (or mouse) over just the part you want changed — like the island or one wall. Everything else stays as it is.</div></div>
+        <div class="st"><div class="iw"><img src="${src}" alt=""><canvas></canvas></div></div>
+        <div class="cb"><label style="font-size:13px;display:flex;gap:6px;align-items:center;margin-right:auto">Brush <input type="range" min="2" max="14" value="6" data-m="size"></label><button type="button" class="btn" data-m="clear">↺ Clear</button><button type="button" class="btn" data-m="cancel">Cancel</button><button type="button" class="btn go" data-m="ok" style="margin:0;width:auto">✓ Done</button></div></div>`;
+      w.appendChild(ov);
+      const im = ov.querySelector('img'), cv = ov.querySelector('canvas'); let g = null, drawing = false, last = null, painted = false;
+      im.onload = () => { cv.width = im.naturalWidth; cv.height = im.naturalHeight; g = cv.getContext('2d'); g.strokeStyle = g.fillStyle = '#a855f7'; g.lineCap = g.lineJoin = 'round'; };
+      if (im.complete && im.naturalWidth) im.onload();
+      const pt = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * cv.width, y: (e.clientY - r.top) / r.height * cv.height }; };
+      const brush = () => Math.max(cv.width, cv.height) * (+ov.querySelector('[data-m=size]').value) / 100;
+      cv.addEventListener('pointerdown', e => { if (!g) return; e.preventDefault(); drawing = true; last = pt(e); try { cv.setPointerCapture(e.pointerId); } catch (x) {} g.beginPath(); g.arc(last.x, last.y, brush() / 2, 0, 7); g.fill(); painted = true; });
+      cv.addEventListener('pointermove', e => { if (!drawing || !g) return; e.preventDefault(); const p = pt(e); g.lineWidth = brush(); g.beginPath(); g.moveTo(last.x, last.y); g.lineTo(p.x, p.y); g.stroke(); last = p; });
+      const stop = () => { drawing = false; }; cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop);
+      ov.addEventListener('click', e => {
+        const m = e.target.dataset && e.target.dataset.m;
+        if (m === 'cancel') ov.remove();
+        else if (m === 'clear' && g) { g.clearRect(0, 0, cv.width, cv.height); painted = false; }
+        else if (m === 'ok') {
+          if (!painted) { alert('Paint over the spot first — or tap Cancel to change the whole picture.'); return; }
+          const mk = document.createElement('canvas'); mk.width = cv.width; mk.height = cv.height; const mg = mk.getContext('2d');
+          mg.fillStyle = '#fff'; mg.fillRect(0, 0, mk.width, mk.height); mg.globalCompositeOperation = 'destination-out'; mg.drawImage(cv, 0, 0);
+          ov.remove(); done(mk.toDataURL('image/png').split(',')[1]);
+        }
+      });
+    }
+    // 🗂️ All the choices on one picture, labelled, to email or add to the proposal.
+    async function makeSheet() {
+      const picks = S.results.filter(r => r.tool === S.tool && r.status === 'done' && r.kind !== 'sheet' && r.inSheet).slice(0, 6);
+      if (picks.length < 2) { alert('Tick at least 2 pictures.'); return; }
+      S.sheetPick = false;
+      try {
+        const ims = await Promise.all(picks.map(r => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = r.dataUrl; })));
+        const n = ims.length, cols = n <= 2 ? n : n <= 4 ? 2 : 3, rows = Math.ceil(n / cols);
+        const W = 1800, pad = 36, gap = 28, head = 130, lab = 64;
+        const cw = (W - pad * 2 - gap * (cols - 1)) / cols, ar = ims[0].naturalHeight / ims[0].naturalWidth, ch = cw * ar;
+        const H = Math.round(head + rows * (ch + lab) + (rows - 1) * gap + pad);
+        const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+        g.fillStyle = '#111'; g.font = '700 54px -apple-system,Segoe UI,Roboto,Arial,sans-serif'; g.textBaseline = 'middle';
+        g.fillText('Your options', pad, 62);
+        g.fillStyle = '#6b7280'; g.font = '500 28px -apple-system,Segoe UI,Roboto,Arial,sans-serif'; g.fillText((S.o.shopName ? S.o.shopName + ' · ' : '') + 'AI preview — the finished job may look a little different', pad, 108);
+        ims.forEach((im, i) => {
+          const x = pad + (i % cols) * (cw + gap), y = head + Math.floor(i / cols) * (ch + lab + gap);
+          const k = Math.max(cw / im.naturalWidth, ch / im.naturalHeight), sw = cw / k, sh = ch / k;
+          g.save(); g.beginPath(); if (g.roundRect) g.roundRect(x, y, cw, ch, 18); else g.rect(x, y, cw, ch); g.clip();
+          g.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, x, y, cw, ch); g.restore();
+          g.fillStyle = '#7c3aed'; g.beginPath(); g.arc(x + 30, y + ch + 34, 22, 0, 7); g.fill();
+          g.fillStyle = '#fff'; g.font = '800 24px -apple-system,Segoe UI,Roboto,Arial,sans-serif'; g.textAlign = 'center'; g.fillText(String(i + 1), x + 30, y + ch + 35); g.textAlign = 'left';
+          g.fillStyle = '#111'; g.font = '700 28px -apple-system,Segoe UI,Roboto,Arial,sans-serif';
+          let t = String(picks[i].label || 'Option ' + (i + 1)); while (t.length > 4 && g.measureText(t).width > cw - 70) t = t.slice(0, -2); if (t !== String(picks[i].label || '')) t = t.replace(/.$/, '…');
+          g.fillText(t, x + 64, y + ch + 35);
+        });
+        const dataUrl = c.toDataURL('image/jpeg', 0.9);
+        const job = { id: 'r' + (++uid), tool: S.tool, kind: 'sheet', status: 'done', label: 'Choices sheet · ' + n + ' options', dataUrl };
+        S.results.unshift(job); S.results.forEach(r => { r.inSheet = false; }); paint();
+        try { const bl = await (await fetch(dataUrl)).blob(); job.url = await S.o.upload(new File([bl], 'choices-' + Date.now() + '.jpg', { type: 'image/jpeg' })); } catch (e) { job.upErr = true; }
+        paint();
+      } catch (e) { alert('Couldn’t make the sheet — try again.'); paint(); }
+    }
+    async function sendEmail(r) {
+      const to = String(r.emTo || '').trim();
+      if (!to) { r.emNote = 'Add an email address first.'; r.emOk = false; paint(); return; }
+      r.emBusy = true; r.emNote = ''; paint();
+      let j; try { j = await S.o.sendEmail({ to, message: r.emMsg == null ? (r.kind === 'sheet' ? 'Here are your options — let me know which one you like best!' : 'Here’s a preview of how it could look!') : r.emMsg, pictures: [r.url], caption: r.label || '', copyMe: !!r.emMe }); } catch (e) { j = { error: 'x', message: 'Couldn’t send — check your connection and try again.' }; }
+      r.emBusy = false;
+      if (j && j.ok) { r.emOk = true; r.emNote = '✓ Sent to ' + to.split(/[\s,;]+/).filter(Boolean).length + (to.split(/[\s,;]+/).filter(Boolean).length > 1 ? ' people' : ' person'); }
+      else { r.emOk = false; r.emNote = (j && j.message) || 'Couldn’t send — try again.'; }
+      paint();
+    }
     function mainKey() { return S.tool === 'real' ? 'real' : S.tool === 'ad' ? 'adPhoto' : 'photo'; }
     async function usePasted(key, file) {
       try { setPhoto(key, await fileTo(file, 1536)); } catch (e) { alert(e.message || 'Could not read that picture.'); }
@@ -26336,10 +26438,10 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         const groups = S.perSample ? S.picks.map(p => [p]) : [S.picks];
         for (const g of groups) {
           const refs = await Promise.all(g.map(async p => Object.assign(await sampleRef(p.s), { label: `${p.what || p.s.group} (${p.s.group}: ${p.s.name})`, adjust: (p.adjust || '').trim() })));
-          jobs.push({ id: 'r' + (++uid), tool: 'looks', label: g.length ? g.map(p => p.s.name).join(' + ') : 'Your changes', body: { task: 'looks', space, source_b64: S.photo.b64, source_type: S.photo.type, refs, prompt: S.notes.trim(), shape: shapeFor(S.photo) } });
+          jobs.push({ id: 'r' + (++uid), tool: 'looks', label: g.length ? g.map(p => p.s.name).join(' + ') : 'Your changes', before: S.photo.preview, body: Object.assign({ task: 'looks', space, source_b64: S.photo.b64, source_type: S.photo.type, refs, prompt: S.notes.trim(), shape: shapeFor(S.photo) }, S.photo.mask ? { mask_b64: S.photo.mask } : {}) });
         }
       } else if (S.tool === 'real') {
-        jobs.push({ id: 'r' + (++uid), tool: 'real', label: 'Made to look real', body: { task: 'real', source_b64: S.real.b64, source_type: S.real.type, prompt: S.realNotes.trim(), shape: shapeFor(S.real) } });
+        jobs.push({ id: 'r' + (++uid), tool: 'real', label: 'Made to look real', before: S.real.preview, body: { task: 'real', source_b64: S.real.b64, source_type: S.real.type, prompt: S.realNotes.trim(), shape: shapeFor(S.real) } });
       } else {
         if (S.adBusy) return;
         const made = await adJobs(); if (!made) return;
@@ -26396,7 +26498,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       let src; try { src = await shrink(r.dataUrl, 1536); } catch (e) { alert('Couldn’t use that picture — try again.'); return; }
       const refs = (r.body && Array.isArray(r.body.refs)) ? r.body.refs : [];
       const fullAd = r.tool === 'ad' && r.mode === 'full' && r.copy;
-      const job = { id: 'r' + (++uid), tool: r.tool, mode: r.mode, copy: r.copy, tpl: r.tpl, tplTitle: r.tplTitle, size: r.size, label: (r.label || 'Picture') + ' · ' + text.slice(0, 40), headline: r.headline, body: { task: 'tweak', source_b64: src.b64, source_type: src.type, refs: r.tool === 'ad' ? [] : refs, prompt: text, shape: shapeFor(src) } };
+      const job = { id: 'r' + (++uid), before: r.before, tool: r.tool, mode: r.mode, copy: r.copy, tpl: r.tpl, tplTitle: r.tplTitle, size: r.size, label: (r.label || 'Picture') + ' · ' + text.slice(0, 40), headline: r.headline, body: { task: 'tweak', source_b64: src.b64, source_type: src.type, refs: r.tool === 'ad' ? [] : refs, prompt: text, shape: shapeFor(src) } };
+      if (r.twMask) { job.body.mask_b64 = r.twMask; r.twMask = null; }
       if (fullAd) job.body.ad_text = [r.copy.headline, r.copy.sub, r.copy.cta, r.copy.contact].filter(Boolean).map(x => `"${x}"`).join(', ');
       r.tw = '';
       const at = S.results.indexOf(r); S.results.splice(at, 0, job);
@@ -26442,6 +26545,24 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       else if (a === 'pick-file') pickFile(v, false);
       else if (a === 'camera') pickFile(v, true);
       else if (a === 'paste') pasteBtn(v);
+      else if (a === 'cmp') { const r = S.results.find(x => x.id === v); if (r) { r.cmp = !r.cmp; paint(); } }
+      else if (a === 'again') { const r = S.results.find(x => x.id === v); if (r && r.body) { const job = Object.assign({}, r, { id: 'r' + (++uid), status: 'busy', dataUrl: '', url: '', upErr: false, quality: '', textCheck: '', cmp: false, em: false, emNote: '', tw: '', twMask: null, start: 0, body: Object.assign({}, r.body) }); S.results.splice(S.results.indexOf(r), 0, job); paint(); run(job); } }
+      else if (a === 'em-open') { const r = S.results.find(x => x.id === v); if (r) { r.em = !r.em; if (r.em && !r.emTo && S.o.customerEmail) { try { r.emTo = S.o.customerEmail() || ''; } catch (x) {} } paint(); const inp = r.em && document.querySelector(`#mqais [data-a="em-to"][data-v="${v}"]`); if (inp && !inp.value) inp.focus(); } }
+      else if (a === 'em-send') { const r = S.results.find(x => x.id === v); if (r && !t.disabled) sendEmail(r); }
+      else if (a === 'em-me') { const r = S.results.find(x => x.id === v); if (r) r.emMe = !!t.checked; }
+      else if (a === 'sheet-start') { S.sheetPick = true; S.results.filter(r => r.tool === S.tool && r.status === 'done' && r.kind !== 'sheet').slice(0, 6).forEach(r => { r.inSheet = true; }); paint(); }
+      else if (a === 'sheet-cancel') { S.sheetPick = false; paint(); }
+      else if (a === 'sheet-tick') { const r = S.results.find(x => x.id === v); if (r) { if (t.checked && S.results.filter(x => x.inSheet).length >= 6) { t.checked = false; alert('Up to 6 pictures on one sheet.'); return; } r.inSheet = !!t.checked; const b = document.querySelector('#mqais [data-a="sheet-make"]'); if (b) b.textContent = `Make the sheet (${S.results.filter(x => x.inSheet).length})`; } }
+      else if (a === 'sheet-make') makeSheet();
+      else if (a === 'spot') { const p = S[v]; if (p) openMarker(p.preview, m => { p.mask = m; paint(); }); }
+      else if (a === 'spot-x') { if (S.photo) { S.photo.mask = null; paint(); } }
+      else if (a === 'tw-spot') { const r = S.results.find(x => x.id === v); if (r && r.dataUrl) openMarker(r.dataUrl, m => { r.twMask = m; paint(); const i = document.querySelector(`#mqais [data-a="tw"][data-v="${v}"]`); if (i) i.focus(); }); }
+      else if (a === 'tw-spot-x') { e.preventDefault(); const r = S.results.find(x => x.id === v); if (r) { r.twMask = null; paint(); } }
+      else if (a === 'fav-open') { S.favOpen = true; S.favName = ''; paint(); const i = document.getElementById('mqais-favn'); if (i) i.select(); }
+      else if (a === 'fav-cancel') { S.favOpen = false; paint(); }
+      else if (a === 'fav-save') { const nm = String((document.getElementById('mqais-favn') || {}).value || '').trim(); if (!nm) { alert('Give it a name first.'); return; } S.favOpen = false; const f = { id: 'f' + Date.now().toString(36), name: nm.slice(0, 60), space: S.space, notes: S.notes, picks: S.picks.map(p => ({ id: p.s.id, label: p.what || '', adjust: p.adjust || '' })) }; saveFavs([f].concat(favs().filter(x => x.name.toLowerCase() !== f.name.toLowerCase())).slice(0, 30)); }
+      else if (a === 'fav-del') { e.stopPropagation(); const f = favs().find(x => x.id === v); if (f && confirm(`Remove the favourite “${f.name}”? (Your samples stay.)`)) saveFavs(favs().filter(x => x.id !== v)); }
+      else if (a === 'fav-use') { const f = favs().find(x => x.id === v); if (f) { const miss = []; S.picks = f.picks.map(p => { const s = (S.cat || []).find(x => x.id === p.id); if (!s) { miss.push(p.label || p.id); return null; } return { s, what: p.label || WHAT[s.group] || s.group, adjust: p.adjust || '' }; }).filter(Boolean).slice(0, 4); if (f.space) S.space = f.space; if (f.notes) S.notes = f.notes; paint(); if (miss.length) alert('Some samples in this favourite aren’t in your list any more, so they were left out.'); } }
       else if (a === 'crop') openCrop(v, false);
       else if (a === 'space') { S.space = v; paint(); }
       else if (a === 'style') { S.style = v; paint(); }
@@ -26508,6 +26629,9 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
           try { const host = document.getElementById('midasquote-dashboard') || document.getElementById('midasquote-widget') || document.body; const ff = getComputedStyle(host).fontFamily; w.style.fontFamily = /serif/.test(ff) && !/sans/.test(ff) ? 'Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif' : ff; } catch (e) {}
           w.addEventListener('click', onClick);
           w.addEventListener('input', onInput);
+          w.addEventListener('input', e => { const t = e.target; if (!t.dataset) return; const a = t.dataset.a, r = S.results.find(x => x.id === t.dataset.v); if (!r) return;
+            if (a === 'cmp-at') { r.cmpAt = +t.value; const box = t.closest('.cmp'); if (box) { box.querySelector('.bfr').style.clipPath = `inset(0 ${100 - r.cmpAt}% 0 0)`; box.querySelector('.cl').style.left = r.cmpAt + '%'; } }
+            else if (a === 'em-to') r.emTo = t.value; else if (a === 'em-msg') r.emMsg = t.value; });
           w.addEventListener('keydown', e => { const t = e.target; if (e.key === 'Enter' && t.dataset && t.dataset.a === 'tw') { e.preventDefault(); tweak(t.dataset.v); } });
           w.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.a === 'per') onClick(e); });
           document.body.appendChild(w);
@@ -26535,6 +26659,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       loadExtras: async () => { const r = await mqInvRowGet(MQ_SAMPLES_NAME); mqInvRows.samples = r.id ? { id: r.id, body: r.body } : null; return Array.isArray(r.body.samples) ? r.body.samples : []; },
       saveExtras: list => mqInvRowPut(MQ_SAMPLES_NAME, 'samples', { samples: list }),
       onAdDesign: o => { if (window.mqStudioOpenAd) window.mqStudioOpenAd(o); },
+      shopName: f['Shop name'] || '', canCopyMe: !!f['Lead notify email'],
+      sendEmail: async b => { const jwt = await mqMemberJwt(); const r = await fetch(CONFIG.PROXY_WORKER + '/dash', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(jwt ? { Authorization: 'Bearer ' + jwt } : {}) }, body: JSON.stringify(Object.assign({ op: 'photo-email' }, b)) }); return r.json().catch(() => ({ error: 'x' })); },
       templates: () => (window.mqStudioAdTemplates ? window.mqStudioAdTemplates() : []),
       shopInfo: { name: f['Shop name'] || '', phone: f['Phone'] || '', website: f['Website'] || '', logo: f['Logo URL'] || '', brand: f['Brand colour'] || '' },
       trade: trade || f['Business type'] || 'home renovation',
