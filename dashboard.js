@@ -26022,7 +26022,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const WHAT = { 'Door styles': 'Cabinet doors', 'Cabinet materials': 'Cabinets (colour and material)', 'Countertops': 'Countertops', 'Trim & moulding': 'Trim and moulding', 'Tall cabinets': 'Tall cabinets', 'Hinges': 'Hinges', 'Drawers': 'Drawers' };
     const SPACES = ['Kitchen', 'Bathroom', 'House front', 'Living room', 'Basement', 'Deck / yard', 'Floor'];
     const AD_STYLES = ['Warm & cozy', 'Modern & clean', 'Luxury', 'Bright & airy', 'Bold & dramatic'];
-    const S = { o: null, tool: 'looks', photo: null, real: null, adPhoto: null, space: '', picks: [], perSample: false, notes: '', realNotes: '', headline: '', adNotes: '', adRole: 'main', adMainLabel: '', adLayoutText: '', adExtras: [], adLayout: 'auto', adGoal: '', adMode: 'studio', adTpl: '', adCat: 'all', adSize: '', adCount: 1, adOwn: false, adSub: '', adCta: '', adContact: true, adErr: '', adBusy: false, tpls: null, style: 'Warm & cozy', shape: 'square', results: [], cat: null, catErr: '', status: null, q: '', addOpen: false, edit: false, hidden: null };
+    const S = { o: null, tool: 'looks', photo: null, real: null, adPhoto: null, space: '', picks: [], perSample: false, notes: '', realNotes: '', realMode: 'photo', realLight: 'day', realLife: false, headline: '', adNotes: '', adRole: 'main', adMainLabel: '', adLayoutText: '', adExtras: [], adLayout: 'auto', adGoal: '', adMode: 'studio', adTpl: '', adCat: 'all', adSize: '', adCount: 1, adOwn: false, adSub: '', adCta: '', adContact: true, adErr: '', adBusy: false, tpls: null, style: 'Warm & cozy', shape: 'square', results: [], cat: null, catErr: '', status: null, q: '', addOpen: false, edit: false, hidden: null };
     let uid = 0;
     function css() {
       if (document.getElementById('mqais-css')) return;
@@ -26197,10 +26197,17 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         <button type="button" class="btn go" data-a="make" ${S.photo && (S.picks.length || S.notes.trim()) ? '' : 'disabled'}>✨ Make ${n === 1 ? 'it' : n + ' pictures'} · uses ${n} picture${n === 1 ? '' : 's'}</button>`;
     }
     function realHtml() {
-      return `<p class="lead">Upload a 3D rendering from Mozaik, Cabinet Vision, 2020, SketchUp or any design program, and get back a real-looking photo of the same design. The layout and colours stay the same.</p>
+      const chip = (a, v, cur, t) => `<button type="button" class="chip ${cur === v ? 'on' : ''}" data-a="${a}" data-v="${v}">${t}</button>`;
+      return `<p class="lead">Upload a 3D rendering from Mozaik, Cabinet Vision, 2020, SketchUp or any design program, and get back a photo of the same design that looks like it was really built and photographed.</p>
         <div class="step">1. Your rendering</div>${drop('real', 'Add your rendering', 'A screenshot or export works')}
-        <div class="step">2. Anything else? <span style="font-weight:500;color:#6b7280">(optional)</span></div>
-        <textarea id="mqais-rnotes" rows="2" placeholder="e.g. Evening light, warm under-cabinet lights on">${E(S.realNotes)}</textarea>
+        <div class="step">2. How real?</div>
+        <div class="chips">${chip('real-mode', 'photo', S.realMode, '📸 Real photo (best)')}${chip('real-mode', 'close', S.realMode, '📐 Stay very close to my drawing')}</div>
+        <div style="font-size:12px;color:#6b7280;margin-top:6px">${S.realMode === 'close' ? 'Keeps every line of your drawing — but it can still look a bit like a rendering.' : 'Real materials, light and shadows. Your layout, cabinets and colours stay the same; tiny details may shift.'}</div>
+        <div class="step">3. Light</div>
+        <div class="chips">${chip('real-light', 'day', S.realLight, '☀️ Daylight')}${chip('real-light', 'bright', S.realLight, '✨ Bright &amp; airy')}${chip('real-light', 'evening', S.realLight, '🌙 Warm evening')}</div>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13.5px;cursor:pointer"><input type="checkbox" data-a="real-life" ${S.realLife ? 'checked' : ''}> Add a little life (a plant, a bowl of fruit, a tea towel — like a real home)</label>
+        <div class="step">4. Anything else? <span style="font-weight:500;color:#6b7280">(optional)</span></div>
+        <textarea id="mqais-rnotes" rows="2" placeholder="e.g. Show the window light on the floor, warm under-cabinet lights on">${E(S.realNotes)}</textarea>
         <button type="button" class="btn go" data-a="make" ${S.real ? '' : 'disabled'}>✨ Make it look real · uses 1 picture</button>`;
     }
     const AD_ROLES = [['main', 'Main photo'], ['before', 'Before photo'], ['after', 'After photo'], ['collage', 'Another photo'], ['product', 'A product or sample'], ['badge', 'Badge / sticker / award'], ['custom', '✏️ Something else — I’ll describe it']];
@@ -26599,18 +26606,34 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       if (!confirm('Clear these pictures from this screen? (Ones you downloaded, emailed or added to a proposal are safe.)')) return;
       S.results = []; S.photo = S.real = S.adPhoto = null; S.adExtras = []; S.picks = []; S.restoredAt = 0; paint(); keepSave();
     }
+    // Dec 19 (Jordan): the picture AI only makes 3 shapes (tall 2:3, square, wide 3:2).
+    // Trim the photo to the nearest one first, so the new picture lines up with the
+    // old one in Before / after and nothing gets re-framed.
+    async function fitShape(p) {
+      const sh = shapeFor(p) || 'square', R = sh === 'portrait' ? 2 / 3 : sh === 'landscape' ? 3 / 2 : 1;
+      if (!p.w || Math.abs(p.w / p.h - R) / R < 0.02) return { p, shape: sh };
+      const cut = (src, type) => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const W = im.naturalWidth, H = im.naturalHeight; let w = W, h = H; if (W / H > R) w = Math.round(H * R); else h = Math.round(W / R); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); if (type === 'image/jpeg') { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); } g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h, 0, 0, w, h); ok({ url: c.toDataURL(type, 0.92), w, h }); }; im.onerror = no; im.src = src; });
+      try {
+        const a = await cut(p.preview, 'image/jpeg');
+        const np = { b64: a.url.split(',')[1], type: 'image/jpeg', preview: a.url, w: a.w, h: a.h };
+        if (p.mask) { const m = await cut('data:image/png;base64,' + p.mask, 'image/png'); np.mask = m.url.split(',')[1]; }
+        return { p: np, shape: sh };
+      } catch (e) { return { p, shape: sh }; }
+    }
     async function make() {
       readInputs();
       const jobs = [];
       if (S.tool === 'looks') {
         const space = S.space || 'space';
         const groups = S.perSample ? S.picks.map(p => [p]) : [S.picks];
+        const fp = await fitShape(S.photo);
         for (const g of groups) {
           const refs = await Promise.all(g.map(async p => Object.assign(await sampleRef(p.s), { label: `${p.what || p.s.group} (${p.s.group}: ${p.s.name})`, adjust: (p.adjust || '').trim() })));
-          jobs.push({ id: 'r' + (++uid), tool: 'looks', label: g.length ? g.map(p => p.s.name).join(' + ') : 'Your changes', before: S.photo.preview, body: Object.assign({ task: 'looks', space, source_b64: S.photo.b64, source_type: S.photo.type, refs, prompt: S.notes.trim(), shape: shapeFor(S.photo) }, S.photo.mask ? { mask_b64: S.photo.mask } : {}) });
+          jobs.push({ id: 'r' + (++uid), tool: 'looks', label: g.length ? g.map(p => p.s.name).join(' + ') : 'Your changes', before: fp.p.preview, body: Object.assign({ task: 'looks', space, source_b64: fp.p.b64, source_type: fp.p.type, refs, prompt: S.notes.trim(), shape: fp.shape }, fp.p.mask ? { mask_b64: fp.p.mask } : {}) });
         }
       } else if (S.tool === 'real') {
-        jobs.push({ id: 'r' + (++uid), tool: 'real', label: 'Made to look real', before: S.real.preview, body: { task: 'real', source_b64: S.real.b64, source_type: S.real.type, prompt: S.realNotes.trim(), shape: shapeFor(S.real) } });
+        const fp = await fitShape(S.real);
+        jobs.push({ id: 'r' + (++uid), tool: 'real', label: S.realMode === 'close' ? 'Made to look real (close to the drawing)' : 'Made to look real', before: fp.p.preview, body: { task: 'real', source_b64: fp.p.b64, source_type: fp.p.type, prompt: S.realNotes.trim(), shape: fp.shape, real_mode: S.realMode, real_light: S.realLight, real_life: !!S.realLife } });
       } else {
         if (S.adBusy) return;
         const made = await adJobs(); if (!made) return;
@@ -26714,6 +26737,9 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       else if (a === 'pick-file') pickFile(v, false);
       else if (a === 'camera') pickFile(v, true);
       else if (a === 'paste') pasteBtn(v);
+      else if (a === 'real-mode') { S.realMode = v; paint(); }
+      else if (a === 'real-light') { S.realLight = v; paint(); }
+      else if (a === 'real-life') { S.realLife = !!t.checked; }
       else if (a === 'keep-clear') keepClear();
       else if (a === 'full') { const r = S.results.find(x => x.id === v); if (r && r.dataUrl) openFull(r, r.cmp || undefined); }
       else if (a === 'cmp') { const r = S.results.find(x => x.id === v); if (r) { r.cmp = !r.cmp; paint(); } }
