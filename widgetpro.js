@@ -11888,7 +11888,7 @@
       if (!mine.length) return '';
       return `<div class="step" style="margin-top:22px">Your pictures</div><div class="res">${mine.map(r => `<div class="card">
         ${r.label ? `<div class="lb">${E(r.label)}</div>` : ''}
-        <div class="im" style="${r.status === 'done' ? '' : 'padding:30px 14px'}">${r.status === 'busy' ? `<div><div class="spin"></div>Making it and checking it… about 1–2 minutes</div>` : r.status === 'error' ? `<div class="err">${E(r.error)}</div>` : `<img src="${r.dataUrl}" alt="">`}</div>
+        <div class="im" style="${r.status === 'done' ? '' : 'padding:30px 14px'}">${r.status === 'busy' ? `<div style="width:100%;max-width:300px;margin:0 auto"><div class="spin"></div><div data-eta="${r.id}" style="font-weight:700">${etaText(r)}</div><div style="height:6px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin-top:10px"><i data-bar="${r.id}" style="display:block;height:100%;width:${etaPct(r)}%;background:#7c3aed;border-radius:99px;transition:width 1s linear"></i></div></div>` : r.status === 'error' ? `<div class="err">${E(r.error)}</div>` : `<img src="${r.dataUrl}" alt="">`}</div>
         ${r.status === 'done' ? `<div class="ft">
           <a class="btn" href="${r.dataUrl}" download="${E((r.label || 'ai-picture').replace(/[^\w -]+/g, '').slice(0, 40) || 'ai-picture')}.png">⬇️ Download</a>
           ${r.url ? `<button type="button" class="btn" data-a="copy" data-v="${r.id}">🔗 Copy link</button>` : r.upErr ? '' : `<span style="font-size:12px;color:#9ca3af;align-self:center">Saving…</span>`}
@@ -11959,14 +11959,36 @@
       };
       inp.click();
     }
+    // Rough countdown (Dec 19, Jordan): learns how long pictures really take on
+    // this device; starts from a sensible guess per kind of picture.
+    const ETA_GUESS = { looks: 75, real: 70, tweak: 70, ad: 60, adfull: 85 };
+    function etaSecs(job) { const t = (job.body && job.body.task) || 'looks'; let v = 0; try { v = +localStorage.getItem('mqais_eta_' + t) || 0; } catch (e) {} return Math.round(Math.max(20, Math.min(240, v || ETA_GUESS[t] || 75))); }
+    function etaLeft(r) { return Math.ceil((r.etaEnd || Date.now()) - Date.now()) / 1000; }
+    function etaPct(r) { if (!r.start) return 3; const all = (r.etaEnd - r.start) || 1; return Math.max(3, Math.min(96, Math.round((Date.now() - r.start) / all * 100))); }
+    function etaText(r) {
+      if (!r.start) return 'Waiting for the picture before it…';
+      const left = Math.round(etaLeft(r));
+      if (left > 0) return left >= 60 ? `About ${Math.floor(left / 60)} min ${String(left % 60).padStart(2, '0')} sec left` : `About ${left} sec left`;
+      return left > -60 ? 'Almost done — checking it for mistakes…' : 'Taking a little longer — fixing a small mistake so it looks right…';
+    }
+    let etaTm = 0;
+    function etaTick() {
+      if (etaTm) return;
+      etaTm = setInterval(() => {
+        const busy = S.results.filter(r => r.status === 'busy');
+        if (!busy.length || !document.getElementById('mqais')) { clearInterval(etaTm); etaTm = 0; return; }
+        busy.forEach(r => { const t = document.querySelector(`#mqais [data-eta="${r.id}"]`), b = document.querySelector(`#mqais [data-bar="${r.id}"]`); if (t) t.textContent = etaText(r); if (b) b.style.width = etaPct(r) + '%'; });
+      }, 1000);
+    }
     async function run(job) {
-      job.status = 'busy'; paint();
+      job.status = 'busy'; job.start = Date.now(); job.etaEnd = job.start + etaSecs(job) * 1000; paint(); etaTick();
       let j = null;
       try { j = await S.o.aiPost('/image', job.body); } catch (e) { j = { error: 'No connection — check your internet and try again.' }; }
       if (j && j.status) { S.status = j.status; }
       if (j && j.b64) {
         if (j.textCheck) job.textCheck = j.textCheck;
         if (j.quality) job.quality = j.quality;
+        try { const t = (job.body && job.body.task) || 'looks', took = (Date.now() - job.start) / 1000, old = +localStorage.getItem('mqais_eta_' + t) || 0; if (took > 5 && took < 400) localStorage.setItem('mqais_eta_' + t, String(old ? old * 0.6 + took * 0.4 : took)); } catch (e) {}
         job.status = 'done'; job.dataUrl = 'data:image/png;base64,' + j.b64; paint();
         try {
           const bin = atob(j.b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
@@ -11995,8 +12017,9 @@
         const made = await adJobs(); if (!made) return;
         jobs.push(...made);
       }
+      jobs.forEach(j => { if (!j.status) j.status = 'busy'; }); // waiting ones show "Waiting for the picture before it…"
       S.results = jobs.concat(S.results);
-      paint();
+      paint(); etaTick();
       const bd = document.querySelector('#mqais .bd'); const res = bd && bd.querySelector('.res'); if (res) bd.scrollTop = Math.max(0, res.offsetTop - 60);
       // Two at a time: quick, without flooding the picture service.
       const q = jobs.slice();
