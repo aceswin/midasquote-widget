@@ -26202,9 +26202,9 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         <textarea id="mqais-rnotes" rows="2" placeholder="e.g. Evening light, warm under-cabinet lights on">${E(S.realNotes)}</textarea>
         <button type="button" class="btn go" data-a="make" ${S.real ? '' : 'disabled'}>✨ Make it look real · uses 1 picture</button>`;
     }
-    const AD_ROLES = [['main', 'Main photo'], ['before', 'Before photo'], ['after', 'After photo'], ['collage', 'Another photo'], ['product', 'A product or sample'], ['badge', 'Badge / sticker / award']];
+    const AD_ROLES = [['main', 'Main photo'], ['before', 'Before photo'], ['after', 'After photo'], ['collage', 'Another photo'], ['product', 'A product or sample'], ['badge', 'Badge / sticker / award'], ['custom', '✏️ Something else — I’ll describe it']];
     const roleSel = (v, cur) => `<select data-a="ad-role" data-v="${v}">${AD_ROLES.filter(([r]) => v === 'main' ? r !== 'collage' : r !== 'main').map(([r, t]) => `<option value="${r}" ${cur === r ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
-    const labIn = (v, cur) => `<input type="text" data-a="ad-lab" data-v="${v}" maxlength="40" value="${E(cur || '')}" placeholder="Words on this photo (optional) — e.g. Step 1, Demo day, Week 2" style="padding:7px 9px;font-size:14px;margin-top:4px">`;
+    const labIn = (v, cur, role) => role === 'custom' ? `<input type="text" data-a="ad-lab" data-v="${v}" maxlength="120" value="${E(cur || '')}" placeholder="What is this photo? e.g. our stain colour samples, our crew at work, the old countertop" style="padding:7px 9px;font-size:14px;margin-top:4px">` : '';
     const AD_SIZES = [['square', 'Square post'], ['portrait', 'Feed (tall)'], ['story', 'Story / Reel'], ['poster', 'Poster'], ['landscape', 'Wide / yard sign']];
     const AD_CATS = [['all', 'All'], ['social', 'Social'], ['print', 'Print'], ['yard', 'Yard signs'], ['qr', 'QR']];
     const adShape = sz => sz === 'square' ? 'square' : sz === 'landscape' ? 'landscape' : 'portrait';
@@ -26221,12 +26221,12 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         <div class="step">2. Your photos <span style="font-weight:400;color:#6b7280">(optional — up to 4: before &amp; after, a badge, a collage…)</span></div>
         ${drop('adPhoto', 'Add a photo of your work', 'No photo? The AI creates the scene from your words.')}
         ${S.adPhoto ? `<div class="adph">
-          <div class="adr"><img src="${S.adPhoto.preview}" alt=""><label>This photo is ${roleSel('main', S.adRole)}${labIn('main', S.adMainLabel)}</label></div>
-          ${S.adExtras.map((x, i) => `<div class="adr"><img src="${x.p.preview}" alt=""><label>This photo is ${roleSel(i, x.role)}${labIn(i, x.label)}</label><button type="button" class="x" data-a="ad-x-del" data-v="${i}" aria-label="Remove">×</button></div>`).join('')}
+          <div class="adr"><img src="${S.adPhoto.preview}" alt=""><label>This photo is ${roleSel('main', S.adRole)}${labIn('main', S.adMainLabel, S.adRole)}</label></div>
+          ${S.adExtras.map((x, i) => `<div class="adr"><img src="${x.p.preview}" alt=""><label>This photo is ${roleSel(i, x.role)}${labIn(i, x.label, x.role)}</label><button type="button" class="x" data-a="ad-x-del" data-v="${i}" aria-label="Remove">×</button></div>`).join('')}
           <div style="display:flex;gap:8px;flex-wrap:wrap">${S.adExtras.length < 3 ? `<button type="button" class="btn" data-a="ad-x-add">＋ Add another photo</button><button type="button" class="btn" data-a="paste" data-v="adExtraNew">📋 Paste another</button>` : ''}<button type="button" class="btn" data-a="ad-nophoto">✕ Don’t use photos</button></div>
           ${S.adExtras.length ? `<div style="font-size:12.5px;font-weight:700;margin:12px 0 6px">How should the photos be laid out?</div><div class="chips">${[['auto', '✨ Let the AI decide'], ['beforeafter', '↔ Before &amp; after'], ['steps', '🔢 Step by step'], ['collage', '🧩 Collage'], ['single', '🖼️ One main photo'], ['custom', '✏️ My own']].map(([v, t]) => `<button type="button" class="chip ${S.adLayout === v ? 'on' : ''}" data-a="ad-layout" data-v="${v}">${t}</button>`).join('')}</div>
           ${S.adLayout === 'custom' ? `<input type="text" id="mqais-adlay" maxlength="300" value="${E(S.adLayoutText)}" placeholder="Describe it — e.g. 3 photos in a row with arrows, the badge in the top right" style="margin-top:8px">` : ''}
-          ${S.adLayout === 'steps' ? `<div style="font-size:12px;color:#6b7280;margin-top:6px">They go in the order above. Tip: type “Step 1”, “Step 2”… in each photo’s words box.</div>` : ''}` : ''}
+          ${S.adLayout === 'steps' ? `<div style="font-size:12px;color:#6b7280;margin-top:6px">They go in the order above. Tip: say what each step is in your instructions, e.g. “Step 1 demo, Step 2 cabinets, Step 3 finished”.</div>` : ''}` : ''}
           <div style="font-size:12px;color:#6b7280;margin-top:8px">Extra photos don’t cost extra — it’s still 1 picture per ad.</div>
         </div>` : ''}
         <div class="step">3. How should it be made?</div>
@@ -26772,7 +26772,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
           try { const host = document.getElementById('midasquote-dashboard') || document.getElementById('midasquote-widget') || document.body; const ff = getComputedStyle(host).fontFamily; w.style.fontFamily = /serif/.test(ff) && !/sans/.test(ff) ? 'Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif' : ff; } catch (e) {}
           w.addEventListener('click', onClick);
           w.addEventListener('input', onInput);
-          w.addEventListener('change', e => { const t = e.target; if (!t.dataset || t.dataset.a !== 'ad-role') return; const v = t.dataset.v; if (v === 'main') S.adRole = t.value; else if (S.adExtras[+v]) S.adExtras[+v].role = t.value; });
+          w.addEventListener('change', e => { const t = e.target; if (!t.dataset || t.dataset.a !== 'ad-role') return; const v = t.dataset.v; const was = v === 'main' ? S.adRole : (S.adExtras[+v] || {}).role; if (v === 'main') S.adRole = t.value; else if (S.adExtras[+v]) S.adExtras[+v].role = t.value; if ((was === 'custom') !== (t.value === 'custom')) { if (v === 'main') S.adMainLabel = ''; else if (S.adExtras[+v]) S.adExtras[+v].label = ''; paint(); const i = t.value === 'custom' && document.querySelector(`#mqais [data-a="ad-lab"][data-v="${v}"]`); if (i) i.focus(); } });
           w.addEventListener('input', e => { const t = e.target; if (!t.dataset) return; const a = t.dataset.a;
             if (a === 'ad-lab') { if (t.dataset.v === 'main') S.adMainLabel = t.value; else if (S.adExtras[+t.dataset.v]) S.adExtras[+t.dataset.v].label = t.value; return; }
             const r = S.results.find(x => x.id === t.dataset.v); if (!r) return;
