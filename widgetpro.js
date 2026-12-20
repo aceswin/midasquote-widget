@@ -11681,7 +11681,7 @@
     const WHAT = { 'Door styles': 'Cabinet doors', 'Cabinet materials': 'Cabinets (colour and material)', 'Countertops': 'Countertops', 'Trim & moulding': 'Trim and moulding', 'Tall cabinets': 'Tall cabinets', 'Hinges': 'Hinges', 'Drawers': 'Drawers' };
     const SPACES = ['Kitchen', 'Bathroom', 'House front', 'Living room', 'Basement', 'Deck / yard', 'Floor'];
     const AD_STYLES = ['Warm & cozy', 'Modern & clean', 'Luxury', 'Bright & airy', 'Bold & dramatic'];
-    const S = { o: null, tool: 'looks', photo: null, real: null, adPhoto: null, space: '', picks: [], perSample: false, notes: '', realNotes: '', headline: '', adNotes: '', adRole: 'main', adExtras: [], adLayout: 'auto', adGoal: '', adMode: 'studio', adTpl: '', adCat: 'all', adSize: '', adCount: 1, adOwn: false, adSub: '', adCta: '', adContact: true, adErr: '', adBusy: false, tpls: null, style: 'Warm & cozy', shape: 'square', results: [], cat: null, catErr: '', status: null, q: '', addOpen: false, edit: false, hidden: null };
+    const S = { o: null, tool: 'looks', photo: null, real: null, adPhoto: null, space: '', picks: [], perSample: false, notes: '', realNotes: '', headline: '', adNotes: '', adRole: 'main', adMainLabel: '', adLayoutText: '', adExtras: [], adLayout: 'auto', adGoal: '', adMode: 'studio', adTpl: '', adCat: 'all', adSize: '', adCount: 1, adOwn: false, adSub: '', adCta: '', adContact: true, adErr: '', adBusy: false, tpls: null, style: 'Warm & cozy', shape: 'square', results: [], cat: null, catErr: '', status: null, q: '', addOpen: false, edit: false, hidden: null };
     let uid = 0;
     function css() {
       if (document.getElementById('mqais-css')) return;
@@ -11861,8 +11861,9 @@
         <textarea id="mqais-rnotes" rows="2" placeholder="e.g. Evening light, warm under-cabinet lights on">${E(S.realNotes)}</textarea>
         <button type="button" class="btn go" data-a="make" ${S.real ? '' : 'disabled'}>✨ Make it look real · uses 1 picture</button>`;
     }
-    const AD_ROLES = [['main', 'Main photo'], ['before', 'Before photo'], ['after', 'After photo'], ['collage', 'Another photo for a collage'], ['product', 'A product or sample'], ['badge', 'Badge / sticker / award']];
+    const AD_ROLES = [['main', 'Main photo'], ['before', 'Before photo'], ['after', 'After photo'], ['collage', 'Another photo'], ['product', 'A product or sample'], ['badge', 'Badge / sticker / award']];
     const roleSel = (v, cur) => `<select data-a="ad-role" data-v="${v}">${AD_ROLES.filter(([r]) => v === 'main' ? r !== 'collage' : r !== 'main').map(([r, t]) => `<option value="${r}" ${cur === r ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+    const labIn = (v, cur) => `<input type="text" data-a="ad-lab" data-v="${v}" maxlength="40" value="${E(cur || '')}" placeholder="Words on this photo (optional) — e.g. Step 1, Demo day, Week 2" style="padding:7px 9px;font-size:14px;margin-top:4px">`;
     const AD_SIZES = [['square', 'Square post'], ['portrait', 'Feed (tall)'], ['story', 'Story / Reel'], ['poster', 'Poster'], ['landscape', 'Wide / yard sign']];
     const AD_CATS = [['all', 'All'], ['social', 'Social'], ['print', 'Print'], ['yard', 'Yard signs'], ['qr', 'QR']];
     const adShape = sz => sz === 'square' ? 'square' : sz === 'landscape' ? 'landscape' : 'portrait';
@@ -11879,10 +11880,12 @@
         <div class="step">2. Your photos <span style="font-weight:400;color:#6b7280">(optional — up to 4: before &amp; after, a badge, a collage…)</span></div>
         ${drop('adPhoto', 'Add a photo of your work', 'No photo? The AI creates the scene from your words.')}
         ${S.adPhoto ? `<div class="adph">
-          <div class="adr"><img src="${S.adPhoto.preview}" alt=""><label>This photo is ${roleSel('main', S.adRole)}</label></div>
-          ${S.adExtras.map((x, i) => `<div class="adr"><img src="${x.p.preview}" alt=""><label>This photo is ${roleSel(i, x.role)}</label><button type="button" class="x" data-a="ad-x-del" data-v="${i}" aria-label="Remove">×</button></div>`).join('')}
+          <div class="adr"><img src="${S.adPhoto.preview}" alt=""><label>This photo is ${roleSel('main', S.adRole)}${labIn('main', S.adMainLabel)}</label></div>
+          ${S.adExtras.map((x, i) => `<div class="adr"><img src="${x.p.preview}" alt=""><label>This photo is ${roleSel(i, x.role)}${labIn(i, x.label)}</label><button type="button" class="x" data-a="ad-x-del" data-v="${i}" aria-label="Remove">×</button></div>`).join('')}
           <div style="display:flex;gap:8px;flex-wrap:wrap">${S.adExtras.length < 3 ? `<button type="button" class="btn" data-a="ad-x-add">＋ Add another photo</button><button type="button" class="btn" data-a="paste" data-v="adExtraNew">📋 Paste another</button>` : ''}<button type="button" class="btn" data-a="ad-nophoto">✕ Don’t use photos</button></div>
-          ${S.adExtras.length ? `<div style="font-size:12.5px;font-weight:700;margin:12px 0 6px">How should the photos be laid out?</div><div class="chips">${[['auto', '✨ Let the AI decide'], ['beforeafter', '↔ Before &amp; after'], ['collage', '🧩 Collage'], ['single', '🖼️ One main photo']].map(([v, t]) => `<button type="button" class="chip ${S.adLayout === v ? 'on' : ''}" data-a="ad-layout" data-v="${v}">${t}</button>`).join('')}</div>` : ''}
+          ${S.adExtras.length ? `<div style="font-size:12.5px;font-weight:700;margin:12px 0 6px">How should the photos be laid out?</div><div class="chips">${[['auto', '✨ Let the AI decide'], ['beforeafter', '↔ Before &amp; after'], ['steps', '🔢 Step by step'], ['collage', '🧩 Collage'], ['single', '🖼️ One main photo'], ['custom', '✏️ My own']].map(([v, t]) => `<button type="button" class="chip ${S.adLayout === v ? 'on' : ''}" data-a="ad-layout" data-v="${v}">${t}</button>`).join('')}</div>
+          ${S.adLayout === 'custom' ? `<input type="text" id="mqais-adlay" maxlength="300" value="${E(S.adLayoutText)}" placeholder="Describe it — e.g. 3 photos in a row with arrows, the badge in the top right" style="margin-top:8px">` : ''}
+          ${S.adLayout === 'steps' ? `<div style="font-size:12px;color:#6b7280;margin-top:6px">They go in the order above. Tip: type “Step 1”, “Step 2”… in each photo’s words box.</div>` : ''}` : ''}
           <div style="font-size:12px;color:#6b7280;margin-top:8px">Extra photos don’t cost extra — it’s still 1 picture per ad.</div>
         </div>` : ''}
         <div class="step">3. How should it be made?</div>
@@ -11977,6 +11980,7 @@
       if (v('mqais-hl') !== null) S.headline = v('mqais-hl');
       if (v('mqais-adnotes') !== null) S.adNotes = v('mqais-adnotes');
       if (v('mqais-goal') !== null) S.adGoal = v('mqais-goal');
+      if (v('mqais-adlay') !== null) S.adLayoutText = v('mqais-adlay');
       if (v('mqais-sub') !== null) S.adSub = v('mqais-sub');
       if (v('mqais-cta') !== null) S.adCta = v('mqais-cta');
     }
@@ -12234,8 +12238,8 @@
       if (j && j.status) S.status = j.status;
       const vs = (j && Array.isArray(j.versions)) ? j.versions : [];
       if (!vs.length) { S.adErr = (j && j.error) || 'Couldn’t write the words — try again.'; paint(); return null; }
-      const photo = S.adPhoto ? { source_b64: S.adPhoto.b64, source_type: S.adPhoto.type, main_role: S.adRole, ad_layout: S.adLayout } : {};
-      const refs = S.adPhoto ? S.adExtras.map(x => ({ b64: x.p.b64, type: x.p.type, label: 'ad:' + x.role })) : [];
+      const photo = S.adPhoto ? { source_b64: S.adPhoto.b64, source_type: S.adPhoto.type, main_role: S.adRole, main_label: S.adMainLabel.trim(), ad_layout: S.adLayout, ad_layout_text: S.adLayout === 'custom' ? S.adLayoutText.trim() : '' } : {};
+      const refs = S.adPhoto ? S.adExtras.map(x => ({ b64: x.p.b64, type: x.p.type, label: 'ad:' + x.role + (String(x.label || '').trim() ? '|' + String(x.label).replace(/\|/g, ' ').trim() : '') })) : [];
       if (full) {
         if (/^https:\/\//.test(info.logo || '')) refs.push({ url: info.logo, label: 'logo' });
         if (tpl && tpl.thumb) { try { const p = await toPng(tpl.thumb, 768); refs.push({ b64: p.b64, type: p.type, label: 'layout' }); } catch (e) {} }
@@ -12391,8 +12395,11 @@
           w.addEventListener('click', onClick);
           w.addEventListener('input', onInput);
           w.addEventListener('change', e => { const t = e.target; if (!t.dataset || t.dataset.a !== 'ad-role') return; const v = t.dataset.v; if (v === 'main') S.adRole = t.value; else if (S.adExtras[+v]) S.adExtras[+v].role = t.value; });
-          w.addEventListener('input', e => { const t = e.target; if (!t.dataset) return; const a = t.dataset.a, r = S.results.find(x => x.id === t.dataset.v); if (!r) return;
+          w.addEventListener('input', e => { const t = e.target; if (!t.dataset) return; const a = t.dataset.a;
+            if (a === 'ad-lab') { if (t.dataset.v === 'main') S.adMainLabel = t.value; else if (S.adExtras[+t.dataset.v]) S.adExtras[+t.dataset.v].label = t.value; return; }
+            const r = S.results.find(x => x.id === t.dataset.v); if (!r) return;
             if (a === 'ad-role') return;
+            if (a === 'ad-lab') { if (t.dataset.v === 'main') S.adMainLabel = t.value; else if (S.adExtras[+t.dataset.v]) S.adExtras[+t.dataset.v].label = t.value; return; }
             if (a === 'cmp-at') { r.cmpAt = +t.value; const box = t.closest('.cmp'); if (box) { box.querySelector('.bfr').style.clipPath = `inset(0 ${100 - r.cmpAt}% 0 0)`; box.querySelector('.cl').style.left = r.cmpAt + '%'; } }
             else if (a === 'em-to') r.emTo = t.value; else if (a === 'em-msg') r.emMsg = t.value; });
           w.addEventListener('keydown', e => { const t = e.target; if (e.key === 'Enter' && t.dataset && t.dataset.a === 'tw') { e.preventDefault(); tweak(t.dataset.v); } });
