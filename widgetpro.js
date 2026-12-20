@@ -11681,7 +11681,7 @@
     const WHAT = { 'Door styles': 'Cabinet doors', 'Cabinet materials': 'Cabinets (colour and material)', 'Countertops': 'Countertops', 'Trim & moulding': 'Trim and moulding', 'Tall cabinets': 'Tall cabinets', 'Hinges': 'Hinges', 'Drawers': 'Drawers' };
     const SPACES = ['Kitchen', 'Bathroom', 'House front', 'Living room', 'Basement', 'Deck / yard', 'Floor'];
     const AD_STYLES = ['Warm & cozy', 'Modern & clean', 'Luxury', 'Bright & airy', 'Bold & dramatic'];
-    const S = { o: null, tool: 'looks', photo: null, real: null, adPhoto: null, space: '', picks: [], perSample: false, notes: '', realNotes: '', realMode: 'photo', realLight: 'day', realLife: false, headline: '', adNotes: '', adRole: 'main', adMainLabel: '', adLayoutText: '', adExtras: [], adLayout: 'auto', adGoal: '', adMode: 'studio', adTpl: '', adCat: 'all', adSize: '', adCount: 1, adOwn: false, adSub: '', adCta: '', adContact: true, adErr: '', adBusy: false, tpls: null, style: 'Warm & cozy', shape: 'square', results: [], cat: null, catErr: '', status: null, q: '', addOpen: false, edit: false, hidden: null };
+    const S = { o: null, tool: 'looks', photo: null, real: null, adPhoto: null, space: '', picks: [], perSample: false, notes: '', realNotes: '', realMode: 'photo', realLight: 'day', realLife: false, adLogoOn: true, adLogoUrl: '', adLogoMsg: '', headline: '', adNotes: '', adRole: 'main', adMainLabel: '', adLayoutText: '', adExtras: [], adLayout: 'auto', adGoal: '', adMode: 'studio', adTpl: '', adCat: 'all', adSize: '', adCount: 1, adOwn: false, adSub: '', adCta: '', adContact: true, adErr: '', adBusy: false, tpls: null, style: 'Warm & cozy', shape: 'square', results: [], cat: null, catErr: '', status: null, q: '', addOpen: false, edit: false, hidden: null };
     let uid = 0;
     function css() {
       if (document.getElementById('mqais-css')) return;
@@ -11875,7 +11875,7 @@
     const AD_SIZES = [['square', 'Square post'], ['portrait', 'Feed (tall)'], ['story', 'Story / Reel'], ['poster', 'Poster'], ['landscape', 'Wide / yard sign']];
     const AD_CATS = [['all', 'All'], ['social', 'Social'], ['print', 'Print'], ['yard', 'Yard signs'], ['qr', 'QR']];
     const adShape = sz => sz === 'square' ? 'square' : sz === 'landscape' ? 'landscape' : 'portrait';
-    function adTpls() { if (S.tpls === null || !S.tpls.length) { let l = []; try { l = (S.o.templates && S.o.templates()) || []; } catch (e) {} S.tpls = l; } return S.tpls; }
+    function adTpls() { if (S.tpls === null || !S.tpls.length || !S.tplsAt || Date.now() - S.tplsAt > 3000) { let l = []; try { l = (S.o.templates && S.o.templates()) || []; } catch (e) {} if (l.length || !S.tpls) S.tpls = l; S.tplsAt = Date.now(); } return S.tpls; }
     function adSizeNow() { const t = adTpls().find(x => x.id === S.adTpl); return S.adSize || (t && t.size) || 'square'; }
     function adHtml() {
       const full = S.adMode === 'full', tpls = adTpls();
@@ -11896,6 +11896,7 @@
           ${S.adLayout === 'steps' ? `<div style="font-size:12px;color:#6b7280;margin-top:6px">They go in the order above. Tip: say what each step is in your instructions, e.g. “Step 1 demo, Step 2 cabinets, Step 3 finished”.</div>` : ''}` : ''}
           <div style="font-size:12px;color:#6b7280;margin-top:8px">Extra photos don’t cost extra — it’s still 1 picture per ad.</div>
         </div>` : ''}
+        ${logoRow()}
         <div class="step">3. How should it be made?</div>
         <div class="modes">
           ${S.o.onAdDesign ? `<button type="button" class="mode ${!full ? 'on' : ''}" data-a="ad-mode" data-v="studio"><b>🎨 Editable design</b><span>The AI fills one of your Design Studio templates. Every word, colour and picture stays editable.</span></button>` : ''}
@@ -12174,11 +12175,39 @@
     function startFresh() {
       if (S.tool === 'looks') Object.assign(S, { photo: null, picks: [], notes: '', space: '', perSample: false, favOpen: false });
       else if (S.tool === 'real') Object.assign(S, { real: null, realNotes: '', realMode: 'photo', realLight: 'day', realLife: false });
-      else Object.assign(S, { adGoal: '', adPhoto: null, adExtras: [], adRole: 'main', adMainLabel: '', adLayout: 'auto', adLayoutText: '', adTpl: '', adCat: 'all', adSize: '', adCount: 1, adOwn: false, headline: '', adSub: '', adCta: '', adNotes: '', adErr: '', style: 'Warm & cozy' });
+      else Object.assign(S, { adGoal: '', adPhoto: null, adExtras: [], adRole: 'main', adMainLabel: '', adLayout: 'auto', adLayoutText: '', adTpl: '', adCat: 'all', adSize: '', adCount: 1, adOwn: false, headline: '', adSub: '', adCta: '', adNotes: '', adErr: '', style: 'Warm & cozy', adLogoOn: true, adLogoMsg: '' });
       // the boxes on screen are read back on every redraw — empty them first
       document.querySelectorAll('#mqais .bd input[type=text], #mqais .bd textarea').forEach(el => { if (!el.closest('.card')) el.value = ''; });
       paint(); keepSave();
       const bd = document.querySelector('#mqais .bd'); if (bd) bd.scrollTop = 0;
+    }
+    // Dec 20 (Jordan): "I asked for my logo and it didn't use it" — a clear tick box,
+    // and a way to add the logo right here if the shop never saved one.
+    function adLogo() { return S.adLogoUrl || ((S.o.shopInfo || {}).logo || ''); }
+    function logoRow() {
+      const u = adLogo();
+      return `<div class="step">Your logo</div>${u
+        ? `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px">
+            <img src="${E(u)}" alt="Your logo" style="height:44px;max-width:140px;object-fit:contain;background:repeating-conic-gradient(#f3f4f6 0 25%,#fff 0 50%) 50%/12px 12px;border-radius:6px;padding:3px">
+            <label style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;cursor:pointer;flex:1;min-width:180px"><input type="checkbox" data-a="ad-logo-on" ${S.adLogoOn ? 'checked' : ''} style="width:18px;height:18px"> Include my logo in the ad</label>
+            <button type="button" class="btn" data-a="ad-logo-add">Use a different logo</button></div>`
+        : `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px dashed #d1d5db;border-radius:12px;padding:10px 12px;font-size:13px;color:#4b5563">No logo saved yet. <button type="button" class="btn p" data-a="ad-logo-add">＋ Add your logo</button>${S.o.saveLogo ? '<span style="font-size:12px;color:#6b7280">It’s saved to your shop for next time.</span>' : ''}</div>`}
+        ${S.adLogoMsg ? `<div style="font-size:12.5px;color:#6b7280;margin-top:6px">${E(S.adLogoMsg)}</div>` : ''}`;
+    }
+    function addLogo() {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+      inp.onchange = async () => {
+        const f = inp.files && inp.files[0]; if (!f) return;
+        S.adLogoMsg = 'Uploading your logo…'; paint();
+        try {
+          const url = await (S.o.uploadLogo || S.o.upload)(f);
+          if (!/^https:\/\//.test(url || '')) throw new Error('no url');
+          S.adLogoUrl = url; S.adLogoOn = true; S.adLogoMsg = '';
+          if (S.o.saveLogo) { try { await S.o.saveLogo(url); S.adLogoMsg = '✓ Saved to your shop.'; } catch (e) { S.adLogoMsg = 'Using it for this ad (couldn’t save it to your shop).'; } }
+        } catch (e) { S.adLogoMsg = 'Couldn’t upload that picture — try a PNG or JPG.'; }
+        paint();
+      };
+      inp.click();
     }
     function mainKey() { return S.tool === 'real' ? 'real' : S.tool === 'ad' ? (S.adPhoto ? 'adExtraNew' : 'adPhoto') : 'photo'; }
     async function usePasted(key, file) {
@@ -12348,7 +12377,7 @@
       const photo = S.adPhoto ? { source_b64: S.adPhoto.b64, source_type: S.adPhoto.type, main_role: S.adRole, main_label: S.adMainLabel.trim(), ad_layout: S.adLayout, ad_layout_text: S.adLayout === 'custom' ? S.adLayoutText.trim() : '' } : {};
       const refs = S.adPhoto ? S.adExtras.map(x => ({ b64: x.p.b64, type: x.p.type, label: 'ad:' + x.role + (String(x.label || '').trim() ? '|' + String(x.label).replace(/\|/g, ' ').trim() : '') })) : [];
       if (full) {
-        if (/^https:\/\//.test(info.logo || '')) refs.push({ url: info.logo, label: 'logo' });
+        if (S.adLogoOn && /^https:\/\//.test(adLogo())) refs.push({ url: adLogo(), label: 'logo' });
         if (tpl && tpl.thumb) { try { const p = await toPng(tpl.thumb, 768); refs.push({ b64: p.b64, type: p.type, label: 'layout' }); } catch (e) {} }
       }
       const contact = full && S.adContact ? [info.phone, String(info.website || '').replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')].filter(Boolean).join(' · ') : '';
@@ -12357,7 +12386,7 @@
         const body = full
           ? Object.assign({ task: 'adfull', refs, shape, style: S.style, brand: info.brand || '', trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim(), copy }, photo)
           : Object.assign({ task: 'ad', refs, shape, style: S.style, trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim() }, photo);
-        return { id: 'r' + (++uid), tool: 'ad', mode: full ? 'full' : 'studio', label: v.headline, headline: v.headline, copy: Object.assign({}, v, { contact }), tpl: tpl ? tpl.id : '', tplTitle: tpl ? tpl.title : '', size, body };
+        return { logoOff: !S.adLogoOn, logoUrl: adLogo(), id: 'r' + (++uid), tool: 'ad', mode: full ? 'full' : 'studio', label: v.headline, headline: v.headline, copy: Object.assign({}, v, { contact }), tpl: tpl ? tpl.id : '', tplTitle: tpl ? tpl.title : '', size, body };
       });
     }
     async function tweak(id) {
@@ -12414,6 +12443,8 @@
       else if (a === 'pick-file') pickFile(v, false);
       else if (a === 'camera') pickFile(v, true);
       else if (a === 'paste') pasteBtn(v);
+      else if (a === 'ad-logo-on') { S.adLogoOn = !!t.checked; }
+      else if (a === 'ad-logo-add') addLogo();
       else if (a === 'fresh') startFresh();
       else if (a === 'real-mode') { S.realMode = v; paint(); }
       else if (a === 'real-light') { S.realLight = v; paint(); }
@@ -12465,7 +12496,7 @@
       else if (a === 'make') { if (!t.disabled) make(); }
       else if (a === 'retry') { const r = S.results.find(x => x.id === v); if (r) run(r); }
       else if (a === 'copy') { const r = S.results.find(x => x.id === v); if (r && r.url) { try { navigator.clipboard.writeText(r.url); t.textContent = '✓ Copied'; setTimeout(() => { t.textContent = '🔗 Copy link'; }, 1500); } catch (x) { prompt('Copy this link:', r.url); } } }
-      else if (a === 'to-studio') { const r = S.results.find(x => x.id === v); if (r && S.o.onAdDesign) { window.mqAIS.close(); const c = r.copy || {}; S.o.onAdDesign({ url: r.url || r.dataUrl, templateId: r.tpl, headline: c.headline, sub: c.sub, cta: c.cta, emphasis: c.emphasis, pack: c.pack, size: r.size }); } }
+      else if (a === 'to-studio') { const r = S.results.find(x => x.id === v); if (r && S.o.onAdDesign) { window.mqAIS.close(); const c = r.copy || {}; S.o.onAdDesign({ url: r.url || r.dataUrl, templateId: r.tpl, headline: c.headline, sub: c.sub, cta: c.cta, emphasis: c.emphasis, pack: c.pack, size: r.size, logo: r.logoOff ? '' : (r.logoUrl || adLogo()), noLogo: !!r.logoOff }); } }
       else if (a === 'ad-mode') { readInputs(); S.adMode = v; S.adErr = ''; paint(); }
       else if (a === 'ad-cat') { readInputs(); S.adCat = v; paint(); }
       else if (a === 'ad-tpl') { readInputs(); S.adTpl = v; paint(); }
@@ -12494,6 +12525,7 @@
     function onKey(e) { if (e.key === 'Escape' && document.getElementById('mqais') && document.getElementById('mqais').style.display !== 'none') window.mqAIS.close(); }
     window.mqAIS = {
       // o: { tools, tool, aiPost(path, body), shop, proxy, upload(file), loadExtras(), saveExtras(list), onAd(url, headline, shape), addToProposal(url, label), trade }
+      refreshAd() { const w = document.getElementById('mqais'); if (w && w.style.display !== 'none' && S.tool === 'ad' && !document.getElementById('mqais-crop') && !document.getElementById('mqais-mark')) { S.tplsAt = 0; paint(); } },
       open(o) {
         if (!window._mqaisPaste) { window._mqaisPaste = true; document.addEventListener('paste', e => onPaste(e)); }
         S.o = Object.assign({ tools: ['looks', 'real', 'ad'] }, o || {});
