@@ -11713,6 +11713,7 @@
         #mqais .words{font-size:12.5px;color:#374151;padding:8px 10px 0;line-height:1.45}#mqais .words b{color:#111}#mqais .ok{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;margin:8px 10px 0}#mqais .row3{display:grid;grid-template-columns:1fr;gap:6px}
         @media (max-width:560px){#mqais .modes{grid-template-columns:1fr}}
         @media (max-width:900px),(pointer:coarse){#mqais input,#mqais textarea,#mqais select{font-size:16px!important}}
+        #mqais-crop{position:absolute;inset:0;z-index:5;background:rgba(17,24,39,.88);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}#mqais-crop .cw{background:#fff;border-radius:16px;max-width:760px;width:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden}#mqais-crop .ch{padding:14px 16px 8px}#mqais-crop .ch b{font-size:16px}#mqais-crop .cs{font-size:13px;color:#4b5563;margin-top:3px;line-height:1.45}#mqais-crop .st{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:14px 22px;background:#111827;touch-action:none}#mqais-crop .iw{position:relative;display:inline-block;line-height:0;user-select:none;-webkit-user-select:none}#mqais-crop .iw img{max-width:100%;max-height:58vh;display:block;pointer-events:none}#mqais-crop .sh{position:absolute;inset:0;background:rgba(0,0,0,.55);pointer-events:none}#mqais-crop .bx{position:absolute;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);cursor:move;touch-action:none;box-sizing:border-box}#mqais-crop .bx i{position:absolute;width:26px;height:26px;background:#fff;border:2px solid #7c3aed;border-radius:50%;box-sizing:border-box;touch-action:none}#mqais-crop .bx i[data-c=nw]{left:-13px;top:-13px;cursor:nwse-resize}#mqais-crop .bx i[data-c=ne]{right:-13px;top:-13px;cursor:nesw-resize}#mqais-crop .bx i[data-c=sw]{left:-13px;bottom:-13px;cursor:nesw-resize}#mqais-crop .bx i[data-c=se]{right:-13px;bottom:-13px;cursor:nwse-resize}#mqais-crop .cb{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:12px 16px}
         #mqais .chip{border:1.5px solid #e5e7eb;background:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;line-height:1.2;font-family:inherit;cursor:pointer;color:#374151}
         #mqais .chip.on{border-color:#111;background:#111;color:#fff}
         #mqais input[type=text],#mqais textarea,#mqais select{width:100%;font-size:15px;line-height:1.3;font-family:inherit;padding:9px 11px;border:1.5px solid #d1d5db;border-radius:10px;background:#fff;color:#111}
@@ -11795,6 +11796,7 @@
           <button type="button" class="btn" data-a="pick-file" data-v="${key}">${p ? '🔁 Use a different picture' : '📁 Upload a picture'}</button>
           <button type="button" class="btn" data-a="camera" data-v="${key}">📷 Take a photo</button>
           <button type="button" class="btn" data-a="paste" data-v="${key}">📋 Paste</button>
+          ${p ? `<button type="button" class="btn" data-a="crop" data-v="${key}">✂️ Crop</button>` : ''}
         </div>
         ${key === 'real' ? `<div class="tip" style="font-size:12.5px;color:#4b5563;background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:9px 11px;margin-top:8px;line-height:1.5">📸 <b>Screenshot it:</b> on Windows press <b>Windows + Shift + S</b> and drag over your drawing · on a Mac press <b>Cmd + Ctrl + Shift + 4</b> and drag. Then press <b>Ctrl + V</b> (Mac: <b>Cmd + V</b>) here, or tap 📋 Paste.</div>` : ''}`;
     }
@@ -11931,10 +11933,67 @@
       if (v('mqais-sub') !== null) S.adSub = v('mqais-sub');
       if (v('mqais-cta') !== null) S.adCta = v('mqais-cta');
     }
+    // ✂️ Crop (Dec 19, Jordan): e.g. a phone photo of a laptop showing a 3D
+    // drawing — crop to just the drawing. Opens by itself for "Make it look real".
+    function setPhoto(key, p) {
+      p.orig = p.preview; S[key] = p; readInputs(); paint();
+      if (key === 'real') openCrop(key, true);
+    }
+    function openCrop(key, auto) {
+      const p = S[key]; if (!p) return;
+      const src = p.orig || p.preview;
+      let box = p.crop ? Object.assign({}, p.crop) : { x: 0, y: 0, w: 1, h: 1 };
+      const w = document.getElementById('mqais'); if (!w) return;
+      const ov = document.createElement('div'); ov.id = 'mqais-crop';
+      ov.innerHTML = `<div class="cw"><div class="ch"><b>✂️ Crop to just the part you want</b><div class="cs">${auto ? 'Took a photo of a screen? Drag the corners in around just the drawing — or tap “Use the whole picture”.' : 'Drag the corners. Drag inside the box to move it.'}</div></div>
+        <div class="st"><div class="iw"><img src="${src}" alt="" draggable="false"><div class="sh"></div><div class="bx"><i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i></div></div></div>
+        <div class="cb"><button type="button" class="btn" data-c="cancel">${auto ? 'Use the whole picture' : 'Cancel'}</button><button type="button" class="btn" data-c="reset">↺ Reset</button><button type="button" class="btn go" data-c="ok" style="margin:0">✓ Use this part</button></div></div>`;
+      w.appendChild(ov);
+      const iw = ov.querySelector('.iw'), bx = ov.querySelector('.bx'), sh = ov.querySelector('.sh');
+      const draw = () => { const r = `${box.x * 100}%`, t = `${box.y * 100}%`; bx.style.left = r; bx.style.top = t; bx.style.width = box.w * 100 + '%'; bx.style.height = box.h * 100 + '%'; sh.style.clipPath = `polygon(0 0,100% 0,100% 100%,0 100%,0 0,${box.x * 100}% ${box.y * 100}%,${box.x * 100}% ${(box.y + box.h) * 100}%,${(box.x + box.w) * 100}% ${(box.y + box.h) * 100}%,${(box.x + box.w) * 100}% ${box.y * 100}%,${box.x * 100}% ${box.y * 100}%)`; };
+      draw();
+      let drag = null; const MIN = 0.06;
+      ov.addEventListener('pointerdown', e => {
+        const c = e.target.dataset && e.target.dataset.c;
+        if (!(c && /^(nw|ne|sw|se)$/.test(c)) && e.target !== bx) return;
+        e.preventDefault(); const rc = iw.getBoundingClientRect();
+        drag = { c: c || 'move', sx: e.clientX, sy: e.clientY, b: Object.assign({}, box), W: rc.width, H: rc.height };
+        try { e.target.setPointerCapture(e.pointerId); } catch (x) {}
+      });
+      ov.addEventListener('pointermove', e => {
+        if (!drag) return; e.preventDefault();
+        const dx = (e.clientX - drag.sx) / drag.W, dy = (e.clientY - drag.sy) / drag.H, b = drag.b; let { x, y, w: bw, h: bh } = b;
+        if (drag.c === 'move') { x = Math.min(1 - bw, Math.max(0, b.x + dx)); y = Math.min(1 - bh, Math.max(0, b.y + dy)); }
+        else {
+          if (drag.c.includes('w')) { x = Math.min(b.x + b.w - MIN, Math.max(0, b.x + dx)); bw = b.x + b.w - x; }
+          if (drag.c.includes('e')) { bw = Math.min(1 - b.x, Math.max(MIN, b.w + dx)); }
+          if (drag.c.includes('n')) { y = Math.min(b.y + b.h - MIN, Math.max(0, b.y + dy)); bh = b.y + b.h - y; }
+          if (drag.c.includes('s')) { bh = Math.min(1 - b.y, Math.max(MIN, b.h + dy)); }
+        }
+        box = { x, y, w: bw, h: bh }; draw();
+      });
+      const end = () => { drag = null; };
+      ov.addEventListener('pointerup', end); ov.addEventListener('pointercancel', end);
+      ov.addEventListener('click', async e => {
+        const c = e.target.dataset && e.target.dataset.c;
+        if (c === 'cancel') ov.remove();
+        else if (c === 'reset') { box = { x: 0, y: 0, w: 1, h: 1 }; draw(); }
+        else if (c === 'ok') {
+          const full = box.w > 0.995 && box.h > 0.995;
+          try {
+            const im = new Image(); await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = src; });
+            const sx = Math.round(box.x * im.naturalWidth), sy = Math.round(box.y * im.naturalHeight), sw = Math.max(1, Math.round(box.w * im.naturalWidth)), shh = Math.max(1, Math.round(box.h * im.naturalHeight));
+            const cv = document.createElement('canvas'); cv.width = sw; cv.height = shh; cv.getContext('2d').drawImage(im, sx, sy, sw, shh, 0, 0, sw, shh);
+            const np = full ? await shrink(src, 1536) : await shrink(cv.toDataURL('image/jpeg', 0.95), 1536);
+            np.orig = src; np.crop = full ? null : box; S[key] = np;
+          } catch (x) { alert('Couldn’t crop that picture — try again.'); }
+          ov.remove(); readInputs(); paint();
+        }
+      });
+    }
     function mainKey() { return S.tool === 'real' ? 'real' : S.tool === 'ad' ? 'adPhoto' : 'photo'; }
     async function usePasted(key, file) {
-      try { S[key] = await fileTo(file, 1536); } catch (e) { alert(e.message || 'Could not read that picture.'); return; }
-      readInputs(); paint();
+      try { setPhoto(key, await fileTo(file, 1536)); } catch (e) { alert(e.message || 'Could not read that picture.'); }
     }
     function onPaste(e) {
       const w = document.getElementById('mqais'); if (!w || w.style.display === 'none') return;
@@ -11954,8 +12013,7 @@
       if (camera) inp.setAttribute('capture', 'environment');
       inp.onchange = async () => {
         const f = inp.files && inp.files[0]; if (!f) return;
-        try { S[key] = await fileTo(f, 1536); } catch (e) { alert(e.message || 'Could not read that picture.'); }
-        readInputs(); paint();
+        try { setPhoto(key, await fileTo(f, 1536)); } catch (e) { alert(e.message || 'Could not read that picture.'); }
       };
       inp.click();
     }
@@ -12114,6 +12172,7 @@
       else if (a === 'pick-file') pickFile(v, false);
       else if (a === 'camera') pickFile(v, true);
       else if (a === 'paste') pasteBtn(v);
+      else if (a === 'crop') openCrop(v, false);
       else if (a === 'space') { S.space = v; paint(); }
       else if (a === 'style') { S.style = v; paint(); }
       else if (a === 'shape') { S.shape = v; paint(); }
