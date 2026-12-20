@@ -26021,7 +26021,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const WHAT = { 'Door styles': 'Cabinet doors', 'Cabinet materials': 'Cabinets (colour and material)', 'Countertops': 'Countertops', 'Trim & moulding': 'Trim and moulding', 'Tall cabinets': 'Tall cabinets', 'Hinges': 'Hinges', 'Drawers': 'Drawers' };
     const SPACES = ['Kitchen', 'Bathroom', 'House front', 'Living room', 'Basement', 'Deck / yard', 'Floor'];
     const AD_STYLES = ['Warm & cozy', 'Modern & clean', 'Luxury', 'Bright & airy', 'Bold & dramatic'];
-    const S = { o: null, tool: 'looks', photo: null, real: null, adPhoto: null, space: '', picks: [], perSample: false, notes: '', realNotes: '', headline: '', adNotes: '', adGoal: '', adMode: 'studio', adTpl: '', adCat: 'all', adSize: '', adCount: 1, adOwn: false, adSub: '', adCta: '', adContact: true, adErr: '', adBusy: false, tpls: null, style: 'Warm & cozy', shape: 'square', results: [], cat: null, catErr: '', status: null, q: '', addOpen: false, edit: false, hidden: null };
+    const S = { o: null, tool: 'looks', photo: null, real: null, adPhoto: null, space: '', picks: [], perSample: false, notes: '', realNotes: '', headline: '', adNotes: '', adRole: 'main', adExtras: [], adLayout: 'auto', adGoal: '', adMode: 'studio', adTpl: '', adCat: 'all', adSize: '', adCount: 1, adOwn: false, adSub: '', adCta: '', adContact: true, adErr: '', adBusy: false, tpls: null, style: 'Warm & cozy', shape: 'square', results: [], cat: null, catErr: '', status: null, q: '', addOpen: false, edit: false, hidden: null };
     let uid = 0;
     function css() {
       if (document.getElementById('mqais-css')) return;
@@ -26057,6 +26057,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         #mqais .cmp{position:relative;overflow:hidden;line-height:0;user-select:none;-webkit-user-select:none;touch-action:pan-y}#mqais .cmp img{width:100%;display:block}#mqais .cmp .bfr{position:absolute;inset:0;height:100%;object-fit:cover}#mqais .cmp .cl{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.4);pointer-events:none}#mqais .cmp .cl span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:#fff;color:#111;font-size:18px;line-height:38px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.35);font-style:normal}#mqais .cmp em{position:absolute;top:10px;font-style:normal;font-size:12px;font-weight:800;line-height:1;color:#fff;background:rgba(0,0,0,.55);padding:5px 8px;border-radius:99px;pointer-events:none}#mqais .cmp .t1{left:10px}#mqais .cmp .t2{right:10px}#mqais .cmp input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;-webkit-appearance:none;appearance:none}#mqais .cmp input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px}
         #mqais .emf{display:grid;gap:8px;margin:0 10px 10px;padding:10px;border:1px solid #e5e7eb;border-radius:12px;background:#f9fafb}#mqais .sheetbar{border:1px solid #ddd6fe;background:#f5f3ff;border-radius:12px;padding:10px 12px;margin:-4px 0 12px;font-size:13.5px}#mqais .favs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}#mqais .fav{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #fde68a;background:#fffbeb;border-radius:999px;padding:5px 6px 5px 11px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;color:#92400e}#mqais .fav i{font-style:normal;color:#b45309;opacity:.7;padding:0 4px}
         #mqais-mark{position:absolute;inset:0;z-index:5;background:rgba(17,24,39,.88);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}#mqais-mark .cw{background:#fff;border-radius:16px;max-width:760px;width:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden}#mqais-mark .ch{padding:14px 16px 8px}#mqais-mark .ch b{font-size:16px}#mqais-mark .cs{font-size:13px;color:#4b5563;margin-top:3px;line-height:1.45}#mqais-mark .st{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px;background:#111827;touch-action:none}#mqais-mark .iw{position:relative;line-height:0}#mqais-mark .iw img{max-width:100%;max-height:56vh;display:block;pointer-events:none;user-select:none}#mqais-mark canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.55;touch-action:none;cursor:crosshair}#mqais-mark .cb{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:12px 16px}
+        #mqais .adph{margin-top:10px;border:1px solid #e5e7eb;border-radius:12px;padding:10px;display:grid;gap:8px}#mqais .adr{display:flex;gap:10px;align-items:center}#mqais .adr img{width:64px;height:48px;object-fit:cover;border-radius:8px;flex-shrink:0}#mqais .adr label{flex:1;font-size:12.5px;color:#4b5563;display:flex;flex-direction:column;gap:3px}#mqais .adr select{padding:7px 9px;border:1.5px solid #e5e7eb;border-radius:9px;font-family:inherit;font-size:14px;background:#fff}
         #mqais .chip{border:1.5px solid #e5e7eb;background:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;line-height:1.2;font-family:inherit;cursor:pointer;color:#374151}
         #mqais .chip.on{border-color:#111;background:#111;color:#fff}
         #mqais input[type=text],#mqais textarea,#mqais select{width:100%;font-size:15px;line-height:1.3;font-family:inherit;padding:9px 11px;border:1.5px solid #d1d5db;border-radius:10px;background:#fff;color:#111}
@@ -26200,6 +26201,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         <textarea id="mqais-rnotes" rows="2" placeholder="e.g. Evening light, warm under-cabinet lights on">${E(S.realNotes)}</textarea>
         <button type="button" class="btn go" data-a="make" ${S.real ? '' : 'disabled'}>✨ Make it look real · uses 1 picture</button>`;
     }
+    const AD_ROLES = [['main', 'Main photo'], ['before', 'Before photo'], ['after', 'After photo'], ['collage', 'Another photo for a collage'], ['product', 'A product or sample'], ['badge', 'Badge / sticker / award']];
+    const roleSel = (v, cur) => `<select data-a="ad-role" data-v="${v}">${AD_ROLES.filter(([r]) => v === 'main' ? r !== 'collage' : r !== 'main').map(([r, t]) => `<option value="${r}" ${cur === r ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
     const AD_SIZES = [['square', 'Square post'], ['portrait', 'Feed (tall)'], ['story', 'Story / Reel'], ['poster', 'Poster'], ['landscape', 'Wide / yard sign']];
     const AD_CATS = [['all', 'All'], ['social', 'Social'], ['print', 'Print'], ['yard', 'Yard signs'], ['qr', 'QR']];
     const adShape = sz => sz === 'square' ? 'square' : sz === 'landscape' ? 'landscape' : 'portrait';
@@ -26213,9 +26216,15 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       return `<p class="lead">Say what the ad is for. The AI writes the words, makes the picture and puts it all together.</p>
         <div class="step">1. What’s this ad for?</div>
         <textarea id="mqais-goal" rows="2" maxlength="600" placeholder="e.g. Spring sale — 10% off quartz countertops until April 30. Free in-home measure.">${E(S.adGoal)}</textarea>
-        <div class="step">2. Your photo <span style="font-weight:400;color:#6b7280">(optional)</span></div>
+        <div class="step">2. Your photos <span style="font-weight:400;color:#6b7280">(optional — up to 4: before &amp; after, a badge, a collage…)</span></div>
         ${drop('adPhoto', 'Add a photo of your work', 'No photo? The AI creates the scene from your words.')}
-        ${S.adPhoto ? `<button type="button" class="btn" data-a="ad-nophoto" style="margin-top:8px">✕ Don’t use a photo</button>` : ''}
+        ${S.adPhoto ? `<div class="adph">
+          <div class="adr"><img src="${S.adPhoto.preview}" alt=""><label>This photo is ${roleSel('main', S.adRole)}</label></div>
+          ${S.adExtras.map((x, i) => `<div class="adr"><img src="${x.p.preview}" alt=""><label>This photo is ${roleSel(i, x.role)}</label><button type="button" class="x" data-a="ad-x-del" data-v="${i}" aria-label="Remove">×</button></div>`).join('')}
+          <div style="display:flex;gap:8px;flex-wrap:wrap">${S.adExtras.length < 3 ? `<button type="button" class="btn" data-a="ad-x-add">＋ Add another photo</button><button type="button" class="btn" data-a="paste" data-v="adExtraNew">📋 Paste another</button>` : ''}<button type="button" class="btn" data-a="ad-nophoto">✕ Don’t use photos</button></div>
+          ${S.adExtras.length ? `<div style="font-size:12.5px;font-weight:700;margin:12px 0 6px">How should the photos be laid out?</div><div class="chips">${[['auto', '✨ Let the AI decide'], ['beforeafter', '↔ Before &amp; after'], ['collage', '🧩 Collage'], ['single', '🖼️ One main photo']].map(([v, t]) => `<button type="button" class="chip ${S.adLayout === v ? 'on' : ''}" data-a="ad-layout" data-v="${v}">${t}</button>`).join('')}</div>` : ''}
+          <div style="font-size:12px;color:#6b7280;margin-top:8px">Extra photos don’t cost extra — it’s still 1 picture per ad.</div>
+        </div>` : ''}
         <div class="step">3. How should it be made?</div>
         <div class="modes">
           ${S.o.onAdDesign ? `<button type="button" class="mode ${!full ? 'on' : ''}" data-a="ad-mode" data-v="studio"><b>🎨 Editable design</b><span>The AI fills one of your Design Studio templates. Every word, colour and picture stays editable.</span></button>` : ''}
@@ -26314,7 +26323,15 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     // ✂️ Crop (Dec 19, Jordan): e.g. a phone photo of a laptop showing a 3D
     // drawing — crop to just the drawing. Opens by itself for "Make it look real".
     function setPhoto(key, p) {
-      p.orig = p.preview; S[key] = p; readInputs(); paint();
+      p.orig = p.preview;
+      if (key === 'adExtraNew') {
+        if (!S.adPhoto) { S.adPhoto = p; readInputs(); paint(); return; }
+        if (S.adExtras.length >= 3) { alert('Up to 4 photos per ad.'); return; }
+        const has = r => S.adRole === r || S.adExtras.some(x => x.role === r);
+        S.adExtras.push({ p, role: has('before') && !has('after') ? 'after' : has('after') && !has('before') ? 'before' : 'collage' });
+        readInputs(); paint(); return;
+      }
+      S[key] = p; readInputs(); paint();
       if (key === 'real') openCrop(key, true);
     }
     function openCrop(key, auto) {
@@ -26444,7 +26461,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       else { r.emOk = false; r.emNote = (j && j.message) || 'Couldn’t send — try again.'; }
       paint();
     }
-    function mainKey() { return S.tool === 'real' ? 'real' : S.tool === 'ad' ? 'adPhoto' : 'photo'; }
+    function mainKey() { return S.tool === 'real' ? 'real' : S.tool === 'ad' ? (S.adPhoto ? 'adExtraNew' : 'adPhoto') : 'photo'; }
     async function usePasted(key, file) {
       try { setPhoto(key, await fileTo(file, 1536)); } catch (e) { alert(e.message || 'Could not read that picture.'); }
     }
@@ -26557,8 +26574,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       if (j && j.status) S.status = j.status;
       const vs = (j && Array.isArray(j.versions)) ? j.versions : [];
       if (!vs.length) { S.adErr = (j && j.error) || 'Couldn’t write the words — try again.'; paint(); return null; }
-      const photo = S.adPhoto ? { source_b64: S.adPhoto.b64, source_type: S.adPhoto.type } : {};
-      const refs = [];
+      const photo = S.adPhoto ? { source_b64: S.adPhoto.b64, source_type: S.adPhoto.type, main_role: S.adRole, ad_layout: S.adLayout } : {};
+      const refs = S.adPhoto ? S.adExtras.map(x => ({ b64: x.p.b64, type: x.p.type, label: 'ad:' + x.role })) : [];
       if (full) {
         if (/^https:\/\//.test(info.logo || '')) refs.push({ url: info.logo, label: 'logo' });
         if (tpl && tpl.thumb) { try { const p = await toPng(tpl.thumb, 768); refs.push({ b64: p.b64, type: p.type, label: 'layout' }); } catch (e) {} }
@@ -26568,7 +26585,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         const copy = { name: info.name || '', headline: v.headline, sub: v.sub, cta: v.cta, contact };
         const body = full
           ? Object.assign({ task: 'adfull', refs, shape, style: S.style, brand: info.brand || '', trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim(), copy }, photo)
-          : Object.assign({ task: 'ad', shape, style: S.style, trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim() }, photo);
+          : Object.assign({ task: 'ad', refs, shape, style: S.style, trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim() }, photo);
         return { id: 'r' + (++uid), tool: 'ad', mode: full ? 'full' : 'studio', label: v.headline, headline: v.headline, copy: Object.assign({}, v, { contact }), tpl: tpl ? tpl.id : '', tplTitle: tpl ? tpl.title : '', size, body };
       });
     }
@@ -26678,7 +26695,10 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       else if (a === 'ad-size') { readInputs(); S.adSize = v; paint(); }
       else if (a === 'ad-count') { readInputs(); S.adCount = Math.max(1, Math.min(3, +v || 1)); paint(); }
       else if (a === 'ad-own') { readInputs(); S.adOwn = true; paint(); const h = document.getElementById('mqais-hl'); if (h) h.focus(); }
-      else if (a === 'ad-nophoto') { readInputs(); S.adPhoto = null; paint(); }
+      else if (a === 'ad-nophoto') { readInputs(); S.adPhoto = null; S.adExtras = []; S.adRole = 'main'; paint(); }
+      else if (a === 'ad-x-add') pickFile('adExtraNew', false);
+      else if (a === 'ad-x-del') { S.adExtras.splice(+v, 1); paint(); }
+      else if (a === 'ad-layout') { S.adLayout = v; paint(); }
       else if (a === 'ad-contact') { S.adContact = !!t.checked; }
       else if (a === 'to-prop') { const r = S.results.find(x => x.id === v); if (r && r.url && S.o.addToProposal) { const ok = S.o.addToProposal(r.url, r.label); t.textContent = ok ? '✓ Added to proposal' : 'Open a proposal first'; } }
     }
@@ -26710,7 +26730,9 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
           try { const host = document.getElementById('midasquote-dashboard') || document.getElementById('midasquote-widget') || document.body; const ff = getComputedStyle(host).fontFamily; w.style.fontFamily = /serif/.test(ff) && !/sans/.test(ff) ? 'Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif' : ff; } catch (e) {}
           w.addEventListener('click', onClick);
           w.addEventListener('input', onInput);
+          w.addEventListener('change', e => { const t = e.target; if (!t.dataset || t.dataset.a !== 'ad-role') return; const v = t.dataset.v; if (v === 'main') S.adRole = t.value; else if (S.adExtras[+v]) S.adExtras[+v].role = t.value; });
           w.addEventListener('input', e => { const t = e.target; if (!t.dataset) return; const a = t.dataset.a, r = S.results.find(x => x.id === t.dataset.v); if (!r) return;
+            if (a === 'ad-role') return;
             if (a === 'cmp-at') { r.cmpAt = +t.value; const box = t.closest('.cmp'); if (box) { box.querySelector('.bfr').style.clipPath = `inset(0 ${100 - r.cmpAt}% 0 0)`; box.querySelector('.cl').style.left = r.cmpAt + '%'; } }
             else if (a === 'em-to') r.emTo = t.value; else if (a === 'em-msg') r.emMsg = t.value; });
           w.addEventListener('keydown', e => { const t = e.target; if (e.key === 'Enter' && t.dataset && t.dataset.a === 'tw') { e.preventDefault(); tweak(t.dataset.v); } });
