@@ -26024,7 +26024,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const WHAT = { 'Door styles': 'Cabinet doors', 'Cabinet materials': 'Cabinets (colour and material)', 'Countertops': 'Countertops', 'Trim & moulding': 'Trim and moulding', 'Tall cabinets': 'Tall cabinets', 'Hinges': 'Hinges', 'Drawers': 'Drawers' };
     const SPACES = ['Kitchen', 'Bathroom', 'House front', 'Living room', 'Basement', 'Deck / yard', 'Floor'];
     const AD_STYLES = ['Warm & cozy', 'Modern & clean', 'Luxury', 'Bright & airy', 'Bold & dramatic'];
-    const S = { o: null, tool: 'looks', photo: null, real: null, adPhoto: null, space: '', picks: [], perSample: false, notes: '', realNotes: '', realMode: 'photo', realLight: 'day', realLife: false, adLogoOn: true, adLogoUrl: '', adLogoMsg: '', headline: '', adNotes: '', adRole: 'main', adMainLabel: '', adLayoutText: '', adExtras: [], adLayout: 'auto', adGoal: '', adMode: 'studio', adTpl: '', adCat: 'all', adSize: '', adCount: 1, adOwn: false, adSub: '', adCta: '', adContact: true, adErr: '', adBusy: false, tpls: null, style: 'Warm & cozy', shape: 'square', results: [], cat: null, catErr: '', status: null, q: '', addOpen: false, edit: false, hidden: null };
+    const S = { o: null, tool: 'looks', photo: null, real: null, adPhoto: null, space: '', picks: [], perSample: false, notes: '', realNotes: '', realMode: 'photo', realLight: 'day', realLife: false, adLogoOn: true, adLogoPos: 'tl', adLogoUrl: '', adLogoMsg: '', headline: '', adNotes: '', adRole: 'main', adMainLabel: '', adLayoutText: '', adExtras: [], adLayout: 'auto', adGoal: '', adMode: 'studio', adTpl: '', adCat: 'all', adSize: '', adCount: 1, adOwn: false, adSub: '', adCta: '', adContact: true, adErr: '', adBusy: false, tpls: null, style: 'Warm & cozy', shape: 'square', results: [], cat: null, catErr: '', status: null, q: '', addOpen: false, edit: false, hidden: null };
     let uid = 0;
     function css() {
       if (document.getElementById('mqais-css')) return;
@@ -26300,6 +26300,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn p" data-a="em-send" data-v="${r.id}" ${r.url && !r.emBusy ? '' : 'disabled'}>${r.emBusy ? 'Sending…' : r.url ? '✉️ Send' : 'Saving the picture…'}</button>${r.emNote ? `<span style="font-size:13px;font-weight:600;color:${r.emOk ? '#166534' : '#b91c1c'}">${E(r.emNote)}</span>` : ''}</div>
         </div>` : ''}
         ${r.quality === 'ok' || r.quality === 'fixed' ? ok('#dcfce7', '#166534', '✓ Checked for mistakes' + (r.quality === 'fixed' ? ' (and fixed)' : '')) : r.quality === 'unsure' ? ok('#fef3c7', '#92400e', '⚠️ Something may look off — Tweak it or tap 🔁 Make it again') : ''}
+        ${r.logoErr ? `<span class="ok" style="background:#fef3c7;color:#92400e">⚠️ Couldn’t open your logo picture — try “Use a different logo”</span>` : ''}
         ${r.tool === 'ad' && r.mode === 'full' ? (r.textCheck === 'ok' || r.textCheck === 'fixed' ? ok('#dcfce7', '#166534', '✓ Spelling checked' + (r.textCheck === 'fixed' ? ' (and fixed)' : '')) : r.textCheck === 'unsure' ? ok('#fef3c7', '#92400e', '⚠️ Check the words — fix any with Tweak') : '') : ''}
         ${r.tool === 'ad' && r.mode === 'studio' && r.copy ? `<div class="words"><b>${E(r.copy.headline)}</b>${r.copy.sub ? ' · ' + E(r.copy.sub) : ''}${r.copy.cta ? ` · <i>${E(r.copy.cta)}</i>` : ''}<br><span style="color:#6b7280">Opens on “${E(r.tplTitle || 'your template')}” — change anything there.</span></div>` : ''}
         ${r.kind === 'sheet' ? '' : `<div style="padding:0 10px 10px"><div style="display:flex;gap:6px"><input type="text" data-a="tw" data-v="${r.id}" value="${E(r.tw || '')}" placeholder="✏️ Tweak it: e.g. make the doors darker" style="font-size:14px;padding:8px 10px"><button type="button" class="btn ${r.twMask ? 'p' : ''}" data-a="tw-spot" data-v="${r.id}" title="Only change one spot" style="flex-shrink:0;padding-left:10px;padding-right:10px">🎯</button><button type="button" class="btn" data-a="tweak" data-v="${r.id}" title="Uses 1 picture" style="flex-shrink:0">Tweak</button></div>${r.twMask ? `<div style="font-size:12px;color:#6d28d9;margin-top:4px">🎯 Only the spot you marked will change · <a href="#" data-a="tw-spot-x" data-v="${r.id}" style="color:#6d28d9">remove</a></div>` : ''}</div>`}
@@ -26533,7 +26534,9 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         ? `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px">
             <img src="${E(u)}" alt="Your logo" style="height:44px;max-width:140px;object-fit:contain;background:repeating-conic-gradient(#f3f4f6 0 25%,#fff 0 50%) 50%/12px 12px;border-radius:6px;padding:3px">
             <label style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;cursor:pointer;flex:1;min-width:180px"><input type="checkbox" data-a="ad-logo-on" ${S.adLogoOn ? 'checked' : ''} style="width:18px;height:18px"> Include my logo in the ad</label>
-            <button type="button" class="btn" data-a="ad-logo-add">Use a different logo</button></div>`
+            <button type="button" class="btn" data-a="ad-logo-add">Use a different logo</button></div>
+          ${S.adLogoOn && S.adMode === 'full' ? `<div style="font-size:12.5px;font-weight:700;margin:10px 0 6px">Where should it go?</div><div class="chips">${[['tl', '↖ Top left'], ['tc', '⬆ Top centre'], ['tr', '↗ Top right'], ['bl', '↙ Bottom left'], ['br', '↘ Bottom right'], ['ai', '✨ Let the AI place it']].map(([v, t]) => `<button type="button" class="chip ${S.adLogoPos === v ? 'on' : ''}" data-a="ad-logo-pos" data-v="${v}">${t}</button>`).join('')}</div>
+            <div style="font-size:12px;color:#6b7280;margin-top:6px">${S.adLogoPos === 'ai' ? 'The AI works your logo into the design — it may change it slightly. For your exact logo, pick a spot.' : 'Your exact logo file is placed there — the AI leaves that spot clear.'}</div>` : ''}`
         : `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px dashed #d1d5db;border-radius:12px;padding:10px 12px;font-size:13px;color:#4b5563">No logo saved yet. <button type="button" class="btn p" data-a="ad-logo-add">＋ Add your logo</button>${S.o.saveLogo ? '<span style="font-size:12px;color:#6b7280">It’s saved to your shop for next time.</span>' : ''}</div>`}
         ${S.adLogoMsg ? `<div style="font-size:12.5px;color:#6b7280;margin-top:6px">${E(S.adLogoMsg)}</div>` : ''}`;
     }
@@ -26551,6 +26554,22 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         paint();
       };
       inp.click();
+    }
+    // Puts the shop's real logo in the top-left corner the AI left empty. On a dark
+    // corner it sits on a soft white card so it stays readable.
+    function stampLogo(adUrl, logoUrl, pos) {
+      const load = (src, cors) => new Promise((ok, no) => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = () => no(new Error('load')); im.src = src; });
+      return Promise.all([load(adUrl), load(logoUrl + (logoUrl.includes('?') ? '&' : '?') + 'mqcors=1', true)]).then(([ad, lg]) => {
+        const W = ad.naturalWidth, H = ad.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+        g.drawImage(ad, 0, 0);
+        const pad = Math.round(W * 0.045), maxW = W * 0.26, maxH = H * 0.11, k = Math.min(maxW / lg.naturalWidth, maxH / lg.naturalHeight);
+        const lw = Math.round(lg.naturalWidth * k), lh = Math.round(lg.naturalHeight * k);
+        const x = pos === 'tr' || pos === 'br' ? W - pad - lw : pos === 'tc' ? Math.round((W - lw) / 2) : pad, y = pos === 'bl' || pos === 'br' ? H - pad - lh : pad;
+        let lum = 255; try { const d = g.getImageData(x, y, Math.max(1, lw), Math.max(1, lh)).data; let t = 0, n = 0; for (let i = 0; i < d.length; i += 16) { t += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; n++; } lum = t / Math.max(1, n); } catch (e) {}
+        if (lum < 150) { const m = Math.round(lh * 0.22), r = Math.round(lh * 0.25); g.save(); g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = m; g.fillStyle = 'rgba(255,255,255,.94)'; g.beginPath(); if (g.roundRect) g.roundRect(x - m, y - m, lw + m * 2, lh + m * 2, r); else g.rect(x - m, y - m, lw + m * 2, lh + m * 2); g.fill(); g.restore(); }
+        g.drawImage(lg, x, y, lw, lh);
+        return c.toDataURL('image/png');
+      });
     }
     function mainKey() { return S.tool === 'real' ? 'real' : S.tool === 'ad' ? (S.adPhoto ? 'adExtraNew' : 'adPhoto') : 'photo'; }
     async function usePasted(key, file) {
@@ -26608,9 +26627,11 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         if (j.textCheck) job.textCheck = j.textCheck;
         if (j.quality) job.quality = j.quality;
         try { const t = (job.body && job.body.task) || 'looks', took = (Date.now() - job.start) / 1000, old = +localStorage.getItem('mqais_eta_' + t) || 0; if (took > 5 && took < 400) localStorage.setItem('mqais_eta_' + t, String(old ? old * 0.6 + took * 0.4 : took)); } catch (e) {}
-        job.status = 'done'; job.dataUrl = 'data:image/png;base64,' + j.b64; paint();
+        job.dataUrl = 'data:image/png;base64,' + j.b64;
+        if (job.body && job.body.task === 'adfull' && job.body.logo_spot) { try { job.dataUrl = await stampLogo(job.dataUrl, job.body.logo_spot, job.body.logo_pos); } catch (e) { job.logoErr = true; } }
+        job.status = 'done'; paint();
         try {
-          const bin = atob(j.b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+          const b64 = job.dataUrl.split(',')[1], bin = atob(b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
           job.url = await S.o.upload(new File([u8], 'ai-studio-' + Date.now() + '.png', { type: 'image/png' }));
         } catch (e) { job.upErr = true; }
         keepSave();
@@ -26720,14 +26741,15 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const photo = S.adPhoto ? { source_b64: S.adPhoto.b64, source_type: S.adPhoto.type, main_role: S.adRole, main_label: S.adMainLabel.trim(), ad_layout: S.adLayout, ad_layout_text: S.adLayout === 'custom' ? S.adLayoutText.trim() : '' } : {};
       const refs = S.adPhoto ? S.adExtras.map(x => ({ b64: x.p.b64, type: x.p.type, label: 'ad:' + x.role + (String(x.label || '').trim() ? '|' + String(x.label).replace(/\|/g, ' ').trim() : '') })) : [];
       if (full) {
-        if (S.adLogoOn && /^https:\/\//.test(adLogo())) refs.push({ url: adLogo(), label: 'logo' });
+        // Dec 20 (Jordan): the AI redrew a made-up logo. Now it leaves a clean
+        // corner and the shop's REAL logo is placed on top afterwards (exact).
         if (tpl && tpl.thumb) { try { const p = await toPng(tpl.thumb, 768); refs.push({ b64: p.b64, type: p.type, label: 'layout' }); } catch (e) {} }
       }
       const contact = full && S.adContact ? [info.phone, String(info.website || '').replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')].filter(Boolean).join(' · ') : '';
       return vs.map(v => {
         const copy = { name: info.name || '', headline: v.headline, sub: v.sub, cta: v.cta, contact };
         const body = full
-          ? Object.assign({ task: 'adfull', refs, shape, style: S.style, brand: info.brand || '', trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim(), copy }, photo)
+          ? Object.assign({ task: 'adfull', refs: S.adLogoOn && S.adLogoPos === 'ai' && /^https:\/\//.test(adLogo()) ? refs.concat([{ url: adLogo(), label: 'logo' }]) : refs, logo_spot: S.adLogoOn && S.adLogoPos !== 'ai' && /^https:\/\//.test(adLogo()) ? adLogo() : '', logo_pos: S.adLogoPos, shape, style: S.style, brand: info.brand || '', trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim(), copy }, photo)
           : Object.assign({ task: 'ad', refs, shape, style: S.style, trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim() }, photo);
         return { logoOff: !S.adLogoOn, logoUrl: adLogo(), id: 'r' + (++uid), tool: 'ad', mode: full ? 'full' : 'studio', label: v.headline, headline: v.headline, copy: Object.assign({}, v, { contact }), tpl: tpl ? tpl.id : '', tplTitle: tpl ? tpl.title : '', size, body };
       });
@@ -26786,7 +26808,8 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       else if (a === 'pick-file') pickFile(v, false);
       else if (a === 'camera') pickFile(v, true);
       else if (a === 'paste') pasteBtn(v);
-      else if (a === 'ad-logo-on') { S.adLogoOn = !!t.checked; }
+      else if (a === 'ad-logo-on') { S.adLogoOn = !!t.checked; paint(); }
+      else if (a === 'ad-logo-pos') { S.adLogoPos = v; paint(); }
       else if (a === 'ad-logo-add') addLogo();
       else if (a === 'fresh') startFresh();
       else if (a === 'real-mode') { S.realMode = v; paint(); }
