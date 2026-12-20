@@ -26114,7 +26114,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
           S.o.loadExtras ? S.o.loadExtras().catch(() => []) : Promise.resolve([]),
         ]);
         S.extra = extra || [];
-        S.cat = window.mqLooksCatalog(d, S.extra);
+        S.cat = window.mqLooksCatalog(d, S.extra); applyKeptPicks();
       } catch (e) { S.cat = []; S.catErr = 'Couldn’t load your samples — check your connection.'; }
       paint();
     }
@@ -26262,7 +26262,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         ? `<div class="sheetbar"><b>🗂️ Tick the pictures for the sheet</b> (up to 6)<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn p" data-a="sheet-make">Make the sheet (${done.filter(r => r.inSheet).length})</button><button type="button" class="btn" data-a="sheet-cancel">Cancel</button></div></div>`
         : `<button type="button" class="btn" data-a="sheet-start" style="margin:-4px 0 12px">🗂️ Put them side by side (choices sheet)</button>`) : '';
       const ok = (bg, fg, t) => `<span class="ok" style="background:${bg};color:${fg}">${t}</span>`;
-      return `<div class="step" style="margin-top:22px">Your pictures</div>${sheetBar}<div class="res">${mine.map(r => {
+      return `<div class="step" style="margin-top:22px;display:flex;align-items:center;gap:8px">Your pictures <button type="button" data-a="keep-clear" style="margin-left:auto;border:0;background:none;color:#6b7280;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;text-decoration:underline">Clear</button></div>${S.restoredAt ? `<div style="font-size:12.5px;color:#166534;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:8px 10px;margin:-4px 0 12px">↩ Your pictures from ${(() => { const m = Math.round((Date.now() - S.restoredAt) / 60000); return m < 60 ? (m <= 1 ? 'a minute' : m + ' minutes') + ' ago' : m < 1440 ? Math.round(m / 60) + ' hour' + (Math.round(m / 60) > 1 ? 's' : '') + ' ago' : 'last time'; })()} are back — saved on this device.</div>` : ''}${sheetBar}<div class="res">${mine.map(r => {
         const canCmp = r.status === 'done' && r.before && r.kind !== 'sheet';
         const img = r.status === 'busy' ? `<div style="width:100%;max-width:300px;margin:0 auto"><div class="spin"></div><div data-eta="${r.id}" style="font-weight:700">${etaText(r)}</div><div style="height:6px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin-top:10px"><i data-bar="${r.id}" style="display:block;height:100%;width:${etaPct(r)}%;background:#7c3aed;border-radius:99px;transition:width 1s linear"></i></div></div>`
           : r.status === 'error' ? `<div class="err">${E(r.error)}</div>`
@@ -26335,7 +26335,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         S.adExtras.push({ p, role: has('before') && !has('after') ? 'after' : has('after') && !has('before') ? 'before' : 'collage' });
         readInputs(); paint(); return;
       }
-      S[key] = p; readInputs(); paint();
+      S[key] = p; readInputs(); paint(); keepSave();
       if (key === 'real') openCrop(key, true);
     }
     function openCrop(key, auto) {
@@ -26450,7 +26450,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         });
         const dataUrl = c.toDataURL('image/jpeg', 0.9);
         const job = { id: 'r' + (++uid), tool: S.tool, kind: 'sheet', status: 'done', label: 'Choices sheet · ' + n + ' options', dataUrl };
-        S.results.unshift(job); S.results.forEach(r => { r.inSheet = false; }); paint();
+        S.results.unshift(job); S.results.forEach(r => { r.inSheet = false; }); paint(); keepSave();
         try { const bl = await (await fetch(dataUrl)).blob(); job.url = await S.o.upload(new File([bl], 'choices-' + Date.now() + '.jpg', { type: 'image/jpeg' })); } catch (e) { job.upErr = true; }
         paint();
       } catch (e) { alert('Couldn’t make the sheet — try again.'); paint(); }
@@ -26526,11 +26526,47 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
           const bin = atob(j.b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
           job.url = await S.o.upload(new File([u8], 'ai-studio-' + Date.now() + '.png', { type: 'image/png' }));
         } catch (e) { job.upErr = true; }
+        keepSave();
       } else {
         job.status = 'error';
         job.error = j && j.error === 'no_credits' ? 'You’re out of pictures. Buy more with the link at the top, then try again.' : ((j && j.error) || 'Something went wrong — try again.');
       }
-      paint();
+      paint(); keepSave();
+    }
+    // 💾 Keep the last pictures on this device (Dec 19, Jordan: Pro reset and he
+    // had to pay to make them again). IndexedDB, per shop, newest 24, plus the
+    // photos that were picked so a reload has everything back.
+    const KEEP = ['id', 'tool', 'kind', 'mode', 'label', 'headline', 'dataUrl', 'url', 'before', 'body', 'copy', 'tpl', 'tplTitle', 'size', 'quality', 'textCheck', 'status', 'error'];
+    function keepDb() { return new Promise((ok, no) => { try { const r = indexedDB.open('mqais', 1); r.onupgradeneeded = () => r.result.createObjectStore('keep'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } }); }
+    async function keepSave() {
+      try {
+        const res = S.results.filter(r => r.status === 'done' || r.status === 'error').slice(0, 24).map(r => { const o = {}; KEEP.forEach(k => { if (r[k] !== undefined) o[k] = r[k]; }); return o; });
+        const ph = k => S[k] ? { b64: S[k].b64, type: S[k].type, preview: S[k].preview, w: S[k].w, h: S[k].h } : null;
+        const data = { at: Date.now(), uid, results: res, photo: ph('photo'), real: ph('real'), adPhoto: ph('adPhoto'), picks: S.picks.map(p => ({ id: p.s.id, what: p.what, adjust: p.adjust || '' })), space: S.space, notes: S.notes, realNotes: S.realNotes, adGoal: S.adGoal };
+        const db = await keepDb(); await new Promise((ok, no) => { const tx = db.transaction('keep', 'readwrite'); tx.objectStore('keep').put(data, 'shop:' + (S.o.shop || '')); tx.oncomplete = ok; tx.onerror = () => no(tx.error); }); db.close();
+      } catch (e) {}
+    }
+    async function keepLoad() {
+      try {
+        const db = await keepDb(); const d = await new Promise(ok => { const q = db.transaction('keep').objectStore('keep').get('shop:' + (S.o.shop || '')); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); db.close();
+        if (!d || S.results.length) return;
+        S.results = (d.results || []).map(r => Object.assign(r, { restored: true }));
+        uid = Math.max(uid, d.uid || 0, ...S.results.map(r => +String(r.id).slice(1) || 0));
+        ['photo', 'real', 'adPhoto'].forEach(k => { if (d[k] && !S[k]) S[k] = Object.assign({ orig: d[k].preview }, d[k]); });
+        if (d.space && !S.space) S.space = d.space; if (d.notes && !S.notes) S.notes = d.notes; if (d.realNotes && !S.realNotes) S.realNotes = d.realNotes; if (d.adGoal && !S.adGoal) S.adGoal = d.adGoal;
+        S.keptPicks = d.picks || [];
+        S.restoredAt = d.at;
+        applyKeptPicks(); paint();
+      } catch (e) {}
+    }
+    function applyKeptPicks() {
+      if (!S.keptPicks || !S.cat || S.picks.length) return;
+      S.picks = S.keptPicks.map(p => { const s = S.cat.find(x => x.id === p.id); return s ? { s, what: p.what, adjust: p.adjust } : null; }).filter(Boolean).slice(0, 4);
+      S.keptPicks = null;
+    }
+    async function keepClear() {
+      if (!confirm('Clear these pictures from this screen? (Ones you downloaded, emailed or added to a proposal are safe.)')) return;
+      S.results = []; S.photo = S.real = S.adPhoto = null; S.adExtras = []; S.picks = []; S.restoredAt = 0; paint(); keepSave();
     }
     async function make() {
       readInputs();
@@ -26647,6 +26683,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       else if (a === 'pick-file') pickFile(v, false);
       else if (a === 'camera') pickFile(v, true);
       else if (a === 'paste') pasteBtn(v);
+      else if (a === 'keep-clear') keepClear();
       else if (a === 'cmp') { const r = S.results.find(x => x.id === v); if (r) { r.cmp = !r.cmp; paint(); } }
       else if (a === 'again') { const r = S.results.find(x => x.id === v); if (r && r.body) { const job = Object.assign({}, r, { id: 'r' + (++uid), status: 'busy', dataUrl: '', url: '', upErr: false, quality: '', textCheck: '', cmp: false, em: false, emNote: '', tw: '', twMask: null, start: 0, body: Object.assign({}, r.body) }); S.results.splice(S.results.indexOf(r), 0, job); paint(); run(job); } }
       else if (a === 'em-open') { const r = S.results.find(x => x.id === v); if (r) { r.em = !r.em; if (r.em && !r.emTo && S.o.customerEmail) { try { r.emTo = S.o.customerEmail() || ''; } catch (x) {} } paint(); const inp = r.em && document.querySelector(`#mqais [data-a="em-to"][data-v="${v}"]`); if (inp && !inp.value) inp.focus(); } }
@@ -26749,7 +26786,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         }
         w.style.display = 'flex';
         paint();
-        loadStatus();
+        loadStatus(); keepLoad();
         if (S.tool === 'looks') loadCatalog();
       },
       close() { readInputs(); const w = document.getElementById('mqais'); if (w) w.style.display = 'none'; },
@@ -28372,7 +28409,27 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       <div style="display:flex;gap:12px;flex-wrap:wrap">${iphoneBox}${googleBox}</div>${other}
       <div style="font-size:12px;color:#9ca3af;margin-top:10px">Only share this with your team. Anyone who has it can see your schedule.</div>`;
   }
+  // Dec 19 (Jordan): every Schedule section folds up (tap its title), remembered on this device.
+  function mqSchedFolds() {
+    const page = document.getElementById('mq-page-schedule'); if (!page) return;
+    let st = {}; try { st = JSON.parse(localStorage.getItem('mq_sched_folds') || '{}'); } catch (e) {}
+    page.querySelectorAll(':scope > .mq-card').forEach((card, i) => {
+      const t = card.querySelector(':scope > .mq-card-title'); if (!t || t.dataset.fold) return;
+      const key = (t.textContent || '').replace(/[^a-z]/gi, '').slice(0, 30) || 'c' + i;
+      t.dataset.fold = key; t.style.cursor = 'pointer'; t.style.userSelect = 'none'; t.setAttribute('role', 'button'); t.setAttribute('tabindex', '0');
+      const chev = document.createElement('span'); chev.className = 'mq-fold-chev'; chev.style.cssText = 'margin-left:auto;font-size:12px;color:#6b7280;font-weight:600;white-space:nowrap'; t.appendChild(chev);
+      const set = open => {
+        [...card.children].forEach(c => { if (c !== t) c.style.display = open ? '' : 'none'; });
+        t.style.marginBottom = open ? '' : '0'; chev.textContent = open ? 'Hide ▲' : 'Show ▼'; t.setAttribute('aria-expanded', open ? 'true' : 'false');
+      };
+      set(st[key] !== false);
+      const flip = () => { const open = t.getAttribute('aria-expanded') !== 'true'; set(open); st[key] = open; try { localStorage.setItem('mq_sched_folds', JSON.stringify(st)); } catch (e) {} };
+      t.addEventListener('click', e => { if (e.target.closest('a,button,input,select') && e.target !== t) return; flip(); });
+      t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+    });
+  }
   window.mqDSchedLoad = async function () {
+    try { mqSchedFolds(); } catch (e) {}
     const e = mqEscHtml;
     const calBox = document.getElementById('mq-dsched-cal'), listBox = document.getElementById('mq-dsched-list'), setBox = document.getElementById('mq-dsched-set');
     if (!calBox) return;
@@ -28561,8 +28618,9 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
   function mqObRender() {
     const box = document.getElementById('mq-dsched-online'); if (!box) return;
     const e = mqEscHtml, o = mqOb(), lab = 'font-size:13px;font-weight:600;color:#111;display:block;margin:14px 0 4px';
-    const types = (mqDSched.types && mqDSched.types.length ? mqDSched.types : MQ_DSCHED_DEF.types);
-    const type = o.type && types.includes(o.type) ? o.type : (types.find(t => /measure/i.test(t)) || types.find(t => /consult/i.test(t)) || types[0]);
+    const types = mqObAllTypes();
+    const picked = mqObPicked(o);
+    const tip = (id, text) => `<button type="button" onclick="mqObTip('${id}')" aria-label="What does this mean?" style="border:1px solid #d1d5db;background:#fff;color:#4b5563;border-radius:50%;width:19px;height:19px;font-size:11.5px;font-weight:800;line-height:16px;padding:0;cursor:pointer;margin-left:5px;vertical-align:1px">?</button><div id="mq-ob-tip-${id}" style="display:none;font-size:12.5px;font-weight:400;color:#374151;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:9px;padding:8px 10px;margin:6px 0 2px;line-height:1.5">${text}</div>`;
     const sel = (fn, list, cur) => `<select class="mq-input" onchange="${fn}" style="max-width:240px">${list.map(([v, t]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
     const toggle = `<label class="mq-toggle-row" style="display:flex;align-items:center;gap:12px;cursor:pointer">
         <input type="checkbox" id="mq-ob-on" ${o.on ? 'checked' : ''} onchange="mqObSet('on',this.checked)" style="width:20px;height:20px;flex-shrink:0">
@@ -28584,25 +28642,39 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
     const lens = [[30, '30 min'], [45, '45 min'], [60, '1 hour'], [90, '1½ hours'], [120, '2 hours'], [180, '3 hours']];
     box.innerHTML = toggle + `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px">
-        <div><label style="${lab}">What customers book</label>${sel("mqObSet('type',this.value)", types.map(t => [e(t), e(t)]), e(type))}</div>
-        <div><label style="${lab}">How long it takes</label>${sel("mqObSet('dur',+this.value)", lens, o.dur)}</div>
+        <div><label style="${lab}">What customers can book ${tip('types', 'Tick everything customers are allowed to book online. If you tick more than one, they pick which one when they book (for example Measure or Consult). Reminders are only for your team, so they never show here. Add or rename types in Booking settings above.')}</label>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">${types.map((t, i) => `<label style="display:inline-flex;align-items:center;gap:6px;border:1.5px solid ${picked.includes(t) ? '#111' : '#e5e7eb'};background:${picked.includes(t) ? '#f9fafb' : '#fff'};border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer"><input type="checkbox" ${picked.includes(t) ? 'checked' : ''} onchange="mqObType(${i},this.checked)" style="width:15px;height:15px"> ${e(t)}</label>`).join('')}</div></div>
+        <div><label style="${lab}">How long it takes ${tip('dur', 'How much time each online booking blocks in your Schedule. A 1-hour measure booked at 10:00 keeps you busy until 11:00, so nobody else can book over it.')}</label>${sel("mqObSet('dur',+this.value)", lens, o.dur)}</div>
       </div>
       <label style="${lab}">Your open times <span style="font-weight:400;color:#6b7280">(when customers can pick a time)</span></label>
       <div>${dayRows}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px">
-        <div><label style="${lab}">Most customer bookings a day</label>${sel("mqObSet('perDay',+this.value)", [[0, 'No limit'], [1, '1 a day'], [2, '2 a day'], [3, '3 a day'], [4, '4 a day'], [5, '5 a day'], [6, '6 a day'], [8, '8 a day']], o.perDay)}</div>
-        <div><label style="${lab}">Notice you need</label>${sel("mqObSet('notice',+this.value)", [[2, '2 hours'], [4, '4 hours'], [12, '12 hours'], [24, '1 day'], [48, '2 days'], [72, '3 days'], [168, '1 week']], o.notice)}</div>
-        <div><label style="${lab}">How far ahead they can book</label>${sel("mqObSet('ahead',+this.value)", [[7, '1 week'], [14, '2 weeks'], [21, '3 weeks'], [30, '30 days'], [60, '60 days'], [90, '90 days']], o.ahead)}</div>
-        <div><label style="${lab}">Start times every</label>${sel("mqObSet('step',+this.value)", [[15, '15 min'], [30, '30 min'], [60, '1 hour'], [120, '2 hours']], o.step)}</div>
+        <div><label style="${lab}">Most customer bookings a day ${tip('perday', 'Once this many customers have booked online on a day, that day stops showing. Bookings you add yourself don’t count.')}</label>${sel("mqObSet('perDay',+this.value)", [[0, 'No limit'], [1, '1 a day'], [2, '2 a day'], [3, '3 a day'], [4, '4 a day'], [5, '5 a day'], [6, '6 a day'], [8, '8 a day']], o.perDay)}</div>
+        <div><label style="${lab}">Notice you need ${tip('notice', 'How soon a customer can book. With <strong>1 day</strong>, someone looking at 3 pm today can book from 3 pm tomorrow onward.')}</label>${sel("mqObSet('notice',+this.value)", [[2, '2 hours'], [4, '4 hours'], [12, '12 hours'], [24, '1 day'], [48, '2 days'], [72, '3 days'], [168, '1 week']], o.notice)}</div>
+        <div><label style="${lab}">How far ahead they can book ${tip('ahead', 'The furthest date customers can pick. With <strong>30 days</strong>, they only see the next month of open times.')}</label>${sel("mqObSet('ahead',+this.value)", [[7, '1 week'], [14, '2 weeks'], [21, '3 weeks'], [30, '30 days'], [60, '60 days'], [90, '90 days']], o.ahead)}</div>
+        <div><label style="${lab}">Start times every ${tip('step', 'How far apart the times customers can pick are. With open times 1–3 pm: <strong>30 min</strong> offers 1:00, 1:30, 2:00…; <strong>1 hour</strong> offers 1:00 and 2:00 only. Longer gaps keep your day tidier; shorter gaps give customers more choice.')}</label>${sel("mqObSet('step',+this.value)", [[15, '15 min'], [30, '30 min'], [60, '1 hour'], [120, '2 hours']], o.step)}</div>
       </div>
       <div style="font-size:12.5px;color:#6b7280;margin-top:12px;line-height:1.5">✓ Times already taken by anything in your Schedule (repeats too) are never offered.<br>✓ Customers get the confirmation email with “Message in the customer’s confirmation email” from Booking settings.</div>
       <div style="margin-top:12px"><a href="https://widget.midasquote.com/?shop=${encodeURIComponent((window._mqShopRecord.fields || {})['Shop token'] || '')}" target="_blank" rel="noopener" class="mq-btn mq-btn-sm" style="text-decoration:none">See it as a customer ↗</a></div>`;
   }
+  // Dec 19 (Jordan): the shop picks which kinds customers can book — never reminders.
+  function mqObAllTypes() { return (mqDSched.types && mqDSched.types.length ? mqDSched.types : MQ_DSCHED_DEF.types).filter(t => !/remind/i.test(t)); }
+  function mqObPicked(o) {
+    const all = mqObAllTypes();
+    const list = (Array.isArray(o.types) ? o.types : [o.type]).filter(t => all.includes(t));
+    return list.length ? list : [all.find(t => /measure/i.test(t)) || all.find(t => /consult/i.test(t)) || all[0]].filter(Boolean);
+  }
+  window.mqObType = function (i, on) {
+    const o = mqOb(), all = mqObAllTypes(), t = all[i]; if (!t) return;
+    let list = mqObPicked(o).filter(x => x !== t); if (on) list.push(t);
+    if (!list.length) { alert('Keep at least one thing customers can book (or turn online booking off).'); mqObRender(); return; }
+    o.types = all.filter(x => list.includes(x)); o.type = o.types[0]; mqDSched.online = o; mqObSave(); mqObRender();
+  };
+  window.mqObTip = function (id) { const d = document.getElementById('mq-ob-tip-' + id); if (d) d.style.display = d.style.display === 'none' ? 'block' : 'none'; };
   let mqObTm = null;
   function mqObSave() {
     const o = mqOb();
-    const types = (mqDSched.types && mqDSched.types.length ? mqDSched.types : MQ_DSCHED_DEF.types);
-    if (!o.type || !types.includes(o.type)) o.type = types.find(t => /measure/i.test(t)) || types.find(t => /consult/i.test(t)) || types[0];
+    o.types = mqObPicked(o); o.type = o.types[0];
     try { o.tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (x) {}
     mqDSched.online = o;
     clearTimeout(mqObTm);
@@ -28610,7 +28682,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       try {
         await mqInvRowPut(MQ_SCHED_NAME, 'sched', mqDSched);
         const anyHours = Object.values(o.hours || {}).some(w => w && w.length);
-        await mqSaveTabsCfg({ book: o.on && anyHours ? { on: true, type: o.type } : null });
+        await mqSaveTabsCfg({ book: o.on && anyHours ? { on: true, type: o.type, types: o.types } : null });
         showMsg('mq-sched-msg', o.on ? (anyHours ? '✓ Online booking saved.' : 'Saved — pick at least one open day so customers can book.') : '✓ Online booking turned off.');
       } catch (x) { showMsg('mq-sched-msg', 'Couldn’t save — check your connection.', 'error'); }
     }, 600);

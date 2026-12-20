@@ -11774,7 +11774,7 @@
           S.o.loadExtras ? S.o.loadExtras().catch(() => []) : Promise.resolve([]),
         ]);
         S.extra = extra || [];
-        S.cat = window.mqLooksCatalog(d, S.extra);
+        S.cat = window.mqLooksCatalog(d, S.extra); applyKeptPicks();
       } catch (e) { S.cat = []; S.catErr = 'Couldn’t load your samples — check your connection.'; }
       paint();
     }
@@ -11922,7 +11922,7 @@
         ? `<div class="sheetbar"><b>🗂️ Tick the pictures for the sheet</b> (up to 6)<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn p" data-a="sheet-make">Make the sheet (${done.filter(r => r.inSheet).length})</button><button type="button" class="btn" data-a="sheet-cancel">Cancel</button></div></div>`
         : `<button type="button" class="btn" data-a="sheet-start" style="margin:-4px 0 12px">🗂️ Put them side by side (choices sheet)</button>`) : '';
       const ok = (bg, fg, t) => `<span class="ok" style="background:${bg};color:${fg}">${t}</span>`;
-      return `<div class="step" style="margin-top:22px">Your pictures</div>${sheetBar}<div class="res">${mine.map(r => {
+      return `<div class="step" style="margin-top:22px;display:flex;align-items:center;gap:8px">Your pictures <button type="button" data-a="keep-clear" style="margin-left:auto;border:0;background:none;color:#6b7280;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;text-decoration:underline">Clear</button></div>${S.restoredAt ? `<div style="font-size:12.5px;color:#166534;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:8px 10px;margin:-4px 0 12px">↩ Your pictures from ${(() => { const m = Math.round((Date.now() - S.restoredAt) / 60000); return m < 60 ? (m <= 1 ? 'a minute' : m + ' minutes') + ' ago' : m < 1440 ? Math.round(m / 60) + ' hour' + (Math.round(m / 60) > 1 ? 's' : '') + ' ago' : 'last time'; })()} are back — saved on this device.</div>` : ''}${sheetBar}<div class="res">${mine.map(r => {
         const canCmp = r.status === 'done' && r.before && r.kind !== 'sheet';
         const img = r.status === 'busy' ? `<div style="width:100%;max-width:300px;margin:0 auto"><div class="spin"></div><div data-eta="${r.id}" style="font-weight:700">${etaText(r)}</div><div style="height:6px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin-top:10px"><i data-bar="${r.id}" style="display:block;height:100%;width:${etaPct(r)}%;background:#7c3aed;border-radius:99px;transition:width 1s linear"></i></div></div>`
           : r.status === 'error' ? `<div class="err">${E(r.error)}</div>`
@@ -11995,7 +11995,7 @@
         S.adExtras.push({ p, role: has('before') && !has('after') ? 'after' : has('after') && !has('before') ? 'before' : 'collage' });
         readInputs(); paint(); return;
       }
-      S[key] = p; readInputs(); paint();
+      S[key] = p; readInputs(); paint(); keepSave();
       if (key === 'real') openCrop(key, true);
     }
     function openCrop(key, auto) {
@@ -12110,7 +12110,7 @@
         });
         const dataUrl = c.toDataURL('image/jpeg', 0.9);
         const job = { id: 'r' + (++uid), tool: S.tool, kind: 'sheet', status: 'done', label: 'Choices sheet · ' + n + ' options', dataUrl };
-        S.results.unshift(job); S.results.forEach(r => { r.inSheet = false; }); paint();
+        S.results.unshift(job); S.results.forEach(r => { r.inSheet = false; }); paint(); keepSave();
         try { const bl = await (await fetch(dataUrl)).blob(); job.url = await S.o.upload(new File([bl], 'choices-' + Date.now() + '.jpg', { type: 'image/jpeg' })); } catch (e) { job.upErr = true; }
         paint();
       } catch (e) { alert('Couldn’t make the sheet — try again.'); paint(); }
@@ -12186,11 +12186,47 @@
           const bin = atob(j.b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
           job.url = await S.o.upload(new File([u8], 'ai-studio-' + Date.now() + '.png', { type: 'image/png' }));
         } catch (e) { job.upErr = true; }
+        keepSave();
       } else {
         job.status = 'error';
         job.error = j && j.error === 'no_credits' ? 'You’re out of pictures. Buy more with the link at the top, then try again.' : ((j && j.error) || 'Something went wrong — try again.');
       }
-      paint();
+      paint(); keepSave();
+    }
+    // 💾 Keep the last pictures on this device (Dec 19, Jordan: Pro reset and he
+    // had to pay to make them again). IndexedDB, per shop, newest 24, plus the
+    // photos that were picked so a reload has everything back.
+    const KEEP = ['id', 'tool', 'kind', 'mode', 'label', 'headline', 'dataUrl', 'url', 'before', 'body', 'copy', 'tpl', 'tplTitle', 'size', 'quality', 'textCheck', 'status', 'error'];
+    function keepDb() { return new Promise((ok, no) => { try { const r = indexedDB.open('mqais', 1); r.onupgradeneeded = () => r.result.createObjectStore('keep'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } }); }
+    async function keepSave() {
+      try {
+        const res = S.results.filter(r => r.status === 'done' || r.status === 'error').slice(0, 24).map(r => { const o = {}; KEEP.forEach(k => { if (r[k] !== undefined) o[k] = r[k]; }); return o; });
+        const ph = k => S[k] ? { b64: S[k].b64, type: S[k].type, preview: S[k].preview, w: S[k].w, h: S[k].h } : null;
+        const data = { at: Date.now(), uid, results: res, photo: ph('photo'), real: ph('real'), adPhoto: ph('adPhoto'), picks: S.picks.map(p => ({ id: p.s.id, what: p.what, adjust: p.adjust || '' })), space: S.space, notes: S.notes, realNotes: S.realNotes, adGoal: S.adGoal };
+        const db = await keepDb(); await new Promise((ok, no) => { const tx = db.transaction('keep', 'readwrite'); tx.objectStore('keep').put(data, 'shop:' + (S.o.shop || '')); tx.oncomplete = ok; tx.onerror = () => no(tx.error); }); db.close();
+      } catch (e) {}
+    }
+    async function keepLoad() {
+      try {
+        const db = await keepDb(); const d = await new Promise(ok => { const q = db.transaction('keep').objectStore('keep').get('shop:' + (S.o.shop || '')); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); db.close();
+        if (!d || S.results.length) return;
+        S.results = (d.results || []).map(r => Object.assign(r, { restored: true }));
+        uid = Math.max(uid, d.uid || 0, ...S.results.map(r => +String(r.id).slice(1) || 0));
+        ['photo', 'real', 'adPhoto'].forEach(k => { if (d[k] && !S[k]) S[k] = Object.assign({ orig: d[k].preview }, d[k]); });
+        if (d.space && !S.space) S.space = d.space; if (d.notes && !S.notes) S.notes = d.notes; if (d.realNotes && !S.realNotes) S.realNotes = d.realNotes; if (d.adGoal && !S.adGoal) S.adGoal = d.adGoal;
+        S.keptPicks = d.picks || [];
+        S.restoredAt = d.at;
+        applyKeptPicks(); paint();
+      } catch (e) {}
+    }
+    function applyKeptPicks() {
+      if (!S.keptPicks || !S.cat || S.picks.length) return;
+      S.picks = S.keptPicks.map(p => { const s = S.cat.find(x => x.id === p.id); return s ? { s, what: p.what, adjust: p.adjust } : null; }).filter(Boolean).slice(0, 4);
+      S.keptPicks = null;
+    }
+    async function keepClear() {
+      if (!confirm('Clear these pictures from this screen? (Ones you downloaded, emailed or added to a proposal are safe.)')) return;
+      S.results = []; S.photo = S.real = S.adPhoto = null; S.adExtras = []; S.picks = []; S.restoredAt = 0; paint(); keepSave();
     }
     async function make() {
       readInputs();
@@ -12307,6 +12343,7 @@
       else if (a === 'pick-file') pickFile(v, false);
       else if (a === 'camera') pickFile(v, true);
       else if (a === 'paste') pasteBtn(v);
+      else if (a === 'keep-clear') keepClear();
       else if (a === 'cmp') { const r = S.results.find(x => x.id === v); if (r) { r.cmp = !r.cmp; paint(); } }
       else if (a === 'again') { const r = S.results.find(x => x.id === v); if (r && r.body) { const job = Object.assign({}, r, { id: 'r' + (++uid), status: 'busy', dataUrl: '', url: '', upErr: false, quality: '', textCheck: '', cmp: false, em: false, emNote: '', tw: '', twMask: null, start: 0, body: Object.assign({}, r.body) }); S.results.splice(S.results.indexOf(r), 0, job); paint(); run(job); } }
       else if (a === 'em-open') { const r = S.results.find(x => x.id === v); if (r) { r.em = !r.em; if (r.em && !r.emTo && S.o.customerEmail) { try { r.emTo = S.o.customerEmail() || ''; } catch (x) {} } paint(); const inp = r.em && document.querySelector(`#mqais [data-a="em-to"][data-v="${v}"]`); if (inp && !inp.value) inp.focus(); } }
@@ -12409,7 +12446,7 @@
         }
         w.style.display = 'flex';
         paint();
-        loadStatus();
+        loadStatus(); keepLoad();
         if (S.tool === 'looks') loadCatalog();
       },
       close() { readInputs(); const w = document.getElementById('mqais'); if (w) w.style.display = 'none'; },

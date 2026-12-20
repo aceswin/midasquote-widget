@@ -349,7 +349,7 @@
     try {
       const pto = shop['Hidden widget tabs'] ? JSON.parse(shop['Hidden widget tabs']) : null;
       window._mqTabOrder = (pto && Array.isArray(pto.tabOrder)) ? pto.tabOrder.filter(x => typeof x === 'string') : [];
-      window._mqBookCfg = (pto && pto.book && pto.book.on) ? { on: true, type: String(pto.book.type || 'Consultation').slice(0, 40) } : null;
+      window._mqBookCfg = (pto && pto.book && pto.book.on) ? { on: true, type: String(pto.book.type || 'Consultation').slice(0, 40), types: Array.isArray(pto.book.types) ? pto.book.types.map(t => String(t).slice(0, 40)).filter(Boolean).slice(0, 8) : [] } : null;
     } catch(e) { window._mqTabOrder = []; }
     // Safety net: the dashboard itself refuses to let a shop hide every tab,
     // but the widget shouldn't render a completely tab-less, broken page if
@@ -8760,7 +8760,7 @@
     // When the shop turns on Online booking, "Book a consultation" opens
     // a picker of the shop's open times instead of their link/email.
     window.mqBookOn = () => !!(window._mqBookCfg && window._mqBookCfg.on);
-    window.mqBookBtnLabel = () => window.mqBookOn() ? 'Book a ' + String(window._mqBookCfg.type || 'consultation').toLowerCase() : 'Book a consultation';
+    window.mqBookBtnLabel = () => !window.mqBookOn() ? 'Book a consultation' : (window._mqBookCfg.types || []).length > 1 ? 'Book a time' : 'Book a ' + String(((window._mqBookCfg.types || [])[0]) || window._mqBookCfg.type || 'consultation').toLowerCase();
     window.mqBookOrConsult = () => { if (window.mqBookOn()) window.mqBookOpen(); else window.mqShowConsultModal(); };
     const mqBkEsc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     let _mqBk = null;
@@ -8789,7 +8789,7 @@
         const r = await fetch(`${CONFIG.PROXY_WORKER}/book-slots?shop=${encodeURIComponent(shopToken)}`, { cache: 'no-store' });
         const j = await r.json();
         if (!j.on) { window.mqBookClose(); window.mqShowConsultModal(); return; }
-        _mqBk.days = j.days || []; _mqBk.type = j.type;
+        _mqBk.days = j.days || []; _mqBk.type = j.type; _mqBk.types = Array.isArray(j.types) && j.types.length ? j.types : [j.type]; if (!_mqBk.types.includes(_mqBk.pick)) _mqBk.pick = _mqBk.types[0];
         mqBkDays();
       } catch (e) {
         mqBkShell(`<div style="font-size:14px;color:#b91c1c;padding:12px 0">Couldn’t load open times. Check your connection and try again.</div><button type="button" onclick="mqBookOpen()" style="margin-top:6px;border:1px solid #d1d5db;background:#fff;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;font-family:inherit">Try again</button>`);
@@ -8804,6 +8804,8 @@
       }
       const day = d[_mqBk.day] || d[0];
       mqBkShell(`${msg ? `<div style="background:#fef3c7;border:1px solid #fde68a;color:#92400e;border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:10px">${mqBkEsc(msg)}</div>` : ''}
+        ${(_mqBk.types || []).length > 1 ? `<div style="font-size:13px;font-weight:700;color:#374151;margin-bottom:6px">What would you like to book?</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${_mqBk.types.map((t, i) => { const on = t === _mqBk.pick; return `<button type="button" onclick="mqBookType(${i})" style="border:1.5px solid ${on ? a : '#d1d5db'};background:${on ? a : '#fff'};color:${on ? '#fff' : '#111'};border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit">${mqBkEsc(t)}</button>`; }).join('')}</div>` : ''}
         <div style="font-size:13px;font-weight:700;color:#374151;margin-bottom:6px">1. Pick a day</div>
         <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch">${d.map((x, i) => { const on = i === _mqBk.day; const [wd, md] = x.label.split(', '); return `<button type="button" onclick="mqBookDay(${i})" style="flex:0 0 auto;min-width:70px;border:2px solid ${on ? a : '#e5e7eb'};background:${on ? a : '#fff'};color:${on ? '#fff' : '#111'};border-radius:12px;padding:8px 10px;cursor:pointer;font-family:inherit;text-align:center"><div style="font-size:12px;font-weight:700;opacity:.85">${mqBkEsc(wd)}</div><div style="font-size:14px;font-weight:800">${mqBkEsc(md || '')}</div></button>`; }).join('')}</div>
         <div style="font-size:13px;font-weight:700;color:#374151;margin:12px 0 6px">2. Pick a time on ${mqBkEsc(day.long)}</div>
@@ -8811,12 +8813,13 @@
         <div style="font-size:12px;color:#6b7280;margin-top:12px">Times are in the shop’s local time.</div>`);
     }
     window.mqBookDay = i => { _mqBk.day = i; mqBkDays(); };
+    window.mqBookType = i => { _mqBk.pick = (_mqBk.types || [])[i] || _mqBk.pick; mqBkDays(); };
     window.mqBookSlot = i => {
       const day = _mqBk.days[_mqBk.day]; _mqBk.slot = day.slots[i];
       let saved = {}; try { saved = Object.assign({}, JSON.parse(localStorage.getItem('mq_lead_info') || '{}'), window._mqSessionLead || {}); } catch (e) { saved = window._mqSessionLead || {}; }
       if (_mqBk.form) saved = Object.assign({}, saved, _mqBk.form); // typed before "that time was just taken"
       const inp = (id, label, type, val, ph, req) => `<label style="display:block;font-size:13px;font-weight:700;color:#374151;margin:10px 0 4px">${label}${req ? '' : ' <span style="font-weight:400;color:#9ca3af">(optional)</span>'}</label><input id="${id}" type="${type}" value="${mqBkEsc(val || '')}" placeholder="${mqBkEsc(ph)}" autocomplete="${type === 'email' ? 'email' : type === 'tel' ? 'tel' : id === 'mq-bk-name' ? 'name' : id === 'mq-bk-addr' ? 'street-address' : 'off'}" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border:1.5px solid #d1d5db;border-radius:10px;font-family:inherit">`;
-      mqBkShell(`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px"><div><div style="font-size:12px;color:#6b7280;font-weight:600">${mqBkEsc(_mqBk.type || '')}</div><div style="font-size:15px;font-weight:800">${mqBkEsc(day.long)} at ${mqBkEsc(_mqBk.slot.label)}</div></div><button type="button" onclick="mqBookDay(${_mqBk.day})" style="border:0;background:none;color:#2563eb;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">Change</button></div>
+      mqBkShell(`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px"><div><div style="font-size:12px;color:#6b7280;font-weight:600">${mqBkEsc(_mqBk.pick || _mqBk.type || '')}</div><div style="font-size:15px;font-weight:800">${mqBkEsc(day.long)} at ${mqBkEsc(_mqBk.slot.label)}</div></div><button type="button" onclick="mqBookDay(${_mqBk.day})" style="border:0;background:none;color:#2563eb;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">Change</button></div>
         <div style="font-size:13px;font-weight:700;color:#374151;margin:14px 0 0">3. Your details</div>
         ${inp('mq-bk-name', 'Your name', 'text', saved.name, 'First and last name', true)}
         ${inp('mq-bk-email', 'Email', 'email', saved.email, 'you@example.com', true)}
@@ -8842,7 +8845,7 @@
       try { localStorage.setItem('mq_lead_info', JSON.stringify({ name: cust.name, email: cust.email, phone: cust.phone })); } catch (e) {}
       let j = {};
       try {
-        const r = await fetch(`${CONFIG.PROXY_WORKER}/book`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify({ shopToken, start: _mqBk.slot.start, cust, note: v('mq-bk-note'), quote: window._mqLastQuote || {}, requestId: _mqBk.req, source: window._mqLeadSource || '' }) });
+        const r = await fetch(`${CONFIG.PROXY_WORKER}/book`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify({ shopToken, start: _mqBk.slot.start, type: _mqBk.pick || _mqBk.type, cust, note: v('mq-bk-note'), quote: window._mqLastQuote || {}, requestId: _mqBk.req, source: window._mqLeadSource || '' }) });
         j = await r.json().catch(() => ({}));
       } catch (e) { j = { error: 'network', message: 'No connection — check your internet and try again.' }; }
       if (j.ok) {
