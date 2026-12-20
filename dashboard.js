@@ -1683,12 +1683,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // never see it again, tracked by storing that version string on the shop
   // record. Brand new shops never see past announcements — they get the
   // current app as-is, so nothing worth announcing to them retroactively.
-  const MQ_LATEST_ANNOUNCEMENT = 'v3-aistudio';
+  const MQ_LATEST_ANNOUNCEMENT = 'v3-ai-share';
   // Nov 19 2026: updates live in the "What's new" box on the Dashboard page
   // instead of a pop-up. Add new entries at the TOP and set
   // MQ_LATEST_ANNOUNCEMENT to the new entry's id (that also reloads open tabs
   // on deploy). Entries newer than the shop's 'Announcement seen' get a New tag.
   const MQ_UPDATES = [
+    { id: 'v3-ai-share', date: 'Dec 19, 2026', title: 'AI pictures: before / after, email & choices sheets', body: 'Under every AI picture: <strong>↔ Before / after</strong> (drag the line to compare with the customer’s photo), <strong>✉️ Email</strong> it straight to the customer (or up to 5 people), <strong>🔁 Make it again</strong>, and <strong>✏️ Tweak it</strong> with <strong>🎯</strong> to change just one spot. With 2 or more pictures, tap <strong>🗂️ Put them side by side</strong> for one labelled “Your options” page. Save sample combos as <strong>⭐ favourites</strong>, crop or paste pictures (screenshots too), and every picture is checked for mistakes and remade free if something looks off. AI pictures also keep working after your free trial — you just buy picture packs.' },
+    { id: 'v3-ai-ads', date: 'Dec 19, 2026', title: 'Make an ad: the AI writes it and builds it', body: 'AI Studio → <strong>📣 Make an ad</strong>: say what it’s for (like “Spring sale, 10% off quartz until April 30”), add a photo if you like, pick a template and a size. Choose <strong>🎨 Editable design</strong> (it fills your Design Studio template — words, colours, your logo and photo, all still editable) or <strong>✨ Finished ad</strong> (the whole ad as one picture, spelling checked). Make up to 3 versions and pick your favourite.' },
     { id: 'v3-aistudio', date: 'Dec 19, 2026', title: '✨ AI Studio: show customers new looks', body: 'Marketing → Design Studio → <strong>✨ AI Studio</strong>. <strong>Try new looks:</strong> take a photo of the customer’s kitchen, house or floor, tap your own door styles, countertops, sidings, flooring… and see it before you build it. <strong>Make it look real:</strong> turn a Mozaik / Cabinet Vision / 2020 rendering into a real-looking photo. <strong>Make an ad:</strong> say what it’s for and the AI writes the words and builds it — as an editable design on any of your templates, or as a finished ad with words and logo (spelling checked). In MidasQuote Pro, tap <strong>✨ New looks</strong> to do it with the customer and add it to the proposal. Each picture uses 1 picture credit.' },
     { id: 'v3-tracking', date: 'Dec 19, 2026', title: 'Tracked links & QR codes', body: 'Marketing → <strong>🔗 Tracked links &amp; QR codes</strong>: make a link or QR code for each ad (billboard, truck, Facebook ad 1…) and see exactly which one brings in leads. In Design Studio, click a QR code → <strong>QR code goes to</strong> to use one.' },
     { id: 'v3-book', date: 'Dec 18, 2026', title: 'Customers can book a time from their estimate', body: 'Turn on <strong>🌐 Online booking</strong> in MidasQuote Pro → Schedule and set your open times (for example Tue &amp; Thu, 1–3 pm), how many a day, the notice you need and how far ahead. Your widget’s <strong>Book a consultation</strong> button becomes <strong>Book a measure</strong>: customers pick a time, it lands in your Schedule, they get a confirmation email and you get a notification. Times you already have booked are never offered. Off until you turn it on.' },
@@ -4108,6 +4110,27 @@ ${W} .mqs2-fhead{position:static}
             <div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:10px;padding:1rem 1.25rem;margin-bottom:1.5rem;font-size:13px;color:#991b1b;line-height:1.6">
               <strong>⚠️ Editing here alone changes nothing live.</strong> Changes only apply to a shop once you actually click "Push" — but be aware: pushing to an item a shop already has now <strong>fully overwrites</strong> its name, price, units, project types, and photo to match the master (this is intentional while you're still setting things up, since there's nothing real to protect yet — this should get smarter once real shops exist and may have customized their own copies).
             </div>
+            <div class="mq-card" id="mq-news-card" style="margin-bottom:1.5rem">
+              <div style="font-size:16px;font-weight:700;margin-bottom:4px">📣 Update emails</div>
+              <div style="font-size:13px;color:#6b7280;line-height:1.5;margin-bottom:12px">Email every shop about what’s new. Write it in plain text: a blank line starts a new paragraph, <code>## </code> makes a heading, <code>- </code> makes a bullet and <code>**words**</code> makes bold. Each email has its own “Stop update emails” link, and shops who tapped it are skipped.</div>
+              <label style="font-size:12.5px;font-weight:600;display:block;margin-bottom:4px">Send to</label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+                <select id="mq-news-aud" class="mq-input" style="max-width:260px" onchange="mqNewsCount()"><option value="all">All shops</option><option value="paid">Paying shops</option><option value="trial">Shops on the free trial</option><option value="free">Shops on the free plan</option></select>
+                <span id="mq-news-count" style="font-size:13px;color:#374151"></span>
+              </div>
+              <label style="font-size:12.5px;font-weight:600;display:block;margin-bottom:4px">Subject</label>
+              <input id="mq-news-subj" class="mq-input" maxlength="150" style="width:100%;margin-bottom:10px">
+              <label style="font-size:12.5px;font-weight:600;display:block;margin-bottom:4px">Message</label>
+              <textarea id="mq-news-text" class="mq-input" rows="16" style="width:100%;font-family:inherit;line-height:1.5"></textarea>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+                <button type="button" class="mq-btn" onclick="mqNewsPreview()">👀 Preview</button>
+                <input id="mq-news-testto" class="mq-input" placeholder="you@email.com" style="max-width:220px">
+                <button type="button" class="mq-btn" onclick="mqNewsTest()">✉️ Send me a test</button>
+                <button type="button" class="mq-btn mq-btn-primary" id="mq-news-send" onclick="mqNewsSend()">📣 Send to shops</button>
+              </div>
+              <div id="mq-news-msg" style="font-size:13px;margin-top:8px"></div>
+              <div id="mq-news-prev" style="display:none;margin-top:12px;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden"></div>
+            </div>
             <div id="mq-templates-msg"></div>
             <div class="mq-afold-all" style="display:flex;gap:14px;justify-content:flex-end;margin:0 0 10px;font-size:12.5px">
               <a href="#" onclick="mqAdminFoldAll(true);return false" style="color:#374151;text-decoration:underline">Open all</a>
@@ -6256,6 +6279,52 @@ ${P} .mq-card.mq-afold:not(.open){padding-top:14px!important;padding-bottom:14px
   // specialty items. Never shown to real customers — just an anchor for
   // linked-record storage, same shape as any other shop.
   const MASTER_TEMPLATE_SHOP_NAME = 'MASTER_TEMPLATE';
+  // ── 📣 Update emails (admin page, Dec 19) ── sent by the proxy (/dash op admin-news).
+  const MQ_NEWS_DRAFT = { subject: 'What’s new in MidasQuote: AI Studio, online booking & more', text: "Hi there,\n\nWe've been busy! Here's everything new in MidasQuote this month. Nothing to install: it's all in your dashboard and MidasQuote Pro right now.\n\n## \u2728 AI Studio: show customers their new look\nMarketing \u2192 Design Studio \u2192 \u2728 AI Studio (or \u2728 New looks in MidasQuote Pro).\n- **Try new looks:** take a photo of the customer's kitchen, house or floor, tap your own samples (door styles, countertops, siding, flooring\u2026) and see it before you build it.\n- **Make it look real:** turn a 3D drawing from Mozaik, Cabinet Vision, 2020 or SketchUp into a real-looking photo. Paste a screenshot or crop a photo of your screen.\n- **Make an ad:** say what the ad is for and the AI writes the words and builds it, either as an editable design on your Design Studio templates or as a finished ad with your logo (spelling checked for you).\n- **Before / after slider, email it, choices sheet:** drag to compare with the original photo, email the picture straight to your customer, or put your options side by side on one page.\n- **Tweak it, mark one spot, save favourites:** \"make the doors darker\", change only the island, and save combos like \"White shaker + Calacatta\" for one tap next time.\n- Every picture is checked for mistakes and remade for free if something looks off.\n\nAI pictures come in packs. You'll see how many you have left at the top of AI Studio, and you can tap Buy more any time.\n\n## \ud83d\udcc5 Customers can book a time from their estimate\nTurn on Online booking in MidasQuote Pro \u2192 Schedule, pick your open times, and customers can book a consult right from their quote. You also get repeating bookings and appointment reminders on your phone.\n\n## \ud83d\udccd See where your leads come from\nEvery new lead now says where the customer came from (Google, Facebook, your QR codes, your Google listing\u2026). The new \ud83d\udcc8 Your results card on your dashboard shows how your leads are adding up and where they're coming from.\n\n## \ud83d\udd17 Tracked links & QR codes\nMarketing \u2192 Tracked links & QR codes. Make a link or QR code for each ad (truck decal, billboard, yard sign, Facebook post) and see exactly which one brings in work.\n\n## A few handy extras\n- Reorder your quote types so customers start on the one you sell most.\n- \"How many?\" in the size calculator: enter 30 \u00d7 14 once for 5 pieces.\n- Remove background in Design Studio for logos and product photos.\n- Price doors by the square foot in the cabinet pricing wizard.\n\nQuestions or ideas? Just reply to this email. I read every one.\n\nThanks for building with us,\nJordan\nMidasQuote\n" };
+  async function mqNewsCall(b) {
+    const jwt = await mqMemberJwt();
+    const r = await fetch(CONFIG.PROXY_WORKER + '/dash', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(jwt ? { Authorization: 'Bearer ' + jwt } : {}) }, body: JSON.stringify(Object.assign({ op: 'admin-news' }, b)) });
+    return r.json().catch(() => ({ error: 'x', message: 'No answer from the server.' }));
+  }
+  const mqNewsVals = () => ({ audience: (el('mq-news-aud') || {}).value || 'all', subject: (el('mq-news-subj') || {}).value || '', text: (el('mq-news-text') || {}).value || '' });
+  const mqNewsSay = (t, ok) => { const m = el('mq-news-msg'); if (m) { m.textContent = t; m.style.color = ok ? '#166534' : ok === false ? '#b91c1c' : '#374151'; } };
+  window.mqNewsInit = () => {
+    const sj = el('mq-news-subj'), tx = el('mq-news-text'); if (!sj || sj.dataset.init) return; sj.dataset.init = '1';
+    let saved = {}; try { saved = JSON.parse(localStorage.getItem('mq_news_draft') || '{}'); } catch (e) {}
+    sj.value = saved.subject || MQ_NEWS_DRAFT.subject; tx.value = saved.text || MQ_NEWS_DRAFT.text;
+    const keep = () => { try { localStorage.setItem('mq_news_draft', JSON.stringify({ subject: sj.value, text: tx.value })); } catch (e) {} };
+    sj.addEventListener('input', keep); tx.addEventListener('input', keep);
+    const me = String((window._mqShopRecord && window._mqShopRecord.fields && window._mqShopRecord.fields['Lead notify email']) || ''); if (me && el('mq-news-testto')) el('mq-news-testto').value = me;
+    mqNewsCount();
+  };
+  window.mqNewsCount = async () => {
+    const c = el('mq-news-count'); if (c) c.textContent = 'Counting…';
+    const j = await mqNewsCall(Object.assign(mqNewsVals(), { action: 'count' })).catch(() => ({}));
+    window._mqNewsN = j && j.ok ? j.count : null;
+    if (c) c.textContent = j && j.ok ? `${j.count} shop${j.count === 1 ? '' : 's'} will get it${j.optedOut ? ` · ${j.optedOut} turned update emails off` : ''}${j.noEmail ? ` · ${j.noEmail} have no email` : ''}` : (j && (j.message || j.error)) || 'Couldn’t count';
+    const b = el('mq-news-send'); if (b && j && j.ok) b.textContent = `📣 Send to ${j.count} shop${j.count === 1 ? '' : 's'}`;
+  };
+  window.mqNewsPreview = async () => {
+    const p = el('mq-news-prev'); const j = await mqNewsCall(Object.assign(mqNewsVals(), { action: 'preview' }));
+    if (!j.ok) return mqNewsSay(j.message || 'Couldn’t make the preview', false);
+    p.style.display = 'block'; p.innerHTML = '';
+    const f = document.createElement('iframe'); f.style.cssText = 'width:100%;height:720px;border:0;display:block'; f.setAttribute('sandbox', ''); f.srcdoc = `<div style="font:600 14px -apple-system,Segoe UI,Roboto,sans-serif;padding:10px 14px;border-bottom:1px solid #eee">Subject: ${String(mqNewsVals().subject).replace(/</g, '&lt;')}</div>` + j.html; p.appendChild(f);
+  };
+  window.mqNewsTest = async () => {
+    mqNewsSay('Sending the test…');
+    const j = await mqNewsCall(Object.assign(mqNewsVals(), { action: 'test', to: (el('mq-news-testto') || {}).value || '' }));
+    mqNewsSay(j.ok ? '✓ Test sent — check your inbox (and spam).' : (j.message || 'Couldn’t send the test'), !!j.ok);
+  };
+  window.mqNewsSend = async () => {
+    const n = window._mqNewsN, v = mqNewsVals();
+    if (n == null) { await mqNewsCount(); return mqNewsSay('Check the count above, then tap Send again.'); }
+    if (!v.subject.trim() || !v.text.trim()) return mqNewsSay('Add a subject and a message first.', false);
+    if (!confirm(`Send “${v.subject}” to ${n} shop${n === 1 ? '' : 's'} now? This can’t be undone.`)) return;
+    const b = el('mq-news-send'); if (b) b.disabled = true; mqNewsSay('Sending…');
+    const j = await mqNewsCall(Object.assign(v, { action: 'send', confirm: n }));
+    if (b) b.disabled = false;
+    mqNewsSay(j.ok ? `✓ Sent to ${j.sent} shop${j.sent === 1 ? '' : 's'}.` : (j.message || 'Couldn’t send') + (j.sent ? ` (${j.sent} sent)` : ''), !!j.ok);
+  };
   window.mqIsAdminName = n => /^\s*maple\s*&\s*stone\b/i.test(String(n || ''));
 
   async function ensureMasterTemplateShop() {
@@ -25790,6 +25859,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const navTemplates = el('mq-nav-templates');
       if (navTemplates) navTemplates.style.display = 'flex';
       window._mqIsAdminShop = true;
+      setTimeout(() => { try { window.mqNewsInit(); } catch (e) {} }, 1500);
     } else {
       // Every other shop: remove the admin tab AND its page outright, so no
       // CSS rule can ever bring them back into view (Oct 2026 — a newer
