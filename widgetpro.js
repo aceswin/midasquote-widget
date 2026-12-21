@@ -11735,7 +11735,7 @@
         #mqais .btn[disabled]{opacity:.5;cursor:default}
         #mqais .chips{display:flex;gap:6px;flex-wrap:wrap}
         #mqais .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}#mqais .mode{border:2px solid #e5e7eb;border-radius:14px;background:#fff;padding:14px 14px 12px;text-align:left;cursor:pointer;font-family:inherit;color:#111;line-height:1.35}#mqais .mode b{display:block;font-size:15px;margin-bottom:4px}#mqais .mode span{display:block;font-size:12.5px;color:#4b5563}#mqais .mode.on{border-color:#111;background:#f9fafb;box-shadow:0 0 0 3px rgba(17,24,39,.08)}
-        #mqais .tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;max-height:330px;overflow:auto;padding:2px 2px 4px}#mqais .tpl{border:2px solid #e5e7eb;border-radius:12px;background:#fff;padding:0;overflow:hidden;cursor:pointer;text-align:left;font-family:inherit;color:#111;position:relative}#mqais .tpl .th{aspect-ratio:4/3;background:#f3f4f6;display:flex;align-items:center;justify-content:center;font-size:26px}#mqais .tpl img{width:100%;height:100%;object-fit:cover;display:block}#mqais .tpl b{display:block;font-size:12px;padding:6px 8px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mqais .tpl.on{border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,237,.18)}#mqais .tpl.on::after{content:'✓';position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:#7c3aed;color:#fff;font-size:13px;font-weight:800;line-height:22px;text-align:center}
+        #mqais .tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;max-height:460px;overflow:auto;padding:2px 2px 4px}#mqais .tpl{border:2px solid #e5e7eb;border-radius:12px;background:#fff;padding:0;overflow:hidden;cursor:pointer;text-align:left;font-family:inherit;color:#111;position:relative}#mqais .tpl .th{aspect-ratio:1/1;background:#eef0f3;display:flex;align-items:center;justify-content:center;font-size:26px;padding:8px;box-sizing:border-box}#mqais .tpl .th.ai{flex-direction:column;gap:6px;background:linear-gradient(135deg,#f5f3ff,#ede9fe);font-size:34px;padding:12px;text-align:center}#mqais .tpl .th.ai small{font-size:11.5px;line-height:1.35;color:#5b21b6;font-weight:600}#mqais .tpl .th{position:relative}#mqais .tpl .zm{position:absolute;right:6px;bottom:6px;width:28px;height:28px;border-radius:8px;border:0;background:rgba(17,24,39,.72);color:#fff;font-size:14px;cursor:zoom-in;display:flex;align-items:center;justify-content:center;opacity:.9}#mqais .tpl .zm:hover{opacity:1;background:#111827}#mqais .tplbig{position:fixed;inset:0;z-index:5;background:rgba(17,24,39,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;cursor:zoom-out}#mqais .tplbig img{max-width:min(92vw,900px);max-height:78vh;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5);background:#fff}#mqais .tplbig b{color:#fff;font-size:15px}#mqais .tplbig .btn{cursor:pointer}#mqais .tpl img{max-width:100%;max-height:100%;object-fit:contain;display:block;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.18)}#mqais .tpl b{display:block;font-size:12px;padding:6px 8px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mqais .tpl.on{border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,237,.18)}#mqais .tpl.on::after{content:'✓';position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:#7c3aed;color:#fff;font-size:13px;font-weight:800;line-height:22px;text-align:center}
         #mqais .words{font-size:12.5px;color:#374151;padding:8px 10px 0;line-height:1.45}#mqais .words b{color:#111}#mqais .ok{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;margin:8px 10px 0}#mqais .row3{display:grid;grid-template-columns:1fr;gap:6px}
         @media (max-width:560px){#mqais .modes{grid-template-columns:1fr}}
         @media (max-width:900px),(pointer:coarse){#mqais input,#mqais textarea,#mqais select{font-size:16px!important}}
@@ -11906,7 +11906,7 @@
     function adHtml() {
       const full = S.adMode === 'full', tpls = adTpls();
       const show = tpls.filter(t => S.adCat === 'all' || t.category === S.adCat);
-      const n = S.adCount, canMake = !S.adBusy && (full || !tpls.length || S.adTpl);
+      const n = S.adCount, canMake = !S.adBusy;
       const info = S.o.shopInfo || {};
       return `${freshBar()}<p class="lead">Say what the ad is for. The AI writes the words, makes the picture and puts it all together.</p>
         <div class="step">1. What’s this ad for?</div>
@@ -11928,11 +11928,11 @@
           ${S.o.onAdDesign ? `<button type="button" class="mode ${!full ? 'on' : ''}" data-a="ad-mode" data-v="studio"><b>🎨 Editable design</b><span>The AI fills one of your Design Studio templates. Every word, colour and picture stays editable.</span></button>` : ''}
           <button type="button" class="mode ${full ? 'on' : ''}" data-a="ad-mode" data-v="full"><b>✨ Finished ad</b><span>The AI designs the whole thing — words, logo and all — as one picture. Spelling is checked for you. Change it with Tweak.</span></button>
         </div>
-        ${tpls.length ? `<div class="step">4. ${full ? 'Pick a look to follow <span style="font-weight:400;color:#6b7280">(optional)</span>' : 'Pick a template'}</div>
+        ${tpls.length ? `<div class="step">4. ${full ? 'Pick a look to follow <span style="font-weight:400;color:#6b7280">(optional)</span>' : 'Pick a template <span style="font-weight:400;color:#6b7280">(or let the AI pick — tap 🔍 to see one bigger)</span>'}</div>
         <div class="chips" style="margin-bottom:8px">${AD_CATS.filter(([c]) => c === 'all' || tpls.some(t => t.category === c)).map(([c, l]) => `<button type="button" class="chip ${S.adCat === c ? 'on' : ''}" data-a="ad-cat" data-v="${c}">${l}</button>`).join('')}</div>
-        <div class="tpls">${full ? `<button type="button" class="tpl ${!S.adTpl ? 'on' : ''}" data-a="ad-tpl" data-v=""><div class="th">🎲</div><b>AI’s choice</b></button>` : ''}${show.map(t => `<button type="button" class="tpl ${S.adTpl === t.id ? 'on' : ''}" data-a="ad-tpl" data-v="${E(t.id)}" title="${E(t.title + (t.tag ? ' · ' + t.tag : ''))}"><div class="th">${t.thumb ? `<img src="${E(t.thumb)}" alt="" loading="lazy">` : '🖼️'}</div><b>${E(t.title)}</b></button>`).join('')}</div>` : ''}
+        <div class="tpls"><button type="button" class="tpl ${!S.adTpl ? 'on' : ''}" data-a="ad-tpl" data-v=""><div class="th ai">✨<small>${full ? 'The AI picks the look' : 'The AI picks the best template for your ad'}</small></div><b>Let the AI pick</b></button>${show.map(t => `<button type="button" class="tpl ${S.adTpl === t.id ? 'on' : ''}" data-a="ad-tpl" data-v="${E(t.id)}" title="${E(t.title + (t.tag ? ' · ' + t.tag : ''))}"><div class="th">${t.thumb ? `<img src="${E(t.thumb)}" alt="" loading="lazy"><span class="zm" data-a="tpl-zoom" data-v="${E(t.id)}" title="See it bigger">🔍</span>` : '🖼️'}</div><b>${E(t.title)}</b></button>`).join('')}</div>${S.tplZoom ? (() => { const z = tpls.find(t => t.id === S.tplZoom); return z ? `<div class="tplbig" data-a="tpl-zoom-x"><img src="${E(z.thumb)}" alt=""><b>${E(z.title)}${z.tag ? ' · ' + E(z.tag) : ''}</b><div style="display:flex;gap:8px"><button type="button" class="btn p" data-a="ad-tpl" data-v="${E(z.id)}">✓ Use this template</button><button type="button" class="btn" data-a="tpl-zoom-x">Close</button></div></div>` : ''; })() : ''}` : ''}
         <div class="step">${tpls.length ? 5 : 4}. Size and style</div>
-        <div class="chips" style="margin-bottom:8px">${AD_SIZES.map(([v, t]) => `<button type="button" class="chip ${adSizeNow() === v ? 'on' : ''}" data-a="ad-size" data-v="${v}">${t}</button>`).join('')}</div>
+        <div class="chips" style="margin-bottom:8px">${!full && !S.adTpl && tpls.length ? `<button type="button" class="chip ${!S.adSize ? 'on' : ''}" data-a="ad-size" data-v="">✨ Fits the template</button>` : ''}${AD_SIZES.map(([v, t]) => `<button type="button" class="chip ${(!full && !S.adTpl && tpls.length ? S.adSize === v : adSizeNow() === v) ? 'on' : ''}" data-a="ad-size" data-v="${v}">${t}</button>`).join('')}</div>
         <div class="chips">${AD_STYLES.map(x => `<button type="button" class="chip ${S.style === x ? 'on' : ''}" data-a="style" data-v="${E(x)}">${E(x)}</button>`).join('')}</div>
         <div class="step">${tpls.length ? 6 : 5}. Your words <span style="font-weight:400;color:#6b7280">(optional — the AI writes anything you leave blank)</span></div>
         ${S.adOwn ? `<div class="row3">
@@ -11947,7 +11947,7 @@
         <div class="chips">${[1, 2, 3].map(k => `<button type="button" class="chip ${n === k ? 'on' : ''}" data-a="ad-count" data-v="${k}">${k}</button>`).join('')}<span style="font-size:12.5px;color:#6b7280;align-self:center">Each one is different — pick your favourite.</span></div>
         ${S.adErr ? `<div class="err" style="margin-top:12px">${E(S.adErr)}</div>` : ''}
         <button type="button" class="btn go" data-a="make" ${canMake ? '' : 'disabled'}>${S.adBusy ? '✍️ Writing your words…' : `✨ Make my ad · uses ${n} picture${n > 1 ? 's' : ''}`}</button>
-        ${!full && tpls.length && !S.adTpl ? `<div style="font-size:12.5px;color:#6b7280;text-align:center;margin-top:6px">Pick a template first.</div>` : ''}`;
+        `;
     }
     function resultsHtml() {
       const mine = S.results.filter(r => r.tool === S.tool);
@@ -12413,9 +12413,12 @@
       const full = S.adMode === 'full', tpls = adTpls(), info = S.o.shopInfo || {};
       const tpl = tpls.find(t => t.id === S.adTpl) || null;
       const size = adSizeNow(), shape = adShape(size), n = S.adCount;
+      // ✨ Let the AI pick (Dec 20, Jordan): it chooses from the templates on show (the filter chip), per version.
+      const cands = !full && !tpl ? tpls.filter(t => S.adCat === 'all' || t.category === S.adCat).slice(0, 30) : [];
+      const choose = cands.map(t => ({ id: t.id, title: t.title, kind: t.tag, where: t.category, example: { headline: t.headline, sub: t.sub, cta: t.cta }, fit: t.fit || null }));
       S.adErr = ''; S.adBusy = true; paint();
       let j = null;
-      try { j = await S.o.aiPost('/ad-copy', { goal: S.adGoal.trim(), count: n, template: tpl ? { title: tpl.title, tag: tpl.tag, category: tpl.category, headline: tpl.headline, sub: tpl.sub, cta: tpl.cta } : null, fit: !full && tpl && tpl.fit ? tpl.fit : null, own: { headline: S.headline.trim(), sub: S.adSub.trim(), cta: S.adCta.trim() }, style: S.style, notes: S.adNotes.trim(), trade: S.o.trade || '', shopName: info.name || '' }); }
+      try { j = await S.o.aiPost('/ad-copy', { goal: S.adGoal.trim(), count: n, template: tpl ? { title: tpl.title, tag: tpl.tag, category: tpl.category, headline: tpl.headline, sub: tpl.sub, cta: tpl.cta } : null, fit: !full && tpl && tpl.fit ? tpl.fit : null, choose_from: choose.length ? choose : null, own: { headline: S.headline.trim(), sub: S.adSub.trim(), cta: S.adCta.trim() }, style: S.style, notes: S.adNotes.trim(), trade: S.o.trade || '', shopName: info.name || '' }); }
       catch (e) { j = { error: (e && e.message) || 'No connection — check your internet and try again.' }; }
       S.adBusy = false;
       if (j && j.status) S.status = j.status;
@@ -12429,12 +12432,14 @@
         if (tpl && tpl.thumb) { try { const p = await toPng(tpl.thumb, 768); refs.push({ b64: p.b64, type: p.type, label: 'layout' }); } catch (e) {} }
       }
       const contact = full && S.adContact ? [info.phone, String(info.website || '').replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')].filter(Boolean).join(' · ') : '';
-      return vs.map(v => {
+      return vs.map((v, vi) => {
+        const tplV = (v.template && cands.find(t => t.id === v.template)) || (cands.length ? cands[vi % cands.length] : tpl);
+        const sizeV = cands.length ? (S.adSize || (tplV && tplV.size) || 'square') : size, shapeV = cands.length ? adShape(sizeV) : shape;
         const copy = { name: info.name || '', headline: v.headline, sub: v.sub, cta: v.cta, contact };
         const body = full
           ? Object.assign({ task: 'adfull', refs: S.adLogoOn && S.adLogoPos === 'ai' && /^https:\/\//.test(adLogo()) ? refs.concat([{ url: adLogo(), label: 'logo' }]) : refs, logo_spot: S.adLogoOn && S.adLogoPos !== 'ai' && /^https:\/\//.test(adLogo()) ? adLogo() : '', logo_pos: S.adLogoPos, shape, style: S.style, brand: info.brand || '', trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim(), copy }, photo)
-          : Object.assign({ task: 'ad', refs, shape, style: S.style, trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim(), text_zone: tpl && tpl.zone ? String(tpl.zone).slice(0, 240) : '' }, photo);
-        return { logoOff: !S.adLogoOn, logoUrl: adLogo(), id: 'r' + (++uid), tool: 'ad', mode: full ? 'full' : 'studio', label: v.headline, headline: v.headline, copy: Object.assign({}, v, { contact }), tpl: tpl ? tpl.id : '', tplTitle: tpl ? tpl.title : '', size, body };
+          : Object.assign({ task: 'ad', refs, shape: shapeV, style: S.style, trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim(), text_zone: tplV && tplV.zone ? String(tplV.zone).slice(0, 240) : '' }, photo);
+        return { logoOff: !S.adLogoOn, logoUrl: adLogo(), id: 'r' + (++uid), tool: 'ad', mode: full ? 'full' : 'studio', label: v.headline, headline: v.headline, copy: Object.assign({}, v, { contact }), tpl: full ? (tpl ? tpl.id : '') : (tplV ? tplV.id : ''), tplTitle: full ? (tpl ? tpl.title : '') : (tplV ? tplV.title : ''), size: full ? size : sizeV, body };
       });
     }
     async function tweak(id) {
@@ -12548,7 +12553,9 @@
       else if (a === 'to-studio') { const r = S.results.find(x => x.id === v); if (r && S.o.onAdDesign) { window.mqAIS.close(); const c = r.copy || {}; S.o.onAdDesign({ goal: S.adGoal, url: r.url || r.dataUrl, templateId: r.tpl, headline: c.headline, sub: c.sub, cta: c.cta, emphasis: c.emphasis, pack: c.pack, size: r.size, logo: r.logoOff ? '' : (r.logoUrl || adLogo()), noLogo: !!r.logoOff }); } }
       else if (a === 'ad-mode') { readInputs(); S.adMode = v; S.adErr = ''; paint(); }
       else if (a === 'ad-cat') { readInputs(); S.adCat = v; paint(); }
-      else if (a === 'ad-tpl') { readInputs(); S.adTpl = v; paint(); }
+      else if (a === 'tpl-zoom') { e.preventDefault(); e.stopPropagation(); S.tplZoom = v; paint(); }
+      else if (a === 'tpl-zoom-x') { S.tplZoom = ''; paint(); }
+      else if (a === 'ad-tpl') { readInputs(); S.adTpl = v; S.tplZoom = ''; paint(); }
       else if (a === 'ad-size') { readInputs(); S.adSize = v; paint(); }
       else if (a === 'ad-count') { readInputs(); S.adCount = Math.max(1, Math.min(3, +v || 1)); paint(); }
       else if (a === 'ad-own') { readInputs(); S.adOwn = true; paint(); const h = document.getElementById('mqais-hl'); if (h) h.focus(); }
