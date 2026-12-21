@@ -1683,12 +1683,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // never see it again, tracked by storing that version string on the shop
   // record. Brand new shops never see past announcements — they get the
   // current app as-is, so nothing worth announcing to them retroactively.
-  const MQ_LATEST_ANNOUNCEMENT = 'v3-book-more';
+  const MQ_LATEST_ANNOUNCEMENT = 'v3-ai-designer';
   // Nov 19 2026: updates live in the "What's new" box on the Dashboard page
   // instead of a pop-up. Add new entries at the TOP and set
   // MQ_LATEST_ANNOUNCEMENT to the new entry's id (that also reloads open tabs
   // on deploy). Entries newer than the shop's 'Announcement seen' get a New tag.
   const MQ_UPDATES = [
+    { id: 'v3-ai-designer', date: 'Dec 20, 2026', title: 'AI ads that are ready to post', body: 'AI Studio → <strong>📣 Make an ad</strong> → <strong>🎨 Editable design</strong>: the AI writes words sized for your template, makes the photo with clean space where the words go, uses <strong>your brand colour</strong> on the button and highlights, and fills in your logo, website or phone. Then our <strong>AI designer</strong> looks over the finished ad and tidies sizes, spacing and line breaks — so it’s ready to post. Everything still stays editable.' },
     { id: 'v3-book-more', date: 'Dec 19, 2026', title: 'Booking: customers choose, plus a Book now button', body: 'Schedule → 🌐 Online booking → <strong>What customers can book</strong>: tick everything customers may book online (Measure, Consult, Install…). Tick more than one and they pick which when they book. On phones, your estimate’s bottom bar now has a <strong>📅 Book now</strong> button next to <strong>📧 Email a copy</strong> and <strong>🙋 Contact me</strong>. Every booking setting has a <strong>?</strong> that explains it, and each Schedule section folds up — tap its title. Also new in AI Studio: ads can use up to 4 photos (before &amp; after, step 1-2-3, a badge, a collage), and your last pictures come back if the page reloads.' },
     { id: 'v3-ai-share', date: 'Dec 19, 2026', title: 'AI pictures: before / after, email & choices sheets', body: 'Under every AI picture: <strong>↔ Before / after</strong> (drag the line to compare with the customer’s photo), <strong>✉️ Email</strong> it straight to the customer (or up to 5 people), <strong>🔁 Make it again</strong>, and <strong>✏️ Tweak it</strong> with <strong>🎯</strong> to change just one spot. With 2 or more pictures, tap <strong>🗂️ Put them side by side</strong> for one labelled “Your options” page. Save sample combos as <strong>⭐ favourites</strong>, crop or paste pictures (screenshots too), and every picture is checked for mistakes and remade free if something looks off. AI pictures also keep working after your free trial — you just buy picture packs.' },
     { id: 'v3-ai-ads', date: 'Dec 19, 2026', title: 'Make an ad: the AI writes it and builds it', body: 'AI Studio → <strong>📣 Make an ad</strong>: say what it’s for (like “Spring sale, 10% off quartz until April 30”), add a photo if you like, pick a template and a size. Choose <strong>🎨 Editable design</strong> (it fills your Design Studio template — words, colours, your logo and photo, all still editable) or <strong>✨ Finished ad</strong> (the whole ad as one picture, spelling checked). Make up to 3 versions and pick your favourite.' },
@@ -23650,6 +23651,7 @@ function drawCustomLayer(ctx,layer,k,regions,highlight){const x=(layer.x||0)*k,y
           if(document.fonts&&document.fonts.ready)await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,800))]);
           if(mqThumbCancel||run!==mqThumbRun)return;
           update(true);
+          try{window._mqStudioReadSlots&&window._mqStudioReadSlots(t);}catch(e){}
           const src=field('canvas');const sc=Math.min(1,520/Math.max(src.width,src.height));
           const cv=document.createElement('canvas');cv.width=Math.round(src.width*sc);cv.height=Math.round(src.height*sc);
           cv.getContext('2d').drawImage(src,0,0,cv.width,cv.height);
@@ -23848,7 +23850,7 @@ function drawCustomLayer(ctx,layer,k,regions,highlight){const x=(layer.x||0)*k,y
       // Dec 19 (Jordan): AI Studio "Make an ad" → AI designs it here: picks up the
       // chosen template with the AI's words, style pack, size, logo and photo —
       // every spot filled, everything still editable.
-      window.mqStudioAdTemplates=()=>{try{mqStudioRefreshTemplates();}catch(e){}return MQ_STUDIO_TEMPLATES.map(t=>{let th='';try{th=mqRealThumbs.get(mqRealThumbKey(t))||thumb(t);}catch(e){}return {id:t.id,title:t.title,tag:t.tag,category:t.category,headline:t.headline,sub:t.sub,cta:t.cta,size:mqStudioDefaultSize(t),thumb:th};});};
+      window.mqStudioAdTemplates=()=>{try{mqStudioRefreshTemplates();}catch(e){}return MQ_STUDIO_TEMPLATES.map(t=>{let th='';try{th=mqRealThumbs.get(mqRealThumbKey(t))||thumb(t);}catch(e){}let fit=null,zone='';try{fit=mqStudioFitFor(t);zone=mqStudioZoneWords(t);}catch(e){}return {id:t.id,title:t.title,tag:t.tag,category:t.category,headline:t.headline,sub:t.sub,cta:t.cta,size:mqStudioDefaultSize(t),thumb:th,fit,zone};});};
       window._mqStudioPeek=()=>mqStudioCustomLayers.map(l=>({n:l.name,t:l.type,x:l.x,y:l.y,w:l.w,h:l.h,o:l.opacity,f:l.fill,img:!!l.image}));
       window.mqStudioWarmThumbs=()=>{try{if(!grid.querySelector('.mq-studio-tile[data-tid]'))window.mqStudioRefreshGallery();setTimeout(()=>mqRenderRealThumbs(),50);}catch(e){}};
       window.mqStudioOpenAd=(o)=>{
@@ -23863,6 +23865,15 @@ function drawCustomLayer(ctx,layer,k,regions,highlight){const x=(layer.x||0)*k,y
             if(pack){Object.entries(pack).forEach(([k,v])=>{if(k==='composition')return;const i=field(k);if(i)i.value=v;});field('style-pack').value=o.pack;}
             if(o.emphasis&&field('emphasis')&&String(t.headline).toUpperCase().includes(String(o.emphasis).toUpperCase()))field('emphasis').value=o.emphasis;
             if(o.urlText&&field('url-text'))field('url-text').value=o.urlText;
+            else{const cl=mqStudioContactLine();if(cl&&field('url-text'))field('url-text').value=cl;}
+            // The shop's own brand colour on the button and highlights, kept readable.
+            try{const b=safeColor(color);if(/^#[0-9a-f]{6}$/i.test(b)&&o.brand!==false){
+              const hc=field('headline-color')?field('headline-color').value:'#ffffff',onDark=mqLumOf(mqHexRgb(hc))>.5,bg=onDark?'#1c1a1e':'#ffffff';
+              if(field('cta-bg')){field('cta-bg').value=b;if(field('cta-color'))field('cta-color').value=mqInkOn(b);}
+              const hi=mqReadable(b,bg,3.2); // big headline words: 3:1 reads well and keeps the colour rich
+              if(field('emphasis-color'))field('emphasis-color').value=hi;
+              if(field('accent-color'))field('accent-color').value=hi;
+            }}catch(e){}
             if(field('overlay'))field('overlay').value='22';
           }});
           setTimeout(()=>{
@@ -23871,11 +23882,12 @@ function drawCustomLayer(ctx,layer,k,regions,highlight){const x=(layer.x||0)*k,y
               const L=mqStudioCustomLayers,logo=L.find(l=>l.type==='image'&&l.name==='Shop logo'),nm=L.find(l=>l.type==='text'&&l.name==='Shop name');
               if(logo&&nm){const hl=L.find(l=>l.type==='text'&&l.name==='Headline'),bottom=Math.min((nm.y||0)+(nm.h||40),hl?hl.y-8:9999),h=Math.max(44,Math.min(120,bottom-24)),ar=(mqStudioLogo&&mqStudioLogo.naturalWidth&&mqStudioLogo.naturalHeight)?mqStudioLogo.naturalWidth/mqStudioLogo.naturalHeight:2.4;logo.h=Math.round(h);logo.w=Math.round(Math.min(420,h*ar));logo.x=nm.x;logo.y=Math.round(bottom-h);L.splice(L.indexOf(nm),1);}
               if(o.url)L.forEach(l=>{if(l.name==='Photo tint')l.opacity=Math.min(l.opacity||30,30);});
+              {const cl=o.urlText||mqStudioContactLine();L.forEach(l=>{if(l.type==='text'&&l.name==='Website'){if(cl)l.text=cl;else L.splice(L.indexOf(l),1);}});}
               renderLayerList();
             }catch(e){}
-            if(!o.url){update();return;}
+            if(!o.url){update();mqStudioPolish(o).catch(()=>{});return;}
             const image=new Image();image.crossOrigin='anonymous';
-            image.onload=()=>{mqStudioPhoto=image;const filled=applyProjectPhotoToTargets(image,true);if(!filled){const pa=projectPhotoLayer();if(pa){pa.image=image;pa.dataUrl=image.src;pa.sharedProjectPhoto=true;}}update();try{resetStudioHistory();}catch(e){}mqShowToast('Your ad is ready — tap any word, colour or picture to change it.');};
+            image.onload=()=>{mqStudioPhoto=image;const filled=applyProjectPhotoToTargets(image,true);if(!filled){const pa=projectPhotoLayer();if(pa){pa.image=image;pa.dataUrl=image.src;pa.sharedProjectPhoto=true;}}update();try{resetStudioHistory();}catch(e){}mqStudioPolish(o).catch(()=>{});};
             image.onerror=()=>mqShowToast('Could not load the picture','error');
             image.src=o.url;
           },350);
@@ -23885,6 +23897,186 @@ function drawCustomLayer(ctx,layer,k,regions,highlight){const x=(layer.x||0)*k,y
         else if(/^https:\/\//.test(logoUrl)&&(!mqStudioLogo||mqStudioLogo.src!==logoUrl)){const img=new Image();img.crossOrigin='anonymous';let done=false;const fin=()=>{if(done)return;done=true;go();};img.onload=()=>{mqStudioLogo=img;fin();};img.onerror=fin;setTimeout(fin,4000);img.src=logoUrl;}
         else go();
       };
+      // ── ✨ AI designs that need no fixing (Dec 20, Jordan) ─────────────────
+      // 1) every template's text spots are measured (while the gallery previews
+      //    are drawn), so the AI writes words that fit and keeps the picture calm
+      //    where the words go; 2) the shop's brand colour on the button and
+      //    highlights; 3) every spot filled with the shop's real details;
+      // 4) words shrunk to fit their box, readable over the photo; 5) an "AI
+      //    designer" looks at the finished design and fixes what's off (twice max).
+      const MQ_SLOT_NAMES={headline:['Headline','Big message'],sub:['Supporting text','Supporting line'],cta:['Call to action'],url:['Website'],name:['Shop name','Brand title']};
+      const mqStudioSlots=new Map();
+      const mqSlotLayer=names=>mqStudioCustomLayers.find(l=>(l.type==='text'||l.type==='button')&&names.includes(l.name));
+      const mqMeasureCtx=document.createElement('canvas').getContext('2d');
+      function mqStudioReadSlots(t){
+        try{
+          const cv=field('canvas'),unit=cv._mqUnit||1,W=Math.round(cv.width/unit),H=Math.round(cv.height/unit);
+          const out={W,H,size:field('size').value},boxes=[];
+          for(const [k,names] of Object.entries(MQ_SLOT_NAMES)){
+            const l=mqSlotLayer(names);if(!l)continue;
+            const sample=String(l.text||'').replace(/\n/g,' ')||'SAMPLE TEXT';
+            mqMeasureCtx.font=font(l.size||40,l.font||'montserrat',700);
+            const avg=Math.max(1,mqMeasureCtx.measureText(sample).width/Math.max(1,sample.length));
+            const cpl=Math.max(4,Math.floor(((l.w||300)-(l.type==='button'?18:0))/avg));
+            const lines=l.type==='button'?1:Math.max(1,Math.round((l.h||60)/((l.size||40)*1.18)));
+            out[k]={cpl,lines,caps:sample===sample.toUpperCase()};
+            if(k!=='url')boxes.push(l);
+          }
+          mqStudioCustomLayers.forEach(l=>{if(l.name==='Shop logo'||l.qrCode)boxes.push(l);});
+          // Where the words fall ON THE PHOTO (as parts of the photo itself).
+          const ph=mqStudioCustomLayers.find(l=>l.type==='image'&&(l.projectPhoto||l.sharedProjectPhoto||l.fullBleed))||mqStudioCustomLayers.find(l=>l.type==='image'&&!l.qrCode&&l.name!=='Shop logo'&&l.w*l.h>W*H*0.2)||{x:0,y:0,w:W,h:H};
+          const inPh=boxes.map(b=>({x0:Math.max(b.x,ph.x),y0:Math.max(b.y,ph.y),x1:Math.min(b.x+b.w,ph.x+ph.w),y1:Math.min(b.y+b.h,ph.y+ph.h)})).filter(r=>r.x1-r.x0>8&&r.y1-r.y0>8);
+          if(inPh.length){const x0=Math.min(...inPh.map(r=>r.x0)),y0=Math.min(...inPh.map(r=>r.y0)),x1=Math.max(...inPh.map(r=>r.x1)),y1=Math.max(...inPh.map(r=>r.y1));out.zone={x:(x0-ph.x)/ph.w,y:(y0-ph.y)/ph.h,w:(x1-x0)/ph.w,h:(y1-y0)/ph.h};}
+          else if(boxes.length)out.zone={beside:true};
+          mqStudioSlots.set(t.id,out);
+        }catch(e){}
+      }
+      // How many characters each spot holds (fallback: a bit more than the template's own example).
+      function mqStudioFitFor(t){
+        const s=mqStudioSlots.get(t.id),f={};
+        const lim=(k,min,max,def)=>{const d=s&&s[k];if(d){const lines=k==='headline'?Math.min(3,Math.max(d.lines,2)):k==='sub'?Math.min(2,Math.max(d.lines,1)):1;const ex=String(def||'').length;f[k]={max:Math.max(min,Math.min(max,Math.floor(d.cpl*lines*0.92),ex?Math.round(ex*1.35):max)),lines,caps:d.caps};}else{f[k]={max:Math.max(min,Math.min(max,Math.round(String(def||'').length*1.15))),lines:k==='headline'?2:1};}};
+        lim('headline',12,48,t.headline);lim('sub',20,110,t.sub);lim('cta',8,26,t.cta);
+        return f;
+      }
+      // Where the words sit, in plain words for the picture AI.
+      function mqStudioZoneWords(t){
+        const z=(mqStudioSlots.get(t.id)||{}).zone;if(!z)return '';
+        if(z.beside)return '';
+        const cols=['left','middle','right'].filter((n,i)=>Math.min(z.x+z.w,(i+1)/3)-Math.max(z.x,i/3)>0.1);
+        const rows=['top','middle','bottom'].filter((n,i)=>Math.min(z.y+z.h,(i+1)/3)-Math.max(z.y,i/3)>0.1);
+        if(!cols.length||!rows.length)return '';
+        if(cols.length===3&&rows.length===3)return 'most of the picture (it will sit under a soft dark tint) — keep the whole picture simple and uncluttered, the main subject slightly off-centre';
+        const colW=cols.length===3?'across the full width':cols.length===2?`the ${cols.join(' and ')} part`:`the ${cols[0]} side`;
+        const rowW=rows.length===3?'from top to bottom':rows.length===2?`in the ${rows.join(' and ')}`:`at the ${rows[0]}`;
+        const free=[cols.length<3?['left','middle','right'].filter(c=>!cols.includes(c)).join(' and ')+' side':'',rows.length<3?['top','middle','bottom'].filter(r=>!rows.includes(r)).join(' and '):''].filter(Boolean).join(', ');
+        return `${colW} ${rowW} of the picture${free?` — put the main subject on the ${free}`:''}`;
+      }
+      // Brand colour helpers (WCAG contrast).
+      const mqHexRgb=h=>{h=String(h||'').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return isNaN(n)?[0,0,0]:[n>>16&255,n>>8&255,n&255];};
+      const mqRgbHex=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+      const mqLumOf=rgb=>{const c=rgb.map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});return .2126*c[0]+.7152*c[1]+.0722*c[2];};
+      const mqContrastOf=(a,b)=>{const x=mqLumOf(Array.isArray(a)?a:mqHexRgb(a)),y=mqLumOf(Array.isArray(b)?b:mqHexRgb(b));return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+      const mqInkOn=hex=>mqContrastOf(hex,'#ffffff')>=mqContrastOf(hex,'#111827')?'#ffffff':'#111827';
+      // The brand colour, lightened (on dark) or darkened (on light) only until it reads.
+      // Keeps the hue and richness: only the lightness moves (HSL).
+      function mqReadable(hex,onHex,need){
+        if(mqContrastOf(hex,onHex)>=need)return hex;
+        const [r,g,b]=mqHexRgb(hex).map(v=>v/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),l0=(mx+mn)/2,dd=mx-mn;
+        let h=0,sat=0;if(dd){sat=l0>.5?dd/(2-mx-mn):dd/(mx+mn);h=mx===r?((g-b)/dd+(g<b?6:0)):mx===g?((b-r)/dd+2):((r-g)/dd+4);h/=6;}
+        sat=Math.max(sat,.55*(dd?1:0));
+        const f=(p,q,t)=>{t=(t+1)%1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p;};
+        const toHex=l=>{if(!sat)return mqRgbHex([l*255,l*255,l*255]);const q=l<.5?l*(1+sat):l+sat-l*sat,p=2*l-q;return mqRgbHex([f(p,q,h+1/3),f(p,q,h),f(p,q,h-1/3)].map(v=>v*255));};
+        const up=mqLumOf(mqHexRgb(onHex))<.4;let l=l0;
+        for(let i=0;i<40;i++){l=up?Math.min(.97,l+.02):Math.max(.03,l-.02);const c=toHex(l);if(mqContrastOf(c,onHex)>=need)return c;}
+        return toHex(l);
+      }
+      function mqStudioPrettyUrl(u){return String(u||'').trim().replace(/^https?:\/\/(www\.)?/i,'').replace(/\/$/,'');}
+      // The line shown in the "Website" spot: their website, else phone, else a short quote link.
+      function mqStudioContactLine(){
+        const f=shopRecord.fields||{},site=mqStudioPrettyUrl(f['Website']),phone=String(f['Phone']||'').trim();
+        if(site&&site.length<=34)return phone&&site.length<=22?`${site} · ${phone}`:site;
+        if(phone)return phone;
+        const q=mqStudioPrettyUrl(quoteLink());return q.length<=40?q:'';
+      }
+      // Words that run past their box get smaller until they fit (never below 60%).
+      function mqStudioFitText(){
+        let n=0;
+        mqStudioCustomLayers.forEach(l=>{
+          if(l.type!=='text'||!l.text||Math.abs(Number(l.curve)||0)>0)return;
+          const start=l.size||40,minS=Math.max(10,start*0.6),room=(l.h||60)*1.12;let s=start;
+          const fits=sz=>{mqMeasureCtx.font=font(sz,l.font||'playfair',700);const lines=wrap(mqMeasureCtx,String(l.text),l.w||300,10,l.spacing||0);const wide=lines.some(t=>mqMeasureCtx.measureText(t).width>(l.w||300)*1.02);return !wide&&(lines.length*sz*1.18+sz*.2)<=room;};
+          while(s>minS&&!fits(s))s-=1;
+          if(s!==start){l.size=Math.round(s);n++;}
+        });
+        return n;
+      }
+      // Readable over the photo: light words on a bright bit (or dark on dark) →
+      // a deeper photo tint, or a soft shadow behind the words.
+      function mqStudioFixContrast(){
+        let fixed=0;
+        try{
+          update(true);
+          const cv=field('canvas'),unit=cv._mqUnit||1,g=cv.getContext('2d');
+          const tint=mqStudioCustomLayers.find(l=>l.name==='Photo tint');
+          const bgOf=l=>{const x=Math.max(0,Math.round(l.x*unit)),y=Math.max(0,Math.round(l.y*unit)),w=Math.max(1,Math.min(cv.width-x,Math.round(l.w*unit))),h=Math.max(1,Math.min(cv.height-y,Math.round(l.h*unit)));const d=g.getImageData(x,y,w,h).data;let r=0,gg=0,b=0,c=0;for(let i=0;i<d.length;i+=16*4){r+=d[i];gg+=d[i+1];b+=d[i+2];c++;}return [r/c,gg/c,b/c];};
+          const texts=mqStudioCustomLayers.filter(l=>l.type==='text'&&l.text&&/^#/.test(l.color||''));
+          // A soft shadow first (keeps the photo bright); a deeper tint only when
+          // light words sit on a bright spot — and never past 55%.
+          texts.filter(l=>mqContrastOf(l.color,bgOf(l))<3).forEach(l=>{if(l.fx!=='strong'){l.fx='strong';l.shadowColor=mqLumOf(mqHexRgb(l.color))>.5?'#000000':'#ffffff';fixed++;}});
+          for(let round=0;round<4&&tint;round++){
+            const bad=texts.filter(l=>mqLumOf(mqHexRgb(l.color))>.5&&mqContrastOf(l.color,bgOf(l))<2.8);
+            if(!bad.length||(tint.opacity||0)>=55)break;
+            tint.opacity=Math.min(55,(tint.opacity||30)+9);fixed++;update(true);
+          }
+        }catch(e){}
+        return fixed;
+      }
+      // The AI designer: looks at the finished design and returns small fixes.
+      async function mqStudioReview(goal){
+        if(typeof mqAiPost!=='function')return 0;
+        const cv=field('canvas'),unit=cv._mqUnit||1,W=Math.round(cv.width/unit),H=Math.round(cv.height/unit);
+        update(true);
+        let b64='';try{const k=Math.min(1,1024/Math.max(cv.width,cv.height)),c=document.createElement('canvas');c.width=Math.round(cv.width*k);c.height=Math.round(cv.height*k);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);b64=c.toDataURL('image/jpeg',0.85).split(',')[1];}catch(e){return 0;}
+        update();
+        const layers=mqStudioCustomLayers.filter(l=>l.type!=='image'||l.name==='Shop logo'||l.qrCode).map(l=>({id:l.id,name:l.name,type:l.qrCode?'qr':l.type,text:l.text||undefined,x:Math.round(l.x),y:Math.round(l.y),w:Math.round(l.w),h:Math.round(l.h),size:l.size?Math.round(l.size):undefined,color:l.color||undefined,fill:l.fill||undefined,opacity:l.opacity,align:l.align||undefined}));
+        let j=null;try{j=await mqAiPost('/ad-review',{img_b64:b64,img_type:'image/jpeg',W,H,layers,goal:String(goal||'').slice(0,300)});}catch(e){return 0;}
+        if(!j||!Array.isArray(j.fixes))return 0;
+        let n=0;const hex=/^#[0-9a-f]{6}$/i,num=v=>typeof v==='number'&&isFinite(v);
+        j.fixes.slice(0,12).forEach(f=>{
+          const l=mqStudioCustomLayers.find(x=>x.id===f.id);if(!l)return;let did=false;
+          if(num(f.size)&&l.size){const s=Math.max(l.size*0.5,Math.min(l.size*1.3,f.size));if(Math.abs(s-l.size)>=1){l.size=Math.round(s);did=true;}}
+          ['x','y'].forEach(k=>{if(num(f[k])){const v=Math.max(-20,Math.min((k==='x'?W:H)-10,f[k]));if(Math.abs(v-l[k])>=2){l[k]=Math.round(v);did=true;}}});
+          ['w','h'].forEach(k=>{if(num(f[k])&&f[k]>=20){const v=Math.min((k==='w'?W:H),f[k]);if(Math.abs(v-l[k])>=2){l[k]=Math.round(v);did=true;}}});
+          if(l.qrCode||l.name==='Shop logo'){if(l.w&&l.h&&l.image){/* keep the logo / QR shape */}}
+          if(hex.test(f.color||'')&&(l.type==='text'||l.type==='button')){l.color=f.color;did=true;}
+          if(hex.test(f.fill||'')&&(l.type==='button'||l.type==='shape')){l.fill=f.fill;did=true;}
+          if(num(f.opacity)&&(l.type==='shape')){l.opacity=Math.max(0,Math.min(85,Math.round(f.opacity)));did=true;}
+          // Only line breaks may change — never the shop's words.
+          if(typeof f.text==='string'&&l.text&&f.text.replace(/\s+/g,'')===String(l.text).replace(/\s+/g,'')&&f.text!==l.text){l.text=f.text;did=true;}
+          if(did)n++;
+        });
+        return n;
+      }
+      let mqPolishRun=0,mqPolishTouched=false;
+      field('canvas').addEventListener('pointerdown',()=>{mqPolishTouched=true;},true);
+      // Signs that carry their own accent (gold lines, coloured button words) take
+      // the shop's brand colour instead, kept readable on whatever is behind it.
+      function mqStudioBrandAccents(){
+        try{
+          const b=safeColor(color);if(!/^#[0-9a-f]{6}$/i.test(b))return 0;
+          const L=mqStudioCustomLayers,cta=L.find(l=>l.name==='Call to action'&&l.type==='text'&&/^#/.test(l.color||''));
+          if(!cta)return 0;
+          const old=String(cta.color).toLowerCase();
+          if(mqLumOf(mqHexRgb(old))>.85||mqLumOf(mqHexRgb(old))<.03)return 0; // plain white/black words aren't an accent
+          update(true);
+          const cv=field('canvas'),unit=cv._mqUnit||1,g=cv.getContext('2d');
+          const d=g.getImageData(Math.max(0,Math.round((cta.x+cta.w+6)*unit)),Math.max(0,Math.round(cta.y*unit)),2,2).data;
+          const hi=mqReadable(b,mqRgbHex([d[0],d[1],d[2]]),3.2);
+          let n=0;L.forEach(l=>{if(String(l.color||'').toLowerCase()===old&&(l.type==='text')){l.color=hi;n++;}if(l.type==='shape'&&String(l.fill||'').toLowerCase()===old){l.fill=hi;n++;}});
+          return n;
+        }catch(e){return 0;}
+      }
+      async function mqStudioPolish(o){
+        const run=++mqPolishRun;mqPolishTouched=false;
+        if(o.brand!==false)mqStudioBrandAccents();
+        let n=mqStudioFitText();
+        n+=mqStudioFixContrast();
+        update();
+        const reviewOn=o.review!==false&&typeof mqAiPost==='function'&&mqAiUrl&&mqAiUrl();
+        if(!reviewOn){if(n)mqShowToast('Your ad is ready — tap any word, colour or picture to change it.');return n;}
+        mqShowToast('🎨 Our AI designer is giving your ad a final check…');
+        for(let pass=0;pass<2;pass++){
+          const got=await mqStudioReview(o.goal);
+          if(run!==mqPolishRun||mqPolishTouched||!mqStudioDesignOpen())return n;
+          if(!got)break;
+          n+=got;mqStudioFitText();update();
+        }
+        try{resetStudioHistory();}catch(e){}
+        mqShowToast(n?`✨ Your ad is ready — our AI designer tidied ${n} thing${n===1?'':'s'}. Tap anything to change it.`:'✨ Your ad is ready — tap any word, colour or picture to change it.');
+        return n;
+      }
+      window._mqStudioPolishTest={readSlots:t=>{mqStudioReadSlots(t);return mqStudioSlots.get(t.id);},fitFor:t=>mqStudioFitFor(t),zone:t=>mqStudioZoneWords(t),fit:mqStudioFitText,contrast:mqStudioFixContrast,readable:mqReadable,contact:mqStudioContactLine};
+      window._mqStudioReadSlots=mqStudioReadSlots;
       field('photo').addEventListener('change',e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!file.type.startsWith('image/'))return;const blob=URL.createObjectURL(file);const image=new Image();image.onload=()=>{URL.revokeObjectURL(blob);mqStudioPhoto=image;const filled=applyProjectPhotoToTargets(image,true);if(!filled){const photoArea=projectPhotoLayer();if(photoArea){photoArea.image=image;photoArea.dataUrl=image.src;photoArea.sharedProjectPhoto=true;}}update();mqShowToast(filled>1?'Background image added to all empty photo areas':'Background image added');};image.onerror=()=>{URL.revokeObjectURL(blob);mqShowToast('Could not read image','error')};image.src=blob});
       const removeProjectPhoto=()=>{mqStudioPhoto=null;mqStudioCustomLayers.forEach(layer=>{if(layer.type==='image'&&(layer.projectPhoto||layer.sharedProjectPhoto)){layer.image=null;delete layer.dataUrl;}});field('photo').value='';update();mqShowToast('Background image removed');};
       field('remove-photo').addEventListener('click',removeProjectPhoto);
@@ -26874,7 +27066,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       const size = adSizeNow(), shape = adShape(size), n = S.adCount;
       S.adErr = ''; S.adBusy = true; paint();
       let j = null;
-      try { j = await S.o.aiPost('/ad-copy', { goal: S.adGoal.trim(), count: n, template: tpl ? { title: tpl.title, tag: tpl.tag, category: tpl.category, headline: tpl.headline, sub: tpl.sub, cta: tpl.cta } : null, own: { headline: S.headline.trim(), sub: S.adSub.trim(), cta: S.adCta.trim() }, style: S.style, notes: S.adNotes.trim(), trade: S.o.trade || '', shopName: info.name || '' }); }
+      try { j = await S.o.aiPost('/ad-copy', { goal: S.adGoal.trim(), count: n, template: tpl ? { title: tpl.title, tag: tpl.tag, category: tpl.category, headline: tpl.headline, sub: tpl.sub, cta: tpl.cta } : null, fit: !full && tpl && tpl.fit ? tpl.fit : null, own: { headline: S.headline.trim(), sub: S.adSub.trim(), cta: S.adCta.trim() }, style: S.style, notes: S.adNotes.trim(), trade: S.o.trade || '', shopName: info.name || '' }); }
       catch (e) { j = { error: (e && e.message) || 'No connection — check your internet and try again.' }; }
       S.adBusy = false;
       if (j && j.status) S.status = j.status;
@@ -26892,7 +27084,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
         const copy = { name: info.name || '', headline: v.headline, sub: v.sub, cta: v.cta, contact };
         const body = full
           ? Object.assign({ task: 'adfull', refs: S.adLogoOn && S.adLogoPos === 'ai' && /^https:\/\//.test(adLogo()) ? refs.concat([{ url: adLogo(), label: 'logo' }]) : refs, logo_spot: S.adLogoOn && S.adLogoPos !== 'ai' && /^https:\/\//.test(adLogo()) ? adLogo() : '', logo_pos: S.adLogoPos, shape, style: S.style, brand: info.brand || '', trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim(), copy }, photo)
-          : Object.assign({ task: 'ad', refs, shape, style: S.style, trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim() }, photo);
+          : Object.assign({ task: 'ad', refs, shape, style: S.style, trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim(), text_zone: tpl && tpl.zone ? String(tpl.zone).slice(0, 240) : '' }, photo);
         return { logoOff: !S.adLogoOn, logoUrl: adLogo(), id: 'r' + (++uid), tool: 'ad', mode: full ? 'full' : 'studio', label: v.headline, headline: v.headline, copy: Object.assign({}, v, { contact }), tpl: tpl ? tpl.id : '', tplTitle: tpl ? tpl.title : '', size, body };
       });
     }
@@ -27004,7 +27196,7 @@ field('layer-forward').addEventListener('click',()=>moveStudioLayer(mqStudioSele
       else if (a === 'make') { if (!t.disabled) make(); }
       else if (a === 'retry') { const r = S.results.find(x => x.id === v); if (r) run(r); }
       else if (a === 'copy') { const r = S.results.find(x => x.id === v); if (r && r.url) { try { navigator.clipboard.writeText(r.url); t.textContent = '✓ Copied'; setTimeout(() => { t.textContent = '🔗 Copy link'; }, 1500); } catch (x) { prompt('Copy this link:', r.url); } } }
-      else if (a === 'to-studio') { const r = S.results.find(x => x.id === v); if (r && S.o.onAdDesign) { window.mqAIS.close(); const c = r.copy || {}; S.o.onAdDesign({ url: r.url || r.dataUrl, templateId: r.tpl, headline: c.headline, sub: c.sub, cta: c.cta, emphasis: c.emphasis, pack: c.pack, size: r.size, logo: r.logoOff ? '' : (r.logoUrl || adLogo()), noLogo: !!r.logoOff }); } }
+      else if (a === 'to-studio') { const r = S.results.find(x => x.id === v); if (r && S.o.onAdDesign) { window.mqAIS.close(); const c = r.copy || {}; S.o.onAdDesign({ goal: S.adGoal, url: r.url || r.dataUrl, templateId: r.tpl, headline: c.headline, sub: c.sub, cta: c.cta, emphasis: c.emphasis, pack: c.pack, size: r.size, logo: r.logoOff ? '' : (r.logoUrl || adLogo()), noLogo: !!r.logoOff }); } }
       else if (a === 'ad-mode') { readInputs(); S.adMode = v; S.adErr = ''; paint(); }
       else if (a === 'ad-cat') { readInputs(); S.adCat = v; paint(); }
       else if (a === 'ad-tpl') { readInputs(); S.adTpl = v; paint(); }

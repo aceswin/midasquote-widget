@@ -12415,7 +12415,7 @@
       const size = adSizeNow(), shape = adShape(size), n = S.adCount;
       S.adErr = ''; S.adBusy = true; paint();
       let j = null;
-      try { j = await S.o.aiPost('/ad-copy', { goal: S.adGoal.trim(), count: n, template: tpl ? { title: tpl.title, tag: tpl.tag, category: tpl.category, headline: tpl.headline, sub: tpl.sub, cta: tpl.cta } : null, own: { headline: S.headline.trim(), sub: S.adSub.trim(), cta: S.adCta.trim() }, style: S.style, notes: S.adNotes.trim(), trade: S.o.trade || '', shopName: info.name || '' }); }
+      try { j = await S.o.aiPost('/ad-copy', { goal: S.adGoal.trim(), count: n, template: tpl ? { title: tpl.title, tag: tpl.tag, category: tpl.category, headline: tpl.headline, sub: tpl.sub, cta: tpl.cta } : null, fit: !full && tpl && tpl.fit ? tpl.fit : null, own: { headline: S.headline.trim(), sub: S.adSub.trim(), cta: S.adCta.trim() }, style: S.style, notes: S.adNotes.trim(), trade: S.o.trade || '', shopName: info.name || '' }); }
       catch (e) { j = { error: (e && e.message) || 'No connection — check your internet and try again.' }; }
       S.adBusy = false;
       if (j && j.status) S.status = j.status;
@@ -12433,7 +12433,7 @@
         const copy = { name: info.name || '', headline: v.headline, sub: v.sub, cta: v.cta, contact };
         const body = full
           ? Object.assign({ task: 'adfull', refs: S.adLogoOn && S.adLogoPos === 'ai' && /^https:\/\//.test(adLogo()) ? refs.concat([{ url: adLogo(), label: 'logo' }]) : refs, logo_spot: S.adLogoOn && S.adLogoPos !== 'ai' && /^https:\/\//.test(adLogo()) ? adLogo() : '', logo_pos: S.adLogoPos, shape, style: S.style, brand: info.brand || '', trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim(), copy }, photo)
-          : Object.assign({ task: 'ad', refs, shape, style: S.style, trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim() }, photo);
+          : Object.assign({ task: 'ad', refs, shape, style: S.style, trade: S.o.trade || '', scene: v.scene, prompt: S.adNotes.trim(), text_zone: tpl && tpl.zone ? String(tpl.zone).slice(0, 240) : '' }, photo);
         return { logoOff: !S.adLogoOn, logoUrl: adLogo(), id: 'r' + (++uid), tool: 'ad', mode: full ? 'full' : 'studio', label: v.headline, headline: v.headline, copy: Object.assign({}, v, { contact }), tpl: tpl ? tpl.id : '', tplTitle: tpl ? tpl.title : '', size, body };
       });
     }
@@ -12545,7 +12545,7 @@
       else if (a === 'make') { if (!t.disabled) make(); }
       else if (a === 'retry') { const r = S.results.find(x => x.id === v); if (r) run(r); }
       else if (a === 'copy') { const r = S.results.find(x => x.id === v); if (r && r.url) { try { navigator.clipboard.writeText(r.url); t.textContent = '✓ Copied'; setTimeout(() => { t.textContent = '🔗 Copy link'; }, 1500); } catch (x) { prompt('Copy this link:', r.url); } } }
-      else if (a === 'to-studio') { const r = S.results.find(x => x.id === v); if (r && S.o.onAdDesign) { window.mqAIS.close(); const c = r.copy || {}; S.o.onAdDesign({ url: r.url || r.dataUrl, templateId: r.tpl, headline: c.headline, sub: c.sub, cta: c.cta, emphasis: c.emphasis, pack: c.pack, size: r.size, logo: r.logoOff ? '' : (r.logoUrl || adLogo()), noLogo: !!r.logoOff }); } }
+      else if (a === 'to-studio') { const r = S.results.find(x => x.id === v); if (r && S.o.onAdDesign) { window.mqAIS.close(); const c = r.copy || {}; S.o.onAdDesign({ goal: S.adGoal, url: r.url || r.dataUrl, templateId: r.tpl, headline: c.headline, sub: c.sub, cta: c.cta, emphasis: c.emphasis, pack: c.pack, size: r.size, logo: r.logoOff ? '' : (r.logoUrl || adLogo()), noLogo: !!r.logoOff }); } }
       else if (a === 'ad-mode') { readInputs(); S.adMode = v; S.adErr = ''; paint(); }
       else if (a === 'ad-cat') { readInputs(); S.adCat = v; paint(); }
       else if (a === 'ad-tpl') { readInputs(); S.adTpl = v; paint(); }
