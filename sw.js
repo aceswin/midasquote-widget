@@ -1,6 +1,6 @@
 // MidasQuote Pro service worker.
 // 1) Exists so phones offer "Add to Home Screen" / "Install" properly.
-//    It doesn't cache anything or change how pages load.
+//    It doesn't cache anything and doesn't touch page loads at all.
 // 2) Dec 15: shows appointment reminders sent by MidasQuote ("push"), and
 //    opens the schedule in Pro when one is tapped.
 // 3) Dec 17: "Remind me again" — buttons on the notification (Android shows
@@ -14,9 +14,9 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
 });
 
-self.addEventListener('fetch', (event) => {
-  event.respondWith(fetch(event.request));
-});
+// No "fetch" handler on purpose (Dec 24): page loads go straight to the
+// internet, never through this file. On iPhones a pass-through handler could
+// leave Pro opening to a blank white screen.
 
 self.addEventListener('push', (event) => {
   let d = {};

@@ -14,7 +14,11 @@
   </style>
 </head>
 <body>
-  <div id="midasquote-widget"></div>
+  <div id="midasquote-widget"><div id="mq-boot" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4rem 1rem;gap:14px;color:#4b5563;font-size:14px">
+    <div style="width:36px;height:36px;border:3px solid #e5e7eb;border-top-color:#1a1a1a;border-radius:50%;animation:mqBootSpin 0.7s linear infinite"></div>
+    <div id="mq-boot-msg">Loading MidasQuote Pro…</div>
+    <style>@keyframes mqBootSpin{to{transform:rotate(360deg)}}</style>
+  </div></div>
   <script>
     // Capture this as the very first thing that runs — before the manifest
     // even gets set up, before widgetpro.js starts loading. The service
@@ -77,9 +81,30 @@
       document.getElementById('midasquote-widget').innerHTML =
         '<div style="padding:3rem 1.5rem;text-align:center;color:#6b7280;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif">No shop specified. Make sure your link includes <code>?shop=your-shop-token</code>.</div>';
     } else {
-      const s = document.createElement('script');
-      s.src = `https://widget.midasquote.com/widgetpro.js?shop=${encodeURIComponent(shopToken)}`;
-      document.body.appendChild(s);
+      // Loads Pro. If it doesn't arrive (weak signal, phone just woke up), it
+      // quietly tries again, then offers a button — never a blank screen.
+      let tries = 0, started = false;
+      const msg = t => { const m = document.getElementById('mq-boot-msg'); if (m) m.innerHTML = t; };
+      const ran = () => started || !document.getElementById('mq-boot');
+      function loadPro() {
+        tries++;
+        const s = document.createElement('script');
+        s.src = `https://widget.midasquote.com/widgetpro.js?shop=${encodeURIComponent(shopToken)}` + (tries > 1 ? '&r=' + Date.now() : '');
+        s.onload = () => { started = true; };
+        s.onerror = () => { s.remove(); retry(); };
+        document.body.appendChild(s);
+        const mine = tries;
+        setTimeout(() => { if (!ran() && tries === mine) { s.remove(); retry(); } }, 15000);
+      }
+      function retry() {
+        if (ran()) return;
+        if (tries < 3) { msg('Still loading… one moment'); setTimeout(loadPro, 1200); return; }
+        msg('Couldn\'t reach MidasQuote. Check your signal, then<br><button onclick="location.reload()" style="margin-top:12px;background:#1a1a1a;color:#fff;border:none;border-radius:8px;padding:10px 22px;font-size:14px;font-weight:600">Try again</button>');
+      }
+      loadPro();
+      // Coming back to the app after it sat in the background: if it never
+      // finished loading, start over instead of staying stuck.
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !ran() && tries >= 3) location.reload(); });
     }
   </script>
 </body>
