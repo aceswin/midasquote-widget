@@ -4,8 +4,8 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>Timebook</title>
-<link rel="icon" type="image/png" href="icons/favicon.png"/>
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
+<link rel="icon" type="image/png" href="icons/timebook-32.png"/>
+<link rel="apple-touch-icon" href="icons/timebook-180.png"/>
 <meta name="apple-mobile-web-app-title" content="Timebook"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -60,6 +60,18 @@
   @keyframes s { to { transform: rotate(360deg); } }
   .live { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #16a34a; margin-right: 6px; animation: p 1.4s ease-in-out infinite; }
   @keyframes p { 50% { opacity: .35; } }
+  .big.on { background: #15803d; box-shadow: inset 0 3px 8px rgba(0,0,0,.28); }
+  .clk { display: flex; align-items: center; gap: 6px; font-size: 15px; margin-bottom: 10px; }
+  .clk .el { margin-left: auto; font-weight: 800; color: #15803d; }
+  .hol { background: #fff7e6; border: 1px solid #f5d9a3; border-radius: 12px; padding: 12px 14px; }
+  .warn { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+  .help ol { margin: 6px 0 0; padding-left: 20px; line-height: 1.6; color: #374151; font-size: 14px; }
+  .inst { display: flex; gap: 12px; align-items: center; }
+  .inst img { width: 52px; height: 52px; border-radius: 12px; flex: 0 0 52px; }
+  .step { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #f0f1f3; font-size: 15px; }
+  .step:first-of-type { border-top: 0; }
+  .step .n { width: 28px; height: 28px; border-radius: 50%; background: var(--b); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: 0 0 28px; }
+  .step svg { flex: 0 0 auto; }
 </style>
 </head>
 <body>
@@ -95,6 +107,58 @@
       return j;
     } catch (e) { return { error: 'network', message: 'No connection — check your signal and try again.' }; }
   }
+// 🎉 Stat holidays (Dec 26, Jordan: "holidays listed automatically based on location").
+  // Worked out from the year, so there's no list to keep up to date. reg: 'CA-SK', 'US' or 'none'.
+  function mqHolidays(y, reg) {
+    reg = String(reg || '').toUpperCase(); if (!reg || reg === 'NONE') return [];
+    const c = reg.split('-')[0], r = reg.split('-')[1] || '';
+    const p2 = n => String(n).padStart(2, '0'), iso = (m, d) => y + '-' + p2(m) + '-' + p2(d);
+    const nth = (m, wd, n) => { const f = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); return iso(m, 1 + ((wd - f + 7) % 7) + (n - 1) * 7); };
+    const last = (m, wd) => { const L = new Date(Date.UTC(y, m, 0)); return iso(m, L.getUTCDate() - ((L.getUTCDay() - wd + 7) % 7)); };
+    const ea = (() => { const a = y % 19, b = Math.floor(y / 100), cc = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(cc / 4), k = cc % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451); return Date.UTC(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1); })();
+    const fromE = n => { const d = new Date(ea + n * 864e5); return iso(d.getUTCMonth() + 1, d.getUTCDate()); };
+    const vic = iso(5, 24 - ((new Date(Date.UTC(y, 4, 24)).getUTCDay() + 6) % 7)); // the Monday on or before May 24
+    const out = [], add = (date, name) => out.push({ date, name }), has = l => l.split(' ').includes(r);
+    if (c === 'US') {
+      add(iso(1, 1), 'New Year’s Day'); add(last(5, 1), 'Memorial Day'); add(iso(7, 4), 'Independence Day');
+      add(nth(9, 1, 1), 'Labor Day'); add(nth(11, 4, 4), 'Thanksgiving'); add(iso(12, 25), 'Christmas Day');
+      return out;
+    }
+    if (c !== 'CA') return out;
+    add(iso(1, 1), 'New Year’s Day');
+    if (has('AB BC SK ON NB')) add(nth(2, 1, 3), 'Family Day');
+    if (r === 'MB') add(nth(2, 1, 3), 'Louis Riel Day');
+    if (r === 'NS') add(nth(2, 1, 3), 'Heritage Day');
+    if (r === 'PE') add(nth(2, 1, 3), 'Islander Day');
+    add(fromE(-2), 'Good Friday');
+    if (has('AB BC MB ON SK NT NU YT')) add(vic, 'Victoria Day');
+    if (r === 'QC') { add(vic, 'National Patriots’ Day'); add(iso(6, 24), 'Saint-Jean-Baptiste Day'); }
+    if (has('NT YT')) add(iso(6, 21), 'National Indigenous Peoples Day');
+    add(iso(7, 1), 'Canada Day');
+    if (r === 'NU') add(iso(7, 9), 'Nunavut Day');
+    if (r === 'SK') add(nth(8, 1, 1), 'Saskatchewan Day');
+    if (r === 'BC') add(nth(8, 1, 1), 'British Columbia Day');
+    if (r === 'NB') add(nth(8, 1, 1), 'New Brunswick Day');
+    if (has('NT NU')) add(nth(8, 1, 1), 'Civic Holiday');
+    if (r === 'YT') add(nth(8, 1, 3), 'Discovery Day');
+    add(nth(9, 1, 1), 'Labour Day');
+    if (has('BC PE NT NU YT')) add(iso(9, 30), 'Truth and Reconciliation Day');
+    if (!has('NS NB PE NL')) add(nth(10, 1, 2), 'Thanksgiving');
+    if (has('AB BC SK NB PE NL NT NU YT')) add(iso(11, 11), 'Remembrance Day');
+    add(iso(12, 25), 'Christmas Day');
+    if (r === 'ON') add(iso(12, 26), 'Boxing Day');
+    return out.sort((a, b) => a.date.localeCompare(b.date));
+  }
+  const MQ_HOL_REGIONS = [['CA-AB', 'Alberta'], ['CA-BC', 'British Columbia'], ['CA-MB', 'Manitoba'], ['CA-NB', 'New Brunswick'], ['CA-NL', 'Newfoundland and Labrador'], ['CA-NS', 'Nova Scotia'], ['CA-NT', 'Northwest Territories'], ['CA-NU', 'Nunavut'], ['CA-ON', 'Ontario'], ['CA-PE', 'Prince Edward Island'], ['CA-QC', 'Quebec'], ['CA-SK', 'Saskatchewan'], ['CA-YT', 'Yukon'], ['US', 'United States'], ['none', 'No stat holidays']];
+  const _hol = {};
+  const holOn = s => { const reg = (D && D.hol) || ''; if (!reg || reg === 'none') return null; const y = +String(s).slice(0, 4); const k = reg + y; if (!_hol[k]) _hol[k] = mqHolidays(y, reg); return _hol[k].find(h => h.date === s) || null; };
+  // an open clock-in from today or the last week (forgot to clock out?)
+  function openClock() {
+    for (let i = 0; i < 8; i++) { const s = addD(today(), -i), d = dayOf(s), c = d && (d.clock || []); if (c && c.length && !c[c.length - 1].out) return { s, c: c[c.length - 1] }; }
+    return null;
+  }
+  const since = iso => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + pad(m % 60) + ' min'; };
+  const clockT = iso => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   // ── the numbers ──
   const monthOf = s => String(s).slice(0, 7);
   const allAway = () => Object.values((D && D.months) || {}).flatMap(m => (m && m.away) || []);
@@ -137,7 +201,7 @@
   }
   function setManifest() {
     try {
-      const m = { name: D.person.name + '’s Timebook', short_name: 'Timebook', start_url: `${location.origin}/time.html?s=${encodeURIComponent(S_)}&k=${encodeURIComponent(K_)}`, display: 'standalone', background_color: '#0f2a52', theme_color: '#0f2a52', icons: [{ src: `${location.origin}/icons/apple-touch-icon.png`, sizes: '180x180', type: 'image/png' }, { src: `${location.origin}/icons/favicon.png`, sizes: '192x192', type: 'image/png' }] };
+      const m = { name: D.person.name + '’s Timebook', short_name: 'Timebook', start_url: `${location.origin}/time.html?s=${encodeURIComponent(S_)}&k=${encodeURIComponent(K_)}`, display: 'standalone', background_color: '#0f2a52', theme_color: '#0f2a52', icons: [{ src: `${location.origin}/icons/timebook-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: `${location.origin}/icons/timebook-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] };
       const l = document.createElement('link'); l.rel = 'manifest'; l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/json' })); document.head.appendChild(l);
       document.title = D.person.name + '’s Timebook';
       if (D.shop.colour && /^#[0-9a-f]{6}$/i.test(D.shop.colour)) document.documentElement.style.setProperty('--b', D.shop.colour);
@@ -146,22 +210,27 @@
   // ── screens ──
   function render() {
     const t = today(), d = dayOf(t), off = offOn(t), aw = awayOn(t);
-    const clockIn = d && (d.clock || []).length && !d.clock[d.clock.length - 1].out ? d.clock[d.clock.length - 1] : null;
+    const oc = openClock(), clockIn = oc && oc.s === t ? oc.c : null, hol = holOn(t);
     const u = D.person.usual;
     let todayHtml;
+    // still clocked in from an earlier day → fix that day first
+    const staleHtml = oc && oc.s !== t ? `<div class="warn"><b>⏱ You’re still clocked in from ${E(dayName(oc.s))}</b> (since ${E(clockT(oc.c.in))}). Put in the time you really finished.<button class="btn go" data-a="edit" data-d="${oc.s}" data-clk="1" style="width:100%;margin-top:10px">Fix ${E(dayName(oc.s))}’s times</button></div>` : '';
     if (clockIn) {
-      const since = new Date(clockIn.in);
-      todayHtml = `<div style="font-size:15px;margin-bottom:10px"><span class="live"></span><b>Clocked in</b> since ${E(since.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }))}</div>
-        <button class="big" data-a="clock-out">⏹ Clock out<small>Then check today and add your notes</small></button>`;
+      todayHtml = `<div class="clk"><span class="live"></span><b>On the clock</b>&nbsp;since ${E(clockT(clockIn.in))}<span class="el" id="clk-el">${E(since(clockIn.in))}</span></div>
+        <button class="big on" data-a="clock-out">⏹ Clock out<small>Tap when you finish — then check your day and add what you worked on</small></button>`;
     } else if (d && d.done) {
       todayHtml = `<div class="row" style="align-items:flex-start"><div style="flex:1"><div style="font-size:26px;font-weight:800;color:var(--b)">${hrs(dayMins(d, t))}</div><div class="mut">${d.start && d.end ? `${E(t12(d.start))} – ${E(t12(d.end))}${d.lunch ? ` · ${d.lunch} min lunch` : ''}` : 'Saved'}${(d.work || []).length ? ` · ${d.work.length} note${d.work.length === 1 ? '' : 's'}` : ''}</div></div><button class="btn sm" data-a="edit" data-d="${t}" style="flex:0 0 auto">✏️ Change</button></div>
         <div class="chip ok" style="margin-top:10px">✓ In for today</div>${d.by === 'boss' ? ' <span class="chip grey">Changed by your boss</span>' : ''}`;
+    } else if (hol && !off) {
+      todayHtml = `<div class="hol"><div style="font-size:17px;font-weight:800">🎉 ${E(hol.name)}</div><div class="mut" style="margin-top:2px">Stat holiday — enjoy the day off.</div></div>
+        <div class="grid2" style="margin-top:10px"><button class="btn" data-a="edit" data-d="${t}">✏️ I worked today</button><button class="btn" data-a="clock-in">⏱ Clock in</button></div>`;
     } else if (off) {
       todayHtml = `<div style="font-size:17px;font-weight:800">🌴 Day off</div><div class="mut" style="margin-top:4px">${E(off.why || 'Booked off')}${off.status === 'pending' ? ' · waiting for OK' : ''}</div><button class="btn sm" data-a="edit" data-d="${t}" style="margin-top:10px">I worked today anyway</button>`;
     } else {
       const ud = usualDay();
       todayHtml = `<button class="big" data-a="usual">✓ Usual hours today<small>${E(t12(u.start))} – ${E(t12(u.end))}${u.lunch ? ` · ${u.lunch} min lunch` : ''} · ${hrs(dayMins(ud, t))}</small></button>
-        <div class="grid2" style="margin-top:8px"><button class="btn" data-a="edit" data-d="${t}">✏️ Something different</button><button class="btn" data-a="clock-in">⏱ Clock in</button></div>`;
+        <div class="grid2" style="margin-top:8px"><button class="btn" data-a="edit" data-d="${t}">✏️ Something different</button><button class="btn" data-a="clock-in">⏱ Clock in</button></div>
+        <div class="mut" style="margin-top:8px;text-align:center">Rather clock in? Tap <b>⏱ Clock in</b> when you start and <b>Clock out</b> when you finish.</div>`;
     }
     const awHtml = aw.length ? aw.map(a => `<div class="mut" style="margin-top:10px">🔔 ${E(a.why || 'Time away')} ${E(t12(a.from))}–${E(t12(a.until))} — comes off today’s hours ${a.status === 'pending' ? '<span class="chip wait">waiting for OK</span>' : ''}</div>`).join('') : '';
     // the period
@@ -171,7 +240,7 @@
     const rows = days.map(s => {
       const dd = dayOf(s), o = offOn(s), m = dd ? dayMins(dd, s) : 0; tot += m;
       const future = s > t;
-      const status = dd ? (dd.done ? (dd.by === 'boss' ? 'edited by boss' : '') : 'not finished') : o ? '🌴 ' + (o.why || 'Day off') + (o.status === 'pending' ? ' (waiting)' : '') : future ? '' : isWork(s) ? 'not in yet' : '';
+      const hs = holOn(s), status = dd ? (dd.done ? (dd.by === 'boss' ? 'edited by boss' : '') : (dd.clock || []).some(c => !c.out) ? 'on the clock' : 'not finished') : o ? '🌴 ' + (o.why || 'Day off') + (o.status === 'pending' ? ' (waiting)' : '') : hs ? '🎉 ' + hs.name : future ? '' : isWork(s) ? 'not in yet' : '';
       const desc = dd ? [dd.start && dd.end ? `${t12(dd.start)}–${t12(dd.end)}` : '', ...(dd.work || []).map(w => w.note)].filter(Boolean).join(' · ') : '';
       return `<div class="day" data-a="edit" data-d="${s}"><div class="d">${E(dayName(s))}</div><div class="t">${E(desc || status)}${desc && status ? ` <span class="chip ${/not/.test(status) ? 'wait' : 'grey'}">${E(status)}</span>` : ''}</div><div class="hr" style="${dd ? '' : 'color:#c4c8cf'}">${dd ? hrs(m) : future ? '' : isWork(s) && !o ? '—' : ''}</div></div>`;
     }).join('');
@@ -186,7 +255,8 @@
     const isNow = view[0] <= t && view[1] >= t;
     app.innerHTML = `<div class="top"><div class="shop">${D.shop.logo ? `<img src="${E(D.shop.logo)}" alt="">` : ''}${E(D.shop.name)}</div><h1>${E(D.person.name)}’s Timebook</h1></div>
       <div class="wrap">
-        <div class="card"><div class="h">${E(longDay(t))}</div>${todayHtml}${awHtml}</div>
+        ${installHtml()}${helpHtml()}
+        <div class="card"><div class="h">${E(longDay(t))}</div>${staleHtml}${todayHtml}${awHtml}</div>
         <div class="card"><div class="row" style="margin-bottom:6px"><div class="h" style="margin:0">${isNow ? 'This pay period' : 'Pay period'}</div><div style="flex:0 0 auto;display:flex;gap:6px"><button class="btn sm" data-a="per" data-v="-1" aria-label="Earlier">‹</button>${isNow ? '' : '<button class="btn sm" data-a="per" data-v="0">Now</button>'}<button class="btn sm" data-a="per" data-v="1" aria-label="Later">›</button></div></div>
           <div class="mut" style="margin-bottom:6px">${E(parseD(view[0]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))} – ${E(parseD(view[1]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))} · tap a day to fill it in or change it</div>
           ${rows}<div class="tot"><span>Total</span><b>${hrs(tot)}</b></div>
@@ -197,7 +267,8 @@
           ${awayList}</div>
         <div class="card"><div class="h">Your schedule</div>${schedHtml}</div>
         <div class="card"><div class="h">Reminders</div>${remindHtml()}</div>
-        <div class="mut" style="text-align:center;margin-top:10px">Only you and your boss see this Timebook.<br>Tip: add it to your home screen so it opens like an app.</div>
+        ${upHol()}
+        <div class="mut" style="text-align:center;margin-top:10px">Only you and your boss see this Timebook.${installed() ? '' : '<br><a href="#" data-a="install">📲 Add it to your home screen</a>'} · <a href="#" data-a="help-show">How it works</a></div>
       </div>`;
   }
   function remindHtml() {
@@ -207,17 +278,74 @@
     const onHere = (() => { try { return localStorage.getItem('mq_tb_push') === '1' && Notification.permission === 'granted'; } catch (e) { return false; } })();
     let push = '';
     if (onHere) push = `<div class="mut">✓ Reminders are on for this phone. <a href="#" data-a="push-off">Turn off</a></div>`;
-    else if (iOS && !standalone) push = `<div class="mut" style="line-height:1.6"><b>On iPhone, first add Timebook to your home screen:</b><br>1. Tap the Share button <span style="font-size:17px">⎋</span> at the bottom of Safari<br>2. Tap <b>Add to Home Screen</b><br>3. Open Timebook from your home screen and tap <b>Turn on reminders</b> here.</div>`;
+    else if (iOS && !standalone) push = `<div class="mut" style="line-height:1.6">On iPhone, reminders work once Timebook is on your home screen. Add it, open it from there, then turn reminders on here.</div><button class="btn go" data-a="install" style="width:100%;margin-top:8px">📲 Add Timebook to my home screen</button>`;
     else if (!canPush) push = '<div class="mut">This phone’s browser can’t show reminders. Try Chrome or Safari.</div>';
     else push = `<button class="btn go" data-a="push-on" style="width:100%">🔔 Turn on reminders on this phone</button>`;
     return `<label class="row" style="gap:10px;margin-bottom:10px"><input type="checkbox" ${r.on !== false ? 'checked' : ''} data-a="rem-on" style="flex:0 0 22px;width:22px;height:22px"><span style="flex:1">Remind me to put in my hours at <input type="time" value="${E(r.at || '16:45')}" data-a="rem-at" style="width:auto;padding:6px 8px;display:inline-block"> on work days</span></label>
       <div class="mut" style="margin-bottom:10px">You also get a reminder 30 minutes before time away you add.</div>${push}`;
   }
+  // ── 📲 home screen (Dec 26, Jordan: "a quick way for the employees to add the timebook to their home screens") ──
+  let instPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instPrompt = e; if (D) render(); });
+  window.addEventListener('appinstalled', () => { try { localStorage.setItem('mq_tb_inst', '1'); } catch (x) {} if (D) render(); });
+  const installed = () => { try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone || localStorage.getItem('mq_tb_inst') === '1'; } catch (e) { return false; } };
+  const later = k => { try { return Number(localStorage.getItem(k) || 0) > Date.now(); } catch (e) { return false; } };
+  function installHtml() {
+    if (installed() || later('mq_tb_inst_later')) return '';
+    return `<div class="card"><div class="inst"><img src="icons/timebook-180.png" alt=""><div style="flex:1"><b>Put Timebook on your home screen</b><div class="mut">One tap to open — like an app. Reminders need it on iPhone.</div></div></div>
+      <div class="grid2" style="margin-top:12px"><button class="btn" data-a="inst-later">Not now</button><button class="btn go" data-a="install">📲 Add it</button></div></div>`;
+  }
+  const SHARE_SVG = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+  const ADD_SVG = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+  async function install() {
+    if (instPrompt) { try { instPrompt.prompt(); const r = await instPrompt.userChoice; instPrompt = null; if (r && r.outcome === 'accepted') { try { localStorage.setItem('mq_tb_inst', '1'); } catch (e) {} toast('📲 Added — look for Timebook on your home screen'); render(); } return; } catch (e) {} }
+    const ua = navigator.userAgent, iOS = /iphone|ipad|ipod/i.test(ua) || (navigator.maxTouchPoints > 1 && /macintosh/i.test(ua)), android = /android/i.test(ua);
+    const inApp = /FBAN|FBAV|Instagram|Line\/|GSA\//i.test(ua);
+    let steps;
+    if (iOS) steps = [
+      [inApp ? 'Open this page in <b>Safari</b> first (tap ⋯ → Open in Safari)' : `Tap the <b>Share</b> button — at the bottom of Safari, or the top right in Chrome`, inApp ? '' : SHARE_SVG],
+      ['Scroll down and tap <b>Add to Home Screen</b>', ADD_SVG],
+      ['Tap <b>Add</b> in the top corner', ''],
+      ['Open <b>Timebook</b> from your home screen from now on', '<img src="icons/timebook-180.png" alt="" style="width:30px;height:30px;border-radius:8px">']];
+    else if (android) steps = [
+      ['Tap the <b>⋮</b> menu at the top right of Chrome', ''],
+      ['Tap <b>Add to Home screen</b> (or <b>Install app</b>)', ADD_SVG],
+      ['Tap <b>Add</b> / <b>Install</b>', ''],
+      ['Open <b>Timebook</b> from your home screen from now on', '<img src="icons/timebook-180.png" alt="" style="width:30px;height:30px;border-radius:8px">']];
+    else steps = [['Open this page on your phone — scan your QR code again, or text yourself the link', ''], ['Then tap <b>📲 Add it</b> there', '']];
+    let sh = document.getElementById('sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); sh.addEventListener('click', e => { if (e.target === sh) closeSheet(); }); }
+    sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>📲 Add Timebook to your home screen</h2><div class="mut">Takes 10 seconds. It opens straight to your Timebook — no link to find.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+      <div style="margin-top:10px">${steps.map((x, i) => `<div class="step"><span class="n">${i + 1}</span><span style="flex:1">${x[0]}</span>${x[1]}</div>`).join('')}</div>
+      <button class="btn go" data-a="close" style="width:100%;margin-top:12px">Got it</button></div>`;
+  }
+  // ❓ how it works — shown until they've read it once
+  function helpHtml(force) {
+    let seen = false; try { seen = localStorage.getItem('mq_tb_help') === '1'; } catch (e) {}
+    if (seen && !force) return '';
+    return `<div class="card help" id="tb-help"><div class="row"><div class="h" style="margin:0">How your Timebook works</div><button class="x" data-a="help-x" style="flex:0 0 36px" title="Close">×</button></div>
+      <ol><li><b>Normal day?</b> Tap <b>✓ Usual hours today</b> — that’s it.</li>
+      <li><b>Different day?</b> Tap <b>✏️ Something different</b> and change your start, finish or lunch.</li>
+      <li><b>Like to clock in?</b> Tap <b>⏱ Clock in</b> when you start. It turns green — tap <b>Clock out</b> when you finish, then add what you worked on.</li>
+      <li><b>Appointment or days off?</b> Add them under <b>Time away & days off</b>${D.approve && (D.approve.off || D.approve.away) ? ' — your boss gets them to OK' : ''}.</li>
+      <li>At the end of the pay period, tap <b>📤 Send my hours</b>.</li></ol>
+      <button class="btn go" data-a="help-x" style="width:100%;margin-top:10px">Got it</button></div>`;
+  }
+  // upcoming stat holidays
+  function upHol() {
+    if (!D.hol || D.hol === 'none') return '';
+    const t = today(), y = +t.slice(0, 4), list = [...mqHolidays(y, D.hol), ...mqHolidays(y + 1, D.hol)].filter(h => h.date >= t).slice(0, 3);
+    if (!list.length) return '';
+    return `<div class="card"><div class="h">Coming stat holidays</div>${list.map(h => `<div class="row" style="padding:6px 0"><span style="flex:1">🎉 ${E(h.name)}</span><span class="mut" style="flex:0 0 auto">${E(parseD(h.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}</span></div>`).join('')}</div>`;
+  }
+  // the "on the clock" timer
+  setInterval(() => { const el = document.getElementById('clk-el'); const oc = D && openClock(); if (el && oc) el.textContent = since(oc.c.in); }, 30000);
   // ── the day editor ──
   let ed = null;
-  function openDay(s) {
+  function openDay(s, clk) {
     const d = dayOf(s);
-    ed = { s, day: JSON.parse(JSON.stringify(d || usualDay())) };
+    ed = { s, clk: !!clk, day: JSON.parse(JSON.stringify(d || usualDay())) };
+    const cl = (d && d.clock) || [], lc = cl[cl.length - 1];
+    if (clk && lc && !lc.out && !ed.day.end) ed.day.end = ''; // forgot to clock out: they put in the real finish
     ed.day.adj = ed.day.adj || []; ed.day.work = ed.day.work || [];
     if (!ed.day.work.length) ed.day.work.push({ h: '', note: '' });
     paintDay();
@@ -226,7 +354,7 @@
     let sh = document.getElementById('sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); sh.addEventListener('click', e => { if (e.target === sh) closeSheet(); }); }
     const d = ed.day, s = ed.s, aw = awayOn(s);
     const L = [0, 15, 30, 45, 60];
-    sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>${E(dayName(s) === 'Today' ? 'Today' : longDay(s))}</h2><div class="mut">Start with your usual day, then change anything that was different.</div></div><button class="x" data-a="close">×</button></div>
+    sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>${E(dayName(s) === 'Today' ? 'Today' : longDay(s))}</h2><div class="mut">Start with your usual day, then change anything that was different.</div></div><button class="x" data-a="close">×</button></div>${ed.clk ? (() => { const c = (d.clock || [])[(d.clock || []).length - 1]; return c ? `<div class="hol" style="margin-top:10px">⏱ ${c.out ? `You were on the clock <b>${E(clockT(c.in))} – ${E(clockT(c.out))}</b>.` : `You clocked in at <b>${E(clockT(c.in))}</b> and didn’t clock out — put in when you really finished.`} Check your lunch, add what you worked on, then tap <b>Save</b>.</div>` : ''; })() : ''}
       <div class="grid2" style="margin-top:6px"><div><label class="f">Started</label><input type="time" id="e-start" value="${E(d.start || '')}"></div><div><label class="f">Finished</label><input type="time" id="e-end" value="${E(d.end || '')}"></div></div>
       <label class="f">Lunch / breaks (unpaid)</label><div class="chips">${L.map(v => `<button type="button" class="${Number(d.lunch) === v ? 'on' : ''}" data-a="lunch" data-v="${v}">${v ? v + ' min' : 'None'}</button>`).join('')}${L.includes(Number(d.lunch)) ? '' : `<button class="on">${Number(d.lunch)} min</button>`}</div>
       ${aw.length ? `<div class="mut" style="margin-top:10px">🔔 ${aw.map(a => `${E(a.why || 'Time away')} ${E(t12(a.from))}–${E(t12(a.until))}`).join(', ')} comes off this day.</div>` : ''}
@@ -333,12 +461,16 @@
     e.preventDefault();
     if (a === 'close') return closeSheet();
     if (a === 'usual') { const ok = await saveDay(Object.assign(usualDay(), { done: true }), today()); if (ok) { toast('✓ Saved — usual hours'); render(); } return; }
-    if (a === 'edit') return openDay(t.dataset.d);
+    if (a === 'edit') return openDay(t.dataset.d, t.dataset.clk === '1');
+    if (a === 'install') return install();
+    if (a === 'inst-later') { try { localStorage.setItem('mq_tb_inst_later', String(Date.now() + 7 * 864e5)); } catch (x) {} render(); return; }
+    if (a === 'help-x') { try { localStorage.setItem('mq_tb_help', '1'); } catch (x) {} const h = document.getElementById('tb-help'); if (h) h.remove(); return; }
+    if (a === 'help-show') { const h = document.getElementById('tb-help'); if (h) { h.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } const w = document.querySelector('.wrap'); if (w) { w.insertAdjacentHTML('afterbegin', helpHtml(true)); window.scrollTo({ top: 0, behavior: 'smooth' }); } return; }
     if (a === 'clock-in' || a === 'clock-out') {
       if (busy) return; busy = true; const j = await api('clock', { date: today(), act: a === 'clock-in' ? 'in' : 'out', hm: nowHM() }); busy = false;
       if (j.error) { toast(j.message || 'Couldn’t save'); return; }
       const m = D.months[monthOf(today())] = D.months[monthOf(today())] || {}; m.days = m.days || {}; m.days[today()] = j.day;
-      if (a === 'clock-in') { toast('⏱ Clocked in at ' + t12(nowHM())); render(); } else { render(); openDay(today()); }
+      if (a === 'clock-in') { toast('⏱ Clocked in at ' + t12(nowHM()) + ' — tap Clock out when you finish'); render(); } else { render(); openDay(today(), true); }
       return;
     }
     if (a === 'per') { const v = +t.dataset.v; if (v === 0) view = periodOf(today()); else view = periodOf(v < 0 ? addD(view[0], -1) : addD(view[1], 1)); await ensureMonths(view[0], view[1]); render(); return; }
