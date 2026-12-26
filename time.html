@@ -163,80 +163,122 @@
   }
   const MQ_HOL_REGIONS = [['CA-AB', 'Alberta'], ['CA-BC', 'British Columbia'], ['CA-MB', 'Manitoba'], ['CA-NB', 'New Brunswick'], ['CA-NL', 'Newfoundland and Labrador'], ['CA-NS', 'Nova Scotia'], ['CA-NT', 'Northwest Territories'], ['CA-NU', 'Nunavut'], ['CA-ON', 'Ontario'], ['CA-PE', 'Prince Edward Island'], ['CA-QC', 'Quebec'], ['CA-SK', 'Saskatchewan'], ['CA-YT', 'Yukon'], ['US', 'United States'], ['none', 'No stat holidays']];
 // 📄 Timesheet PDF (Dec 26, Jordan: "it could actually look like a timebook… a clean nice looking
-  // easy to read table… printable"). Same sheet from the employee's page and from MidasQuote Pro.
-  async function mqTbLoadPdf() {
-    if (window.jspdf && window.jspdf.jsPDF) return window.jspdf.jsPDF;
-    for (const u of ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js']) {
-      try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); if (window.jspdf && window.jspdf.jsPDF) return window.jspdf.jsPDF; } catch (e) {}
-    }
-    throw new Error('The PDF maker didn’t load — check your signal and try again.');
+// easy to read table… printable"; then "the shop owner could design the timebooks"). Same sheet from
+// the employee's page and from MidasQuote Pro, drawn the way the shop designed it.
+const MQ_TB_TPLS = {
+  classic: { tpl: 'classic', name: 'Classic', title: 'Timesheet', style: 'band', colour: '#0f2a52', accent: '#c9a45c', cols: { start: true, end: true, lunch: true, notes: true }, fields: [], jobs: true, away: true, sign: true },
+  clean: { tpl: 'clean', name: 'Clean & simple', title: 'Timesheet', style: 'line', colour: '#111827', accent: '#9ca3af', cols: { start: true, end: true, lunch: true, notes: true }, fields: [], jobs: true, away: true, sign: true },
+  crew: { tpl: 'crew', name: 'Field crew', title: 'Field timesheet', style: 'band', colour: '#14532d', accent: '#f59e0b', cols: { start: true, end: true, lunch: true, notes: true }, fields: [{ id: 'site', label: 'Job site', kind: 'text' }, { id: 'km', label: 'Km', kind: 'number', total: true }], jobs: true, away: true, sign: true },
+  compact: { tpl: 'compact', name: 'Compact', title: 'Hours', style: 'line', colour: '#1d4ed8', accent: '#93c5fd', cols: { start: true, end: true, lunch: false, notes: false }, fields: [], jobs: false, away: false, sign: false },
+};
+function mqTbDesign(d) {
+  const b = MQ_TB_TPLS.classic, x = d && typeof d === 'object' ? d : {};
+  return Object.assign({}, b, x, { cols: Object.assign({}, b.cols, x.cols || {}), fields: Array.isArray(x.fields) ? x.fields : [] });
+}
+async function mqTbLoadPdf() {
+  if (window.jspdf && window.jspdf.jsPDF) return window.jspdf.jsPDF;
+  for (const u of ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js']) {
+    try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); if (window.jspdf && window.jspdf.jsPDF) return window.jspdf.jsPDF; } catch (e) {}
   }
-  // o = { shop, person, period, colour, rows: [{ day, date, start, end, lunch, hrs, notes, tag }], total, jobs: [[name, hrs]], away: [text] }
-  async function mqTbPdf(o) {
-    const J = await mqTbLoadPdf(), doc = new J({ unit: 'pt', format: 'letter' });
-    const W = 612, H = 792, M = 36;
-    const T = v => String(v == null ? '' : v).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[^\x20-\x7E\xA0-\xFF]/g, '').replace(/\s+/g, ' ').trim();
-    const hex = c => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); const n = m ? parseInt(m[1], 16) : 0x0f2a52; return [n >> 16, (n >> 8) & 255, n & 255]; };
-    const B = hex(o.colour), GOLD = [201, 164, 92];
-    const cols = [{ k: 'day', t: 'Day', w: 92 }, { k: 'start', t: 'Start', w: 54 }, { k: 'end', t: 'Finish', w: 54 }, { k: 'lunch', t: 'Lunch', w: 46 }, { k: 'hrs', t: 'Hours', w: 48, r: 1 }, { k: 'notes', t: 'Work & notes', w: W - 2 * M - 294 }];
-    let y = 0, page = 1;
-    const head = first => {
-      doc.setFillColor(...B); doc.rect(0, 0, W, first ? 84 : 40, 'F'); doc.setFillColor(...GOLD); doc.rect(0, first ? 84 : 40, W, 3, 'F');
-      doc.setTextColor(255, 255, 255);
-      if (first) {
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(21); doc.text('Timesheet', M, 38);
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.text(T(o.shop), M, 60);
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(T(o.person), W - M, 38, { align: 'right' });
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.text(T(o.period), W - M, 60, { align: 'right' });
-        y = 112;
-      } else { doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text(T(o.person + ' - ' + o.period), M, 25); y = 66; }
-      // column titles
-      doc.setTextColor(107, 114, 128); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5);
-      let x = M; cols.forEach(c => { doc.text(c.t.toUpperCase(), c.r ? x + c.w - 6 : x + 6, y, c.r ? { align: 'right' } : undefined); x += c.w; });
-      y += 7; doc.setDrawColor(...B); doc.setLineWidth(1.2); doc.line(M, y, W - M, y); y += 2;
-    };
-    const foot = () => { doc.setTextColor(156, 163, 175); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.text('Made with MidasQuote Timebook', M, H - 20); doc.text('Page ' + page, W - M, H - 20, { align: 'right' }); };
-    const room = h => { if (y + h > H - 46) { foot(); doc.addPage(); page++; head(false); } };
-    head(true);
-    doc.setFontSize(10);
-    o.rows.forEach((r, i) => {
-      const notes = doc.splitTextToSize(T(r.notes || r.tag || ''), cols[5].w - 12), h = Math.max(24, notes.length * 12 + 12);
-      room(h);
-      if (r.tag && !r.hrs) { doc.setFillColor(250, 248, 242); doc.rect(M, y, W - 2 * M, h, 'F'); } else if (i % 2) { doc.setFillColor(248, 249, 251); doc.rect(M, y, W - 2 * M, h, 'F'); }
-      let x = M; const base = y + 15;
-      cols.forEach(c => {
-        if (c.k === 'notes') { doc.setFont('helvetica', r.tag && !r.notes ? 'italic' : 'normal'); doc.setTextColor(r.tag && !r.notes ? 120 : 55, r.tag && !r.notes ? 113 : 65, r.tag && !r.notes ? 98 : 81); doc.text(notes, x + 6, base); }
-        else if (c.k === 'day') { doc.setFont('helvetica', 'bold'); doc.setTextColor(17, 24, 39); doc.text(T(r.day), x + 6, base); doc.setFont('helvetica', 'normal'); doc.setTextColor(107, 114, 128); doc.setFontSize(8.5); doc.text(T(r.date), x + 34, base); doc.setFontSize(10); }
-        else { doc.setFont('helvetica', c.k === 'hrs' ? 'bold' : 'normal'); doc.setTextColor(17, 24, 39); const v = T(r[c.k] || (c.k === 'hrs' ? '-' : '')); doc.text(v, c.r ? x + c.w - 6 : x + 6, base, c.r ? { align: 'right' } : undefined); }
-        x += c.w;
-      });
-      y += h; doc.setDrawColor(229, 231, 235); doc.setLineWidth(0.6); doc.line(M, y, W - M, y);
+  throw new Error('The PDF maker didn’t load — check your signal and try again.');
+}
+// the columns a design shows, with widths that fill the page
+function mqTbCols(ds, W) {
+  const c = [{ k: 'day', t: 'Day', w: 92 }];
+  if (ds.cols.start) c.push({ k: 'start', t: 'Start', w: 52 });
+  if (ds.cols.end) c.push({ k: 'end', t: 'Finish', w: 52 });
+  if (ds.cols.lunch) c.push({ k: 'lunch', t: 'Lunch', w: 46 });
+  ds.fields.forEach(f => c.push({ k: 'f:' + f.id, t: f.label, w: Math.min(110, Math.max(f.kind === 'number' ? 46 : f.kind === 'yesno' ? 40 : 84, Math.round(String(f.label || '').length * 5.4 + 14))), r: f.kind === 'number', f }));
+  c.push({ k: 'hrs', t: 'Hours', w: 48, r: true });
+  const used = c.reduce((t, x) => t + x.w, 0);
+  if (ds.cols.notes) c.push({ k: 'notes', t: 'Work & notes', w: Math.max(80, W - used) });
+  else { const k = W / used; c.forEach(x => { x.w = Math.floor(x.w * k); }); }
+  const over = c.reduce((t, x) => t + x.w, 0) - W; if (over > 0) { const n = c.find(x => x.k === 'notes') || c[0]; n.w -= over; }
+  return c;
+}
+const mqTbCell = (r, col) => {
+  if (col.f) { const v = ((r.f || {})[col.f.id]); return col.f.kind === 'yesno' ? (v === 'yes' ? 'Yes' : v === 'no' ? 'No' : '') : (v == null ? '' : String(v)); }
+  return r[col.k] || '';
+};
+// o = { shop, person, period, design, rows: [{ day, date, start, end, lunch, hrs, notes, tag, f }], total, jobs: [[name, hrs]], away: [text] }
+async function mqTbPdf(o) {
+  const J = await mqTbLoadPdf(), doc = new J({ unit: 'pt', format: 'letter' });
+  const ds = mqTbDesign(o.design || (o.colour ? { colour: o.colour } : null));
+  const W = 612, H = 792, M = 36, band = ds.style !== 'line';
+  const T = v => String(v == null ? '' : v).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[^\x20-\x7E\xA0-\xFF]/g, '').replace(/\s+/g, ' ').trim();
+  const hex = (c, d) => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); const n = m ? parseInt(m[1], 16) : d; return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const B = hex(ds.colour, 0x0f2a52), A = hex(ds.accent, 0xc9a45c);
+  const cols = mqTbCols(ds, W - 2 * M);
+  let y = 0, page = 1;
+  const head = first => {
+    if (band) { doc.setFillColor(...B); doc.rect(0, 0, W, first ? 84 : 40, 'F'); doc.setFillColor(...A); doc.rect(0, first ? 84 : 40, W, 3, 'F'); doc.setTextColor(255, 255, 255); }
+    else doc.setTextColor(...B);
+    if (first) {
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(21); doc.text(T(ds.title || 'Timesheet'), M, 40);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(11); if (!band) doc.setTextColor(75, 85, 99); doc.text(T(o.shop), M, 60);
+      if (!band) doc.setTextColor(...B); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(T(o.person), W - M, 40, { align: 'right' });
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(11); if (!band) doc.setTextColor(75, 85, 99); doc.text(T(o.period), W - M, 60, { align: 'right' });
+      if (!band) { doc.setDrawColor(...A); doc.setLineWidth(2); doc.line(M, 74, W - M, 74); }
+      y = 112;
+    } else { doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text(T(o.person + ' - ' + o.period), M, 25); y = 66; }
+    doc.setTextColor(107, 114, 128); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5);
+    let x = M; cols.forEach(c => { const t = doc.splitTextToSize(T(c.t).toUpperCase(), c.w - 8)[0] || ''; doc.text(t, c.r ? x + c.w - 6 : x + 6, y, c.r ? { align: 'right' } : undefined); x += c.w; });
+    y += 7; doc.setDrawColor(...B); doc.setLineWidth(1.2); doc.line(M, y, W - M, y); y += 2;
+  };
+  const foot = () => { doc.setTextColor(156, 163, 175); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.text('Made with MidasQuote Timebook', M, H - 20); doc.text('Page ' + page, W - M, H - 20, { align: 'right' }); };
+  const room = h => { if (y + h > H - 46) { foot(); doc.addPage(); page++; head(false); } };
+  head(true);
+  doc.setFontSize(10);
+  const nCol = cols.find(c => c.k === 'notes'), totals = {};
+  o.rows.forEach((r, i) => {
+    const wrapped = cols.map(c => c.k === 'notes' ? doc.splitTextToSize(T(r.notes || r.tag || ''), c.w - 12) : c.f && c.f.kind === 'text' ? doc.splitTextToSize(T(mqTbCell(r, c)), c.w - 10) : null);
+    // no notes column: a day off / holiday still says so, in the day's cell
+    const lines = Math.max(1, ...wrapped.map(w => (w ? w.length : 1)));
+    const h = Math.max(24, lines * 12 + 12);
+    room(h);
+    if (r.tag && !r.hrs) { doc.setFillColor(250, 248, 242); doc.rect(M, y, W - 2 * M, h, 'F'); } else if (i % 2) { doc.setFillColor(248, 249, 251); doc.rect(M, y, W - 2 * M, h, 'F'); }
+    let x = M; const base = y + 15;
+    cols.forEach((c, ci) => {
+      if (c.k === 'notes') { const tagOnly = r.tag && !r.notes; doc.setFont('helvetica', tagOnly ? 'italic' : 'normal'); if (tagOnly) doc.setTextColor(120, 113, 98); else doc.setTextColor(55, 65, 81); doc.text(wrapped[ci], x + 6, base); }
+      else if (c.k === 'day') { doc.setFont('helvetica', 'bold'); doc.setTextColor(17, 24, 39); doc.text(T(r.day), x + 6, base); doc.setFont('helvetica', 'normal'); doc.setTextColor(107, 114, 128); doc.setFontSize(8.5); doc.text(T(r.date), x + 34, base); if (!nCol && r.tag && !r.hrs) { doc.setFont('helvetica', 'italic'); doc.text(doc.splitTextToSize(T(r.tag), c.w + 120)[0], x + 6 + c.w, base); } doc.setFontSize(10); }
+      else if (c.f && c.f.kind === 'text') { doc.setFont('helvetica', 'normal'); doc.setTextColor(55, 65, 81); doc.text(wrapped[ci], x + 5, base); }
+      else {
+        const v = c.k === 'hrs' ? T(r.hrs || '-') : T(mqTbCell(r, c));
+        if (c.f && c.f.kind === 'number' && c.f.total) { const n = Number(v); if (isFinite(n) && v !== '') totals[c.k] = (totals[c.k] || 0) + n; }
+        doc.setFont('helvetica', c.k === 'hrs' ? 'bold' : 'normal'); doc.setTextColor(17, 24, 39); doc.text(v, c.r ? x + c.w - 6 : x + 6, base, c.r ? { align: 'right' } : undefined);
+      }
+      x += c.w;
     });
-    // total
-    room(34); doc.setFillColor(...B); doc.rect(M, y + 6, W - 2 * M, 28, 'F'); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
-    doc.text('Total', M + 8, y + 25); doc.text(T(o.total), M + cols.slice(0, 5).reduce((t, c) => t + c.w, 0) - 6, y + 25, { align: 'right' }); y += 68;
-    const section = (title, lines) => {
-      if (!lines.length) return; room(30 + Math.min(3, lines.length) * 16);
-      doc.setTextColor(...B); doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text(title, M, y); y += 8; doc.setDrawColor(...GOLD); doc.setLineWidth(1); doc.line(M, y, M + 60, y); y += 14;
-      doc.setFontSize(10); lines.forEach(l => { room(16); doc.setFont('helvetica', 'normal'); doc.setTextColor(55, 65, 81); doc.text(T(l[0]), M + 2, y); if (l[1]) { doc.setFont('helvetica', 'bold'); doc.text(T(l[1]), M + 300, y, { align: 'right' }); } y += 16; });
-      y += 10;
-    };
-    section('Time by job', (o.jobs || []).map(j => [j[0], j[1]]));
-    section('Time away & days off', (o.away || []).map(a => [a]));
-    // sign-off
+    y += h; doc.setDrawColor(229, 231, 235); doc.setLineWidth(0.6); doc.line(M, y, W - M, y);
+  });
+  // total
+  room(34); doc.setFillColor(...B); doc.rect(M, y + 6, W - 2 * M, 28, 'F'); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
+  doc.text('Total', M + 8, y + 25);
+  { let x = M; cols.forEach(c => { if (c.k === 'hrs') doc.text(T(o.total), x + c.w - 6, y + 25, { align: 'right' }); else if (totals[c.k] != null) doc.text(String(Math.round(totals[c.k] * 100) / 100), x + c.w - 6, y + 25, { align: 'right' }); x += c.w; }); }
+  y += 68;
+  const section = (title, lines) => {
+    if (!lines.length) return; room(30 + Math.min(3, lines.length) * 16);
+    doc.setTextColor(...B); doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text(title, M, y); y += 8; doc.setDrawColor(...A); doc.setLineWidth(1); doc.line(M, y, M + 60, y); y += 14;
+    doc.setFontSize(10); lines.forEach(l => { room(16); doc.setFont('helvetica', 'normal'); doc.setTextColor(55, 65, 81); doc.text(T(l[0]), M + 2, y); if (l[1]) { doc.setFont('helvetica', 'bold'); doc.text(T(l[1]), M + 300, y, { align: 'right' }); } y += 16; });
+    y += 10;
+  };
+  if (ds.jobs) section('Time by job', (o.jobs || []).map(j => [j[0], j[1]]));
+  if (ds.away) section('Time away & days off', (o.away || []).map(a => [a]));
+  if (ds.sign) {
     room(70); y = Math.max(y + 10, Math.min(H - 110, y + 30));
     doc.setDrawColor(156, 163, 175); doc.setLineWidth(0.8); doc.line(M, y, M + 230, y); doc.line(W - M - 230, y, W - M, y);
     doc.setTextColor(107, 114, 128); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text('Employee', M, y + 13); doc.text('Approved by', W - M - 230, y + 13);
-    foot();
-    return doc.output('blob');
   }
-  async function mqTbShare(blob, name, title) {
-    const f = new File([blob], name, { type: 'application/pdf' });
-    const mob = /iphone|ipad|ipod|android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /macintosh/i.test(navigator.userAgent));
-    if (mob && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title }); return 'shared'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; } }
-    const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); return 'saved';
-  }
-  function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = window.open(u, '_blank'); if (!w) location.href = u; }
+  foot();
+  return doc.output('blob');
+}
+async function mqTbShare(blob, name, title) {
+  const f = new File([blob], name, { type: 'application/pdf' });
+  const mob = /iphone|ipad|ipod|android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /macintosh/i.test(navigator.userAgent));
+  if (mob && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title }); return 'shared'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; } }
+  const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); return 'saved';
+}
+function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = window.open(u, '_blank'); if (!w) location.href = u; }
   const _hol = {};
   const holOn = s => { const reg = (D && D.hol) || ''; if (!reg || reg === 'none') return null; const y = +String(s).slice(0, 4); const k = reg + y; if (!_hol[k]) _hol[k] = mqHolidays(y, reg); return _hol[k].find(h => h.date === s) || null; };
   // an open clock-in from today or the last week (forgot to clock out?)
@@ -257,7 +299,8 @@
     if (!day) return 0;
     const a = mins(day.start), b = mins(day.end);
     let m = 0;
-    if (a != null && b != null && b > a) {
+    if (!(a != null && b != null) && day.hrs != null && day.hrs !== '' && isFinite(day.hrs)) m = Math.round(Number(day.hrs) * 60); // ⌨️ just the hours
+    else if (a != null && b != null && b > a) {
       m = b - a - (Number(day.lunch) || 0);
       for (const w of awayOn(s)) { const f = Math.max(a, mins(w.from)), t = Math.min(b, mins(w.until)); if (t > f) m -= t - f; }
     }
@@ -318,6 +361,7 @@
       const ud = usualDay();
       todayHtml = `<button class="big" data-a="usual">✓ Usual hours today<small>${E(t12(u.start))} – ${E(t12(u.end))}${u.lunch ? ` · ${u.lunch} min lunch` : ''} · ${hrs(dayMins(ud, t))}</small></button>
         <div class="grid2" style="margin-top:8px"><button class="btn" data-a="edit" data-d="${t}">✏️ Something different</button><button class="btn" data-a="clock-in">⏱ Clock in</button></div>
+        ${X().hrsOnly !== false ? `<button class="btn" data-a="hrs-quick" style="width:100%;margin-top:8px">⌨️ Know your hours? Just put them in</button>` : ''}
         <div class="mut" style="margin-top:8px;text-align:center">Rather clock in? Tap <b>⏱ Clock in</b> when you start and <b>Clock out</b> when you finish.</div>`;
     }
     const awHtml = aw.length ? aw.map(a => `<div class="mut" style="margin-top:10px">🔔 ${E(a.why || 'Time away')} ${E(t12(a.from))}–${E(t12(a.until))} — comes off today’s hours ${a.status === 'pending' ? '<span class="chip wait">waiting for OK</span>' : ''}</div>`).join('') : '';
@@ -329,7 +373,7 @@
       const dd = dayOf(s), o = offOn(s), m = dd ? dayMins(dd, s) : 0; tot += m;
       const future = s > t;
       const hs = holOn(s), status = dd ? (dd.done ? (dd.by === 'boss' ? 'edited by boss' : '') : (dd.clock || []).some(c => !c.out) ? 'on the clock' : 'not finished') : o ? '🌴 ' + (o.why || 'Day off') + (o.status === 'pending' ? ' (waiting)' : '') : hs ? '🎉 ' + hs.name : future ? '' : isWork(s) ? 'not in yet' : '';
-      const desc = dd ? [dd.start && dd.end ? `${t12(dd.start)}–${t12(dd.end)}` : '', ...(dd.work || []).map(w => w.note)].filter(Boolean).join(' · ') : '';
+      const desc = dd ? [dd.start && dd.end ? `${t12(dd.start)}–${t12(dd.end)}` : dd.hrs != null ? 'hours put in' : '', ...(dd.work || []).map(w => w.note)].filter(Boolean).join(' · ') : '';
       return `<div class="day" data-a="edit" data-d="${s}"><div class="d">${E(dayName(s))}</div><div class="t">${E(desc || status)}${desc && status ? ` <span class="chip ${/not/.test(status) ? 'wait' : 'grey'}">${E(status)}</span>` : ''}</div><div class="hr" style="${dd ? '' : 'color:#c4c8cf'}">${dd ? hrs(m) : future ? '' : isWork(s) && !o ? '—' : ''}</div></div>`;
     }).join('');
     const upcoming = allAway().filter(a => (a.to || a.date) >= t).sort((x, y) => (x.date + (x.from || '')).localeCompare(y.date + (y.from || '')));
@@ -463,7 +507,8 @@
   let ed = null;
   function openDay(s, clk) {
     const d = dayOf(s);
-    ed = { s, clk: !!clk, day: JSON.parse(JSON.stringify(d || usualDay())) };
+    ed = { s, clk: clk === true, day: JSON.parse(JSON.stringify(d || usualDay())) };
+    ed.mode = d && d.hrs != null && !(d.start && d.end) ? 'hrs' : (!d && clk === 'hrs' ? 'hrs' : 'times');
     const cl = (d && d.clock) || [], lc = cl[cl.length - 1];
     if (clk && lc && !lc.out && !ed.day.end) ed.day.end = ''; // forgot to clock out: they put in the real finish
     ed.day.adj = ed.day.adj || []; ed.day.work = ed.day.work || [];
@@ -475,14 +520,17 @@
     const d = ed.day, s = ed.s, aw = awayOn(s);
     const L = [0, 15, 30, 45, 60];
     sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>${E(dayName(s) === 'Today' ? 'Today' : longDay(s))}</h2><div class="mut">Start with your usual day, then change anything that was different.</div></div><button class="x" data-a="close">×</button></div>${ed.clk ? (() => { const c = (d.clock || [])[(d.clock || []).length - 1]; return c ? `<div class="hol" style="margin-top:10px">⏱ ${c.out ? `You were on the clock <b>${E(clockT(c.in))} – ${E(clockT(c.out))}</b>.` : `You clocked in at <b>${E(clockT(c.in))}</b> and didn’t clock out — put in when you really finished.`} Check your lunch, add what you worked on, then tap <b>Save</b>.</div>` : ''; })() : ''}
-      <div class="grid2" style="margin-top:6px"><div><label class="f">Started</label><input type="time" id="e-start" value="${E(d.start || '')}"></div><div><label class="f">Finished</label><input type="time" id="e-end" value="${E(d.end || '')}"></div></div>
-      <label class="f">Lunch / breaks (unpaid)</label><div class="chips">${L.map(v => `<button type="button" class="${Number(d.lunch) === v ? 'on' : ''}" data-a="lunch" data-v="${v}">${v ? v + ' min' : 'None'}</button>`).join('')}${L.includes(Number(d.lunch)) ? '' : `<button class="on">${Number(d.lunch)} min</button>`}</div>
+      ${X().hrsOnly !== false ? `<div class="chips" style="margin-top:12px"><button type="button" data-a="mode" data-v="times" class="${ed.mode !== 'hrs' ? 'on' : ''}">🕒 Start & finish</button><button type="button" data-a="mode" data-v="hrs" class="${ed.mode === 'hrs' ? 'on' : ''}">⌨️ Just the hours</button></div>` : ''}
+      ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><input type="number" id="e-hrs" inputmode="decimal" step="0.25" min="0" max="24" value="${E(d.hrs != null ? d.hrs : '')}" placeholder="e.g. 9" style="font-size:22px;font-weight:800;flex:0 0 120px"><span class="mut">hours · lunch already taken off</span></div>`
+      : `<div class="grid2" style="margin-top:6px"><div><label class="f">Started</label><input type="time" id="e-start" value="${E(d.start || '')}"></div><div><label class="f">Finished</label><input type="time" id="e-end" value="${E(d.end || '')}"></div></div>
+      <label class="f">Lunch / breaks (unpaid)</label><div class="chips">${L.map(v => `<button type="button" class="${Number(d.lunch) === v ? 'on' : ''}" data-a="lunch" data-v="${v}">${v ? v + ' min' : 'None'}</button>`).join('')}${L.includes(Number(d.lunch)) ? '' : `<button class="on">${Number(d.lunch)} min</button>`}</div>`}
       ${aw.length ? `<div class="mut" style="margin-top:10px">🔔 ${aw.map(a => `${E(a.why || 'Time away')} ${E(t12(a.from))}–${E(t12(a.until))}`).join(', ')} comes off this day.</div>` : ''}
       <label class="f">Extra or less time <span style="font-weight:500;color:#6b7280">(made up time, stayed late, shorter lunch…)</span></label>
       ${d.adj.map((a, i) => `<div class="line"><select data-a="adj-m" data-i="${i}" style="flex:0 0 118px">${[-120, -90, -60, -45, -30, -15, 15, 30, 45, 60, 90, 120, 180, 240].concat(a.mins && ![-120, -90, -60, -45, -30, -15, 15, 30, 45, 60, 90, 120, 180, 240].includes(a.mins) ? [a.mins] : []).map(v => `<option value="${v}" ${v === a.mins ? 'selected' : ''}>${v > 0 ? '+' : '−'}${Math.abs(v) >= 60 ? (Math.abs(v) / 60) + ' h' : Math.abs(v) + ' min'}</option>`).join('')}</select><input type="text" data-a="adj-n" data-i="${i}" value="${E(a.note)}" placeholder="Why — e.g. made up doctor time" maxlength="200"><button class="x" data-a="adj-x" data-i="${i}">×</button></div>`).join('')}
       <div class="chips" style="margin-top:8px"><button type="button" data-a="adj-add" data-v="30">+30 min</button><button type="button" data-a="adj-add" data-v="60">+1 h</button><button type="button" data-a="adj-add" data-v="-30">−30 min</button></div>
       ${(d.jobs || []).length ? `<label class="f">Jobs you timed</label>${d.jobs.map((j, i) => `<div class="line"><span style="flex:1">${E(j.n)} <span class="mut">${E(clockT(j.in))}–${j.out ? E(clockT(j.out)) : 'now'}</span></span><b>${hrs(jobMins(j, d))}</b>${dayName(s) === 'Today' || ed.s === today() ? `<button class="x" data-a="job-del" data-i="${i}" title="Remove">×</button>` : ''}</div>`).join('')}` : ''}
       ${(d.breaks || []).length ? `<div class="mut" style="margin-top:8px">🥪 Lunch measured: ${d.breaks.reduce((n, x) => n + jobMins(x), 0)} min</div>` : ''}
+      ${((D.sheet || {}).fields || []).length ? `<label class="f">For your timesheet</label><div class="grid2">${D.sheet.fields.map(x => { const v = (d.f || {})[x.id]; return `<div><div class="mut" style="font-weight:700;margin-bottom:4px">${E(x.label)}</div>${x.kind === 'yesno' ? `<div class="chips"><button type="button" data-a="cf-yn" data-k="${E(x.id)}" data-v="yes" class="${v === 'yes' ? 'on' : ''}">Yes</button><button type="button" data-a="cf-yn" data-k="${E(x.id)}" data-v="no" class="${v === 'no' ? 'on' : ''}">No</button></div>` : `<input type="${x.kind === 'number' ? 'number' : 'text'}" ${x.kind === 'number' ? 'inputmode="decimal" step="any"' : 'maxlength="80"'} data-a="cf" data-k="${E(x.id)}" value="${E(v == null ? '' : v)}">`}</div>`; }).join('')}</div>` : ''}
       <label class="f">What you worked on <span style="font-weight:500;color:#6b7280">(add as many as you like)</span></label>
       ${d.work.map((w, i) => `<div class="line"><input type="number" inputmode="decimal" step="0.25" min="0" max="24" data-a="w-h" data-i="${i}" value="${E(w.h)}" placeholder="hrs" style="flex:0 0 74px"><input type="text" data-a="w-n" data-i="${i}" value="${E(w.note)}" placeholder="e.g. Smith kitchen install" maxlength="300"><button class="x" data-a="w-x" data-i="${i}">×</button></div>`).join('')}
       <button class="btn sm" data-a="w-add" style="margin-top:8px">＋ Add another</button>
@@ -493,11 +541,12 @@
   function readDay() {
     if (!ed) return; const d = ed.day;
     const v = id => (document.getElementById(id) || {}).value;
-    d.start = v('e-start') || ''; d.end = v('e-end') || ''; d.note = v('e-note') || '';
+    if (ed.mode === 'hrs') { const h = v('e-hrs'); d.hrs = h === '' || h == null ? null : Number(h); } else { d.start = v('e-start') || ''; d.end = v('e-end') || ''; } d.note = v('e-note') || '';
     document.querySelectorAll('[data-a="adj-n"]').forEach(el => { d.adj[+el.dataset.i].note = el.value; });
     document.querySelectorAll('[data-a="adj-m"]').forEach(el => { d.adj[+el.dataset.i].mins = Number(el.value); });
     document.querySelectorAll('[data-a="w-h"]').forEach(el => { d.work[+el.dataset.i].h = el.value; });
     document.querySelectorAll('[data-a="w-n"]').forEach(el => { d.work[+el.dataset.i].note = el.value; });
+    document.querySelectorAll('#sheet [data-a="cf"]').forEach(el => { d.f = d.f || {}; d.f[el.dataset.k] = el.value; });
     const t = document.getElementById('e-tot'); if (t) t.textContent = hrs(dayMins(d, ed.s));
   }
   function closeSheet() { const sh = document.getElementById('sheet'); if (sh) sh.remove(); ed = null; aw = null; }
@@ -545,10 +594,10 @@
         ...Object.entries((d.jobs || []).reduce((t, j) => { t[j.n] = (t[j.n] || 0) + jobMins(j, d); return t; }, {})).map(([n, jm]) => `${n} (${hrs(jm)})`),
         ...(d.adj || []).map(x => `${x.mins > 0 ? '+' : '−'}${Math.abs(x.mins)} min${x.note ? ' ' + x.note : ''}`),
         ...awayOn(s).map(w => `${w.why || 'Away'} ${t12(w.from)}–${t12(w.until)}`), d.note || ''].filter(Boolean).join(' · ');
-      return { day: wd, date: fd(s), start: t12(d.start), end: t12(d.end), lunch: d.lunch ? d.lunch + ' min' : '', hrs: hrs(m), notes: notes || (tag ? tag : ''), tag: notes ? '' : tag, s };
+      return { day: wd, date: fd(s), start: t12(d.start), end: t12(d.end), lunch: d.lunch ? d.lunch + ' min' : '', hrs: hrs(m), notes: notes || (tag ? tag : ''), tag: notes ? '' : tag, s, f: d.f || {} };
     });
     const away = allAway().filter(x => x.status !== 'no' && (x.to || x.date) >= a && x.date <= b).map(x => x.kind === 'off' ? `${x.why || 'Day off'}: ${fd(x.date)}${x.to && x.to !== x.date ? ' to ' + fd(x.to) : ''}${x.status === 'pending' ? ' (waiting for OK)' : ''}` : `${x.why || 'Time away'}: ${fd(x.date)}, ${t12(x.from)}–${t12(x.until)}`);
-    return { shop: D.shop.name, person: D.person.name, colour: D.shop.colour, period: `${fd(a)} – ${fd(b)}, ${parseD(b).getFullYear()}`, rows, total: hrs(tot), jobs: Object.entries(jobs).sort((x, y) => y[1] - x[1]).map(([n, m]) => [n, hrs(m)]), away, file: `${D.person.name} timesheet ${a} to ${b}.pdf`.replace(/[\\/:*?"<>|]/g, '') };
+    return { shop: D.shop.name, person: D.person.name, colour: D.shop.colour, design: D.sheet, period: `${fd(a)} – ${fd(b)}, ${parseD(b).getFullYear()}`, rows, total: hrs(tot), jobs: Object.entries(jobs).sort((x, y) => y[1] - x[1]).map(([n, m]) => [n, hrs(m)]), away, file: `${D.person.name} timesheet ${a} to ${b}.pdf`.replace(/[\\/:*?"<>|]/g, '') };
   }
   function hoursText() {
     const [a, b] = view, days = daysIn(a, b); let tot = 0;
@@ -560,7 +609,7 @@
   let pdfJob = null;
   function sheetTable(sd) {
     return `<div style="overflow:auto;margin:12px 0;border:1px solid var(--line);border-radius:12px;max-height:46vh"><table class="ts"><tr><th>Day</th><th>Time</th><th style="text-align:right">Hours</th></tr>
-      ${sd.rows.map(r => `<tr class="${r.tag && !r.hrs ? 'tag' : ''}${r.notes && r.hrs ? ' hasn' : ''}"><td style="white-space:nowrap"><b>${E(r.day)}</b> <span class="mut" style="font-size:12px">${E(r.date)}</span></td><td>${r.start ? E(r.start) + '–' + E(r.end) + (r.lunch ? ` <span class="mut" style="font-size:11.5px">· ${E(r.lunch)} lunch</span>` : '') : E(r.tag || '')}</td><td class="hh">${E(r.hrs || '—')}</td></tr>${r.notes && r.hrs ? `<tr class="nt"><td colspan="3">${E(r.notes)}</td></tr>` : ''}`).join('')}
+      ${sd.rows.map(r => `<tr class="${r.tag && !r.hrs ? 'tag' : ''}${(r.notes || Object.values(r.f || {}).some(v => v !== '')) && r.hrs ? ' hasn' : ''}"><td style="white-space:nowrap"><b>${E(r.day)}</b> <span class="mut" style="font-size:12px">${E(r.date)}</span></td><td>${r.start ? E(r.start) + '–' + E(r.end) + (r.lunch ? ` <span class="mut" style="font-size:11.5px">· ${E(r.lunch)} lunch</span>` : '') : E(r.tag || '')}</td><td class="hh">${E(r.hrs || '—')}</td></tr>${(() => { const ff = ((D.sheet || {}).fields || []).map(x => { const v = (r.f || {})[x.id]; return v === '' || v == null ? '' : `${x.label}: ${x.kind === 'yesno' ? (v === 'yes' ? 'Yes' : 'No') : v}`; }).filter(Boolean).join(' · '); const n = [ff, r.notes].filter(Boolean).join(' · '); return n && r.hrs ? `<tr class="nt"><td colspan="3">${E(n)}</td></tr>` : ''; })()}`).join('')}
       <tr class="sum"><td colspan="2">Total</td><td class="hh">${E(sd.total)}</td></tr></table></div>`;
   }
   function openSend() {
@@ -611,7 +660,7 @@
   document.addEventListener('click', async e => {
     const t = e.target.closest('[data-a]'); if (!t) return;
     const a = t.dataset.a;
-    if (['rem-on', 'rem-at', 'adj-m', 'adj-n', 'w-h', 'w-n'].includes(a)) return;
+    if (['rem-on', 'rem-at', 'adj-m', 'adj-n', 'w-h', 'w-n', 'cf'].includes(a)) return;
     if (t.tagName === 'A' && !t.getAttribute('href').startsWith('#') && a !== 'push-off') return;
     e.preventDefault();
     if (a === 'close') return closeSheet();
@@ -637,6 +686,17 @@
       const r = await mqTbShare(job.blob, job.sd.file, D.person.name + ' — timesheet'); if (r === 'saved') toast('📄 Saved — attach it to a text or email'); return;
     }
     if (a === 'job-pick') return openJobPick();
+    if (a === 'hrs-quick') { let sh = document.getElementById('sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); sh.addEventListener('click', e => { if (e.target === sh) closeSheet(); }); }
+      sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>⌨️ Your hours today</h2><div class="mut">Just the hours you worked — lunch already taken off.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+        <div class="row" style="margin-top:14px;align-items:center"><input type="number" id="q-hrs" inputmode="decimal" step="0.25" min="0" max="24" placeholder="9" style="font-size:30px;font-weight:800;text-align:center;flex:0 0 130px"><span style="font-size:18px;font-weight:700">hours</span></div>
+        <div class="chips" style="margin-top:10px">${[7, 7.5, 8, 8.5, 9, 10].map(h => `<button type="button" data-a="q-h" data-v="${h}">${h}</button>`).join('')}</div>
+        <button class="btn go" data-a="q-save" style="width:100%;margin-top:14px;padding:14px;font-size:16px">✓ Save</button>
+        <div class="mut" style="text-align:center;margin-top:8px"><a href="#" data-a="q-more">Add notes or what you worked on</a></div></div>`;
+      setTimeout(() => { const i = document.getElementById('q-hrs'); if (i) i.focus(); }, 60); return; }
+    if (a === 'q-h') { const i = document.getElementById('q-hrs'); if (i) i.value = t.dataset.v; return; }
+    if (a === 'q-save' || a === 'q-more') { const h = Number((document.getElementById('q-hrs') || {}).value); if (a === 'q-more') { closeSheet(); openDay(today(), 'hrs'); if (h > 0) { ed.day.hrs = h; ed.mode = 'hrs'; ed.day.start = ''; ed.day.end = ''; paintDay(); } return; }
+      if (!(h > 0 && h <= 24)) { toast('Put in how many hours — like 9'); return; }
+      const ok = await saveDay({ start: '', end: '', lunch: 0, hrs: Math.round(h * 4) / 4, adj: [], work: [], done: true }, today()); if (ok) { closeSheet(); toast(`✓ Saved — ${Math.round(h * 4) / 4} h today`); render(); } return; }
     if (a === 'job-go') { const n = (t.dataset.v || (document.getElementById('job-n') || {}).value || '').trim(); if (!n) { toast('Say what job it is'); return; } if (await jobAct('job', 'start', { name: n })) { closeSheet(); toast('▶ ' + n + ' — started'); render(); } return; }
     if (a === 'job-stop') { const rj = runOf(today(), 'jobs'); if (await jobAct('job', 'stop')) { toast(`⏹ ${rj ? rj.n + ' — ' + hrs(jobMins(Object.assign({}, rj, { out: new Date().toISOString() }), dayOf(today()))) : 'Stopped'}`); render(); } return; }
     if (a === 'job-del') { if (!confirm('Remove this job from today?')) return; if (await jobAct('job', 'del', { i: +t.dataset.i })) { if (ed) { ed.day.jobs = dayOf(ed.s).jobs; paintDay(); } render(); } return; }
@@ -663,6 +723,8 @@
     if (!ed) return;
     readDay();
     if (a === 'lunch') ed.day.lunch = Number(t.dataset.v);
+    else if (a === 'cf-yn') { ed.day.f = ed.day.f || {}; ed.day.f[t.dataset.k] = ed.day.f[t.dataset.k] === t.dataset.v ? '' : t.dataset.v; }
+    else if (a === 'mode') { ed.mode = t.dataset.v; if (ed.mode === 'hrs' && ed.day.hrs == null) { const m0 = dayMins(Object.assign({}, ed.day, { hrs: null }), ed.s); ed.day.hrs = m0 ? Math.round(m0 / 15) / 4 : null; } }
     else if (a === 'adj-add') ed.day.adj.push({ mins: Number(t.dataset.v), note: '' });
     else if (a === 'adj-x') ed.day.adj.splice(+t.dataset.i, 1);
     else if (a === 'w-add') ed.day.work.push({ h: '', note: '' });
@@ -670,9 +732,16 @@
     else if (a === 'day-clear') { if (!confirm('Clear this day?')) return; const s = ed.s; if (await api('day', { date: s, day: null }).then(j => !j.error)) { const m = D.months[monthOf(s)]; if (m && m.days) delete m.days[s]; closeSheet(); render(); } return; }
     else if (a === 'day-save') {
       const d = ed.day, s = ed.s;
+      let day;
+      if (ed.mode === 'hrs') {
+        if (!(d.hrs > 0 && d.hrs <= 24)) { toast('Put in how many hours you worked — like 9.'); return; }
+        day = { start: '', end: '', lunch: 0, hrs: Math.round(d.hrs * 4) / 4, adj: d.adj.filter(x => x.mins), work: d.work.filter(w => String(w.note).trim() || Number(w.h)).map(w => ({ h: Number(w.h) || 0, note: String(w.note).trim() })), note: d.note, done: true };
+      } else {
       if (!d.start || !d.end) { toast('Put in when you started and finished.'); return; }
       if (mins(d.end) <= mins(d.start)) { toast('Finished has to be after Started.'); return; }
-      const day = { start: d.start, end: d.end, lunch: d.lunch, adj: d.adj.filter(x => x.mins), work: d.work.filter(w => String(w.note).trim() || Number(w.h)).map(w => ({ h: Number(w.h) || 0, note: String(w.note).trim() })), note: d.note, done: true };
+      day = { start: d.start, end: d.end, lunch: d.lunch, adj: d.adj.filter(x => x.mins), work: d.work.filter(w => String(w.note).trim() || Number(w.h)).map(w => ({ h: Number(w.h) || 0, note: String(w.note).trim() })), note: d.note, done: true };
+      }
+      if (d.f) day.f = d.f;
       if (await saveDay(day, s)) { closeSheet(); render(); toast('✓ Saved'); }
       return;
     }
