@@ -14,7 +14,7 @@
   :root { --b: #0f2a52; --g: #c9a45c; --ink: #111827; --mut: #6b7280; --line: #e5e7eb; --bg: #f5f6f8; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif; font-size: 15px; -webkit-tap-highlight-color: transparent; }
-  button, input, select, textarea { font-family: inherit; font-size: 15px; }
+  button, input, select, textarea { font-family: inherit; font-size: 16px; } /* 16px+ so iPhones don't zoom in when you tap a box */
   .top { background: var(--b); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 16px 18px; }
   .top .shop { display: flex; align-items: center; gap: 10px; font-size: 13px; opacity: .85; }
   .top .shop img { width: 30px; height: 30px; border-radius: 8px; object-fit: contain; background: #fff; }
@@ -105,7 +105,7 @@
   const mins = hm => { if (!/^\d{1,2}:\d{2}$/.test(String(hm || ''))) return null; const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
   const nowHM = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   const t12 = hm => { const m = mins(hm); if (m == null) return ''; const h = Math.floor(m / 60), mi = m % 60; return ((h % 12) || 12) + (mi ? ':' + pad(mi) : '') + (h < 12 ? ' am' : ' pm'); };
-  const hrs = m => (Math.round(m / 6) / 10).toFixed(1).replace(/\.0$/, '') + ' h';
+  const hrs = m => (Math.round(m / 60 * 100) / 100) + ' h'; // 8.75 h, 8.5 h, 8 h
   const dayName = s => { const d = parseD(s), t = ymd(new Date()); if (s === t) return 'Today'; if (s === addD(t, -1)) return 'Yesterday'; return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); };
   const longDay = s => parseD(s).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   let D = null, busy = false, tick = 0;
@@ -527,7 +527,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       ${aw.length ? `<div class="mut" style="margin-top:10px">🔔 ${aw.map(a => `${E(a.why || 'Time away')} ${E(t12(a.from))}–${E(t12(a.until))}`).join(', ')} comes off this day.</div>` : ''}
       <label class="f">Extra or less time <span style="font-weight:500;color:#6b7280">(made up time, stayed late, shorter lunch…)</span></label>
       ${d.adj.map((a, i) => `<div class="line"><select data-a="adj-m" data-i="${i}" style="flex:0 0 118px">${[-120, -90, -60, -45, -30, -15, 15, 30, 45, 60, 90, 120, 180, 240].concat(a.mins && ![-120, -90, -60, -45, -30, -15, 15, 30, 45, 60, 90, 120, 180, 240].includes(a.mins) ? [a.mins] : []).map(v => `<option value="${v}" ${v === a.mins ? 'selected' : ''}>${v > 0 ? '+' : '−'}${Math.abs(v) >= 60 ? (Math.abs(v) / 60) + ' h' : Math.abs(v) + ' min'}</option>`).join('')}</select><input type="text" data-a="adj-n" data-i="${i}" value="${E(a.note)}" placeholder="Why — e.g. made up doctor time" maxlength="200"><button class="x" data-a="adj-x" data-i="${i}">×</button></div>`).join('')}
-      <div class="chips" style="margin-top:8px"><button type="button" data-a="adj-add" data-v="30">+30 min</button><button type="button" data-a="adj-add" data-v="60">+1 h</button><button type="button" data-a="adj-add" data-v="-30">−30 min</button></div>
+      <div class="chips" style="margin-top:8px"><button type="button" data-a="adj-add" data-v="15">+15 min</button><button type="button" data-a="adj-add" data-v="30">+30 min</button><button type="button" data-a="adj-add" data-v="60">+1 h</button><button type="button" data-a="adj-add" data-v="-15">−15 min</button><button type="button" data-a="adj-add" data-v="-30">−30 min</button></div>
       ${(d.jobs || []).length ? `<label class="f">Jobs you timed</label>${d.jobs.map((j, i) => `<div class="line"><span style="flex:1">${E(j.n)} <span class="mut">${E(clockT(j.in))}–${j.out ? E(clockT(j.out)) : 'now'}</span></span><b>${hrs(jobMins(j, d))}</b>${dayName(s) === 'Today' || ed.s === today() ? `<button class="x" data-a="job-del" data-i="${i}" title="Remove">×</button>` : ''}</div>`).join('')}` : ''}
       ${(d.breaks || []).length ? `<div class="mut" style="margin-top:8px">🥪 Lunch measured: ${d.breaks.reduce((n, x) => n + jobMins(x), 0)} min</div>` : ''}
       ${((D.sheet || {}).fields || []).length ? `<label class="f">For your timesheet</label><div class="grid2">${D.sheet.fields.map(x => { const v = (d.f || {})[x.id]; return `<div><div class="mut" style="font-weight:700;margin-bottom:4px">${E(x.label)}</div>${x.kind === 'yesno' ? `<div class="chips"><button type="button" data-a="cf-yn" data-k="${E(x.id)}" data-v="yes" class="${v === 'yes' ? 'on' : ''}">Yes</button><button type="button" data-a="cf-yn" data-k="${E(x.id)}" data-v="no" class="${v === 'no' ? 'on' : ''}">No</button></div>` : `<input type="${x.kind === 'number' ? 'number' : 'text'}" ${x.kind === 'number' ? 'inputmode="decimal" step="any"' : 'maxlength="80"'} data-a="cf" data-k="${E(x.id)}" value="${E(v == null ? '' : v)}">`}</div>`; }).join('')}</div>` : ''}
