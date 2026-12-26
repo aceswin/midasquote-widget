@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>Timebook</title>
+<link rel="icon" type="image/png" href="icons/favicon.png"/>
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
+<meta name="apple-mobile-web-app-title" content="Timebook"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="theme-color" content="#0f2a52"/>
+<style>
+  :root { --b: #0f2a52; --g: #c9a45c; --ink: #111827; --mut: #6b7280; --line: #e5e7eb; --bg: #f5f6f8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif; font-size: 15px; -webkit-tap-highlight-color: transparent; }
+  button, input, select, textarea { font-family: inherit; font-size: 15px; }
+  .top { background: var(--b); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 16px 18px; }
+  .top .shop { display: flex; align-items: center; gap: 10px; font-size: 13px; opacity: .85; }
+  .top .shop img { width: 30px; height: 30px; border-radius: 8px; object-fit: contain; background: #fff; }
+  .top h1 { margin: 8px 0 0; font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 14px 14px 60px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  .h { font-size: 12px; font-weight: 800; color: var(--mut); text-transform: uppercase; letter-spacing: .07em; margin: 0 0 10px; }
+  .big { width: 100%; border: 0; border-radius: 14px; padding: 16px; font-size: 17px; font-weight: 800; cursor: pointer; background: var(--b); color: #fff; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .big small { font-size: 13px; font-weight: 600; opacity: .85; }
+  .btn { border: 1.5px solid var(--line); background: #fff; color: #374151; border-radius: 11px; padding: 11px 14px; font-weight: 700; cursor: pointer; }
+  .btn.go { background: var(--b); border-color: var(--b); color: #fff; }
+  .btn.gold { background: var(--g); border-color: var(--g); color: #0f2a52; }
+  .btn.sm { padding: 7px 11px; font-size: 13.5px; border-radius: 9px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mut { color: var(--mut); font-size: 13.5px; line-height: 1.5; }
+  .day { display: flex; align-items: center; gap: 10px; padding: 11px 2px; border-top: 1px solid #f0f1f3; cursor: pointer; }
+  .day:first-of-type { border-top: 0; }
+  .day .d { min-width: 92px; font-weight: 700; font-size: 14px; }
+  .day .t { flex: 1; color: var(--mut); font-size: 13.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .day .hr { font-weight: 800; min-width: 52px; text-align: right; }
+  .chip { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .ok { background: #dcfce7; color: #166534; } .wait { background: #fef3c7; color: #92400e; } .no { background: #fee2e2; color: #991b1b; } .grey { background: #f1f3f6; color: #4b5563; }
+  label.f { display: block; font-size: 12.5px; font-weight: 700; color: #374151; margin: 12px 0 5px; }
+  input[type=text], input[type=time], input[type=date], input[type=number], select, textarea { width: 100%; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+  textarea { resize: vertical; min-height: 64px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 12px; font-weight: 700; font-size: 13.5px; cursor: pointer; color: #374151; }
+  .chips button.on { background: var(--b); border-color: var(--b); color: #fff; }
+  .sheet { position: fixed; inset: 0; background: rgba(15, 23, 42, .5); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
+  .sheet > div { background: #fff; width: 100%; max-width: 640px; max-height: 92vh; overflow: auto; border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .sheet h2 { margin: 0 0 2px; font-size: 19px; }
+  .tot { display: flex; justify-content: space-between; align-items: center; background: #f5f6f8; border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-weight: 800; }
+  .tot b { font-size: 20px; color: var(--b); }
+  .line { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .x { border: 0; background: #f1f3f6; color: #6b7280; width: 36px; height: 36px; border-radius: 9px; font-size: 18px; cursor: pointer; flex: 0 0 36px; }
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #111827; color: #fff; padding: 11px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; z-index: 60; max-width: 92vw; }
+  .appt { border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; margin-top: 8px; }
+  .appt .w { font-weight: 800; color: var(--b); }
+  .err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 12px; padding: 14px; line-height: 1.5; }
+  .spin { width: 34px; height: 34px; border: 3px solid #e5e7eb; border-top-color: var(--b); border-radius: 50%; animation: s .7s linear infinite; margin: 4rem auto 12px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  .live { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #16a34a; margin-right: 6px; animation: p 1.4s ease-in-out infinite; }
+  @keyframes p { 50% { opacity: .35; } }
+</style>
+</head>
+<body>
+<div id="app"><div class="spin"></div><div style="text-align:center;color:#6b7280">Loading your Timebook…</div></div>
+<script>
+// ⏱️ Timebook (Dec 25, Jordan) — an employee's own page, opened from the QR code in
+// MidasQuote Pro. No account: the link itself (?s=shop&k=secret) is the key.
+(function () {
+  const API = 'https://api.midasquote.com';
+  const qs = new URLSearchParams(location.search);
+  let S_ = qs.get('s') || '', K_ = qs.get('k') || '';
+  try { if (S_ && K_) localStorage.setItem('mq_tb', JSON.stringify({ s: S_, k: K_ })); else { const m = JSON.parse(localStorage.getItem('mq_tb') || '{}'); S_ = m.s || ''; K_ = m.k || ''; } } catch (e) {}
+  const app = document.getElementById('app');
+  const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const parseD = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d, 12); };
+  const addD = (s, n) => { const d = parseD(s); d.setDate(d.getDate() + n); return ymd(d); };
+  const mins = hm => { if (!/^\d{1,2}:\d{2}$/.test(String(hm || ''))) return null; const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
+  const nowHM = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  const t12 = hm => { const m = mins(hm); if (m == null) return ''; const h = Math.floor(m / 60), mi = m % 60; return ((h % 12) || 12) + (mi ? ':' + pad(mi) : '') + (h < 12 ? ' am' : ' pm'); };
+  const hrs = m => (Math.round(m / 6) / 10).toFixed(1).replace(/\.0$/, '') + ' h';
+  const dayName = s => { const d = parseD(s), t = ymd(new Date()); if (s === t) return 'Today'; if (s === addD(t, -1)) return 'Yesterday'; return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); };
+  const longDay = s => parseD(s).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  let D = null, busy = false, tick = 0;
+  const today = () => ymd(new Date());
+  const toast = t => { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); };
+  async function api(route, body) {
+    try {
+      const r = await fetch(API + '/tb/' + route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(Object.assign({ s: S_, k: K_ }, body || {})) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok && !j.error) j.error = 'http_' + r.status;
+      return j;
+    } catch (e) { return { error: 'network', message: 'No connection — check your signal and try again.' }; }
+  }
+  // ── the numbers ──
+  const monthOf = s => String(s).slice(0, 7);
+  const allAway = () => Object.values((D && D.months) || {}).flatMap(m => (m && m.away) || []);
+  const dayOf = s => ((((D && D.months) || {})[monthOf(s)] || {}).days || {})[s] || null;
+  const offOn = s => allAway().find(a => a.kind === 'off' && a.status !== 'no' && a.date <= s && (a.to || a.date) >= s);
+  const awayOn = s => allAway().filter(a => a.kind === 'away' && a.date === s && a.status !== 'no');
+  const isWork = s => (D.person.usual.days || []).includes(parseD(s).getDay());
+  function dayMins(day, s) {
+    if (!day) return 0;
+    const a = mins(day.start), b = mins(day.end);
+    let m = 0;
+    if (a != null && b != null && b > a) {
+      m = b - a - (Number(day.lunch) || 0);
+      for (const w of awayOn(s)) { const f = Math.max(a, mins(w.from)), t = Math.min(b, mins(w.until)); if (t > f) m -= t - f; }
+    }
+    (day.adj || []).forEach(x => { m += Number(x.mins) || 0; });
+    return Math.max(0, m);
+  }
+  const usualDay = () => ({ start: D.person.usual.start, end: D.person.usual.end, lunch: D.person.usual.lunch, adj: [], work: [] });
+  // pay period that holds a date
+  function periodOf(s) {
+    const p = D.period || {}, kind = p.kind || '2week';
+    if (kind === 'month') { const d = parseD(s); const st = ymd(new Date(d.getFullYear(), d.getMonth(), 1, 12)), en = ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12)); return [st, en]; }
+    if (kind === 'semi') { const d = parseD(s); return d.getDate() <= 15 ? [ymd(new Date(d.getFullYear(), d.getMonth(), 1, 12)), ymd(new Date(d.getFullYear(), d.getMonth(), 15, 12))] : [ymd(new Date(d.getFullYear(), d.getMonth(), 16, 12)), ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12))]; }
+    const len = kind === 'week' ? 7 : 14;
+    let anchor = p.start; if (!anchor) { const d = parseD(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); anchor = ymd(d); }
+    const diff = Math.round((parseD(s) - parseD(anchor)) / 864e5), k = Math.floor(diff / len);
+    const st = addD(anchor, k * len); return [st, addD(st, len - 1)];
+  }
+  const daysIn = (a, b) => { const out = []; for (let s = a; s <= b; s = addD(s, 1)) out.push(s); return out; };
+  let view = null; // the period on screen [from, to]
+  async function load(month) {
+    const j = await api('me', { month });
+    if (j.error) { app.innerHTML = `<div class="wrap"><div class="err" style="margin-top:3rem"><b>Can’t open your Timebook.</b><br>${E(j.message || 'Please try again.')}</div><button class="btn" style="margin-top:12px;width:100%" onclick="location.reload()">Try again</button></div>`; return false; }
+    if (!D) D = j; else { Object.assign(D.months, j.months); D.schedule = j.schedule; D.person = j.person; D.approve = j.approve; D.sendTo = j.sendTo; D.period = j.period; }
+    return true;
+  }
+  async function ensureMonths(a, b) {
+    for (const m of new Set([monthOf(a), monthOf(b)])) if (!D.months[m]) await load(m);
+  }
+  function setManifest() {
+    try {
+      const m = { name: D.person.name + '’s Timebook', short_name: 'Timebook', start_url: `${location.origin}/time.html?s=${encodeURIComponent(S_)}&k=${encodeURIComponent(K_)}`, display: 'standalone', background_color: '#0f2a52', theme_color: '#0f2a52', icons: [{ src: `${location.origin}/icons/apple-touch-icon.png`, sizes: '180x180', type: 'image/png' }, { src: `${location.origin}/icons/favicon.png`, sizes: '192x192', type: 'image/png' }] };
+      const l = document.createElement('link'); l.rel = 'manifest'; l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/json' })); document.head.appendChild(l);
+      document.title = D.person.name + '’s Timebook';
+      if (D.shop.colour && /^#[0-9a-f]{6}$/i.test(D.shop.colour)) document.documentElement.style.setProperty('--b', D.shop.colour);
+    } catch (e) {}
+  }
+  // ── screens ──
+  function render() {
+    const t = today(), d = dayOf(t), off = offOn(t), aw = awayOn(t);
+    const clockIn = d && (d.clock || []).length && !d.clock[d.clock.length - 1].out ? d.clock[d.clock.length - 1] : null;
+    const u = D.person.usual;
+    let todayHtml;
+    if (clockIn) {
+      const since = new Date(clockIn.in);
+      todayHtml = `<div style="font-size:15px;margin-bottom:10px"><span class="live"></span><b>Clocked in</b> since ${E(since.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }))}</div>
+        <button class="big" data-a="clock-out">⏹ Clock out<small>Then check today and add your notes</small></button>`;
+    } else if (d && d.done) {
+      todayHtml = `<div class="row" style="align-items:flex-start"><div style="flex:1"><div style="font-size:26px;font-weight:800;color:var(--b)">${hrs(dayMins(d, t))}</div><div class="mut">${d.start && d.end ? `${E(t12(d.start))} – ${E(t12(d.end))}${d.lunch ? ` · ${d.lunch} min lunch` : ''}` : 'Saved'}${(d.work || []).length ? ` · ${d.work.length} note${d.work.length === 1 ? '' : 's'}` : ''}</div></div><button class="btn sm" data-a="edit" data-d="${t}" style="flex:0 0 auto">✏️ Change</button></div>
+        <div class="chip ok" style="margin-top:10px">✓ In for today</div>${d.by === 'boss' ? ' <span class="chip grey">Changed by your boss</span>' : ''}`;
+    } else if (off) {
+      todayHtml = `<div style="font-size:17px;font-weight:800">🌴 Day off</div><div class="mut" style="margin-top:4px">${E(off.why || 'Booked off')}${off.status === 'pending' ? ' · waiting for OK' : ''}</div><button class="btn sm" data-a="edit" data-d="${t}" style="margin-top:10px">I worked today anyway</button>`;
+    } else {
+      const ud = usualDay();
+      todayHtml = `<button class="big" data-a="usual">✓ Usual hours today<small>${E(t12(u.start))} – ${E(t12(u.end))}${u.lunch ? ` · ${u.lunch} min lunch` : ''} · ${hrs(dayMins(ud, t))}</small></button>
+        <div class="grid2" style="margin-top:8px"><button class="btn" data-a="edit" data-d="${t}">✏️ Something different</button><button class="btn" data-a="clock-in">⏱ Clock in</button></div>`;
+    }
+    const awHtml = aw.length ? aw.map(a => `<div class="mut" style="margin-top:10px">🔔 ${E(a.why || 'Time away')} ${E(t12(a.from))}–${E(t12(a.until))} — comes off today’s hours ${a.status === 'pending' ? '<span class="chip wait">waiting for OK</span>' : ''}</div>`).join('') : '';
+    // the period
+    if (!view) view = periodOf(t);
+    const days = daysIn(view[0], view[1]);
+    let tot = 0;
+    const rows = days.map(s => {
+      const dd = dayOf(s), o = offOn(s), m = dd ? dayMins(dd, s) : 0; tot += m;
+      const future = s > t;
+      const status = dd ? (dd.done ? (dd.by === 'boss' ? 'edited by boss' : '') : 'not finished') : o ? '🌴 ' + (o.why || 'Day off') + (o.status === 'pending' ? ' (waiting)' : '') : future ? '' : isWork(s) ? 'not in yet' : '';
+      const desc = dd ? [dd.start && dd.end ? `${t12(dd.start)}–${t12(dd.end)}` : '', ...(dd.work || []).map(w => w.note)].filter(Boolean).join(' · ') : '';
+      return `<div class="day" data-a="edit" data-d="${s}"><div class="d">${E(dayName(s))}</div><div class="t">${E(desc || status)}${desc && status ? ` <span class="chip ${/not/.test(status) ? 'wait' : 'grey'}">${E(status)}</span>` : ''}</div><div class="hr" style="${dd ? '' : 'color:#c4c8cf'}">${dd ? hrs(m) : future ? '' : isWork(s) && !o ? '—' : ''}</div></div>`;
+    }).join('');
+    const upcoming = allAway().filter(a => (a.to || a.date) >= t).sort((x, y) => (x.date + (x.from || '')).localeCompare(y.date + (y.from || '')));
+    const stChip = a => a.status === 'pending' ? '<span class="chip wait">Waiting for OK</span>' : a.status === 'no' ? '<span class="chip no">Not approved</span>' : '<span class="chip ok">OK</span>';
+    const awayList = upcoming.length ? upcoming.map(a => `<div class="appt"><div class="row" style="align-items:flex-start"><div style="flex:1"><div class="w">${a.kind === 'off' ? '🌴' : '🔔'} ${E(a.why || (a.kind === 'off' ? 'Day off' : 'Time away'))}</div>
+        <div class="mut">${a.kind === 'off' ? E(longDay(a.date)) + (a.to && a.to !== a.date ? ' to ' + E(longDay(a.to)) : '') : E(longDay(a.date)) + ' · ' + E(t12(a.from)) + '–' + E(t12(a.until))}${a.note ? ' · ' + E(a.note) : ''}${a.reply ? `<br>Boss: ${E(a.reply)}` : ''}</div><div style="margin-top:5px">${stChip(a)}</div></div>
+        <button class="x" data-a="away-del" data-id="${E(a.id)}" data-m="${monthOf(a.date)}" title="Remove">×</button></div></div>`).join('') : '<div class="mut">Nothing booked.</div>';
+    const sched = (D.schedule || []).filter(a => String(a.start).slice(0, 10) >= addD(t, -1));
+    const schedHtml = sched.length ? sched.slice(0, 15).map(a => { const st = new Date(a.start); return `<div class="appt"><div class="w">${E(st.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}${a.allDay ? '' : ' · ' + E(st.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }))}</div>
+        <div style="font-weight:700;margin-top:2px">${E(a.type)}${a.name ? ' · ' + E(a.name) : ''}</div>${a.where ? `<div class="mut">📍 <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.where)}" target="_blank" style="color:inherit">${E(a.where)}</a></div>` : ''}${a.phone ? `<div class="mut">📞 <a href="tel:${E(String(a.phone).replace(/[^0-9+]/g, ''))}">${E(a.phone)}</a></div>` : ''}${a.notes ? `<div class="mut" style="white-space:pre-wrap">${E(a.notes)}</div>` : ''}${(a.who || []).length > 1 ? `<div class="mut">With: ${E(a.who.filter(w => w.toLowerCase() !== D.person.name.toLowerCase()).join(', '))}</div>` : ''}</div>`; }).join('') : '<div class="mut">Nothing on the schedule for you right now.</div>';
+    const isNow = view[0] <= t && view[1] >= t;
+    app.innerHTML = `<div class="top"><div class="shop">${D.shop.logo ? `<img src="${E(D.shop.logo)}" alt="">` : ''}${E(D.shop.name)}</div><h1>${E(D.person.name)}’s Timebook</h1></div>
+      <div class="wrap">
+        <div class="card"><div class="h">${E(longDay(t))}</div>${todayHtml}${awHtml}</div>
+        <div class="card"><div class="row" style="margin-bottom:6px"><div class="h" style="margin:0">${isNow ? 'This pay period' : 'Pay period'}</div><div style="flex:0 0 auto;display:flex;gap:6px"><button class="btn sm" data-a="per" data-v="-1" aria-label="Earlier">‹</button>${isNow ? '' : '<button class="btn sm" data-a="per" data-v="0">Now</button>'}<button class="btn sm" data-a="per" data-v="1" aria-label="Later">›</button></div></div>
+          <div class="mut" style="margin-bottom:6px">${E(parseD(view[0]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))} – ${E(parseD(view[1]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))} · tap a day to fill it in or change it</div>
+          ${rows}<div class="tot"><span>Total</span><b>${hrs(tot)}</b></div>
+          <button class="btn gold" data-a="send" style="width:100%;margin-top:10px">📤 Send my hours</button></div>
+        <div class="card"><div class="h">Time away & days off</div>
+          <div class="grid2"><button class="btn" data-a="away-new">＋ Appointment / leaving early</button><button class="btn" data-a="off-new">＋ Book days off</button></div>
+          <div class="mut" style="margin:8px 0 2px">${D.approve && (D.approve.off || D.approve.away) ? `${[D.approve.off ? 'Days off' : '', D.approve.away ? 'appointments & time away' : ''].filter(Boolean).join(' and ').replace(/^./, c => c.toUpperCase())} need your boss’s OK. ` : ''}Time away comes off your hours by itself — if you make it up, add the extra time on that day.</div>
+          ${awayList}</div>
+        <div class="card"><div class="h">Your schedule</div>${schedHtml}</div>
+        <div class="card"><div class="h">Reminders</div>${remindHtml()}</div>
+        <div class="mut" style="text-align:center;margin-top:10px">Only you and your boss see this Timebook.<br>Tip: add it to your home screen so it opens like an app.</div>
+      </div>`;
+  }
+  function remindHtml() {
+    const r = D.person.remind || {};
+    const iOS = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    const onHere = (() => { try { return localStorage.getItem('mq_tb_push') === '1' && Notification.permission === 'granted'; } catch (e) { return false; } })();
+    let push = '';
+    if (onHere) push = `<div class="mut">✓ Reminders are on for this phone. <a href="#" data-a="push-off">Turn off</a></div>`;
+    else if (iOS && !standalone) push = `<div class="mut" style="line-height:1.6"><b>On iPhone, first add Timebook to your home screen:</b><br>1. Tap the Share button <span style="font-size:17px">⎋</span> at the bottom of Safari<br>2. Tap <b>Add to Home Screen</b><br>3. Open Timebook from your home screen and tap <b>Turn on reminders</b> here.</div>`;
+    else if (!canPush) push = '<div class="mut">This phone’s browser can’t show reminders. Try Chrome or Safari.</div>';
+    else push = `<button class="btn go" data-a="push-on" style="width:100%">🔔 Turn on reminders on this phone</button>`;
+    return `<label class="row" style="gap:10px;margin-bottom:10px"><input type="checkbox" ${r.on !== false ? 'checked' : ''} data-a="rem-on" style="flex:0 0 22px;width:22px;height:22px"><span style="flex:1">Remind me to put in my hours at <input type="time" value="${E(r.at || '16:45')}" data-a="rem-at" style="width:auto;padding:6px 8px;display:inline-block"> on work days</span></label>
+      <div class="mut" style="margin-bottom:10px">You also get a reminder 30 minutes before time away you add.</div>${push}`;
+  }
+  // ── the day editor ──
+  let ed = null;
+  function openDay(s) {
+    const d = dayOf(s);
+    ed = { s, day: JSON.parse(JSON.stringify(d || usualDay())) };
+    ed.day.adj = ed.day.adj || []; ed.day.work = ed.day.work || [];
+    if (!ed.day.work.length) ed.day.work.push({ h: '', note: '' });
+    paintDay();
+  }
+  function paintDay() {
+    let sh = document.getElementById('sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); sh.addEventListener('click', e => { if (e.target === sh) closeSheet(); }); }
+    const d = ed.day, s = ed.s, aw = awayOn(s);
+    const L = [0, 15, 30, 45, 60];
+    sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>${E(dayName(s) === 'Today' ? 'Today' : longDay(s))}</h2><div class="mut">Start with your usual day, then change anything that was different.</div></div><button class="x" data-a="close">×</button></div>
+      <div class="grid2" style="margin-top:6px"><div><label class="f">Started</label><input type="time" id="e-start" value="${E(d.start || '')}"></div><div><label class="f">Finished</label><input type="time" id="e-end" value="${E(d.end || '')}"></div></div>
+      <label class="f">Lunch / breaks (unpaid)</label><div class="chips">${L.map(v => `<button type="button" class="${Number(d.lunch) === v ? 'on' : ''}" data-a="lunch" data-v="${v}">${v ? v + ' min' : 'None'}</button>`).join('')}${L.includes(Number(d.lunch)) ? '' : `<button class="on">${Number(d.lunch)} min</button>`}</div>
+      ${aw.length ? `<div class="mut" style="margin-top:10px">🔔 ${aw.map(a => `${E(a.why || 'Time away')} ${E(t12(a.from))}–${E(t12(a.until))}`).join(', ')} comes off this day.</div>` : ''}
+      <label class="f">Extra or less time <span style="font-weight:500;color:#6b7280">(made up time, stayed late, shorter lunch…)</span></label>
+      ${d.adj.map((a, i) => `<div class="line"><select data-a="adj-m" data-i="${i}" style="flex:0 0 118px">${[-120, -90, -60, -45, -30, -15, 15, 30, 45, 60, 90, 120, 180, 240].concat(a.mins && ![-120, -90, -60, -45, -30, -15, 15, 30, 45, 60, 90, 120, 180, 240].includes(a.mins) ? [a.mins] : []).map(v => `<option value="${v}" ${v === a.mins ? 'selected' : ''}>${v > 0 ? '+' : '−'}${Math.abs(v) >= 60 ? (Math.abs(v) / 60) + ' h' : Math.abs(v) + ' min'}</option>`).join('')}</select><input type="text" data-a="adj-n" data-i="${i}" value="${E(a.note)}" placeholder="Why — e.g. made up doctor time" maxlength="200"><button class="x" data-a="adj-x" data-i="${i}">×</button></div>`).join('')}
+      <div class="chips" style="margin-top:8px"><button type="button" data-a="adj-add" data-v="30">+30 min</button><button type="button" data-a="adj-add" data-v="60">+1 h</button><button type="button" data-a="adj-add" data-v="-30">−30 min</button></div>
+      <label class="f">What you worked on <span style="font-weight:500;color:#6b7280">(add as many as you like)</span></label>
+      ${d.work.map((w, i) => `<div class="line"><input type="number" inputmode="decimal" step="0.25" min="0" max="24" data-a="w-h" data-i="${i}" value="${E(w.h)}" placeholder="hrs" style="flex:0 0 74px"><input type="text" data-a="w-n" data-i="${i}" value="${E(w.note)}" placeholder="e.g. Smith kitchen install" maxlength="300"><button class="x" data-a="w-x" data-i="${i}">×</button></div>`).join('')}
+      <button class="btn sm" data-a="w-add" style="margin-top:8px">＋ Add another</button>
+      <label class="f">Anything else? <span style="font-weight:500;color:#6b7280">(optional)</span></label><textarea id="e-note" maxlength="500" placeholder="A note for your boss">${E(d.note || '')}</textarea>
+      <div class="tot"><span>This day</span><b id="e-tot">${hrs(dayMins(d, s))}</b></div>
+      <div class="grid2" style="margin-top:12px">${dayOf(s) ? '<button class="btn" data-a="day-clear">Clear this day</button>' : '<button class="btn" data-a="close">Cancel</button>'}<button class="btn go" data-a="day-save">Save</button></div></div>`;
+  }
+  function readDay() {
+    if (!ed) return; const d = ed.day;
+    const v = id => (document.getElementById(id) || {}).value;
+    d.start = v('e-start') || ''; d.end = v('e-end') || ''; d.note = v('e-note') || '';
+    document.querySelectorAll('[data-a="adj-n"]').forEach(el => { d.adj[+el.dataset.i].note = el.value; });
+    document.querySelectorAll('[data-a="adj-m"]').forEach(el => { d.adj[+el.dataset.i].mins = Number(el.value); });
+    document.querySelectorAll('[data-a="w-h"]').forEach(el => { d.work[+el.dataset.i].h = el.value; });
+    document.querySelectorAll('[data-a="w-n"]').forEach(el => { d.work[+el.dataset.i].note = el.value; });
+    const t = document.getElementById('e-tot'); if (t) t.textContent = hrs(dayMins(d, ed.s));
+  }
+  function closeSheet() { const sh = document.getElementById('sheet'); if (sh) sh.remove(); ed = null; aw = null; }
+  async function saveDay(day, s) {
+    if (busy) return; busy = true;
+    const j = await api('day', { date: s, day });
+    busy = false;
+    if (j.error) { toast(j.message || 'Couldn’t save — try again.'); return false; }
+    const m = D.months[monthOf(s)] = D.months[monthOf(s)] || {}; m.days = m.days || {};
+    if (j.day) m.days[s] = j.day; else delete m.days[s];
+    return true;
+  }
+  // ── time away / days off ──
+  let aw = null;
+  function openAway(kind) {
+    const t = today();
+    aw = { kind, date: t, to: t, from: '13:00', until: '14:00', why: '', note: '' };
+    paintAway();
+  }
+  function paintAway() {
+    let sh = document.getElementById('sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); sh.addEventListener('click', e => { if (e.target === sh) closeSheet(); }); }
+    const off = aw.kind === 'off';
+    const why = off ? ['Holiday', 'Sick day', 'Family', 'Other'] : ['Doctor / dentist', 'Kid / family', 'Leaving early', 'Coming in late', 'Other'];
+    const need = off ? D.approve.off : D.approve.away;
+    sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>${off ? '🌴 Book days off' : '🔔 Appointment or time away'}</h2><div class="mut">${need ? 'Your boss gets it and OKs it.' : 'Your boss sees it in their Timebook.'}${off ? '' : ' It comes off that day’s hours by itself.'}</div></div><button class="x" data-a="close">×</button></div>
+      <label class="f">What for</label><div class="chips">${why.map(w => `<button type="button" class="${aw.why === w ? 'on' : ''}" data-a="why" data-v="${E(w)}">${E(w)}</button>`).join('')}</div>
+      ${off ? `<div class="grid2"><div><label class="f">From</label><input type="date" id="a-date" value="${E(aw.date)}"></div><div><label class="f">To</label><input type="date" id="a-to" value="${E(aw.to)}"></div></div>`
+        : `<label class="f">Day</label><input type="date" id="a-date" value="${E(aw.date)}"><div class="grid2"><div><label class="f">From</label><input type="time" id="a-from" value="${E(aw.from)}"></div><div><label class="f">Until</label><input type="time" id="a-until" value="${E(aw.until)}"></div></div>
+          <div class="mut" style="margin-top:6px">Leaving early? Put your leave time in From and your usual finish in Until.</div>`}
+      <label class="f">Note <span style="font-weight:500;color:#6b7280">(optional)</span></label><input type="text" id="a-note" maxlength="300" value="${E(aw.note)}" placeholder="${off ? 'e.g. family trip' : 'e.g. pick up Emma from school'}">
+      <div class="grid2" style="margin-top:14px"><button class="btn" data-a="close">Cancel</button><button class="btn go" data-a="away-save">${need ? 'Send to my boss' : 'Save'}</button></div></div>`;
+  }
+  function readAway() { const v = id => (document.getElementById(id) || {}).value; if (!aw) return; aw.date = v('a-date') || aw.date; if (aw.kind === 'off') aw.to = v('a-to') || aw.date; else { aw.from = v('a-from') || ''; aw.until = v('a-until') || ''; } aw.note = v('a-note') || ''; }
+  // ── send my hours ──
+  function hoursText() {
+    const [a, b] = view, days = daysIn(a, b); let tot = 0;
+    const lines = days.map(s => { const d = dayOf(s), o = offOn(s); if (!d) return o ? `${dayName(s)}: ${o.why || 'Day off'}` : ''; const m = dayMins(d, s); tot += m;
+      const extra = [...(d.adj || []).map(x => `${x.mins > 0 ? '+' : '−'}${Math.abs(x.mins)} min${x.note ? ' ' + x.note : ''}`), ...(d.work || []).map(w => `${w.h ? w.h + 'h ' : ''}${w.note}`)].filter(Boolean).join('; ');
+      return `${dayName(s)}: ${hrs(m)}${d.start && d.end ? ` (${t12(d.start)}–${t12(d.end)}${d.lunch ? ', ' + d.lunch + ' min lunch' : ''})` : ''}${extra ? ' — ' + extra : ''}`; }).filter(Boolean);
+    return `${D.person.name} — hours ${parseD(a).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} to ${parseD(b).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}\n${lines.join('\n')}\nTotal: ${hrs(tot)}`;
+  }
+  function openSend() {
+    let sh = document.getElementById('sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); sh.addEventListener('click', e => { if (e.target === sh) closeSheet(); }); }
+    const txt = hoursText(), st = D.sendTo || {};
+    const sms = `sms:${E((st.phone || '').replace(/[^0-9+]/g, ''))}${/iphone|ipad/i.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(txt)}`;
+    const mail = `mailto:${E(st.email || '')}?subject=${encodeURIComponent(D.person.name + ' — hours')}&body=${encodeURIComponent(txt)}`;
+    sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>📤 Send my hours</h2><div class="mut">Your boss can already see these in their Timebook. This sends a copy too.</div></div><button class="x" data-a="close">×</button></div>
+      <pre style="white-space:pre-wrap;background:#f5f6f8;border-radius:12px;padding:12px;font-size:13px;font-family:inherit;max-height:40vh;overflow:auto;margin:12px 0">${E(txt)}</pre>
+      <div class="grid2"><a class="btn go" href="${sms}" style="text-align:center;text-decoration:none">💬 Text${st.phone ? ' it' : ''}</a><a class="btn go" href="${mail}" style="text-align:center;text-decoration:none">✉️ Email${st.email ? ' it' : ''}</a></div>
+      <button class="btn" data-a="copy" style="width:100%;margin-top:8px">Copy</button></div>`;
+  }
+  // ── reminders on this phone ──
+  const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
+  async function pushOn() {
+    try {
+      const perm = await Notification.requestPermission(); if (perm !== 'granted') { toast('Reminders need permission — allow notifications for this page.'); return; }
+      const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
+      const kr = await (await fetch(API + '/push-key', { method: 'POST' })).json(); if (!kr.key) throw new Error('key');
+      let sub = await reg.pushManager.getSubscription(); if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(kr.key) });
+      const j = await api('push-sub', { sub: sub.toJSON() }); if (j.error) throw new Error(j.message || j.error);
+      localStorage.setItem('mq_tb_push', '1'); toast('🔔 Reminders are on'); render();
+    } catch (e) { toast('Couldn’t turn on reminders — ' + (e.message || 'try again')); }
+  }
+  async function pushOff() {
+    try { const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription(); if (sub) await api('push-unsub', { endpoint: sub.endpoint }); } catch (e) {}
+    try { localStorage.removeItem('mq_tb_push'); } catch (e) {} render();
+  }
+  // ── clicks ──
+  document.addEventListener('input', e => { if (ed && e.target.closest('#sheet')) readDay(); });
+  document.addEventListener('change', async e => {
+    const a = e.target.dataset && e.target.dataset.a;
+    if (a === 'rem-on' || a === 'rem-at') {
+      const on = document.querySelector('[data-a="rem-on"]').checked, at = document.querySelector('[data-a="rem-at"]').value;
+      const j = await api('remind', { on, at }); if (j.error) toast(j.message || 'Couldn’t save'); else { D.person.remind = j.remind; toast(on ? `Reminder set for ${t12(at)}` : 'Daily reminder off'); }
+    }
+    if (ed && e.target.closest('#sheet')) readDay();
+  });
+  document.addEventListener('click', async e => {
+    const t = e.target.closest('[data-a]'); if (!t) return;
+    const a = t.dataset.a;
+    if (['rem-on', 'rem-at', 'adj-m', 'adj-n', 'w-h', 'w-n'].includes(a)) return;
+    if (t.tagName === 'A' && !t.getAttribute('href').startsWith('#') && a !== 'push-off') return;
+    e.preventDefault();
+    if (a === 'close') return closeSheet();
+    if (a === 'usual') { const ok = await saveDay(Object.assign(usualDay(), { done: true }), today()); if (ok) { toast('✓ Saved — usual hours'); render(); } return; }
+    if (a === 'edit') return openDay(t.dataset.d);
+    if (a === 'clock-in' || a === 'clock-out') {
+      if (busy) return; busy = true; const j = await api('clock', { date: today(), act: a === 'clock-in' ? 'in' : 'out', hm: nowHM() }); busy = false;
+      if (j.error) { toast(j.message || 'Couldn’t save'); return; }
+      const m = D.months[monthOf(today())] = D.months[monthOf(today())] || {}; m.days = m.days || {}; m.days[today()] = j.day;
+      if (a === 'clock-in') { toast('⏱ Clocked in at ' + t12(nowHM())); render(); } else { render(); openDay(today()); }
+      return;
+    }
+    if (a === 'per') { const v = +t.dataset.v; if (v === 0) view = periodOf(today()); else view = periodOf(v < 0 ? addD(view[0], -1) : addD(view[1], 1)); await ensureMonths(view[0], view[1]); render(); return; }
+    if (a === 'send') return openSend();
+    if (a === 'copy') { try { await navigator.clipboard.writeText(hoursText()); toast('Copied'); } catch (x) { toast('Couldn’t copy'); } return; }
+    if (a === 'push-on') return pushOn();
+    if (a === 'push-off') return pushOff();
+    if (a === 'away-new') return openAway('away');
+    if (a === 'off-new') return openAway('off');
+    if (a === 'why') { readAway(); aw.why = t.dataset.v; paintAway(); return; }
+    if (a === 'away-save') {
+      readAway(); if (busy) return; busy = true;
+      const j = await api('away', { item: Object.assign({}, aw) }); busy = false;
+      if (j.error) { toast(j.message || 'Check the date and times.'); return; }
+      const m = D.months[monthOf(j.item.date)] = D.months[monthOf(j.item.date)] || {}; m.away = (m.away || []).concat([j.item]);
+      closeSheet(); render(); toast(j.item.status === 'pending' ? 'Sent to your boss ✓' : 'Saved ✓'); return;
+    }
+    if (a === 'away-del') {
+      if (!confirm('Remove this?')) return;
+      const j = await api('away', { del: t.dataset.id, month: t.dataset.m }); if (j.error) { toast(j.message || 'Couldn’t remove'); return; }
+      const m = D.months[t.dataset.m]; if (m) m.away = (m.away || []).filter(x => x.id !== t.dataset.id); render(); return;
+    }
+    if (!ed) return;
+    readDay();
+    if (a === 'lunch') ed.day.lunch = Number(t.dataset.v);
+    else if (a === 'adj-add') ed.day.adj.push({ mins: Number(t.dataset.v), note: '' });
+    else if (a === 'adj-x') ed.day.adj.splice(+t.dataset.i, 1);
+    else if (a === 'w-add') ed.day.work.push({ h: '', note: '' });
+    else if (a === 'w-x') { ed.day.work.splice(+t.dataset.i, 1); if (!ed.day.work.length) ed.day.work.push({ h: '', note: '' }); }
+    else if (a === 'day-clear') { if (!confirm('Clear this day?')) return; const s = ed.s; if (await api('day', { date: s, day: null }).then(j => !j.error)) { const m = D.months[monthOf(s)]; if (m && m.days) delete m.days[s]; closeSheet(); render(); } return; }
+    else if (a === 'day-save') {
+      const d = ed.day, s = ed.s;
+      if (!d.start || !d.end) { toast('Put in when you started and finished.'); return; }
+      if (mins(d.end) <= mins(d.start)) { toast('Finished has to be after Started.'); return; }
+      const day = { start: d.start, end: d.end, lunch: d.lunch, adj: d.adj.filter(x => x.mins), work: d.work.filter(w => String(w.note).trim() || Number(w.h)).map(w => ({ h: Number(w.h) || 0, note: String(w.note).trim() })), note: d.note, done: true };
+      if (await saveDay(day, s)) { closeSheet(); render(); toast('✓ Saved'); }
+      return;
+    }
+    paintDay();
+  });
+  // refresh when coming back to the app (reminder tapped, next day…)
+  document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && D && !ed && !aw && Date.now() - tick > 60000) { tick = Date.now(); if (await load(monthOf(today()))) render(); } });
+  (async () => {
+    if (!S_ || !K_) { app.innerHTML = `<div class="wrap"><div class="err" style="margin-top:3rem"><b>Open your Timebook from the QR code.</b><br>Ask your boss to show you your Timebook QR code in MidasQuote Pro, then scan it with your phone’s camera.</div></div>`; return; }
+    if (!(await load(monthOf(today())))) return;
+    tick = Date.now(); setManifest(); view = periodOf(today()); await ensureMonths(view[0], view[1]); render();
+    try { if (localStorage.getItem('mq_tb_push') === '1' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js'); } catch (e) {}
+  })();
+})();
+</script>
+</body>
+</html>
