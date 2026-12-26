@@ -119,24 +119,28 @@
       return j;
     } catch (e) { return { error: 'network', message: 'No connection — check your signal and try again.' }; }
   }
-// 🎉 Stat holidays (Dec 26, Jordan: "holidays listed automatically based on location").
-  // Worked out from the year, so there's no list to keep up to date. reg: 'CA-SK', 'US' or 'none'.
-  function mqHolidays(y, reg) {
-    reg = String(reg || '').toUpperCase(); if (!reg || reg === 'NONE') return [];
-    const c = reg.split('-')[0], r = reg.split('-')[1] || '';
-    const p2 = n => String(n).padStart(2, '0'), iso = (m, d) => y + '-' + p2(m) + '-' + p2(d);
-    const nth = (m, wd, n) => { const f = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); return iso(m, 1 + ((wd - f + 7) % 7) + (n - 1) * 7); };
-    const last = (m, wd) => { const L = new Date(Date.UTC(y, m, 0)); return iso(m, L.getUTCDate() - ((L.getUTCDay() - wd + 7) % 7)); };
-    const ea = (() => { const a = y % 19, b = Math.floor(y / 100), cc = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(cc / 4), k = cc % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451); return Date.UTC(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1); })();
-    const fromE = n => { const d = new Date(ea + n * 864e5); return iso(d.getUTCMonth() + 1, d.getUTCDate()); };
-    const vic = iso(5, 24 - ((new Date(Date.UTC(y, 4, 24)).getUTCDay() + 6) % 7)); // the Monday on or before May 24
-    const out = [], add = (date, name) => out.push({ date, name }), has = l => l.split(' ').includes(r);
-    if (c === 'US') {
-      add(iso(1, 1), 'New Year’s Day'); add(last(5, 1), 'Memorial Day'); add(iso(7, 4), 'Independence Day');
-      add(nth(9, 1, 1), 'Labor Day'); add(nth(11, 4, 4), 'Thanksgiving'); add(iso(12, 25), 'Christmas Day');
-      return out;
-    }
-    if (c !== 'CA') return out;
+// 🎉 Stat holidays (Dec 26, Jordan: "holidays listed automatically based on location"; then "include other
+// countries… in case some shop outside North America uses MidasQuote"). Worked out from the year, so
+// there's no list to keep up to date. reg: 'CA-SK', 'US', 'GB-ENG', 'IE', 'AU', 'NZ' or 'none'.
+// extra: the shop's own days, [{ d: 'MM-DD', n: 'Name' }], every year.
+function mqHolidays(y, reg, extra) {
+  reg = String(reg || '').toUpperCase();
+  const c = reg.split('-')[0], r = reg.split('-')[1] || '';
+  const p2 = n => String(n).padStart(2, '0'), iso = (m, d) => y + '-' + p2(m) + '-' + p2(d);
+  const nth = (m, wd, n) => { const f = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); return iso(m, 1 + ((wd - f + 7) % 7) + (n - 1) * 7); };
+  const last = (m, wd) => { const L = new Date(Date.UTC(y, m, 0)); return iso(m, L.getUTCDate() - ((L.getUTCDay() - wd + 7) % 7)); };
+  const ea = (() => { const a = y % 19, b = Math.floor(y / 100), cc = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(cc / 4), k = cc % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451); return Date.UTC(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1); })();
+  const fromE = n => { const d = new Date(ea + n * 864e5); return iso(d.getUTCMonth() + 1, d.getUTCDate()); };
+  const wdOf = s => new Date(s + 'T12:00:00Z').getUTCDay(), addD = (s, n) => new Date(Date.parse(s + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const vic = iso(5, 24 - ((new Date(Date.UTC(y, 4, 24)).getUTCDay() + 6) % 7)); // the Monday on or before May 24
+  const out = [], add = (date, name) => out.push({ date, name }), has = l => l.split(' ').includes(r);
+  // a weekend holiday moves to the next free weekday ("substitute day" / "Mondayised")
+  const sub = (date, name) => { let d = date; while (wdOf(d) === 0 || wdOf(d) === 6 || out.some(h => h.date === d)) d = addD(d, 1); add(d, d === date ? name : name + ' (observed)'); };
+  const pair = (d1, n1, d2, n2) => { const we = d => wdOf(d) === 0 || wdOf(d) === 6; const l = [[d1, n1], [d2, n2]]; l.filter(x => !we(x[0])).forEach(x => add(x[0], x[1])); l.filter(x => we(x[0])).forEach(x => sub(x[0], x[1])); };
+  if (c === 'US') {
+    add(iso(1, 1), 'New Year’s Day'); add(last(5, 1), 'Memorial Day'); add(iso(7, 4), 'Independence Day');
+    add(nth(9, 1, 1), 'Labor Day'); add(nth(11, 4, 4), 'Thanksgiving'); add(iso(12, 25), 'Christmas Day');
+  } else if (c === 'CA') {
     add(iso(1, 1), 'New Year’s Day');
     if (has('AB BC SK ON NB')) add(nth(2, 1, 3), 'Family Day');
     if (r === 'MB') add(nth(2, 1, 3), 'Louis Riel Day');
@@ -159,9 +163,39 @@
     if (has('AB BC SK NB PE NL NT NU YT')) add(iso(11, 11), 'Remembrance Day');
     add(iso(12, 25), 'Christmas Day');
     if (r === 'ON') add(iso(12, 26), 'Boxing Day');
-    return out.sort((a, b) => a.date.localeCompare(b.date));
+  } else if (c === 'GB') { // England & Wales, Scotland, Northern Ireland bank holidays
+    if (r === 'SCT') pair(iso(1, 1), 'New Year’s Day', iso(1, 2), '2nd January'); else sub(iso(1, 1), 'New Year’s Day');
+    if (r === 'NIR') sub(iso(3, 17), 'St Patrick’s Day');
+    add(fromE(-2), 'Good Friday');
+    if (r !== 'SCT') add(fromE(1), 'Easter Monday');
+    add(nth(5, 1, 1), 'Early May bank holiday'); add(last(5, 1), 'Spring bank holiday');
+    if (r === 'NIR') sub(iso(7, 12), 'Battle of the Boyne');
+    add(r === 'SCT' ? nth(8, 1, 1) : last(8, 1), 'Summer bank holiday');
+    if (r === 'SCT') sub(iso(11, 30), 'St Andrew’s Day');
+    pair(iso(12, 25), 'Christmas Day', iso(12, 26), 'Boxing Day');
+  } else if (c === 'IE') {
+    add(iso(1, 1), 'New Year’s Day');
+    add(y >= 2023 ? (wdOf(iso(2, 1)) === 5 ? iso(2, 1) : nth(2, 1, 1)) : '', 'St Brigid’s Day');
+    add(iso(3, 17), 'St Patrick’s Day'); add(fromE(1), 'Easter Monday');
+    add(nth(5, 1, 1), 'May bank holiday'); add(nth(6, 1, 1), 'June bank holiday'); add(nth(8, 1, 1), 'August bank holiday'); add(last(10, 1), 'October bank holiday');
+    add(iso(12, 25), 'Christmas Day'); add(iso(12, 26), 'St Stephen’s Day');
+  } else if (c === 'AU') { // the national ones (states add a few of their own — add those under “Your own days”)
+    sub(iso(1, 1), 'New Year’s Day'); sub(iso(1, 26), 'Australia Day');
+    add(fromE(-2), 'Good Friday'); add(fromE(1), 'Easter Monday'); add(iso(4, 25), 'Anzac Day');
+    add(nth(6, 1, 2), 'King’s Birthday');
+    pair(iso(12, 25), 'Christmas Day', iso(12, 26), 'Boxing Day');
+  } else if (c === 'NZ') {
+    pair(iso(1, 1), 'New Year’s Day', iso(1, 2), 'Day after New Year’s Day');
+    sub(iso(2, 6), 'Waitangi Day'); add(fromE(-2), 'Good Friday'); add(fromE(1), 'Easter Monday'); sub(iso(4, 25), 'Anzac Day');
+    add(nth(6, 1, 1), 'King’s Birthday');
+    const mat = { 2025: '06-20', 2026: '07-10', 2027: '06-25', 2028: '07-14', 2029: '07-06', 2030: '06-21', 2031: '07-11', 2032: '07-02', 2033: '06-24', 2034: '07-07', 2035: '06-29' }[y]; if (mat) add(y + '-' + mat, 'Matariki');
+    add(nth(10, 1, 4), 'Labour Day');
+    pair(iso(12, 25), 'Christmas Day', iso(12, 26), 'Boxing Day');
   }
-  const MQ_HOL_REGIONS = [['CA-AB', 'Alberta'], ['CA-BC', 'British Columbia'], ['CA-MB', 'Manitoba'], ['CA-NB', 'New Brunswick'], ['CA-NL', 'Newfoundland and Labrador'], ['CA-NS', 'Nova Scotia'], ['CA-NT', 'Northwest Territories'], ['CA-NU', 'Nunavut'], ['CA-ON', 'Ontario'], ['CA-PE', 'Prince Edward Island'], ['CA-QC', 'Quebec'], ['CA-SK', 'Saskatchewan'], ['CA-YT', 'Yukon'], ['US', 'United States'], ['none', 'No stat holidays']];
+  (Array.isArray(extra) ? extra : []).forEach(x => { if (x && /^\d{2}-\d{2}$/.test(x.d) && !out.some(h => h.date === y + '-' + x.d)) out.push({ date: y + '-' + x.d, name: String(x.n || 'Shop holiday'), own: true }); });
+  return out.filter(h => h.date).sort((a, b) => a.date.localeCompare(b.date));
+}
+const MQ_HOL_REGIONS = [['CA-AB', 'Canada — Alberta'], ['CA-BC', 'Canada — British Columbia'], ['CA-MB', 'Canada — Manitoba'], ['CA-NB', 'Canada — New Brunswick'], ['CA-NL', 'Canada — Newfoundland and Labrador'], ['CA-NS', 'Canada — Nova Scotia'], ['CA-NT', 'Canada — Northwest Territories'], ['CA-NU', 'Canada — Nunavut'], ['CA-ON', 'Canada — Ontario'], ['CA-PE', 'Canada — Prince Edward Island'], ['CA-QC', 'Canada — Quebec'], ['CA-SK', 'Canada — Saskatchewan'], ['CA-YT', 'Canada — Yukon'], ['US', 'United States'], ['GB-ENG', 'UK — England & Wales'], ['GB-SCT', 'UK — Scotland'], ['GB-NIR', 'UK — Northern Ireland'], ['IE', 'Ireland'], ['AU', 'Australia (national days)'], ['NZ', 'New Zealand'], ['none', 'None — just my own days']];
 // 📄 Timesheet PDF (Dec 26, Jordan: "it could actually look like a timebook… a clean nice looking
 // easy to read table… printable"; then "the shop owner could design the timebooks"). Same sheet from
 // the employee's page and from MidasQuote Pro, drawn the way the shop designed it.
@@ -201,8 +235,10 @@ const mqTbCell = (r, col) => {
   return r[col.k] || '';
 };
 // o = { shop, person, period, design, rows: [{ day, date, start, end, lunch, hrs, notes, tag, f }], total, jobs: [[name, hrs]], away: [text] }
-async function mqTbPdf(o) {
-  const J = await mqTbLoadPdf(), doc = new J({ unit: 'pt', format: 'letter' });
+async function mqTbPdf(o, into) {
+  // into: add this person to a PDF that's being built (everyone in one file)
+  const J = await mqTbLoadPdf(), doc = into || new J({ unit: 'pt', format: 'letter' });
+  if (into) doc.addPage();
   const ds = mqTbDesign(o.design || (o.colour ? { colour: o.colour } : null));
   const W = 612, H = 792, M = 36, band = ds.style !== 'line';
   const T = v => String(v == null ? '' : v).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[^\x20-\x7E\xA0-\xFF]/g, '').replace(/\s+/g, ' ').trim();
@@ -270,6 +306,13 @@ async function mqTbPdf(o) {
     doc.setTextColor(107, 114, 128); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text('Employee', M, y + 13); doc.text('Approved by', W - M - 230, y + 13);
   }
   foot();
+  return into ? doc : doc.output('blob');
+}
+// everyone's timesheet in one PDF, a new page for each person
+async function mqTbPdfAll(list) {
+  const J = await mqTbLoadPdf(), doc = new J({ unit: 'pt', format: 'letter' });
+  for (const o of list) await mqTbPdf(o, doc);
+  doc.deletePage(1);
   return doc.output('blob');
 }
 async function mqTbShare(blob, name, title) {
@@ -280,7 +323,7 @@ async function mqTbShare(blob, name, title) {
 }
 function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = window.open(u, '_blank'); if (!w) location.href = u; }
   const _hol = {};
-  const holOn = s => { const reg = (D && D.hol) || ''; if (!reg || reg === 'none') return null; const y = +String(s).slice(0, 4); const k = reg + y; if (!_hol[k]) _hol[k] = mqHolidays(y, reg); return _hol[k].find(h => h.date === s) || null; };
+  const holOn = s => { const reg = (D && D.hol) || '', hx = (D && D.holX) || []; if ((!reg || reg === 'none') && !hx.length) return null; const y = +String(s).slice(0, 4); const k = reg + y; if (!_hol[k]) _hol[k] = mqHolidays(y, reg, hx); return _hol[k].find(h => h.date === s) || null; };
   // an open clock-in from today or the last week (forgot to clock out?)
   function openClock() {
     for (let i = 0; i < 8; i++) { const s = addD(today(), -i), d = dayOf(s), c = d && (d.clock || []); if (c && c.length && !c[c.length - 1].out) return { s, c: c[c.length - 1] }; }
@@ -353,7 +396,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       todayHtml = `<div class="row" style="align-items:flex-start"><div style="flex:1"><div style="font-size:26px;font-weight:800;color:var(--b)">${hrs(dayMins(d, t))}</div><div class="mut">${d.start && d.end ? `${E(t12(d.start))} – ${E(t12(d.end))}${d.lunch ? ` · ${d.lunch} min lunch` : ''}` : 'Saved'}${(d.work || []).length ? ` · ${d.work.length} note${d.work.length === 1 ? '' : 's'}` : ''}</div></div><button class="btn sm" data-a="edit" data-d="${t}" style="flex:0 0 auto">✏️ Change</button></div>
         <div class="chip ok" style="margin-top:10px">✓ In for today</div>${d.by === 'boss' ? ' <span class="chip grey">Changed by your boss</span>' : ''}`;
     } else if (hol && !off) {
-      todayHtml = `<div class="hol"><div style="font-size:17px;font-weight:800">🎉 ${E(hol.name)}</div><div class="mut" style="margin-top:2px">Stat holiday — enjoy the day off.</div></div>
+      todayHtml = `<div class="hol"><div style="font-size:17px;font-weight:800">🎉 ${E(hol.name)}</div><div class="mut" style="margin-top:2px">${hol.own ? 'The shop’s closed' : 'Stat holiday'} — enjoy the day off.</div></div>
         <div class="grid2" style="margin-top:10px"><button class="btn" data-a="edit" data-d="${t}">✏️ I worked today</button><button class="btn" data-a="clock-in">⏱ Clock in</button></div>`;
     } else if (off) {
       todayHtml = `<div style="font-size:17px;font-weight:800">🌴 Day off</div><div class="mut" style="margin-top:4px">${E(off.why || 'Booked off')}${off.status === 'pending' ? ' · waiting for OK' : ''}</div><button class="btn sm" data-a="edit" data-d="${t}" style="margin-top:10px">I worked today anyway</button>`;
@@ -465,8 +508,8 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   }
   // upcoming stat holidays
   function upHol() {
-    if (!D.hol || D.hol === 'none') return '';
-    const t = today(), y = +t.slice(0, 4), list = [...mqHolidays(y, D.hol), ...mqHolidays(y + 1, D.hol)].filter(h => h.date >= t).slice(0, 3);
+    if ((!D.hol || D.hol === 'none') && !(D.holX || []).length) return '';
+    const t = today(), y = +t.slice(0, 4), list = [...mqHolidays(y, D.hol, D.holX), ...mqHolidays(y + 1, D.hol, D.holX)].filter(h => h.date >= t).slice(0, 3);
     if (!list.length) return '';
     return `<div class="card"><div class="h">Coming stat holidays</div>${list.map(h => `<div class="row" style="padding:6px 0"><span style="flex:1">🎉 ${E(h.name)}</span><span class="mut" style="flex:0 0 auto">${E(parseD(h.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}</span></div>`).join('')}</div>`;
   }
@@ -586,7 +629,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     const fd = s => parseD(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     const rows = days.map(s => {
       const d = dayOf(s), o = offOn(s), h = holOn(s), wd = parseD(s).toLocaleDateString(undefined, { weekday: 'short' });
-      const tag = o ? (o.why || 'Day off') + (o.status === 'pending' ? ' (waiting for OK)' : '') : h ? h.name + ' (stat holiday)' : '';
+      const tag = o ? (o.why || 'Day off') + (o.status === 'pending' ? ' (waiting for OK)' : '') : h ? h.name + (h.own ? ' (shop closed)' : ' (stat holiday)') : '';
       if (!d) return { day: wd, date: fd(s), tag, s };
       const m = dayMins(d, s); tot += m;
       (d.jobs || []).forEach(j => { const jm = jobMins(j, d); if (jm) jobs[j.n] = (jobs[j.n] || 0) + jm; });
