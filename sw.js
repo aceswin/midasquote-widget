@@ -54,7 +54,9 @@ self.addEventListener('notificationclick', (event) => {
   try { const u = new URL(url, self.location.origin); url = u.origin === self.location.origin ? u.href : '/pro.html'; } catch (e) { url = '/pro.html'; }
   event.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const w of wins) {
+    // Dec 25: a Timebook reminder opens the person's own Timebook, never Pro.
+    const forPro = /\/pro(\.html)?$/.test(new URL(url).pathname);
+    for (const w of forPro ? wins : []) {
       if (/\/pro(\.html)?$/.test(new URL(w.url).pathname)) {
         try { await w.focus(); w.postMessage({ mq: 'open-schedule', nt: nd.snooze ? { t: nd.title, b: nd.body, g: nd.tag } : null }); return; } catch (e) {}
       }
