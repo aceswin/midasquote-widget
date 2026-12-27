@@ -154,9 +154,17 @@
   .ci input { width: 22px; height: 22px; flex: 0 0 22px; margin: 0; } .ci.dn span { text-decoration: line-through; color: #9ca3af; }
   .ntx { margin-top: 10px; white-space: pre-wrap; color: #374151; font-size: 15px; background: #f8fafc; border-radius: 10px; padding: 10px 12px; }
   .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin-top: 10px; }
-  .th { border: 0; padding: 0; border-radius: 10px; overflow: hidden; aspect-ratio: 1; background: #eef2f7; cursor: pointer; } .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  #ph-big { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; }
-  #ph-big img { max-width: 100%; max-height: calc(100vh - 110px); border-radius: 10px; } .phb { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; max-width: 640px; margin-top: 10px; color: #fff; font-size: 14px; }
+  .th { position: relative; border: 0; padding: 0; border-radius: 10px; overflow: hidden; aspect-ratio: 1; background: #eef2f7; cursor: pointer; } .thn { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(transparent, rgba(0,0,0,.72)); color: #fff; font-size: 11px; line-height: 1.25; padding: 14px 5px 4px; text-align: left; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #ph-big { position: fixed; inset: 0; z-index: 90; background: #0b0f19; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; }
+  #ph-big { justify-content: flex-start; padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); touch-action: pan-y; user-select: none; }
+  #ph-big .pht { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 640px; color: #fff; font-size: 14px; font-weight: 700; }
+  #ph-big .phs { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+  #ph-big .phs img { max-width: 100%; max-height: 100%; border-radius: 10px; transition: transform .18s ease, opacity .18s ease; -webkit-user-drag: none; }
+  #ph-big .pha { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 64px; border: 0; border-radius: 12px; background: rgba(255,255,255,.16); color: #fff; font-size: 28px; cursor: pointer; }
+  #ph-big .pha.l { left: 4px; } #ph-big .pha.r { right: 4px; }
+  #ph-big .phd { width: 100%; max-width: 640px; margin-top: 8px; color: #fff; font-size: 15px; line-height: 1.4; }
+  #ph-big .phd .vbox input { background: rgba(255,255,255,.95); }
+  #ph-big .dots { display: flex; gap: 5px; justify-content: center; margin-top: 8px; } #ph-big .dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.35); } #ph-big .dots i.on { background: #fff; width: 16px; } .phb { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; max-width: 640px; margin-top: 10px; color: #fff; font-size: 14px; }
   .vis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .vis button { border: 1.5px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font: inherit; cursor: pointer; color: #111; }
   .vis button.on { border-color: var(--b); background: #eef2f7; } .vis b { font-size: 13.5px; } .vis small { font-size: 11px; color: var(--mut); text-align: center; line-height: 1.25; }
   .jpick { display: flex; flex-direction: column; gap: 8px; }
@@ -597,7 +605,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     badge(todo + (dayState(t).k === 'todo' && X() && (D.person.usual.days || []).includes(parseD(t).getDay()) && new Date().getHours() >= 16 ? 1 : 0));
     app.innerHTML = `<div class="top"><div class="shop">${D.shop.logo ? `<img src="${E(D.shop.logo)}" alt="">` : ''}${E(D.shop.name)}</div><h1>Hi ${E(String(D.person.name).split(' ')[0])} 👋</h1></div>
       <div class="wrap">
-        ${snoozeHtml()}${notifyHtml()}${installHtml()}
+        ${stillHtml()}${snoozeHtml()}${notifyHtml()}${installHtml()}
         <div class="card" style="padding:0;overflow:hidden">
           <div class="cal-page"><div class="cal-top">${E(dt.toLocaleDateString(undefined, { weekday: 'long' }))} · ${E(dt.toLocaleDateString(undefined, { month: 'long' }))}</div><div class="cal-num">${dt.getDate()}</div><div style="padding:0 0 14px">${pill(st) || '<span class="pill" style="background:#eef0f3;color:#4b5563">Today</span>'}</div></div>
           <div style="padding:14px 16px 16px">${staleHtml}${act}${awHtml}</div>
@@ -663,6 +671,48 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   // ⏰ tapped the "put in today's hours" reminder — not now? (Dec 27, Jordan: "remind me in 15 mins, 30 mins,
   // 1 hour, 2hours"). Android also shows 15 min / 1 hour right on the notification.
   let nt = null; try { nt = qs.get('nt') ? JSON.parse(qs.get('nt')) : null; } catch (e) {}
+  // ⏱️ still on this job? (Dec 27, Jordan: "a notification could be sent asking if they are still on this job? if no
+  // they can stop timing it and modify time if needed.. If yes… remind me again in 15, 30, 45, 1 hour, 2 hours or custom")
+  // Shows on the home screen too, so it works with notifications off.
+  let stillAsk = false;
+  const stillKey = rj => 'mq_still_' + rj.in;
+  function stillDue() {
+    const rj = runOf(today(), 'jobs'); if (!rj || (D.person.remind || {}).job === false) return null;
+    if (qs.get('still')) return rj; // they tapped the notification
+    let hold = 0; try { hold = +localStorage.getItem(stillKey(rj)) || 0; } catch (e) {}
+    if (hold > Date.now()) return null;
+    const u = D.person.usual || {}, st = new Date(rj.in), sm = st.getHours() * 60 + st.getMinutes(), now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
+    const em = (u.days || []).includes(now.getDay()) && u.end ? +u.end.slice(0, 2) * 60 + +u.end.slice(3, 5) : null;
+    const ask = em != null && sm < em ? em : sm + 180;
+    return nm >= ask ? rj : null;
+  }
+  function stillHtml() {
+    const rj = stillDue(); if (!rj) return '';
+    const u = D.person.usual || {}, past = u.end && (u.days || []).includes(new Date().getDay());
+    return `<div class="card snz" id="still"><div style="font-weight:800;font-size:17px">⏱️ Still on ${E(rj.n)}?</div><div class="mut">${past ? `It’s past your normal finish (${E(t12(u.end))}).` : 'It’s been timing for a while.'} ${E(since(rj.in))} so far.</div>
+      ${stillAsk ? `<div class="mut" style="margin-top:10px;font-weight:700;color:#111">Ask me again in…</div><div class="chips" style="margin-top:6px">${[[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hour'], [120, '2 hours']].map(([m, l]) => `<button type="button" data-a="still-in" data-v="${m}">${l}</button>`).join('')}<button type="button" data-a="still-at">⏰ Pick a time</button></div>${stillAsk === 'at' ? `<div class="row" style="gap:8px;margin-top:8px"><input type="time" id="still-t" style="flex:1"><button class="btn go" data-a="still-at-ok" style="flex:0 0 auto">OK</button></div>` : ''}`
+        : `<div class="grid2" style="margin-top:10px"><button class="btn go" data-a="still-yes">✓ Yes, still on it</button><button class="btn" data-a="still-no">⏹ No, I stopped</button></div>`}</div>`;
+  }
+  async function stillLater(mins) {
+    const rj = runOf(today(), 'jobs'); if (!rj) return;
+    try { localStorage.setItem(stillKey(rj), String(Date.now() + mins * 60000)); } catch (e) {}
+    stillAsk = false; if (qs.get('still')) { qs.delete('still'); try { history.replaceState(null, '', location.pathname + '?' + qs.toString()); } catch (e) {} }
+    let pushed = false;
+    try {
+      const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription();
+      if (sub) { const r = await (await fetch(API + '/push-snooze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shopToken: `tb:${qs.get('s')}:${D.person.id}`, endpoint: sub.endpoint, mins, title: `⏱️ Still on ${rj.n}?`, body: 'Tap if you stopped — or say you’re still on it.', tag: 'mq-tb-sj', tbJob: rj.in, url: location.origin + location.pathname + '?s=' + encodeURIComponent(qs.get('s') || '') + '&k=' + encodeURIComponent(qs.get('k') || '') + '&still=1' }) })).json(); pushed = !r.error; }
+    } catch (e) {}
+    const w = mins < 60 ? mins + ' minutes' : mins === 60 ? '1 hour' : (mins / 60).toFixed(mins % 60 ? 1 : 0) + ' hours';
+    toast(pushed ? `👍 Keep going — I’ll ask again in ${w}` : `👍 Keep going — I’ll ask again in ${w} when you open Timebook`, 3500); render();
+  }
+  function stillStopSheet() {
+    const rj = runOf(today(), 'jobs'); if (!rj) return;
+    const n = new Date(), hm = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
+    sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h2 style="overflow-wrap:anywhere">⏹ Stop ${E(rj.n)}</h2><div class="mut">Started ${E(clockT(rj.in))}. If you stopped earlier, change the time.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+      <label class="f" for="st-out">I stopped at</label><input type="time" id="st-out" value="${hm}" style="width:100%">
+      <label class="f">What did you do?</label>${voiceBox('st-d', `maxlength="300" value="${E(rj.desc || '')}" placeholder="e.g. installed the uppers"`)}
+      <button class="big ok" data-a="still-stop" style="margin-top:14px">⏹ Stop it</button></div>`);
+  }
   function snoozeHtml() {
     if (!nt || !/hours/i.test(nt.t || '') || (dayOf(today()) || {}).done) return '';
     return `<div class="card snz"><div style="font-weight:800;font-size:16px">⏰ Not now?</div><div class="mut">Remind me again in…</div>
@@ -702,7 +752,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   async function saveNotes(msg) { const j = await api('notes', { notes: NOTES.map(n => Object.assign({}, n, { photos: undefined })) }); if (j.error) { toast(j.message || 'Couldn’t save — try again'); return false; } gotNotes(j); if (msg) toast(msg); return true; }
   const VIS = { me: ['🔒', 'Just me', 'Not even your boss'], team: ['👥', 'Everyone', 'Everyone on the team, and your boss'], some: ['👤', 'Certain people', 'Only the people you pick'] };
   const visTxt = n => n.vis === 'team' ? '👥 Everyone' : n.vis === 'some' ? '👤 ' + ((n.who || []).map(id => id === 'boss' ? 'Boss' : ((PEOPLE.find(x => x.id === id) || {}).name || '').split(' ')[0]).filter(Boolean).join(', ') || 'Certain people') : '🔒 Just me';
-  const thumbs = (ph, act, extra) => (ph || []).length ? `<div class="thumbs">${ph.map(x => `<button type="button" class="th" data-a="${act}" data-u="${E(x.url)}" data-id="${E(x.id)}"${extra || ''}><img src="${E(x.url)}" alt="" loading="lazy"></button>`).join('')}</div>` : '';
+  const thumbs = (ph, act, extra) => (ph || []).length ? `<div class="thumbs">${ph.map(x => `<button type="button" class="th" data-a="${act}" data-u="${E(x.url)}" data-id="${E(x.id)}"${extra || ''}><img src="${E(x.url)}" alt="" loading="lazy">${x.note ? `<span class="thn">${E(x.note)}</span>` : ''}</button>`).join('')}</div>` : '';
   // Dec 27 (Jordan: "be nice to open a list just as itself without distraction… the lists button should also
   // have like a red star… the lists should be able to be marked as fully completed… others can check off lists
   // that are shared with them or add items too")
@@ -754,7 +804,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       ${n.items.map((x, i) => `<div class="line" style="margin-top:6px"><label class="ci${x.done ? ' dn' : ''}" style="flex:1;margin:0"><input type="checkbox" data-a="nt-ed-tick" data-i="${i}" ${x.done ? 'checked' : ''}><span>${E(x.t)}</span></label><button class="x" data-a="nt-del-item" data-i="${i}" title="Remove">×</button></div>`).join('')}
       <div class="row" style="gap:8px;margin-top:8px"><div style="flex:1;min-width:0">${voiceBox('nt-item', 'maxlength="200" placeholder="Add a thing — e.g. 2 boxes of screws" enterkeyhint="done"')}</div><button class="btn go" data-a="nt-add" style="flex:0 0 auto">＋ Add</button></div>
       <label class="f">Notes <span style="font-weight:500;color:#6b7280">(optional)</span></label>${vwrap(`<textarea id="nt-text" rows="3" maxlength="2000" placeholder="Anything else to remember">${E(n.text)}</textarea>`)}
-      ${PHOTOS_ON ? `<label class="f">📸 Photos</label>${thumbs(n.photos, 'ph-view', ' data-note="1"')}<button class="btn" data-a="ph-add" data-to="note" style="width:100%;margin-top:6px">📸 Add a photo</button>` : ''}
+      ${PHOTOS_ON ? `<label class="f">📸 Photos</label>${thumbs(n.photos, 'ph-view', ' data-note="1"')}${n.job ? `<label class="row" style="gap:10px;margin-top:8px;font-size:14px"><input type="checkbox" id="nt-alsojob" ${n.alsoJob !== false ? 'checked' : ''} style="flex:0 0 22px;width:22px;height:22px"><span style="flex:1">Also put new photos on <b>🧰 ${E(n.job)}</b>’s job photos</span></label>` : ''}<button class="btn" data-a="ph-add" data-to="note" style="width:100%;margin-top:6px">📸 Add a photo</button>` : ''}
       <label class="f">Who can see it?</label>
       <div class="vis">${Object.entries(VIS).map(([k, [ic, t, sub]]) => `<button type="button" data-a="nt-vis" data-v="${k}" class="${(n.vis || 'me') === k ? 'on' : ''}"><span style="font-size:20px">${ic}</span><b>${t}</b><small>${sub}</small></button>`).join('')}</div>
       ${n.vis === 'some' ? `<div class="chips" style="margin-top:8px">${[{ id: 'boss', name: 'Boss' }].concat(PEOPLE).map(x => `<button type="button" data-a="nt-who" data-v="${E(x.id)}" class="${(n.who || []).includes(x.id) ? 'on' : ''}">${x.id === 'boss' ? '⭐ ' : ''}${E(x.name)}</button>`).join('')}</div>` : ''}
@@ -777,25 +827,59 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     if (phTo.to === 'note') { ntRead(); if (!nt2.id) { nt2.at = new Date().toISOString(); nt2.id = 'n' + Date.now().toString(36); if (!nt2.title && !nt2.items.length && !nt2.text) nt2.title = 'Photos'; NOTES.push(nt2); if (!(await saveNotes())) return; nt2 = JSON.parse(JSON.stringify(NOTES.find(x => x.id === nt2.id))); } phTo.id = nt2.id; }
     toast('⏳ Adding your photo…', 15000);
     let data; try { data = await toJpg(file); } catch (e) { toast('Couldn’t read that picture'); return; }
-    const j = await api('photo-up', { to: phTo.to, id: phTo.id, data });
+    const aj = document.getElementById('nt-alsojob'); if (phTo.to === 'note' && aj) nt2.alsoJob = aj.checked;
+    const j = await api('photo-up', { to: phTo.to, id: phTo.id, data, alsoJob: phTo.to === 'note' && nt2.job && nt2.alsoJob !== false });
     if (j.error) { toast(j.message || 'Couldn’t add the photo — try again'); return; }
-    toast('📸 Added');
+    toast(phTo.to === 'note' && nt2.job && nt2.alsoJob !== false ? `📸 Added — on ${nt2.job}’s job photos too. Tap it to say what it’s of.` : '📸 Added — tap it to say what it’s of', 3200);
     if (phTo.to === 'note') { nt2.photos = j.photos; const n = NOTES.find(x => x.id === nt2.id); if (n) n.photos = j.photos; ntSheet(); }
     else { JP.photos = j.photos; const jb = (D.jobs || []).find(x => x.id === phTo.id); if (jb) jb.photos = j.photos.length; jpSheet(); }
   }
-  function phView(url, id, to, jobId) {
-    const list = to === 'note' ? (nt2 ? nt2.photos : []) : to === 'job' ? JP.photos : [], ph = (list || []).find(x => x.id === id) || {};
-    const mine = to === 'note' || (to === 'job' && ph.pid === D.person.id);
-    let ov = document.getElementById('ph-big'); if (ov) ov.remove(); ov = document.createElement('div'); ov.id = 'ph-big';
-    ov.innerHTML = `<img src="${E(url)}" alt=""><div class="phb">${ph.by ? `<span>${E(ph.by)} · ${E(new Date(ph.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</span>` : '<span></span>'}<span style="display:flex;gap:8px">${mine ? `<button class="btn sm" data-a="ph-del" data-id="${E(id)}" data-to="${to}" data-ref="${E(jobId)}">🗑 Remove</button>` : ''}<button class="btn sm go" data-a="ph-close">Close</button></span></div>`;
-    ov.onclick = e => { if (e.target === ov || e.target.dataset.a === 'ph-close') ov.remove(); };
-    document.body.appendChild(ov);
+  // 🖼 photo viewer: swipe (or ‹ ›) through them, and say what each one is of (Dec 27, Jordan: "they should be able to
+  // swipe through them instead of open one close it and open the next one… add a description for images… allow the
+  // speech to text feature")
+  let PV = null;
+  function phList(g) { if (g === 'note') return (nt2 && nt2.photos) || []; if (g === 'job') return (JP.photos || []).slice().reverse(); if (g === 'one') { const n = one && ntFind(one.owner, one.id); return (n && n.photos) || []; } return []; }
+  function phView(url, id, g, jobId) {
+    const list = phList(g); let i = list.findIndex(x => x.id === id); if (i < 0) i = 0;
+    PV = { g, jobId, i, list }; phPaint(0);
+  }
+  function phPaint(dir) {
+    if (!PV || !PV.list.length) { const o = document.getElementById('ph-big'); if (o) o.remove(); PV = null; return; }
+    const { list, i, g, jobId } = PV, ph = list[i];
+    const mine = (g === 'note' || (g === 'one' && one && !one.owner)) || (g === 'job' && ph.pid === D.person.id);
+    let ov = document.getElementById('ph-big'); if (!ov) { ov = document.createElement('div'); ov.id = 'ph-big'; document.body.appendChild(ov); phSwipe(ov); }
+    const when = ph.at ? new Date(ph.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+    ov.innerHTML = `<div class="pht"><span>${list.length > 1 ? `${i + 1} of ${list.length}` : ''}</span><button class="btn sm go" data-a="ph-close">Close</button></div>
+      <div class="phs"><img src="${E(ph.url)}" alt="" draggable="false" style="${dir ? `transform:translateX(${dir * 40}px);opacity:.3` : ''}">${list.length > 1 ? `<button class="pha l" data-a="ph-go" data-v="-1" aria-label="Back">‹</button><button class="pha r" data-a="ph-go" data-v="1" aria-label="Next">›</button>` : ''}</div>
+      ${list.length > 1 && list.length <= 20 ? `<div class="dots">${list.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+      <div class="phd">${mine ? `<div class="row" style="gap:8px"><div style="flex:1;min-width:0">${voiceBox('ph-note', `maxlength="200" value="${E(ph.note || '')}" placeholder="What’s this of? (optional) — tap 🎤 to say it" enterkeyhint="done"`)}</div><button class="btn go" data-a="ph-note-save" style="flex:0 0 auto">Save</button></div>`
+        : ph.note ? `<div>📝 ${E(ph.note)}</div>` : ''}
+        <div class="row" style="justify-content:space-between;margin-top:8px;font-size:13px;color:rgba(255,255,255,.75)"><span>${E([ph.by, when].filter(Boolean).join(' · '))}${ph.onJob ? ` · also on 🧰 ${E(ph.onJob)}` : ''}</span>${mine && g !== 'one' ? `<button class="btn sm" data-a="ph-del" data-id="${E(ph.id)}" data-to="${g}" data-ref="${E(jobId || '')}">🗑 Remove</button>` : ''}</div></div>`;
+    if (dir) requestAnimationFrame(() => { const im = ov.querySelector('.phs img'); if (im) { im.style.transform = 'none'; im.style.opacity = '1'; } });
+    ov.onclick = e => { const a = e.target.closest && e.target.closest('[data-a]'); if (e.target === ov || (a && a.dataset.a === 'ph-close')) { ov.remove(); PV = null; } };
+  }
+  function phGo(d) { if (!PV || PV.list.length < 2) return; PV.i = (PV.i + d + PV.list.length) % PV.list.length; phPaint(d); }
+  function phSwipe(ov) {
+    let x0 = null, y0 = 0;
+    ov.addEventListener('touchstart', e => { if (e.target.closest('input,textarea,button')) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    ov.addEventListener('touchmove', e => { if (x0 == null) return; const dx = e.touches[0].clientX - x0, im = ov.querySelector('.phs img'); if (im && Math.abs(dx) > Math.abs(e.touches[0].clientY - y0)) { im.style.transition = 'none'; im.style.transform = `translateX(${dx}px)`; } }, { passive: true });
+    ov.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; const im = ov.querySelector('.phs img'); if (im) { im.style.transition = ''; im.style.transform = 'none'; } if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) phGo(dx < 0 ? 1 : -1); });
+    document.addEventListener('keydown', e => { if (!document.getElementById('ph-big') || /INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) return; if (e.key === 'ArrowRight') phGo(1); if (e.key === 'ArrowLeft') phGo(-1); if (e.key === 'Escape') { ov.remove(); PV = null; } });
+  }
+  async function phNoteSave() {
+    if (!PV) return; const ph = PV.list[PV.i], v = ((document.getElementById('ph-note') || {}).value || '').trim();
+    const to = PV.g === 'job' ? 'job' : 'note', id = to === 'job' ? PV.jobId : (PV.g === 'one' ? one.id : nt2.id);
+    const j = await api('photo-note', { to, id, pid: ph.id, note: v }); if (j.error) { toast(j.message || 'Couldn’t save'); return; }
+    ph.note = v; const keep = PV.i;
+    if (to === 'job') { JP.photos = j.photos; PV.list = phList('job'); } else { const n = NOTES.find(x => x.id === id); if (n) n.photos = j.photos; if (nt2 && nt2.id === id) nt2.photos = j.photos; PV.list = phList(PV.g); }
+    PV.i = Math.min(keep, PV.list.length - 1); toast(v ? '✓ Saved' : 'Description removed'); phPaint(0);
+    if (document.getElementById('sheet')) { if (to === 'job') jpSheet(); else if (nt2 && nt2.id === id) ntSheet(); } else if (scr === 'one') render(); // the thumbnails show it too
   }
   async function phDel(id, to, ref) {
     if (!confirm('Remove this photo?')) return;
     const j = await api('photo-del', { to, id: to === 'note' ? nt2.id : ref, pid: id });
     if (j.error) { toast(j.message || 'Couldn’t remove it'); return; }
-    const ov = document.getElementById('ph-big'); if (ov) ov.remove();
+    const ov = document.getElementById('ph-big'); if (ov) ov.remove(); PV = null;
     if (to === 'note') { nt2.photos = j.photos; const n = NOTES.find(x => x.id === nt2.id); if (n) n.photos = j.photos; ntSheet(); } else { JP.photos = j.photos; jpSheet(); }
     toast('Removed');
   }
@@ -918,6 +1002,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     else push = `<button class="btn go" data-a="push-on" style="width:100%">🔔 Turn on reminders on this phone</button>`;
     return `<label class="row" style="gap:10px;margin-bottom:10px"><input type="checkbox" ${r.on !== false ? 'checked' : ''} data-a="rem-on" style="flex:0 0 22px;width:22px;height:22px"><span style="flex:1">Remind me to put in my hours at <input type="time" value="${E(r.at || '16:45')}" data-a="rem-at" style="width:auto;padding:6px 8px;display:inline-block"> on work days</span></label>
       <label class="row" style="gap:10px;margin-bottom:10px"><input type="checkbox" ${r.sched !== false ? 'checked' : ''} data-a="rem-sch" style="flex:0 0 22px;width:22px;height:22px"><span style="flex:1">📅 Tell me when I’m booked on the schedule, and an hour before each job</span></label>
+      ${(D.extras || {}).jobs ? `<label class="row" style="gap:10px;margin-bottom:10px"><input type="checkbox" ${r.job !== false ? 'checked' : ''} data-a="rem-job" style="flex:0 0 22px;width:22px;height:22px"><span style="flex:1">⏱️ Ask if I’m still on a job when it runs past my normal finish</span></label>` : ''}
       <div class="mut" style="margin-bottom:10px">You also get a reminder 30 minutes before time away you add.</div>${push}`;
   }
   // ── 📲 home screen (Dec 26, Jordan: "a quick way for the employees to add the timebook to their home screens") ──
@@ -1283,7 +1368,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     try { localStorage.removeItem('mq_tb_push'); } catch (e) {} render();
   }
   // ── clicks ──
-  document.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target) return; if (e.target.id === 'nt-item') { e.preventDefault(); ntAdd(); return; } if (e.target.id === 'one-add') { e.preventDefault(); document.querySelector('[data-a="one-add"].btn').click(); return; } const sel = e.target.id === 'job-n' ? '#sheet .btn[data-a="job-open"]' : e.target.id === 'job-d' ? '#sheet .btn[data-a="job-go"]' : ''; if (!sel) return; e.preventDefault(); const b = document.querySelector(sel); if (b) b.click(); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target) return; if (e.target.id === 'nt-item') { e.preventDefault(); ntAdd(); return; } if (e.target.id === 'ph-note') { e.preventDefault(); phNoteSave(); return; } if (e.target.id === 'one-add') { e.preventDefault(); document.querySelector('[data-a="one-add"].btn').click(); return; } const sel = e.target.id === 'job-n' ? '#sheet .btn[data-a="job-open"]' : e.target.id === 'job-d' ? '#sheet .btn[data-a="job-go"]' : ''; if (!sel) return; e.preventDefault(); const b = document.querySelector(sel); if (b) b.click(); });
   document.addEventListener('input', e => { if (ed && e.target.closest('#sheet')) readDay(); });
   document.addEventListener('change', async e => {
     const a = e.target.dataset && e.target.dataset.a;
@@ -1295,9 +1380,9 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       gotNotes(j); const n2 = ntFind(ow || '', box.dataset.id); if (n2 && !n2.done && (n2.items || []).length && !ntLeft(n2)) toast('All ticked ✓ — tap “This list is done” when you’re finished'); render(); return; }
     if (e.target.id === 'ph-file') { const fs2 = [...(e.target.files || [])]; for (const f of fs2.slice(0, 10)) await phUpload(f); return; }
     if (a === 'nt-ed-tick') { ntRead(); nt2.items[+e.target.dataset.i].done = e.target.checked; ntSheet(); return; }
-    if (a === 'rem-on' || a === 'rem-at' || a === 'rem-sch') {
-      const on = document.querySelector('[data-a="rem-on"]').checked, at = document.querySelector('[data-a="rem-at"]').value, sched = (document.querySelector('[data-a="rem-sch"]') || {}).checked !== false;
-      const j = await api('remind', { on, at, sched }); if (j.error) toast(j.message || 'Couldn’t save'); else { D.person.remind = j.remind; toast(a === 'rem-sch' ? (sched ? '📅 You’ll hear about your jobs' : 'Schedule notices off') : on ? `Reminder set for ${t12(at)}` : 'Daily reminder off'); }
+    if (a === 'rem-on' || a === 'rem-at' || a === 'rem-sch' || a === 'rem-job') {
+      const on = document.querySelector('[data-a="rem-on"]').checked, at = document.querySelector('[data-a="rem-at"]').value, sched = (document.querySelector('[data-a="rem-sch"]') || {}).checked !== false, job = (document.querySelector('[data-a="rem-job"]') || {}).checked !== false;
+      const j = await api('remind', { on, at, sched, job }); if (j.error) toast(j.message || 'Couldn’t save'); else { D.person.remind = j.remind; toast(a === 'rem-job' ? (job ? '⏱️ I’ll ask if a job runs late' : 'OK — I won’t ask') : a === 'rem-sch' ? (sched ? '📅 You’ll hear about your jobs' : 'Schedule notices off') : on ? `Reminder set for ${t12(at)}` : 'Daily reminder off'); }
     }
     if (ed && e.target.closest('#sheet')) { readDay(); if (a === 'w-j') paintDay(); }
   });
@@ -1353,6 +1438,20 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (a === 'ue-l') { ueRead(); ue.lunch = +t.dataset.v; usualSheet(); return; }
     if (a === 'ue-save') { ueRead(); if (!ue.start || !ue.end || ue.end <= ue.start) { toast('Finish has to be after start'); return; } const j = await api('usual', ue); if (j.error) { toast(j.message || 'Couldn’t save'); return; } D.person = Object.assign({}, D.person, j.person); closeSheet(); toast('✓ Saved — your normal day'); render(); return; }
     if (a === 'jt-edit') return jtSheet(+t.dataset.i);
+    if (a === 'still-yes') { stillAsk = true; render(); return; }
+    if (a === 'still-in') return stillLater(+t.dataset.v);
+    if (a === 'still-at') { stillAsk = 'at'; render(); setTimeout(() => { const x = document.getElementById('still-t'); if (x) x.focus(); }, 60); return; }
+    if (a === 'still-at-ok') { const v = (document.getElementById('still-t') || {}).value; if (!v) { toast('Pick a time'); return; } const at = new Date(); at.setHours(+v.slice(0, 2), +v.slice(3, 5), 0, 0); const mins = Math.round((at - Date.now()) / 60000); if (mins < 5) { toast('Pick a time later today'); return; } return stillLater(mins); }
+    if (a === 'still-no') return stillStopSheet();
+    if (a === 'still-stop') { const rj = runOf(today(), 'jobs'); if (!rj) { closeSheet(); render(); return; } const v = id => (document.getElementById(id) || {}).value, s0 = today(), desc = (v('st-d') || '').trim();
+      const out = isoOn(s0, v('st-out') || ''), st = rj.in;
+      if (!v('st-out') || Date.parse(out) <= Date.parse(st)) { toast('The stop time has to be after you started (' + clockT(st) + ')'); return; }
+      if (Date.parse(out) > Date.now() + 60000) { toast('That’s later than now'); return; }
+      const i = (dayOf(s0).jobs || []).indexOf(rj);
+      if (!(await jobAct('job', 'stop', { desc }))) return;
+      if (Date.now() - Date.parse(out) > 120000) { busy = false; await jobAct('job', 'edit', { i, date: s0, in: st, out, desc }); }
+      if (qs.get('still')) { qs.delete('still'); try { history.replaceState(null, '', location.pathname + '?' + qs.toString()); } catch (e) {} }
+      closeSheet(); const d = dayOf(s0), j2 = d && d.jobs && d.jobs[i]; toast(`⏹ ${rj.n}${j2 ? ' — ' + hrs(jobMins(j2, d)) : ''}`); render(); return; }
     if (a === 'jt-task') { const i = document.getElementById('jt-d'); if (i) i.value = t.dataset.v; return; }
     if (a === 'jt-save') { const i = +t.dataset.i, v = id => (document.getElementById(id) || {}).value, s0 = today(), j0 = (dayOf(s0).jobs || [])[i];
       let o = isoOn(s0, v('jt-out')); const st = isoOn(s0, v('jt-in')); if (Date.parse(o) <= Date.parse(st)) { toast('Finish has to be after start'); return; }
@@ -1391,7 +1490,9 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (a === 'nt-new') { nt2 = { id: '', title: '', text: '', job: '', items: [], vis: 'me', who: [], photos: [] }; return ntSheet(); }
     if (a === 'nt-vis') { ntRead(); nt2.vis = t.dataset.v; return ntSheet(); }
     if (a === 'nt-who') { ntRead(); const v = t.dataset.v; nt2.who = (nt2.who || []).includes(v) ? nt2.who.filter(x => x !== v) : (nt2.who || []).concat([v]); return ntSheet(); }
-    if (a === 'ph-view') return phView(t.dataset.u, t.dataset.id, t.dataset.note === '1' ? 'note' : t.dataset.job ? 'job' : '', t.dataset.job || '');
+    if (a === 'ph-view') return phView(t.dataset.u, t.dataset.id, t.dataset.note === '1' ? 'note' : t.dataset.job ? 'job' : scr === 'one' ? 'one' : '', t.dataset.job || '');
+    if (a === 'ph-go') return phGo(+t.dataset.v);
+    if (a === 'ph-note-save') return phNoteSave();
     if (a === 'ph-del') return phDel(t.dataset.id, t.dataset.to, t.dataset.ref);
     if (a === 'ph-add') { phTo = { to: t.dataset.to, id: t.dataset.id || '' }; const f = document.getElementById('ph-file'); f.value = ''; f.click(); return; }
     if (a === 'jp-open') return openJobPhotos(t.dataset.id, t.dataset.v);
@@ -1503,6 +1604,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (!(await load(monthOf(today())))) return;
     tick = Date.now(); applyTheme(); setManifest(); view = periodOf(today()); await ensureMonths(view[0], view[1]); render();
     loadNotes(); // for the red number on 📝 Lists
+    if (qs.get('still') === 'stop' && runOf(today(), 'jobs')) stillStopSheet(); // tapped “I stopped” on the notification
     try { if (localStorage.getItem('mq_tb_push') === '1' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js'); } catch (e) {}
   })();
 })();

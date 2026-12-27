@@ -35,8 +35,9 @@ self.addEventListener('push', (event) => {
     requireInteraction: true,
     icon: '/icons/favicon.png',
     badge: '/icons/favicon.png',
-    data: { url: d.url || '/pro.html', shop: d.shop || '', snooze: !!d.snooze, title, body: String(d.body || '').slice(0, 240), tag: d.tag || '', tbDay: d.tbDay || '' },
-    actions: d.snooze ? [{ action: 's15', title: 'Remind me in 15 min' }, { action: 's60', title: 'In 1 hour' }] : []
+    data: { url: d.url || '/pro.html', shop: d.shop || '', snooze: !!d.snooze, title, body: String(d.body || '').slice(0, 240), tag: d.tag || '', tbDay: d.tbDay || '', tbJob: d.tbJob || '' },
+    // ⏱️ "still on this job?" (Dec 27) gets its own two buttons on Android
+    actions: d.tbJob ? [{ action: 's30', title: 'Still on it · ask in 30 min' }, { action: 'stop', title: 'I stopped' }] : d.snooze ? [{ action: 's15', title: 'Remind me in 15 min' }, { action: 's60', title: 'In 1 hour' }] : []
   }));
 });
 
@@ -44,18 +45,18 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const nd = event.notification.data || {};
   // A snooze button: ask MidasQuote to send this one again, no window needed.
-  if (event.action === 's15' || event.action === 's60') {
+  if (event.action === 's15' || event.action === 's30' || event.action === 's60') {
     event.waitUntil((async () => {
       const sub = await self.registration.pushManager.getSubscription();
       if (!sub || !nd.shop) return;
       await fetch(MQ_API + '/push-snooze', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ shopToken: nd.shop, endpoint: sub.endpoint, mins: event.action === 's15' ? 15 : 60, title: nd.title, body: nd.body, tag: nd.tag, url: nd.url, tbDay: nd.tbDay }) }).catch(() => {});
+        body: JSON.stringify({ shopToken: nd.shop, endpoint: sub.endpoint, mins: event.action === 's15' ? 15 : event.action === 's30' ? 30 : 60, title: nd.title, body: nd.body, tag: nd.tag, url: nd.url, tbDay: nd.tbDay, tbJob: nd.tbJob || undefined }) }).catch(() => {});
     })());
     return;
   }
   let url = nd.url || '/pro.html';
   // Tapping a reminder: Pro opens the schedule and offers "Remind me again in…".
-  if (nd.snooze) { try { const u = new URL(url, self.location.origin); u.searchParams.set('nt', JSON.stringify({ t: nd.title, b: nd.body, g: nd.tag, d: nd.tbDay || undefined, s: nd.shop || undefined })); url = u.href; } catch (e) {} }
+  if (nd.snooze) { try { const u = new URL(url, self.location.origin); u.searchParams.set('nt', JSON.stringify({ t: nd.title, b: nd.body, g: nd.tag, d: nd.tbDay || undefined, s: nd.shop || undefined, j: nd.tbJob || undefined })); if (event.action === 'stop') u.searchParams.set('still', 'stop'); url = u.href; } catch (e) {} }
   // Only ever open our own pages.
   try { const u = new URL(url, self.location.origin); url = u.origin === self.location.origin ? u.href : '/pro.html'; } catch (e) { url = '/pro.html'; }
   event.waitUntil((async () => {
