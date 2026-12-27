@@ -127,6 +127,10 @@
   .more-b button span { font-size: 22px; } .more-b button.on { border-color: var(--b-ink, var(--b)); background: #eef2f7; color: var(--b-ink, var(--b)); }
   .sw { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .02em; line-height: 1.1; margin: 4px 0 2px; color: #1e3a8a; }
   .job.sw-card { display: block; text-align: center; padding: 14px; }
+  #ptr { position: fixed; left: 50%; top: 0; transform: translate(-50%, -50px); opacity: 0; z-index: 60; width: 40px; height: 40px; border-radius: 50%; background: #fff; box-shadow: 0 4px 14px rgba(15,23,42,.18); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: var(--b-ink, var(--b)); transition: transform .15s, opacity .15s; pointer-events: none; }
+  #ptr.spin2 span { display: inline-block; animation: s .7s linear infinite; }
+  html, body { overscroll-behavior-y: contain; }
+  .jedit { border: 1.5px solid var(--b); border-radius: 12px; padding: 10px 12px; margin-top: 8px; background: #f8fafc; }
   .sec { border-top: 1px solid #f0f1f3; margin-top: 14px; padding-top: 4px; }
   table.ts tr.sum td { background: var(--b); color: var(--on-b, #fff); font-weight: 800; border: 0; font-size: 14px; }
 </style>
@@ -412,7 +416,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   async function load(month) {
     const j = await api('me', { month });
     if (j.error) { app.innerHTML = `<div class="wrap"><div class="err" style="margin-top:3rem"><b>Can’t open your Timebook.</b><br>${E(j.message || 'Please try again.')}</div><button class="btn" style="margin-top:12px;width:100%" onclick="location.reload()">Try again</button></div>`; return false; }
-    if (!D) D = j; else { Object.assign(D.months, j.months); D.schedule = j.schedule; D.person = j.person; D.approve = j.approve; D.sendTo = j.sendTo; D.period = j.period; }
+    if (!D) D = j; else { Object.assign(D.months, j.months); ['schedule', 'person', 'approve', 'sendTo', 'period', 'jobs', 'sheet', 'extras', 'hol', 'holX', 'shop', 'show'].forEach(k => { if (j[k] !== undefined) D[k] = j[k]; }); }
     return true;
   }
   async function ensureMonths(a, b) {
@@ -659,15 +663,35 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   // ⏱ stopwatch h:mm:ss (lunch taken while it ran doesn't count)
   const stopw = (iso, d) => { let ms = Math.max(0, Date.now() - Date.parse(iso)); ((d && d.breaks) || []).forEach(x => { const f = Math.max(Date.parse(iso), Date.parse(x.in)), z = x.out ? Date.parse(x.out) : Date.now(); if (z > f) ms -= z - f; }); const sec = Math.max(0, Math.floor(ms / 1000)); return Math.floor(sec / 3600) + ':' + pad(Math.floor(sec / 60) % 60) + ':' + pad(sec % 60); };
   setInterval(() => { const el = document.getElementById('job-sw'); if (el && D) el.textContent = stopw(el.dataset.in, dayOf(today())); const ck = document.getElementById('clk-sw'); if (ck && D) ck.textContent = stopw(ck.dataset.in); }, 1000);
+  const hmOf = iso => { const d = new Date(iso); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  const isoOn = (s, hm) => new Date(`${s}T${hm}:00`).toISOString();
   function jobsHtml() {
     if (!X().jobs) return '';
     const t = today(), d = dayOf(t), run = runOf(t, 'jobs'), done = ((d && d.jobs) || []).filter(j => j.out);
-    const tot = {}; done.forEach(j => { tot[j.n] = (tot[j.n] || 0) + jobMins(j, d); }); ((d && d.work) || []).forEach(w => { if (w.jn && w.h > 0) tot[w.jn] = (tot[w.jn] || 0) + Math.round(w.h * 60); });
+    const lines = [...done.map(j => ({ n: j.n, t: `${clockT(j.in)}–${clockT(j.out)}`, m: jobMins(j, d), desc: j.desc })), ...((d && d.work) || []).filter(w => w.jn && w.h > 0).map(w => ({ n: w.jn, t: 'put in', m: Math.round(w.h * 60), desc: w.note }))];
     return `<div class="card"><div class="h">🧰 Jobs today</div>
       ${run ? `<div class="job sw-card"><div class="mut" style="color:#1e3a8a"><span class="live"></span>Timing</div><div style="font-size:19px;font-weight:800;color:#1e3a8a;margin-top:2px">${E(run.n)}</div><div class="sw" id="job-sw" data-in="${E(run.in)}">${E(stopw(run.in, d))}</div><div class="mut">started ${E(clockT(run.in))}${run.desc ? ' · ' + E(run.desc) : ''}</div></div>
         <div class="grid2" style="margin-top:8px"><button class="btn" data-a="job-pick">↔ Switch job</button><button class="btn go" data-a="job-stop">⏹ Stop timing</button></div>`
         : `<button class="btn go" data-a="job-pick" style="width:100%;padding:14px">⏱ Start timing a job</button><div class="mut" style="margin-top:6px;text-align:center">Like a stopwatch — tap Stop when you’re done.</div>`}
-      ${Object.keys(tot).length ? `<div style="margin-top:10px">${Object.entries(tot).map(([n, m]) => `<div class="jl"><span>${E(n)}</span><b>${hrs(m)}</b></div>`).join('')}</div>` : ''}</div>`;
+      ${lines.length ? `<div style="margin-top:10px">${lines.map(x => `<div class="jl"><span style="min-width:0"><b>${E(x.n)}</b> <span class="mut">${E(x.t)}${x.desc ? ' · ' + E(x.desc) : ''}</span></span><b>${hrs(x.m)}</b></div>`).join('')}</div>` : ''}
+      <div class="row" style="margin-top:8px"><button class="lnk" data-a="my-jobs" style="margin:0">📋 All my job times</button>${X().teamDone !== false && (D.jobs || []).length ? '<button class="lnk" data-a="job-finish" style="margin:0;flex:0 0 auto">✓ A job is finished</button>' : ''}</div></div>`;
+  }
+  // 📋 every time they put on each job — each one on its own line, with the total
+  function openMyJobs() {
+    const by = {};
+    Object.values(D.months || {}).forEach(mo => Object.entries((mo && mo.days) || {}).forEach(([s, d]) => {
+      (d.jobs || []).forEach(j => { (by[j.n] = by[j.n] || []).push({ s, t: `${clockT(j.in)}–${j.out ? clockT(j.out) : 'now'}`, m: jobMins(j, d), desc: j.desc }); });
+      (d.work || []).forEach(w => { if (w.jn && w.h > 0) (by[w.jn] = by[w.jn] || []).push({ s, t: 'put in', m: Math.round(w.h * 60), desc: w.note }); });
+    }));
+    const list = Object.entries(by).map(([n, e]) => ({ n, e: e.sort((a, b) => b.s.localeCompare(a.s)), tot: e.reduce((x, y) => x + y.m, 0), last: e.reduce((x, y) => y.s > x ? y.s : x, '') })).sort((a, b) => b.last.localeCompare(a.last));
+    const fd = s => parseD(s).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>📋 My job times</h2><div class="mut">Every time you put on a job, the last few months.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+      ${list.length ? list.map(j => `<div class="appt"><div class="row"><div class="w" style="flex:1">🧰 ${E(j.n)}</div><b style="flex:0 0 auto;font-size:17px">${hrs(j.tot)}</b></div>${j.e.map(x => `<div class="jl"><span style="min-width:0">${E(fd(x.s))} <span class="mut">${E(x.t)}${x.desc ? ' · ' + E(x.desc) : ''}</span></span><b>${hrs(x.m)}</b></div>`).join('')}</div>`).join('') : '<div class="mut" style="margin-top:10px">No job times yet.</div>'}</div>`);
+  }
+  // ✓ mark a shop job finished, so nobody picks it any more
+  function openFinish() {
+    sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>✓ A job is finished</h2><div class="mut">Tap the job that’s done. It stops showing for everyone — the hours already on it stay.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+      ${(D.jobs || []).map(j => `<div class="line" style="margin-top:10px"><span style="flex:1;font-weight:700">🧰 ${E(j.n)}</span><button class="btn sm" data-a="job-fin" data-id="${E(j.id)}" data-v="${E(j.n)}" style="flex:0 0 auto">✓ Finished</button></div>`).join('') || '<div class="mut" style="margin-top:10px">No open jobs.</div>'}</div>`);
   }
   function openJobPick() {
     let sh = document.getElementById('sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); sh.addEventListener('click', e => { if (e.target === sh) closeSheet(); }); }
@@ -678,13 +702,14 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       ${sug.length ? `<label class="f">${shop.length ? 'Or one of these' : 'Tap one'}</label><div class="chips">${sug.map(n => `<button type="button" data-a="job-go" data-v="${E(n)}">${E(n)}</button>`).join('')}</div>` : ''}
       <label class="f">${shop.length || sug.length ? 'Or a new job' : 'Job or task'}</label><input type="text" id="job-n" maxlength="80" placeholder="e.g. Darcy" enterkeyhint="go">
       <div class="mut" style="margin-top:4px">A new job shows up for everyone on your team, so they can add their time to it too.</div>
+      ${X().teamDone !== false && (D.jobs || []).length ? '<button class="lnk" data-a="job-finish">✓ A job is finished? Take it off the list</button>' : ''}
       <button class="btn go" data-a="job-go" style="width:100%;margin-top:12px">▶ Start</button></div>`;
     setTimeout(() => { const i = document.getElementById('job-n'); if (i && !sug.length) i.focus(); }, 50);
   }
   async function jobAct(route, act, extra) {
-    if (busy) return; busy = true; const j = await api(route, Object.assign({ date: today(), act }, extra || {})); busy = false;
+    if (busy) return; busy = true; const body = Object.assign({ date: today(), act }, extra || {}); const j = await api(route, body); busy = false;
     if (j.error) { toast(j.message || 'Couldn’t save'); return false; }
-    const m = D.months[monthOf(today())] = D.months[monthOf(today())] || {}; m.days = m.days || {}; m.days[today()] = j.day; learnJobs(j.day); return true;
+    const dt = body.date, m = D.months[monthOf(dt)] = D.months[monthOf(dt)] || {}; m.days = m.days || {}; m.days[dt] = j.day; learnJobs(j.day); return true;
   }
   // the "on the clock" timer
   setInterval(() => { if (!D) return; const el = document.getElementById('clk-el'), oc = openClock(); if (el && oc) el.textContent = since(oc.c.in); const je = document.getElementById('job-el'), rj = runOf(today(), 'jobs'); if (je && rj) je.textContent = since(rj.in); const be = document.getElementById('brk-el'), rb = runOf(today(), 'breaks'); if (be && rb) be.textContent = since(rb.in); }, 30000);
@@ -724,7 +749,8 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       <label class="f" style="text-align:center">Lunch</label><div class="chips" style="justify-content:center">${L.map(v => `<button type="button" class="${Number(d.lunch) === v ? 'on' : ''}" data-a="lunch" data-v="${v}">${v ? v + ' min' : 'None'}</button>`).join('')}${L.includes(Number(d.lunch)) ? '' : `<button class="on">${Number(d.lunch)} min</button>`}</div>`}
       ${aw.length ? `<div class="mut" style="margin-top:10px">🔔 ${aw.map(a => `${E(a.why || 'Time away')} ${E(t12(a.from))}–${E(t12(a.until))}`).join(', ')} comes off this day.</div>` : ''}
       <div class="eqt">= <span id="e-tot">${hrs(dayMins(d, s))}</span></div>
-      ${(d.jobs || []).length ? `<label class="f">Jobs you timed</label>${d.jobs.map((j, i) => `<div class="line"><span style="flex:1">${E(j.n)} <span class="mut">${E(clockT(j.in))}–${j.out ? E(clockT(j.out)) : 'now'}${j.desc ? ' · ' + E(j.desc) : ''}</span></span><b>${hrs(jobMins(j, d))}</b>${dayName(s) === 'Today' || ed.s === today() ? `<button class="x" data-a="job-del" data-i="${i}" title="Remove">×</button>` : ''}</div>`).join('')}` : ''}
+      ${(d.jobs || []).length ? `<label class="f">Jobs you timed</label>${d.jobs.map((j, i) => ed.jedit === i ? `<div class="jedit"><div style="font-weight:800">✏️ ${E(j.n)}</div><div class="tt"><div><label for="je-in">Start</label><input type="time" id="je-in" value="${E(hmOf(j.in))}"></div><span class="ar">→</span><div><label for="je-out">Finish</label>${j.out ? `<input type="time" id="je-out" value="${E(hmOf(j.out))}">` : '<div class="mut" style="text-align:center;padding:12px 0">still running</div>'}</div></div><input type="text" id="je-d" maxlength="300" value="${E(j.desc || '')}" placeholder="What you did" style="margin-top:8px"><div class="grid2" style="margin-top:8px"><button class="btn" data-a="job-edit-x">Cancel</button><button class="btn go" data-a="job-edit-ok" data-i="${i}">Save times</button></div></div>`
+          : `<div class="line"><span style="flex:1">${E(j.n)} <span class="mut">${E(clockT(j.in))}–${j.out ? E(clockT(j.out)) : 'now'}${j.desc ? ' · ' + E(j.desc) : ''}${j.edited ? ' · fixed' : ''}</span></span><b>${hrs(jobMins(j, d))}</b><button class="x" data-a="job-edit" data-i="${i}" title="Fix the times">✏️</button><button class="x" data-a="job-del" data-i="${i}" title="Remove">×</button></div>`).join('')}<div class="mut" style="margin-top:4px">Timer ran too long? Tap ✏️ to fix it.</div>` : ''}
       ${(d.breaks || []).length ? `<div class="mut" style="margin-top:8px">🥪 Lunch measured: ${d.breaks.reduce((n, x) => n + jobMins(x), 0)} min</div>` : ''}
       ${((D.sheet || {}).fields || []).length ? `<label class="f">For your timesheet</label><div class="grid2">${D.sheet.fields.map(x => { const v = (d.f || {})[x.id]; return `<div><div class="mut" style="font-weight:700;margin-bottom:4px">${E(x.label)}</div>${x.kind === 'yesno' ? `<div class="chips"><button type="button" data-a="cf-yn" data-k="${E(x.id)}" data-v="yes" class="${v === 'yes' ? 'on' : ''}">Yes</button><button type="button" data-a="cf-yn" data-k="${E(x.id)}" data-v="no" class="${v === 'no' ? 'on' : ''}">No</button></div>` : `<input type="${x.kind === 'number' ? 'number' : 'text'}" ${x.kind === 'number' ? 'inputmode="decimal" step="any"' : 'maxlength="80"'} data-a="cf" data-k="${E(x.id)}" value="${E(v == null ? '' : v)}">`}</div>`; }).join('')}</div>` : ''}
       <div class="more-b"><button type="button" data-a="sec" data-v="adj" class="${o.adj ? 'on' : ''}"><span>±</span>More or less time</button><button type="button" data-a="sec" data-v="work" class="${o.work ? 'on' : ''}"><span>${X().jobs ? '🧰' : '📝'}</span>${X().jobs ? 'Job' : 'What I did'}</button><button type="button" data-a="sec" data-v="note" class="${o.note ? 'on' : ''}"><span>✍️</span>Note</button></div>
@@ -901,6 +927,9 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       const r = await mqTbShare(job.blob, job.sd.file, D.person.name + ' — timesheet'); if (r === 'saved') toast('📄 Saved — attach it to a text or email'); return;
     }
     if (a === 'job-pick') return openJobPick();
+    if (a === 'my-jobs') return openMyJobs();
+    if (a === 'job-finish') return openFinish();
+    if (a === 'job-fin') { if (!confirm(`Mark “${t.dataset.v}” finished? It won’t show for anyone any more.`)) return; const j = await api('job-done', { id: t.dataset.id }); if (j.error) { toast(j.message || 'Couldn’t save'); return; } D.jobs = j.jobs; toast('✓ ' + t.dataset.v + ' — finished'); openFinish(); render(); return; }
     if (a === 'hrs-quick') { let sh = document.getElementById('sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); sh.addEventListener('click', e => { if (e.target === sh) closeSheet(); }); }
       sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>⌨️ Your hours today</h2><div class="mut">Just the hours you worked — lunch already taken off.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
         <div class="row" style="margin-top:14px;align-items:center"><input type="number" id="q-hrs" inputmode="decimal" step="0.25" min="0" max="24" placeholder="9" style="font-size:30px;font-weight:800;text-align:center;flex:0 0 130px"><span style="font-size:18px;font-weight:700">hours</span></div>
@@ -919,7 +948,12 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
         <button class="btn go" data-a="job-stop2" style="width:100%;margin-top:12px;padding:14px">⏹ Stop this job</button></div>`;
       setTimeout(() => { const i = document.getElementById('job-sd'); if (i) i.focus(); }, 60); return; }
     if (a === 'job-stop2') { const rj = runOf(today(), 'jobs'), desc = ((document.getElementById('job-sd') || {}).value || '').trim(); if (await jobAct('job', 'stop', { desc })) { closeSheet(); toast(`⏹ ${rj ? rj.n + ' — ' + hrs(jobMins(Object.assign({}, rj, { out: new Date().toISOString() }), dayOf(today()))) : 'Stopped'}`); render(); } return; }
-    if (a === 'job-del') { if (!confirm('Remove this job from today?')) return; if (await jobAct('job', 'del', { i: +t.dataset.i })) { if (ed) { ed.day.jobs = dayOf(ed.s).jobs; paintDay(); } render(); } return; }
+    if (a === 'job-del') { if (!confirm('Remove this timed job?')) return; if (await jobAct('job', 'del', { i: +t.dataset.i, date: ed ? ed.s : today() })) { if (ed) { ed.day.jobs = dayOf(ed.s).jobs; paintDay(); } render(); } return; }
+    if (a === 'job-edit') { if (ed) { readDay(); ed.jedit = +t.dataset.i; paintDay(); } return; }
+    if (a === 'job-edit-x') { if (ed) { readDay(); ed.jedit = null; paintDay(); } return; }
+    if (a === 'job-edit-ok') { if (!ed) return; readDay(); const i = +t.dataset.i, v = id => (document.getElementById(id) || {}).value, j0 = ed.day.jobs[i];
+      const body = { i, date: ed.s, in: isoOn(ed.s, v('je-in')), desc: v('je-d') || '' }; if (j0 && j0.out) { let o = isoOn(ed.s, v('je-out')); if (Date.parse(o) <= Date.parse(body.in) && hmOf(j0.out) < hmOf(j0.in)) o = new Date(Date.parse(o) + 864e5).toISOString(); body.out = o; }
+      if (await jobAct('job', 'edit', body)) { ed.day.jobs = dayOf(ed.s).jobs; ed.jedit = null; paintDay(); render(); toast('✓ Times fixed'); } return; }
     if (a === 'brk-start') { if (await jobAct('brk', 'start')) { toast('🥪 Enjoy your lunch'); render(); } return; }
     if (a === 'brk-stop') { if (await jobAct('brk', 'stop')) { const d = dayOf(today()); toast(`Welcome back — ${d && d.lunch != null ? d.lunch + ' min lunch' : 'lunch saved'}`); render(); } return; }
     if (a === 'copy') { try { await navigator.clipboard.writeText(hoursText()); toast('Copied'); } catch (x) { toast('Couldn’t copy'); } return; }
@@ -969,6 +1003,22 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     }
     paintDay();
   });
+  // ⤓ pull down to refresh (Jordan: "they should be able to pull down to refresh")
+  async function refreshAll() {
+    const ms = new Set([monthOf(today()), view && monthOf(view[0]), view && monthOf(view[1]), calM].filter(Boolean));
+    if (!(await load(monthOf(today())))) return false;
+    const got = new Set(Object.keys(D.months)); for (const m of ms) if (!got.has(m)) await load(m);
+    tick = Date.now(); applyTheme(); render(); return true;
+  }
+  (() => {
+    let y0 = null, pulling = false, dy = 0; const ind = document.createElement('div'); ind.id = 'ptr'; ind.innerHTML = '<span>↓</span>'; document.body.appendChild(ind);
+    const show = (v, txt) => { ind.style.transform = `translate(-50%, ${Math.min(v, 90) - 50}px)`; ind.style.opacity = Math.min(1, v / 60); ind.firstChild.textContent = txt; };
+    document.addEventListener('touchstart', e => { if (window.scrollY > 0 || document.getElementById('sheet') || !D || e.touches.length > 1) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; pulling = false; }, { passive: true });
+    document.addEventListener('touchmove', e => { if (y0 == null) return; dy = e.touches[0].clientY - y0; if (dy > 8 && window.scrollY <= 0) { pulling = true; show(dy * 0.6, dy * 0.6 > 64 ? '↻' : '↓'); } else if (pulling && dy <= 8) { show(0, '↓'); pulling = false; } }, { passive: true });
+    document.addEventListener('touchend', async () => { if (!pulling) { y0 = null; return; } const go = dy * 0.6 > 64; y0 = null; pulling = false;
+      if (!go) { show(0, '↓'); return; }
+      show(70, '↻'); ind.classList.add('spin2'); const ok = await refreshAll().catch(() => false); ind.classList.remove('spin2'); show(0, '↓'); toast(ok ? '✓ Up to date' : 'Couldn’t refresh — check your signal'); });
+  })();
   // refresh when coming back to the app (reminder tapped, next day…)
   document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && D && !ed && !aw && Date.now() - tick > 60000) { tick = Date.now(); if (await load(monthOf(today()))) render(); } });
   (async () => {
