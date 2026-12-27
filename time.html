@@ -25,7 +25,7 @@
   .big { width: 100%; border: 0; border-radius: 14px; padding: 16px; font-size: 17px; font-weight: 800; cursor: pointer; background: var(--b); color: var(--on-b, #fff); display: flex; flex-direction: column; align-items: center; gap: 3px; }
   .big small { font-size: 13px; font-weight: 600; opacity: .85; }
   .btn { border: 1.5px solid var(--line); background: #fff; color: #374151; border-radius: 11px; padding: 11px 14px; font-weight: 700; cursor: pointer; }
-  .btn.go { background: var(--b); border-color: var(--b); color: var(--on-b, #fff); }
+  .btn.go { background: var(--b); border-color: var(--b-ink, var(--b)); color: var(--on-b, #fff); }
   .btn.gold { background: var(--g); border-color: var(--g); color: var(--on-g, #0f2a52); }
   .btn.sm { padding: 7px 11px; font-size: 13.5px; border-radius: 9px; }
   .row { display: flex; gap: 8px; align-items: center; }
@@ -44,21 +44,21 @@
   textarea { resize: vertical; min-height: 64px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips button { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 12px; font-weight: 700; font-size: 13.5px; cursor: pointer; color: #374151; }
-  .chips button.on { background: var(--b); border-color: var(--b); color: var(--on-b, #fff); }
+  .chips button.on { background: var(--b); border-color: var(--b-ink, var(--b)); color: var(--on-b, #fff); }
   .sheet { position: fixed; inset: 0; background: rgba(15, 23, 42, .5); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
   .sheet > div { background: #fff; width: 100%; max-width: 640px; max-height: 92vh; overflow: auto; border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
   .sheet h2 { margin: 0 0 2px; font-size: 19px; }
   .tot { display: flex; justify-content: space-between; align-items: center; background: #f5f6f8; border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-weight: 800; }
-  .tot b { font-size: 20px; color: var(--b); }
+  .tot b { font-size: 20px; color: var(--b-ink, var(--b)); }
   .line { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
   .x { border: 0; background: #f1f3f6; color: #6b7280; width: 36px; height: 36px; border-radius: 9px; font-size: 18px; cursor: pointer; flex: 0 0 36px; }
   .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #111827; color: #fff; padding: 11px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; z-index: 60; max-width: 92vw; }
   .appt { border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; margin-top: 8px; }
-  .appt .w { font-weight: 800; color: var(--b); }
+  .appt .w { font-weight: 800; color: var(--b-ink, var(--b)); }
   .err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 12px; padding: 14px; line-height: 1.5; }
-  .spin { width: 34px; height: 34px; border: 3px solid #e5e7eb; border-top-color: var(--b); border-radius: 50%; animation: s .7s linear infinite; margin: 4rem auto 12px; }
+  .spin { width: 34px; height: 34px; border: 3px solid #e5e7eb; border-top-color: var(--b-ink, var(--b)); border-radius: 50%; animation: s .7s linear infinite; margin: 4rem auto 12px; }
   @keyframes s { to { transform: rotate(360deg); } }
-  .live { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #16a34a; margin-right: 6px; animation: p 1.4s ease-in-out infinite; }
+  .live { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #15803d; margin-right: 6px; animation: p 1.4s ease-in-out infinite; }
   @keyframes p { 50% { opacity: .35; } }
   .big.on { background: #15803d; box-shadow: inset 0 3px 8px rgba(0,0,0,.28); }
   .clk { display: flex; align-items: center; gap: 6px; font-size: 15px; margin-bottom: 10px; }
@@ -88,11 +88,12 @@
   .back { border: 0; background: rgba(127,127,127,.18); color: var(--on-b, #fff); border-radius: 10px; padding: 8px 12px; font-weight: 700; cursor: pointer; }
   .cal-page { text-align: center; background: #fff; }
   .cal-top { background: var(--b); color: var(--on-b, #fff); font-weight: 800; font-size: 14px; padding: 9px 12px; letter-spacing: .02em; }
-  .cal-num { font-size: 84px; line-height: 1; font-weight: 800; color: var(--b); padding: 10px 0 8px; letter-spacing: -.03em; }
+  .cal-num { font-size: 84px; line-height: 1; font-weight: 800; color: var(--b-ink, var(--b)); padding: 10px 0 8px; letter-spacing: -.03em; }
   .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 800; padding: 6px 14px; border-radius: 999px; }
-  .big.ok { background: #16a34a; color: #fff; } .big.off { background: #3b82f6; color: #fff; } .big.on { color: #fff; }
-  .big.ghost { background: #fff; color: var(--b); border: 2px solid var(--line); }
-  .big.cal-btn { background: #fff; color: var(--b); border: 2px solid var(--b); margin-bottom: 12px; }
+  .big.ok { background: #15803d; color: #fff !important; } .big.off { background: #2563eb; color: #fff !important; } .big.on { color: #fff !important; }
+  .big.ok small, .big.off small, .big.on small { opacity: 1; color: #fff; }
+  .big.ghost { background: #fff; color: var(--b-ink, var(--b)); border: 2px solid var(--line); }
+  .big.cal-btn { background: #fff; color: var(--b-ink, var(--b)); border: 2px solid var(--b); margin-bottom: 12px; }
   .lnk { border: 0; background: none; color: #2563eb; font-weight: 700; font-size: 15px; cursor: pointer; display: block; margin: 12px auto 0; padding: 4px; }
   .week { display: flex; justify-content: space-between; gap: 2px; }
   .dot { border: 0; background: none; padding: 2px 0; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; flex: 1; min-width: 0; font-family: inherit; }
@@ -114,16 +115,16 @@
   .legend i { display: inline-block; width: 13px; height: 13px; border-radius: 4px; margin-right: 4px; vertical-align: -2px; }
   .hstep { display: flex; gap: 12px; align-items: flex-start; padding: 14px 0; border-top: 1px solid #f0f1f3; }
   .hstep .n { width: 30px; height: 30px; border-radius: 50%; background: var(--b); color: var(--on-b, #fff); font-weight: 800; display: flex; align-items: center; justify-content: center; flex: 0 0 30px; }
-  .mini { border-radius: 12px; padding: 10px; text-align: center; font-weight: 800; color: #fff; font-size: 14px; } .mini.ok { background: #16a34a; } .mini small { display: block; font-weight: 600; font-size: 12px; opacity: .9; }
+  .mini { border-radius: 12px; padding: 10px; text-align: center; font-weight: 800; color: #fff; font-size: 14px; } .mini.ok { background: #15803d; } .mini small { display: block; font-weight: 600; font-size: 12px; opacity: .9; }
   .mini-week .dot { cursor: default; }
   .tt { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
   .tt > div { flex: 1; } .tt .ar { flex: 0 0 auto; font-size: 20px; color: var(--mut); }
   .tt label { display: block; text-align: center; font-weight: 800; font-size: 13px; color: var(--mut); margin-bottom: 4px; }
   .tt input[type=time] { text-align: center; font-size: 20px; font-weight: 800; padding: 12px 6px; }
-  .eqt { text-align: center; font-size: 26px; font-weight: 800; color: var(--b); margin: 14px 0 4px; }
+  .eqt { text-align: center; font-size: 26px; font-weight: 800; color: var(--b-ink, var(--b)); margin: 14px 0 4px; }
   .more-b { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
   .more-b button { border: 1.5px solid var(--line); background: #fff; border-radius: 14px; padding: 12px 4px; font-weight: 800; font-size: 13px; color: #374151; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; font-family: inherit; }
-  .more-b button span { font-size: 22px; } .more-b button.on { border-color: var(--b); background: #eef2f7; color: var(--b); }
+  .more-b button span { font-size: 22px; } .more-b button.on { border-color: var(--b-ink, var(--b)); background: #eef2f7; color: var(--b-ink, var(--b)); }
   .sec { border-top: 1px solid #f0f1f3; margin-top: 14px; padding-top: 4px; }
   table.ts tr.sum td { background: var(--b); color: var(--on-b, #fff); font-weight: 800; border: 0; font-size: 14px; }
 </style>
@@ -145,6 +146,7 @@
   const parseD = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d, 12); };
   const addD = (s, n) => { const d = parseD(s); d.setDate(d.getDate() + n); return ymd(d); };
   const mins = hm => { if (!/^\d{1,2}:\d{2}$/.test(String(hm || ''))) return null; const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
+  const addMin = (hm, n) => { const [h, m] = String(hm || '00:00').split(':').map(Number), x = Math.max(0, Math.min(1439, h * 60 + m + n)); return pad(Math.floor(x / 60)) + ':' + pad(x % 60); };
   const nowHM = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   const t12 = hm => { const m = mins(hm); if (m == null) return ''; const h = Math.floor(m / 60), mi = m % 60; return ((h % 12) || 12) + (mi ? ':' + pad(mi) : '') + (h < 12 ? ' am' : ' pm'); };
   const hrs = m => (Math.round(m / 60 * 100) / 100) + ' h'; // 8.75 h, 8.5 h, 8 h
@@ -423,7 +425,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     const lum = h => { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
     const r = document.documentElement.style;
     r.setProperty('--b', b); r.setProperty('--g', g);
-    r.setProperty('--on-b', lum(b) > .45 ? '#111827' : '#ffffff'); r.setProperty('--on-g', lum(g) > .45 ? '#111827' : '#ffffff');
+    r.setProperty('--on-b', lum(b) > .45 ? '#111827' : '#ffffff'); r.setProperty('--b-ink', lum(b) > .3 ? '#111827' : b); // writing on white: dark when the shop colour is light r.setProperty('--on-g', lum(g) > .45 ? '#111827' : '#ffffff');
     const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', b);
   }
   function setManifest() {
@@ -438,7 +440,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   // should get it"). Home = today's big date + one big button. Colours tell the story everywhere:
   // green done · yellow fill in · blue day off · pink holiday. Everything else starts by tapping a day.
   let scr = 'home', calM = '';
-  const COL = { done: ['#16a34a', '#fff'], work: ['#16a34a', '#fff'], todo: ['#fcd34d', '#713f12'], off: ['#3b82f6', '#fff'], wait: ['#93c5fd', '#1e3a8a'], hol: ['#f9a8d4', '#831843'] };
+  const COL = { done: ['#15803d', '#fff'], work: ['#15803d', '#fff'], todo: ['#fcd34d', '#713f12'], off: ['#3b82f6', '#fff'], wait: ['#93c5fd', '#1e3a8a'], hol: ['#f9a8d4', '#831843'] };
   function dayState(s) {
     const t = today(), d = dayOf(s), o = offOn(s), h = holOn(s), oc = openClock();
     if (oc && oc.s === s) return { k: 'work', short: '⏱', label: 'Working now' };
@@ -528,7 +530,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
         <div class="card"><div class="row mhead"><button class="btn sm" data-a="cal-m" data-v="-1" aria-label="Last month" style="flex:0 0 auto">‹</button><div style="text-align:center;font-weight:800;font-size:18px">${E(mName)}</div><button class="btn sm" data-a="cal-m" data-v="1" aria-label="Next month" style="flex:0 0 auto">›</button></div>
           <div class="grid7 wd">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<span>${x}</span>`).join('')}</div>
           <div class="grid7">${cells.join('')}</div>
-          <div class="legend"><span><i style="background:#16a34a"></i>Done</span><span><i style="background:#fcd34d"></i>Fill in</span><span><i style="background:#3b82f6"></i>Day off</span><span><i style="background:#f9a8d4"></i>Holiday</span><span><i style="background:#fff;border:2px solid var(--b)"></i>Today</span></div>
+          <div class="legend"><span><i style="background:#15803d"></i>Done</span><span><i style="background:#fcd34d"></i>Fill in</span><span><i style="background:#3b82f6"></i>Day off</span><span><i style="background:#f9a8d4"></i>Holiday</span><span><i style="background:#fff;border:2px solid var(--b)"></i>Today</span></div>
           ${calM !== t.slice(0, 7) ? `<button class="lnk" data-a="cal-today" style="display:block;margin:10px auto 0">Back to today</button>` : ''}
           <div class="mut" style="text-align:center;margin-top:8px">Tap any day to fill it in or book it off.</div></div>
         <div class="card"><div class="row"><button class="btn sm" data-a="per" data-v="-1" aria-label="Earlier pay period" style="flex:0 0 auto">‹</button><div style="text-align:center"><div class="h" style="margin:0">${isNow ? 'This pay period' : 'Pay period'}</div><div style="font-weight:700">${E(fd(view[0]))} – ${E(fd(view[1]))}</div></div><button class="btn sm" data-a="per" data-v="1" aria-label="Later pay period" style="flex:0 0 auto">›</button></div>
@@ -569,8 +571,8 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     const ud = usualDay();
     sh.innerHTML = `<div id="tb-help"><h2 style="text-align:center">Your Timebook</h2><div class="mut" style="text-align:center">Three things to know</div>
       <div class="hstep"><span class="n">1</span><div style="flex:1"><div class="mini ok">✓ I worked my normal day<small>${E(t12(ud.start))} – ${E(t12(ud.end))}</small></div><div class="mut" style="margin-top:6px">Normal day? Tap the green button. Done.</div></div></div>
-      <div class="hstep"><span class="n">2</span><div style="flex:1"><div class="week mini-week">${['M', 'T', 'W', 'T', 'F'].map((w, i) => `<span class="dot"><span class="w">${w}</span><span class="c" style="${['background:#16a34a;color:#fff', 'background:#16a34a;color:#fff', 'background:#fcd34d;color:#713f12', 'background:#3b82f6;color:#fff', ''][i]}">${i + 1}</span></span>`).join('')}</div><div class="mut" style="margin-top:6px">Different day? Tap that day and change it.</div></div></div>
-      <div class="hstep"><span class="n">3</span><div style="flex:1"><div class="legend" style="margin:0;justify-content:flex-start"><span><i style="background:#16a34a"></i>Done</span><span><i style="background:#fcd34d"></i>Fill in</span><span><i style="background:#3b82f6"></i>Day off</span><span><i style="background:#f9a8d4"></i>Holiday</span></div><div class="mut" style="margin-top:6px">The colours tell you how each day is doing.</div></div></div>
+      <div class="hstep"><span class="n">2</span><div style="flex:1"><div class="week mini-week">${['M', 'T', 'W', 'T', 'F'].map((w, i) => `<span class="dot"><span class="w">${w}</span><span class="c" style="${['background:#15803d;color:#fff', 'background:#15803d;color:#fff', 'background:#fcd34d;color:#713f12', 'background:#3b82f6;color:#fff', ''][i]}">${i + 1}</span></span>`).join('')}</div><div class="mut" style="margin-top:6px">Different day? Tap that day and change it.</div></div></div>
+      <div class="hstep"><span class="n">3</span><div style="flex:1"><div class="legend" style="margin:0;justify-content:flex-start"><span><i style="background:#15803d"></i>Done</span><span><i style="background:#fcd34d"></i>Fill in</span><span><i style="background:#3b82f6"></i>Day off</span><span><i style="background:#f9a8d4"></i>Holiday</span></div><div class="mut" style="margin-top:6px">The colours tell you how each day is doing.</div></div></div>
       <button class="big ok" data-a="help-x" style="margin-top:14px">Got it 👍</button></div>`;
   }
   function remindHtml() {
@@ -720,8 +722,8 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       ${(d.jobs || []).length ? `<label class="f">Jobs you timed</label>${d.jobs.map((j, i) => `<div class="line"><span style="flex:1">${E(j.n)} <span class="mut">${E(clockT(j.in))}–${j.out ? E(clockT(j.out)) : 'now'}${j.desc ? ' · ' + E(j.desc) : ''}</span></span><b>${hrs(jobMins(j, d))}</b>${dayName(s) === 'Today' || ed.s === today() ? `<button class="x" data-a="job-del" data-i="${i}" title="Remove">×</button>` : ''}</div>`).join('')}` : ''}
       ${(d.breaks || []).length ? `<div class="mut" style="margin-top:8px">🥪 Lunch measured: ${d.breaks.reduce((n, x) => n + jobMins(x), 0)} min</div>` : ''}
       ${((D.sheet || {}).fields || []).length ? `<label class="f">For your timesheet</label><div class="grid2">${D.sheet.fields.map(x => { const v = (d.f || {})[x.id]; return `<div><div class="mut" style="font-weight:700;margin-bottom:4px">${E(x.label)}</div>${x.kind === 'yesno' ? `<div class="chips"><button type="button" data-a="cf-yn" data-k="${E(x.id)}" data-v="yes" class="${v === 'yes' ? 'on' : ''}">Yes</button><button type="button" data-a="cf-yn" data-k="${E(x.id)}" data-v="no" class="${v === 'no' ? 'on' : ''}">No</button></div>` : `<input type="${x.kind === 'number' ? 'number' : 'text'}" ${x.kind === 'number' ? 'inputmode="decimal" step="any"' : 'maxlength="80"'} data-a="cf" data-k="${E(x.id)}" value="${E(v == null ? '' : v)}">`}</div>`; }).join('')}</div>` : ''}
-      <div class="more-b"><button type="button" data-a="sec" data-v="adj" class="${o.adj ? 'on' : ''}"><span>⏱</span>Extra time</button><button type="button" data-a="sec" data-v="work" class="${o.work ? 'on' : ''}"><span>${X().jobs ? '🧰' : '📝'}</span>${X().jobs ? 'Job' : 'What I did'}</button><button type="button" data-a="sec" data-v="note" class="${o.note ? 'on' : ''}"><span>✍️</span>Note</button></div>
-      ${o.adj ? `<div class="sec">      <label class="f">Extra or less time <span style="font-weight:500;color:#6b7280">(made up time, stayed late, shorter lunch…)</span></label>
+      <div class="more-b"><button type="button" data-a="sec" data-v="adj" class="${o.adj ? 'on' : ''}"><span>±</span>More or less time</button><button type="button" data-a="sec" data-v="work" class="${o.work ? 'on' : ''}"><span>${X().jobs ? '🧰' : '📝'}</span>${X().jobs ? 'Job' : 'What I did'}</button><button type="button" data-a="sec" data-v="note" class="${o.note ? 'on' : ''}"><span>✍️</span>Note</button></div>
+      ${o.adj ? `<div class="sec">      <label class="f">Worked longer or shorter than the times above? <span style="font-weight:500;color:#6b7280">(stayed late, left early, made up time…)</span></label>
       ${d.adj.map((a, i) => `<div class="line"><select data-a="adj-m" data-i="${i}" style="flex:0 0 118px">${[-120, -90, -60, -45, -30, -15, 15, 30, 45, 60, 90, 120, 180, 240].concat(a.mins && ![-120, -90, -60, -45, -30, -15, 15, 30, 45, 60, 90, 120, 180, 240].includes(a.mins) ? [a.mins] : []).map(v => `<option value="${v}" ${v === a.mins ? 'selected' : ''}>${v > 0 ? '+' : '−'}${Math.abs(v) >= 60 ? (Math.abs(v) / 60) + ' h' : Math.abs(v) + ' min'}</option>`).join('')}</select><input type="text" data-a="adj-n" data-i="${i}" value="${E(a.note)}" placeholder="Why — e.g. made up doctor time" maxlength="200"><button class="x" data-a="adj-x" data-i="${i}">×</button></div>`).join('')}
       <div class="chips" style="margin-top:8px"><button type="button" data-a="adj-add" data-v="15">+15 min</button><button type="button" data-a="adj-add" data-v="30">+30 min</button><button type="button" data-a="adj-add" data-v="60">+1 h</button><button type="button" data-a="adj-add" data-v="-15">−15 min</button><button type="button" data-a="adj-add" data-v="-30">−30 min</button></div>
 </div>` : ''}
@@ -863,7 +865,8 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (t.tagName === 'A' && !t.getAttribute('href').startsWith('#') && a !== 'push-off') return;
     e.preventDefault();
     if (a === 'close') return closeSheet();
-    if (a === 'usual') { const ok = await saveDay(Object.assign(usualDay(), { done: true }), today()); if (ok) { toast('✓ Saved — usual hours'); render(); } return; }
+    if (a === 'usual' && !t.dataset.sure && nowHM() < addMin(D.person.usual.end, -15)) { sheetOpen(`<div><h2 style="text-align:center">Your day ends at ${E(t12(D.person.usual.end))}</h2><div class="mut" style="text-align:center;margin-top:4px">Save your normal day now anyway?</div><button class="big ok" data-a="usual" data-sure="1" style="margin-top:14px">✓ Yes, save it</button><button class="big ghost" data-a="close" style="margin-top:8px">Not yet</button></div>`); return; }
+    if (a === 'usual') { closeSheet(); const ok = await saveDay(Object.assign(usualDay(), { done: true }), today()); if (ok) { toast('✓ Saved — usual hours'); render(); } return; }
     if (a === 'edit') return openDay(t.dataset.d, t.dataset.clk === '1');
     if (a === 'install') return install();
     if (a === 'inst-later') { try { localStorage.setItem('mq_tb_inst_later', String(Date.now() + 7 * 864e5)); } catch (x) {} render(); return; }
