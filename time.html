@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<script>/* iPhone: no auto zoom-in when a box is tapped (pinch zoom still works there) */ if (/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /macintosh/i.test(navigator.userAgent))) document.querySelector('meta[name=viewport]').setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover');</script>
 <title>Timebook</title>
 <link rel="icon" type="image/png" href="icons/timebook-32.png"/>
 <link rel="apple-touch-icon" href="icons/timebook-180.png"/>
@@ -118,9 +119,16 @@
   .mini { border-radius: 12px; padding: 10px; text-align: center; font-weight: 800; color: #fff; font-size: 14px; } .mini.ok { background: #15803d; } .mini small { display: block; font-weight: 600; font-size: 12px; opacity: .9; }
   .mini-week .dot { cursor: default; }
   .tt { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
-  .tt > div { flex: 1; } .tt .ar { flex: 0 0 auto; font-size: 20px; color: var(--mut); }
+  .tt > div { flex: 1 1 0; min-width: 0; } .tt .ar { flex: 0 0 auto; font-size: 20px; color: var(--mut); }
   .tt label { display: block; text-align: center; font-weight: 800; font-size: 13px; color: var(--mut); margin-bottom: 4px; }
   .tt input[type=time] { text-align: center; font-size: 20px; font-weight: 800; padding: 12px 6px; }
+  /* Dec 27 (Jordan: "the whole screen moves around"): iPhone time boxes are drawn wider than the screen
+     unless they're told they may shrink; and nothing in a sheet may push the page sideways */
+  input[type=time], input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; display: block; min-height: 46px; }
+  input[type=time]::-webkit-date-and-time-value { text-align: center; }
+  html, body { overflow-x: hidden; max-width: 100%; }
+  .sheet, .sheet > div { overflow-x: hidden; max-width: 100vw; }
+  .line, .jl, .row { min-width: 0; }
   .eqt { text-align: center; font-size: 26px; font-weight: 800; color: var(--b-ink, var(--b)); margin: 14px 0 4px; }
   .more-b { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
   .more-b button { border: 1.5px solid var(--line); background: #fff; border-radius: 14px; padding: 12px 4px; font-weight: 800; font-size: 13px; color: #374151; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; font-family: inherit; }
@@ -129,6 +137,12 @@
   .job.sw-card { display: block; text-align: center; padding: 14px; }
   .ts-paper { font-size: 16px; margin-top: 12px; }
   .ts-paper .mqts-tap:active td { background: #eef2f7 !important; }
+  .vbox { position: relative; } .vbox input { padding-right: 56px; }
+  .mic { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 44px; height: 38px; border: 0; border-radius: 9px; background: #eef2f7; font-size: 19px; cursor: pointer; }
+  .mic.on { background: #dc2626; color: #fff; animation: micp 1s ease-in-out infinite; }
+  @keyframes micp { 50% { box-shadow: 0 0 0 6px rgba(220,38,38,.25); } }
+  .nfy { border: 2px solid var(--b); }
+  .snz { border: 2px solid #fcd34d; background: #fffbeb; }
   .jpick { display: flex; flex-direction: column; gap: 8px; }
   .jpick button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: #fff; border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 14px; font: inherit; font-size: 17px; cursor: pointer; color: #0f172a; }
   .jpick button:active { background: #f1f5f9; }
@@ -561,9 +575,10 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     if (!view) view = periodOf(t);
     const ptot = daysIn(view[0], view[1]).reduce((n, s) => n + (dayOf(s) ? dayMins(dayOf(s), s) : 0), 0);
     const todo = daysIn(view[0], t).filter(s => dayState(s).k === 'todo' && s !== t).length;
+    badge(todo + (dayState(t).k === 'todo' && X() && (D.person.usual.days || []).includes(parseD(t).getDay()) && new Date().getHours() >= 16 ? 1 : 0));
     app.innerHTML = `<div class="top"><div class="shop">${D.shop.logo ? `<img src="${E(D.shop.logo)}" alt="">` : ''}${E(D.shop.name)}</div><h1>Hi ${E(String(D.person.name).split(' ')[0])} 👋</h1></div>
       <div class="wrap">
-        ${installHtml()}
+        ${snoozeHtml()}${notifyHtml()}${installHtml()}
         <div class="card" style="padding:0;overflow:hidden">
           <div class="cal-page"><div class="cal-top">${E(dt.toLocaleDateString(undefined, { weekday: 'long' }))} · ${E(dt.toLocaleDateString(undefined, { month: 'long' }))}</div><div class="cal-num">${dt.getDate()}</div><div style="padding:0 0 14px">${pill(st) || '<span class="pill" style="background:#eef0f3;color:#4b5563">Today</span>'}</div></div>
           <div style="padding:14px 16px 16px">${staleHtml}${act}${awHtml}</div>
@@ -624,6 +639,25 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   const openFrom = () => periodOf(addD(today(), -grace()))[0];
   const locked = s => s < openFrom();
   const firstPer = () => periodOf(D.person.since || firstDay() || today());
+  // ⏰ tapped the "put in today's hours" reminder — not now? (Dec 27, Jordan: "remind me in 15 mins, 30 mins,
+  // 1 hour, 2hours"). Android also shows 15 min / 1 hour right on the notification.
+  let nt = null; try { nt = qs.get('nt') ? JSON.parse(qs.get('nt')) : null; } catch (e) {}
+  function snoozeHtml() {
+    if (!nt || !/hours/i.test(nt.t || '') || (dayOf(today()) || {}).done) return '';
+    return `<div class="card snz"><div style="font-weight:800;font-size:16px">⏰ Not now?</div><div class="mut">Remind me again in…</div>
+      <div class="chips" style="margin-top:8px">${[[15, '15 min'], [30, '30 min'], [60, '1 hour'], [120, '2 hours']].map(([m, l]) => `<button type="button" data-a="snz" data-v="${m}">${l}</button>`).join('')}</div></div>`;
+  }
+  async function snooze(mins) {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription();
+      if (!sub) { toast('Turn on reminders first (☰ More → Reminders)'); return; }
+      const r = await (await fetch(API + '/push-snooze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shopToken: nt.s || `tb:${qs.get('s')}:${D.person.id}`, endpoint: sub.endpoint, mins, title: nt.t, body: nt.b, tag: nt.g || 'mq-tb-snz', url: location.origin + location.pathname + '?s=' + encodeURIComponent(qs.get('s') || '') + '&k=' + encodeURIComponent(qs.get('k') || ''), tbDay: nt.d || today() }) })).json();
+      if (r.error) throw new Error(r.message || r.error);
+      nt = null; toast(`⏰ OK — I’ll remind you in ${mins < 60 ? mins + ' minutes' : mins === 60 ? '1 hour' : mins / 60 + ' hours'}`); render();
+    } catch (e) { toast('Couldn’t set that — ' + (e.message || 'try again')); }
+  }
+  // 🔴 a dot on the app icon while days still need filling in (phones that support it; Dec 27)
+  function badge(n) { try { if (n > 0 && navigator.setAppBadge) navigator.setAppBadge(n); else if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) {} }
   function renderTs() {
     if (!view) view = nowPer();
     const isNow = view[0] === nowPer()[0], old = locked(view[1]), late = !isNow && !old, until = addD(view[1], grace()), sd = sheetData(), canBack = view[0] > firstPer()[0];
@@ -709,6 +743,27 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   window.addEventListener('appinstalled', () => { try { localStorage.setItem('mq_tb_inst', '1'); } catch (x) {} if (D) render(); });
   const installed = () => { try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone || localStorage.getItem('mq_tb_inst') === '1'; } catch (e) { return false; } };
   const later = k => { try { return Number(localStorage.getItem(k) || 0) > Date.now(); } catch (e) { return false; } };
+  // 🔔 reminders on or off? (Dec 27, Jordan: "the whole point is to have notifications on... although of
+  // course we cant force them"). Asked once on the home screen; saying no explains what they'll miss and
+  // where to turn them on later (☰ More → Reminders).
+  function notifyHtml() {
+    const iOS = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) return '';
+    if (iOS && !standalone) return ''; // the home-screen card comes first on iPhone
+    let on = false, no = false; try { on = localStorage.getItem('mq_tb_push') === '1' && Notification.permission === 'granted'; no = localStorage.getItem('mq_tb_notif_no') === '1'; } catch (e) {}
+    if (on || no) return '';
+    const blocked = Notification.permission === 'denied';
+    return `<div class="card nfy"><div class="row" style="align-items:flex-start;gap:12px"><div style="font-size:30px;line-height:1;flex:0 0 auto">🔔</div><div style="flex:1"><b style="font-size:16px">Turn on reminders?</b><div class="mut" style="margin-top:2px">So you don’t forget your hours, and you know when you’re booked on the schedule.</div></div></div>
+      ${blocked ? `<div class="warn" style="margin-top:10px">Notifications are blocked for this page. Turn them on in your phone’s <b>Settings → Notifications</b>${iOS ? ' → <b>Timebook</b>' : ' → your browser'}, then come back.</div><button class="lnk" data-a="nfy-no" style="display:block;margin:8px auto 0">Keep them off</button>`
+        : `<div class="grid2" style="margin-top:12px"><button class="btn" data-a="nfy-no">No thanks</button><button class="btn go" data-a="push-on">🔔 Turn on</button></div>`}</div>`;
+  }
+  function nfyNo() {
+    sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>🔕 Keep reminders off?</h2></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+      <div style="margin-top:10px;line-height:1.55">Without them you <b>won’t</b> get:</div>
+      <div class="jl"><span>⏱ A reminder to put in your hours</span></div><div class="jl"><span>📅 A heads-up when you’re booked on the schedule</span></div><div class="jl"><span>🔔 Reminders for time away you add</span></div>
+      <div class="mut" style="margin-top:12px;line-height:1.55">Changed your mind later? It’s in <b>☰ More → Reminders</b>.</div>
+      <div class="grid2" style="margin-top:14px"><button class="btn" data-a="nfy-no2">Keep them off</button><button class="btn go" data-a="push-on">🔔 Turn on</button></div></div>`);
+  }
   function installHtml() {
     if (installed() || later('mq_tb_inst_later')) return '';
     return `<div class="card"><div class="inst"><img src="icons/timebook-180.png" alt=""><div style="flex:1"><b>Put Timebook on your home screen</b><div class="mut">One tap to open — like an app. Reminders need it on iPhone.</div></div></div>
@@ -804,6 +859,25 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   // Dec 27 (Jordan): pick the job first, then what part of it — "Darcy" → installing uppers / building
   // countertops. Any new task joins that job's list for the whole team, so a shop can time each part.
   let jp = null;
+  // 🎤 say it instead of typing (Dec 27, Jordan: "so the guys could just speak it to create it instead of
+  // typing"). Uses the phone's own speech-to-text where the browser has it; elsewhere the keyboard's mic works.
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function voiceBox(id, attrs) {
+    return `<div class="vbox"><input type="text" id="${id}" ${attrs}>${SR ? `<button type="button" class="mic" data-a="mic" data-v="${id}" aria-label="Say it">🎤</button>` : ''}</div>${SR ? '' : '<div class="mut" style="margin-top:4px">Tip: tap 🎤 on your keyboard to say it.</div>'}`;
+  }
+  let rec = null;
+  function listen(btn) {
+    const inp = document.getElementById(btn.dataset.v); if (!inp) return;
+    if (rec) { try { rec.stop(); } catch (e) {} return; }
+    try { rec = new SR(); } catch (e) { toast('Talking isn’t available here — tap 🎤 on your keyboard instead'); return; }
+    rec.lang = navigator.language || 'en-CA'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+    const before = inp.value; let got = '';
+    btn.classList.add('on'); btn.textContent = '⏺'; inp.placeholder = 'Listening… say it now';
+    rec.onresult = e => { got = [...e.results].map(r => r[0].transcript).join(' ').trim(); inp.value = got.charAt(0).toUpperCase() + got.slice(1); };
+    rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Allow the microphone to talk — or tap 🎤 on your keyboard'); else if (e.error === 'no-speech') toast('Didn’t hear anything — tap 🎤 and try again'); };
+    rec.onend = () => { rec = null; btn.classList.remove('on'); btn.textContent = '🎤'; inp.placeholder = ''; if (!got) inp.value = before; else { inp.focus(); toast('✓ Got it — check it, then tap the button'); } };
+    try { rec.start(); } catch (e) { rec = null; btn.classList.remove('on'); btn.textContent = '🎤'; }
+  }
   function openJobPick(job) {
     const run = runOf(today(), 'jobs');
     if (job) { jp = job; return paintTaskPick(); }
@@ -812,7 +886,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>▶ ${run ? 'Switch job or task' : 'Start a job'}</h2><div class="mut">${run ? `Stops “${E(run.n)}${run.desc ? ' · ' + E(run.desc) : ''}” and starts the new one.` : 'Tap the job you’re working on.'}</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
       ${shop.length ? `<label class="f">Your shop’s jobs</label><div class="jpick">${shop.map(j => `<button type="button" data-a="job-open" data-id="${E(j.id)}" data-v="${E(j.n)}"><span class="jn">🧰 ${E(j.n)}${run && run.job === j.id ? ' <span class="now">● now</span>' : ''}</span><span class="jt">${(j.tasks || []).length ? (j.tasks.length === 1 ? '1 task' : j.tasks.length + ' tasks') : 'No tasks yet'} ›</span></button>`).join('')}</div>` : ''}
       ${sug.length ? `<label class="f">${shop.length ? 'Or one of these' : 'Tap one'}</label><div class="chips">${sug.map(n => `<button type="button" data-a="job-open" data-v="${E(n)}">${E(n)}</button>`).join('')}</div>` : ''}
-      <label class="f">${shop.length || sug.length ? 'Or a new job' : 'Job name'}</label><input type="text" id="job-n" maxlength="80" placeholder="e.g. Darcy" enterkeyhint="next">
+      <label class="f">${shop.length || sug.length ? 'Or a new job' : 'Job name'}</label>${voiceBox('job-n', 'maxlength="80" placeholder="e.g. Darcy" enterkeyhint="next"')}
       <div class="mut" style="margin-top:4px">A new job shows up for everyone on your team, so they can add their time to it too.</div>
       <button class="btn go" data-a="job-open" style="width:100%;margin-top:12px">Next ›</button>
       ${X().teamDone !== false && (D.jobs || []).length ? '<button class="lnk" data-a="job-finish">✓ A job is finished? Take it off the list</button>' : ''}</div>`);
@@ -823,7 +897,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     const isNow = t => run && (run.job ? run.job === (sj && sj.id) : run.n === j.n) && String(run.desc || '').toLowerCase() === String(t || '').toLowerCase();
     sheetOpen(`<div><div class="row" style="align-items:flex-start"><button class="x" data-a="job-back" style="flex:0 0 auto;width:auto;padding:0 12px;font-size:15px;font-weight:700">‹ Jobs</button><div style="flex:1;min-width:0"><h2 style="overflow-wrap:anywhere">🧰 ${E(j.n)}</h2><div class="mut">What part of the job?</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
       ${tasks.length ? `<div class="jpick" style="margin-top:12px">${tasks.map(t => `<button type="button" data-a="job-go" data-t="${E(t)}" ${isNow(t) ? 'disabled' : ''}><span class="jn">${E(t)}${isNow(t) ? ' <span class="now">● now</span>' : ''}</span><span class="jt">▶ Start</span></button>`).join('')}</div>` : '<div class="mut" style="margin-top:12px">No tasks on this job yet — add the first one.</div>'}
-      <label class="f">＋ New task</label><input type="text" id="job-d" maxlength="120" placeholder="e.g. building countertops" enterkeyhint="go">
+      <label class="f">＋ New task</label>${voiceBox('job-d', 'maxlength="120" placeholder="e.g. building countertops" enterkeyhint="go"')}
       <div class="mut" style="margin-top:4px">Your team can pick it too, so the boss sees the time for each part of the job.</div>
       <button class="btn go" data-a="job-go" style="width:100%;margin-top:12px">▶ Start</button>
       <button class="lnk" data-a="job-go" data-t="" style="display:block;margin:10px auto 0">Just start ${E(j.n)} — no task</button></div>`);
@@ -1001,7 +1075,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       const kr = await (await fetch(API + '/push-key', { method: 'POST' })).json(); if (!kr.key) throw new Error('key');
       let sub = await reg.pushManager.getSubscription(); if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(kr.key) });
       const j = await api('push-sub', { sub: sub.toJSON() }); if (j.error) throw new Error(j.message || j.error);
-      localStorage.setItem('mq_tb_push', '1'); toast('🔔 Reminders are on'); render();
+      localStorage.setItem('mq_tb_push', '1'); try { localStorage.removeItem('mq_tb_notif_no'); } catch (x) {} toast('🔔 Reminders are on'); render();
     } catch (e) { toast('Couldn’t turn on reminders — ' + (e.message || 'try again')); }
   }
   async function pushOff() {
@@ -1079,6 +1153,10 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (a === 'q-save' || a === 'q-more') { const h = Number((document.getElementById('q-hrs') || {}).value); if (a === 'q-more') { closeSheet(); openDay(today(), 'hrs'); if (h > 0) { ed.day.hrs = h; ed.mode = 'hrs'; ed.day.start = ''; ed.day.end = ''; paintDay(); } return; }
       if (!(h > 0 && h <= 24)) { toast('Put in how many hours — like 9'); return; }
       const ok = await saveDay({ start: '', end: '', lunch: 0, hrs: Math.round(h * 4) / 4, adj: [], work: [], done: true }, today()); if (ok) { closeSheet(); toast(`✓ Saved — ${Math.round(h * 4) / 4} h today`); render(); } return; }
+    if (a === 'mic') return listen(t);
+    if (a === 'snz') return snooze(+t.dataset.v);
+    if (a === 'nfy-no') return nfyNo();
+    if (a === 'nfy-no2') { try { localStorage.setItem('mq_tb_notif_no', '1'); } catch (e) {} closeSheet(); toast('OK — turn them on any time in ☰ More → Reminders'); render(); return; }
     if (a === 'job-open') { const n = (t.dataset.v || (document.getElementById('job-n') || {}).value || '').trim(); if (!n) { toast('Say what job it is'); return; } return openJobPick({ id: t.dataset.id || '', n }); }
     if (a === 'job-back') return openJobPick();
     if (a === 'job-go') { if (!jp) return openJobPick(); const n = jp.n, desc = (t.dataset.t != null ? t.dataset.t : ((document.getElementById('job-d') || {}).value || '')).trim();
@@ -1093,7 +1171,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       return; }
     if (a === 'job-stop') { const rj = runOf(today(), 'jobs'); if (!rj) return; let sh = document.getElementById('sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); sh.addEventListener('click', e => { if (e.target === sh) closeSheet(); }); }
       sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>⏹ Stop ${E(rj.n)}</h2><div class="mut">${E(since(rj.in))} on it today.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
-        <label class="f">What did you do? <span style="font-weight:500;color:#6b7280">(your boss sees this on the job)</span></label><input type="text" id="job-sd" maxlength="300" value="${E(rj.desc || '')}" placeholder="e.g. installed the uppers, trimmed out the pantry">
+        <label class="f">What did you do? <span style="font-weight:500;color:#6b7280">(your boss sees this on the job)</span></label>${voiceBox('job-sd', `maxlength="300" value="${E(rj.desc || '')}" placeholder="e.g. installed the uppers, trimmed out the pantry"`)}
         <button class="btn go" data-a="job-stop2" style="width:100%;margin-top:12px;padding:14px">⏹ Stop this job</button></div>`;
       setTimeout(() => { const i = document.getElementById('job-sd'); if (i) i.focus(); }, 60); return; }
     if (a === 'job-stop2') { const rj = runOf(today(), 'jobs'), desc = ((document.getElementById('job-sd') || {}).value || '').trim(); if (await jobAct('job', 'stop', { desc })) { closeSheet(); toast(`⏹ ${rj ? rj.n + ' — ' + hrs(jobMins(Object.assign({}, rj, { out: new Date().toISOString() }), dayOf(today()))) : 'Stopped'}`); render(); } return; }
@@ -1106,8 +1184,8 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (a === 'brk-start') { if (await jobAct('brk', 'start')) { toast('🥪 Enjoy your lunch'); render(); } return; }
     if (a === 'brk-stop') { if (await jobAct('brk', 'stop')) { const d = dayOf(today()); toast(`Welcome back — ${d && d.lunch != null ? d.lunch + ' min lunch' : 'lunch saved'}`); render(); } return; }
     if (a === 'copy') { try { await navigator.clipboard.writeText(hoursText()); toast('Copied'); } catch (x) { toast('Couldn’t copy'); } return; }
-    if (a === 'push-on') return pushOn();
-    if (a === 'push-off') return pushOff();
+    if (a === 'push-on') { if (document.getElementById('sheet')) closeSheet(); return pushOn(); }
+    if (a === 'push-off') { e.preventDefault && e.preventDefault(); if (!confirm('Turn off reminders on this phone?\n\nYou won’t get reminders to put in your hours, a heads-up when you’re booked on the schedule, or reminders for time away.\n\nTo turn them back on: ☰ More → Reminders.')) return; try { localStorage.setItem('mq_tb_notif_no', '1'); } catch (x) {} return pushOff(); }
     if (a === 'away-new') return openAway('away', t.dataset.d);
     if (a === 'off-new') return openAway('off', t.dataset.d);
     if (a === 'why') { readAway(); aw.why = t.dataset.v; paintAway(); return; }

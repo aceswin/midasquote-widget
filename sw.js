@@ -5,6 +5,8 @@
 //    opens the schedule in Pro when one is tapped.
 // 3) Dec 17: "Remind me again" — buttons on the notification (Android shows
 //    them; iPhone doesn't), and tapping one opens Pro's full snooze list.
+// 4) Dec 27: Timebook's "put in your hours" reminder snoozes too, and every
+//    notification puts a red dot on the app icon until the app is opened.
 const MQ_API = 'https://api.midasquote.com';
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -23,13 +25,15 @@ self.addEventListener('push', (event) => {
   try { d = event.data ? event.data.json() : {}; }
   catch (e) { d = { title: 'MidasQuote Pro', body: event.data ? event.data.text() : '' }; }
   const title = String(d.title || 'MidasQuote Pro').slice(0, 120);
+  // 🔴 a dot on the app icon until it's opened (Dec 27) — phones that support app badges
+  try { if (self.navigator.setAppBadge) self.navigator.setAppBadge(); } catch (e) {}
   event.waitUntil(self.registration.showNotification(title, {
     body: String(d.body || '').slice(0, 240),
     tag: d.tag || undefined,
     renotify: !!d.tag,
     icon: '/icons/favicon.png',
     badge: '/icons/favicon.png',
-    data: { url: d.url || '/pro.html', shop: d.shop || '', snooze: !!d.snooze, title, body: String(d.body || '').slice(0, 240), tag: d.tag || '' },
+    data: { url: d.url || '/pro.html', shop: d.shop || '', snooze: !!d.snooze, title, body: String(d.body || '').slice(0, 240), tag: d.tag || '', tbDay: d.tbDay || '' },
     actions: d.snooze ? [{ action: 's15', title: 'Remind me in 15 min' }, { action: 's60', title: 'In 1 hour' }] : []
   }));
 });
@@ -43,13 +47,13 @@ self.addEventListener('notificationclick', (event) => {
       const sub = await self.registration.pushManager.getSubscription();
       if (!sub || !nd.shop) return;
       await fetch(MQ_API + '/push-snooze', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ shopToken: nd.shop, endpoint: sub.endpoint, mins: event.action === 's15' ? 15 : 60, title: nd.title, body: nd.body, tag: nd.tag }) }).catch(() => {});
+        body: JSON.stringify({ shopToken: nd.shop, endpoint: sub.endpoint, mins: event.action === 's15' ? 15 : 60, title: nd.title, body: nd.body, tag: nd.tag, url: nd.url, tbDay: nd.tbDay }) }).catch(() => {});
     })());
     return;
   }
   let url = nd.url || '/pro.html';
   // Tapping a reminder: Pro opens the schedule and offers "Remind me again in…".
-  if (nd.snooze) { try { const u = new URL(url, self.location.origin); u.searchParams.set('nt', JSON.stringify({ t: nd.title, b: nd.body, g: nd.tag })); url = u.href; } catch (e) {} }
+  if (nd.snooze) { try { const u = new URL(url, self.location.origin); u.searchParams.set('nt', JSON.stringify({ t: nd.title, b: nd.body, g: nd.tag, d: nd.tbDay || undefined, s: nd.shop || undefined })); url = u.href; } catch (e) {} }
   // Only ever open our own pages.
   try { const u = new URL(url, self.location.origin); url = u.origin === self.location.origin ? u.href : '/pro.html'; } catch (e) { url = '/pro.html'; }
   event.waitUntil((async () => {
@@ -58,7 +62,8 @@ self.addEventListener('notificationclick', (event) => {
     const forPro = /\/pro(\.html)?$/.test(new URL(url).pathname);
     for (const w of forPro ? wins : []) {
       if (/\/pro(\.html)?$/.test(new URL(w.url).pathname)) {
-        try { await w.focus(); w.postMessage({ mq: 'open-schedule', nt: nd.snooze ? { t: nd.title, b: nd.body, g: nd.tag } : null }); return; } catch (e) {}
+        const sec = new URL(url).searchParams.get('open') || 'schedule';
+        try { await w.focus(); w.postMessage(sec === 'schedule' ? { mq: 'open-schedule', nt: nd.snooze ? { t: nd.title, b: nd.body, g: nd.tag } : null } : { mq: 'open', sec: sec === 'timebook' ? 'time' : sec }); return; } catch (e) {}
       }
     }
     return self.clients.openWindow(url);
