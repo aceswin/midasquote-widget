@@ -83,6 +83,48 @@
   table.ts tr.hasn td { border-bottom: 0; padding-bottom: 2px; }
   table.ts tr.nt td { color: #4b5563; font-size: 12.5px; padding-top: 0; }
   table.ts tr.tag td { background: #fbf8f1; color: #8a7350; font-style: italic; }
+  .top.slim { padding: calc(10px + env(safe-area-inset-top)) 12px 14px; display: flex; align-items: center; gap: 10px; }
+  .top.slim h1 { margin: 0; font-size: 19px; }
+  .back { border: 0; background: rgba(255,255,255,.14); color: #fff; border-radius: 10px; padding: 8px 12px; font-weight: 700; cursor: pointer; }
+  .cal-page { text-align: center; background: #fff; }
+  .cal-top { background: var(--b); color: #fff; font-weight: 800; font-size: 14px; padding: 9px 12px; letter-spacing: .02em; }
+  .cal-num { font-size: 84px; line-height: 1; font-weight: 800; color: var(--b); padding: 10px 0 8px; letter-spacing: -.03em; }
+  .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 800; padding: 6px 14px; border-radius: 999px; }
+  .big.ok { background: #16a34a; } .big.off { background: #3b82f6; }
+  .big.ghost { background: #fff; color: var(--b); border: 2px solid var(--line); }
+  .big.cal-btn { background: #fff; color: var(--b); border: 2px solid var(--b); margin-bottom: 12px; }
+  .lnk { border: 0; background: none; color: #2563eb; font-weight: 700; font-size: 15px; cursor: pointer; display: block; margin: 12px auto 0; padding: 4px; }
+  .week { display: flex; justify-content: space-between; gap: 2px; }
+  .dot { border: 0; background: none; padding: 2px 0; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; flex: 1; min-width: 0; font-family: inherit; }
+  .dot .w { font-size: 12px; font-weight: 700; color: var(--mut); }
+  .dot .c { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; background: #f1f3f6; color: #4b5563; }
+  .dot.now .c { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--b); }
+  .dot .hv { font-size: 11.5px; font-weight: 700; color: var(--mut); min-height: 14px; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .tile { border: 1.5px solid var(--line); background: #fff; border-radius: 16px; padding: 14px 4px; font-weight: 800; font-size: 14px; color: #374151; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: inherit; }
+  .tile span { font-size: 26px; }
+  .grid7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .grid7.wd span { text-align: center; font-size: 12px; font-weight: 800; color: var(--mut); padding: 8px 0 4px; }
+  .cc { border: 0; border-radius: 12px; min-height: 54px; background: #f5f6f8; color: #374151; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; font-family: inherit; padding: 4px 0; }
+  .cc b { font-size: 16px; } .cc small { font-size: 11.5px; font-weight: 700; min-height: 13px; }
+  .cc.now { box-shadow: inset 0 0 0 3px var(--b); }
+  .cc.inp { border-bottom: 4px solid var(--b); }
+  .mhead { margin-bottom: 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; font-size: 13px; font-weight: 700; color: #374151; }
+  .legend i { display: inline-block; width: 13px; height: 13px; border-radius: 4px; margin-right: 4px; vertical-align: -2px; }
+  .hstep { display: flex; gap: 12px; align-items: flex-start; padding: 14px 0; border-top: 1px solid #f0f1f3; }
+  .hstep .n { width: 30px; height: 30px; border-radius: 50%; background: var(--b); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: 0 0 30px; }
+  .mini { border-radius: 12px; padding: 10px; text-align: center; font-weight: 800; color: #fff; font-size: 14px; } .mini.ok { background: #16a34a; } .mini small { display: block; font-weight: 600; font-size: 12px; opacity: .9; }
+  .mini-week .dot { cursor: default; }
+  .tt { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  .tt > div { flex: 1; } .tt .ar { flex: 0 0 auto; font-size: 20px; color: var(--mut); }
+  .tt label { display: block; text-align: center; font-weight: 800; font-size: 13px; color: var(--mut); margin-bottom: 4px; }
+  .tt input[type=time] { text-align: center; font-size: 20px; font-weight: 800; padding: 12px 6px; }
+  .eqt { text-align: center; font-size: 26px; font-weight: 800; color: var(--b); margin: 14px 0 4px; }
+  .more-b { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .more-b button { border: 1.5px solid var(--line); background: #fff; border-radius: 14px; padding: 12px 4px; font-weight: 800; font-size: 13px; color: #374151; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; font-family: inherit; }
+  .more-b button span { font-size: 22px; } .more-b button.on { border-color: var(--b); background: #eef2f7; color: var(--b); }
+  .sec { border-top: 1px solid #f0f1f3; margin-top: 14px; padding-top: 4px; }
   table.ts tr.sum td { background: var(--b); color: #fff; font-weight: 800; border: 0; font-size: 14px; }
 </style>
 </head>
@@ -380,72 +422,144 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       if (D.shop.colour && /^#[0-9a-f]{6}$/i.test(D.shop.colour)) document.documentElement.style.setProperty('--b', D.shop.colour);
     } catch (e) {}
   }
-  // ── screens ──
+  // ── screens (Dec 26, Jordan's brother: "open it and see a calendar right away"; Jordan: "a 6 year old
+  // should get it"). Home = today's big date + one big button. Colours tell the story everywhere:
+  // green done · yellow fill in · blue day off · pink holiday. Everything else starts by tapping a day.
+  let scr = 'home', calM = '';
+  const COL = { done: ['#16a34a', '#fff'], work: ['#16a34a', '#fff'], todo: ['#fcd34d', '#713f12'], off: ['#3b82f6', '#fff'], wait: ['#93c5fd', '#1e3a8a'], hol: ['#f9a8d4', '#831843'] };
+  function dayState(s) {
+    const t = today(), d = dayOf(s), o = offOn(s), h = holOn(s), oc = openClock();
+    if (oc && oc.s === s) return { k: 'work', short: '⏱', label: 'Working now' };
+    if (d && d.done) return { k: 'done', short: String(Math.round(dayMins(d, s) / 60 * 100) / 100), label: '✓ Done · ' + hrs(dayMins(d, s)) };
+    if (d && !d.done) return { k: 'todo', short: '!', label: 'Not finished' };
+    if (o) return { k: o.status === 'pending' ? 'wait' : 'off', short: '🌴', label: '🌴 ' + (o.why || 'Day off') + (o.status === 'pending' ? ' · waiting for OK' : '') };
+    if (h) return { k: 'hol', short: '🎉', label: '🎉 ' + h.name };
+    // only days since they started using Timebook (or since their first entry) ask to be filled in
+    const from = D.person.since || firstDay();
+    if (s <= t && isWork(s) && (!from || s >= from)) return { k: 'todo', short: s === t ? '' : '?', label: s === t ? 'Not filled in yet' : 'Fill this in' };
+    return { k: '', short: '', label: s > t ? '' : 'Day off (not a work day)' };
+  }
+  const firstDay = () => { const all = Object.values(D.months || {}).flatMap(m => Object.keys((m && m.days) || {})).sort(); return all[0] || today(); };
+  const pill = st => st.k && COL[st.k] ? `<span class="pill" style="background:${COL[st.k][0]};color:${COL[st.k][1]}">${st.k === 'work' ? '<span class="live" style="background:#fff"></span>' : ''}${E(st.label)}</span>` : st.label ? `<span class="pill" style="background:#eef0f3;color:#4b5563">${E(st.label)}</span>` : '';
+  const weekOf = s => { const d = parseD(s), back = (d.getDay() + 6) % 7; const mon = addD(s, -back); return Array.from({ length: 7 }, (_, i) => addD(mon, i)); };
+  const schedItem = a => { const st = new Date(a.start); return `<div class="appt"><div class="w">${E(st.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}${a.allDay ? '' : ' · ' + E(st.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }))}</div>
+        <div style="font-weight:700;margin-top:2px">${E(a.type)}${a.name ? ' · ' + E(a.name) : ''}</div>${a.where ? `<div class="mut">📍 <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.where)}" target="_blank" style="color:inherit">${E(a.where)}</a></div>` : ''}${a.phone ? `<div class="mut">📞 <a href="tel:${E(String(a.phone).replace(/[^0-9+]/g, ''))}">${E(a.phone)}</a></div>` : ''}${a.notes ? `<div class="mut" style="white-space:pre-wrap">${E(a.notes)}</div>` : ''}${(a.who || []).length > 1 ? `<div class="mut">With: ${E(a.who.filter(w => w.toLowerCase() !== D.person.name.toLowerCase()).join(', '))}</div>` : ''}</div>`; };
+  function dotHtml(s, big) {
+    const st = dayState(s), c = COL[st.k], t = today(), wd = parseD(s).toLocaleDateString(undefined, { weekday: 'narrow' });
+    return `<button type="button" class="dot${s === t ? ' now' : ''}" data-a="tap" data-d="${s}" aria-label="${E(longDay(s))}${st.label ? ' — ' + E(st.label) : ''}"><span class="w">${E(wd)}</span><span class="c" style="${c ? `background:${c[0]};color:${c[1]}` : ''}">${E(parseD(s).getDate())}</span><span class="hv">${st.k === 'done' ? E(st.short) + 'h' : st.k ? E(st.short) : ''}</span></button>`;
+  }
   function render() {
-    const t = today(), d = dayOf(t), off = offOn(t), aw = awayOn(t);
-    const oc = openClock(), clockIn = oc && oc.s === t ? oc.c : null, hol = holOn(t);
-    const u = D.person.usual;
-    let todayHtml;
-    // still clocked in from an earlier day → fix that day first
+    if (scr === 'cal') return renderCal();
+    if (scr === 'more') return renderMore();
+    const t = today(), d = dayOf(t), off = offOn(t), aw = awayOn(t), u = D.person.usual;
+    const oc = openClock(), clockIn = oc && oc.s === t ? oc.c : null, hol = holOn(t), st = dayState(t);
+    const dt = parseD(t);
     const staleHtml = oc && oc.s !== t ? `<div class="warn"><b>⏱ You’re still clocked in from ${E(dayName(oc.s))}</b> (since ${E(clockT(oc.c.in))}). Put in the time you really finished.<button class="btn go" data-a="edit" data-d="${oc.s}" data-clk="1" style="width:100%;margin-top:10px">Fix ${E(dayName(oc.s))}’s times</button></div>` : '';
+    let act;
     if (clockIn) {
-      todayHtml = `<div class="clk"><span class="live"></span><b>On the clock</b>&nbsp;since ${E(clockT(clockIn.in))}<span class="el" id="clk-el">${E(since(clockIn.in))}</span></div>
-        <button class="big on" data-a="clock-out">⏹ Clock out<small>Tap when you finish — then check your day and add what you worked on</small></button>
+      act = `<div class="clk"><span class="live"></span><b>Working</b>&nbsp;since ${E(clockT(clockIn.in))}<span class="el" id="clk-el">${E(since(clockIn.in))}</span></div>
+        <button class="big on" data-a="clock-out">⏹ Stop work<small>Tap when you finish for the day</small></button>
         ${X().lunch ? (() => { const rb = runOf(t, 'breaks'), bt = ((d && d.breaks) || []).filter(x => x.out).reduce((n, x) => n + jobMins(x), 0); return rb ? `<button class="btn" data-a="brk-stop" style="width:100%;margin-top:8px;border-color:#f59e0b;background:#fffbeb">🥪 On lunch since ${E(clockT(rb.in))} · <span id="brk-el">${E(since(rb.in))}</span> — tap when you’re back</button>` : `<button class="btn" data-a="brk-start" style="width:100%;margin-top:8px">🥪 Start lunch${bt ? ` <span class="mut">(${bt} min so far)</span>` : ''}</button>`; })() : ''}`;
     } else if (d && d.done) {
-      todayHtml = `<div class="row" style="align-items:flex-start"><div style="flex:1"><div style="font-size:26px;font-weight:800;color:var(--b)">${hrs(dayMins(d, t))}</div><div class="mut">${d.start && d.end ? `${E(t12(d.start))} – ${E(t12(d.end))}${d.lunch ? ` · ${d.lunch} min lunch` : ''}` : 'Saved'}${(d.work || []).length ? ` · ${d.work.length} note${d.work.length === 1 ? '' : 's'}` : ''}</div></div><button class="btn sm" data-a="edit" data-d="${t}" style="flex:0 0 auto">✏️ Change</button></div>
-        <div class="chip ok" style="margin-top:10px">✓ In for today</div>${d.by === 'boss' ? ' <span class="chip grey">Changed by your boss</span>' : ''}`;
-    } else if (hol && !off) {
-      todayHtml = `<div class="hol"><div style="font-size:17px;font-weight:800">🎉 ${E(hol.name)}</div><div class="mut" style="margin-top:2px">${hol.own ? 'The shop’s closed' : 'Stat holiday'} — enjoy the day off.</div></div>
-        <div class="grid2" style="margin-top:10px"><button class="btn" data-a="edit" data-d="${t}">✏️ I worked today</button><button class="btn" data-a="clock-in">⏱ Clock in</button></div>`;
-    } else if (off) {
-      todayHtml = `<div style="font-size:17px;font-weight:800">🌴 Day off</div><div class="mut" style="margin-top:4px">${E(off.why || 'Booked off')}${off.status === 'pending' ? ' · waiting for OK' : ''}</div><button class="btn sm" data-a="edit" data-d="${t}" style="margin-top:10px">I worked today anyway</button>`;
+      act = `<button class="big ghost" data-a="edit" data-d="${t}">✏️ Change today<small>${d.start && d.end ? `${E(t12(d.start))} – ${E(t12(d.end))}${d.lunch ? ` · ${d.lunch} min lunch` : ''}` : 'Hours put in'}${d.by === 'boss' ? ' · changed by your boss' : ''}</small></button>`;
+    } else if (hol || off) {
+      act = `<div class="mut" style="text-align:center;margin:-2px 0 10px">${hol && !off ? (hol.own ? 'The shop’s closed' : 'Stat holiday') + ' — enjoy the day off.' : 'Enjoy your day off.'}</div><div class="grid2"><button class="btn" data-a="edit" data-d="${t}">✏️ I worked today</button><button class="btn" data-a="clock-in">⏱ Start work</button></div>`;
     } else {
-      const ud = usualDay();
-      todayHtml = `<button class="big" data-a="usual">✓ Usual hours today<small>${E(t12(u.start))} – ${E(t12(u.end))}${u.lunch ? ` · ${u.lunch} min lunch` : ''} · ${hrs(dayMins(ud, t))}</small></button>
-        <div class="grid2" style="margin-top:8px"><button class="btn" data-a="edit" data-d="${t}">✏️ Something different</button><button class="btn" data-a="clock-in">⏱ Clock in</button></div>
-        ${X().hrsOnly !== false ? `<button class="btn" data-a="hrs-quick" style="width:100%;margin-top:8px">⌨️ Know your hours? Just put them in</button>` : ''}
-        <div class="mut" style="margin-top:8px;text-align:center">Rather clock in? Tap <b>⏱ Clock in</b> when you start and <b>Clock out</b> when you finish.</div>`;
+      act = `<button class="big ok" data-a="usual">✓ I worked my normal day<small>${E(t12(u.start))} – ${E(t12(u.end))}${u.lunch ? ` · ${u.lunch} min lunch` : ''} · ${hrs(dayMins(usualDay(), t))}</small></button>
+        <div class="grid2" style="margin-top:8px"><button class="btn" data-a="clock-in">⏱ Start work</button><button class="btn" data-a="edit" data-d="${t}">✏️ Different</button></div>
+        ${X().hrsOnly !== false ? `<button class="lnk" data-a="hrs-quick">⌨️ Just type my hours</button>` : ''}`;
     }
-    const awHtml = aw.length ? aw.map(a => `<div class="mut" style="margin-top:10px">🔔 ${E(a.why || 'Time away')} ${E(t12(a.from))}–${E(t12(a.until))} — comes off today’s hours ${a.status === 'pending' ? '<span class="chip wait">waiting for OK</span>' : ''}</div>`).join('') : '';
-    // the period
+    const awHtml = aw.length ? aw.map(a => `<div class="mut" style="margin-top:10px">🔔 ${E(a.why || 'Time away')} ${E(t12(a.from))}–${E(t12(a.until))}${a.status === 'pending' ? ' · waiting for OK' : ''}</div>`).join('') : '';
     if (!view) view = periodOf(t);
-    const days = daysIn(view[0], view[1]);
-    let tot = 0;
-    const rows = days.map(s => {
-      const dd = dayOf(s), o = offOn(s), m = dd ? dayMins(dd, s) : 0; tot += m;
-      const future = s > t;
-      const hs = holOn(s), status = dd ? (dd.done ? (dd.by === 'boss' ? 'edited by boss' : '') : (dd.clock || []).some(c => !c.out) ? 'on the clock' : 'not finished') : o ? '🌴 ' + (o.why || 'Day off') + (o.status === 'pending' ? ' (waiting)' : '') : hs ? '🎉 ' + hs.name : future ? '' : isWork(s) ? 'not in yet' : '';
-      const desc = dd ? [dd.start && dd.end ? `${t12(dd.start)}–${t12(dd.end)}` : dd.hrs != null ? 'hours put in' : '', ...(dd.work || []).map(w => w.note)].filter(Boolean).join(' · ') : '';
-      return `<div class="day" data-a="edit" data-d="${s}"><div class="d">${E(dayName(s))}</div><div class="t">${E(desc || status)}${desc && status ? ` <span class="chip ${/not/.test(status) ? 'wait' : 'grey'}">${E(status)}</span>` : ''}</div><div class="hr" style="${dd ? '' : 'color:#c4c8cf'}">${dd ? hrs(m) : future ? '' : isWork(s) && !o ? '—' : ''}</div></div>`;
-    }).join('');
+    const ptot = daysIn(view[0], view[1]).reduce((n, s) => n + (dayOf(s) ? dayMins(dayOf(s), s) : 0), 0);
+    const todo = daysIn(view[0], t).filter(s => dayState(s).k === 'todo' && s !== t).length;
+    app.innerHTML = `<div class="top"><div class="shop">${D.shop.logo ? `<img src="${E(D.shop.logo)}" alt="">` : ''}${E(D.shop.name)}</div><h1>Hi ${E(String(D.person.name).split(' ')[0])} 👋</h1></div>
+      <div class="wrap">
+        ${installHtml()}
+        <div class="card" style="padding:0;overflow:hidden">
+          <div class="cal-page"><div class="cal-top">${E(dt.toLocaleDateString(undefined, { weekday: 'long' }))} · ${E(dt.toLocaleDateString(undefined, { month: 'long' }))}</div><div class="cal-num">${dt.getDate()}</div><div style="padding:0 0 14px">${pill(st) || '<span class="pill" style="background:#eef0f3;color:#4b5563">Today</span>'}</div></div>
+          <div style="padding:14px 16px 16px">${staleHtml}${act}${awHtml}</div>
+        </div>
+        <div class="card"><div class="row" style="margin-bottom:8px"><div class="h" style="margin:0">This week</div><button class="lnk" data-a="cal" style="flex:0 0 auto;margin:0">See all ›</button></div>
+          <div class="week">${weekOf(t).map(s => dotHtml(s)).join('')}</div>
+          ${todo ? `<div class="mut" style="margin-top:8px;text-align:center">🟡 ${todo} day${todo === 1 ? '' : 's'} to fill in — tap ${todo === 1 ? 'it' : 'them'}</div>` : ''}</div>
+        <button class="big cal-btn" data-a="cal">📅 My calendar<small>This pay period so far: ${hrs(ptot)}</small></button>
+        ${(() => { const tm = addD(t, 1), sc = (D.schedule || []).filter(a => [t, tm].includes(String(a.start).slice(0, 10))); return sc.length ? `<div class="card"><div class="h">📍 On the schedule</div>${sc.slice(0, 4).map(schedItem).join('')}</div>` : ''; })()}
+        ${jobsHtml()}
+        <div class="tiles">
+          <button class="tile" data-a="off-pick"><span>🌴</span>Time off</button>
+          <button class="tile" data-a="send"><span>📤</span>Send hours</button>
+          <button class="tile" data-a="more"><span>☰</span>More</button>
+        </div>
+      </div>`;
+    firstTime();
+  }
+  // 📅 the big calendar — a month at a time, coloured days, pay period total
+  function renderCal() {
+    const t = today(); if (!calM) calM = t.slice(0, 7);
+    const [Y, M] = calM.split('-').map(Number), first = `${calM}-01`, n = new Date(Y, M, 0).getDate(), lead = (new Date(Y, M - 1, 1).getDay() + 6) % 7;
+    if (!view) view = periodOf(t);
+    const cells = [];
+    for (let i = 0; i < lead; i++) cells.push('<span></span>');
+    for (let i = 1; i <= n; i++) {
+      const s = `${calM}-${pad(i)}`, st = dayState(s), c = COL[st.k], inP = s >= view[0] && s <= view[1];
+      cells.push(`<button type="button" class="cc${s === t ? ' now' : ''}${inP ? ' inp' : ''}" data-a="tap" data-d="${s}" style="${c ? `background:${c[0]};color:${c[1]}` : ''}" aria-label="${E(longDay(s))}${st.label ? ' — ' + E(st.label) : ''}"><b>${i}</b><small>${st.k === 'done' ? E(st.short) + 'h' : E(st.short)}</small></button>`);
+    }
+    const days = daysIn(view[0], view[1]); let tot = 0; days.forEach(s => { const d = dayOf(s); if (d) tot += dayMins(d, s); });
+    const fd = s => parseD(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const isNow = view[0] <= t && view[1] >= t;
+    const mName = new Date(Y, M - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    const upc = allAway().filter(a => (a.to || a.date) >= first && a.date <= `${calM}-31`).sort((x, y) => x.date.localeCompare(y.date));
+    const sched = (D.schedule || []).filter(a => String(a.start).slice(0, 7) === calM);
+    app.innerHTML = `<div class="top slim"><button class="back" data-a="home">‹ Home</button><h1>📅 My calendar</h1></div>
+      <div class="wrap">
+        <div class="card"><div class="row mhead"><button class="btn sm" data-a="cal-m" data-v="-1" aria-label="Last month" style="flex:0 0 auto">‹</button><div style="text-align:center;font-weight:800;font-size:18px">${E(mName)}</div><button class="btn sm" data-a="cal-m" data-v="1" aria-label="Next month" style="flex:0 0 auto">›</button></div>
+          <div class="grid7 wd">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<span>${x}</span>`).join('')}</div>
+          <div class="grid7">${cells.join('')}</div>
+          <div class="legend"><span><i style="background:#16a34a"></i>Done</span><span><i style="background:#fcd34d"></i>Fill in</span><span><i style="background:#3b82f6"></i>Day off</span><span><i style="background:#f9a8d4"></i>Holiday</span><span><i style="background:#fff;border:2px solid var(--b)"></i>Today</span></div>
+          ${calM !== t.slice(0, 7) ? `<button class="lnk" data-a="cal-today" style="display:block;margin:10px auto 0">Back to today</button>` : ''}
+          <div class="mut" style="text-align:center;margin-top:8px">Tap any day to fill it in or book it off.</div></div>
+        <div class="card"><div class="row"><button class="btn sm" data-a="per" data-v="-1" aria-label="Earlier pay period" style="flex:0 0 auto">‹</button><div style="text-align:center"><div class="h" style="margin:0">${isNow ? 'This pay period' : 'Pay period'}</div><div style="font-weight:700">${E(fd(view[0]))} – ${E(fd(view[1]))}</div></div><button class="btn sm" data-a="per" data-v="1" aria-label="Later pay period" style="flex:0 0 auto">›</button></div>
+          <div class="tot"><span>Total</span><b>${hrs(tot)}</b></div>
+          <div class="mut" style="text-align:center;margin-top:6px">Days in this pay period have a line under them.</div>
+          <button class="btn gold" data-a="send" style="width:100%;margin-top:10px;padding:14px">📤 Send my hours</button></div>
+        ${upc.length || sched.length ? `<div class="card"><div class="h">This month</div>${upc.map(a => `<div class="appt"><div class="w">${a.kind === 'off' ? '🌴' : '🔔'} ${E(a.why || (a.kind === 'off' ? 'Day off' : 'Time away'))} ${a.status === 'pending' ? '<span class="chip wait">waiting for OK</span>' : a.status === 'no' ? '<span class="chip no">not approved</span>' : '<span class="chip ok">OK</span>'}</div><div class="mut">${a.kind === 'off' ? E(longDay(a.date)) + (a.to && a.to !== a.date ? ' to ' + E(longDay(a.to)) : '') : E(longDay(a.date)) + ' · ' + E(t12(a.from)) + '–' + E(t12(a.until))}</div></div>`).join('')}${sched.map(schedItem).join('')}</div>` : ''}
+      </div>`;
+  }
+  // ☰ everything else, out of the way
+  function renderMore() {
+    const t = today();
     const upcoming = allAway().filter(a => (a.to || a.date) >= t).sort((x, y) => (x.date + (x.from || '')).localeCompare(y.date + (y.from || '')));
     const stChip = a => a.status === 'pending' ? '<span class="chip wait">Waiting for OK</span>' : a.status === 'no' ? '<span class="chip no">Not approved</span>' : '<span class="chip ok">OK</span>';
-    const awayList = upcoming.length ? upcoming.map(a => `<div class="appt"><div class="row" style="align-items:flex-start"><div style="flex:1"><div class="w">${a.kind === 'off' ? '🌴' : '🔔'} ${E(a.why || (a.kind === 'off' ? 'Day off' : 'Time away'))}</div>
-        <div class="mut">${a.kind === 'off' ? E(longDay(a.date)) + (a.to && a.to !== a.date ? ' to ' + E(longDay(a.to)) : '') : E(longDay(a.date)) + ' · ' + E(t12(a.from)) + '–' + E(t12(a.until))}${a.note ? ' · ' + E(a.note) : ''}${a.reply ? `<br>Boss: ${E(a.reply)}` : ''}</div><div style="margin-top:5px">${stChip(a)}</div></div>
+    const awayList = upcoming.length ? upcoming.map(a => `<div class="appt"><div class="row" style="align-items:flex-start"><div style="flex:1"><div class="w">${a.kind === 'off' ? '🌴' : '🔔'} ${E(a.why || (a.kind === 'off' ? 'Day off' : 'Time away'))} ${stChip(a)}</div>
+        <div class="mut">${a.kind === 'off' ? E(longDay(a.date)) + (a.to && a.to !== a.date ? ' to ' + E(longDay(a.to)) : '') : E(longDay(a.date)) + ' · ' + E(t12(a.from)) + '–' + E(t12(a.until))}${a.note ? ' · ' + E(a.note) : ''}${a.reply ? `<br>Boss: ${E(a.reply)}` : ''}</div></div>
         <button class="x" data-a="away-del" data-id="${E(a.id)}" data-m="${monthOf(a.date)}" title="Remove">×</button></div></div>`).join('') : '<div class="mut">Nothing booked.</div>';
     const sched = (D.schedule || []).filter(a => String(a.start).slice(0, 10) >= addD(t, -1));
-    const schedHtml = sched.length ? sched.slice(0, 15).map(a => { const st = new Date(a.start); return `<div class="appt"><div class="w">${E(st.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}${a.allDay ? '' : ' · ' + E(st.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }))}</div>
-        <div style="font-weight:700;margin-top:2px">${E(a.type)}${a.name ? ' · ' + E(a.name) : ''}</div>${a.where ? `<div class="mut">📍 <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.where)}" target="_blank" style="color:inherit">${E(a.where)}</a></div>` : ''}${a.phone ? `<div class="mut">📞 <a href="tel:${E(String(a.phone).replace(/[^0-9+]/g, ''))}">${E(a.phone)}</a></div>` : ''}${a.notes ? `<div class="mut" style="white-space:pre-wrap">${E(a.notes)}</div>` : ''}${(a.who || []).length > 1 ? `<div class="mut">With: ${E(a.who.filter(w => w.toLowerCase() !== D.person.name.toLowerCase()).join(', '))}</div>` : ''}</div>`; }).join('') : '<div class="mut">Nothing on the schedule for you right now.</div>';
-    const isNow = view[0] <= t && view[1] >= t;
-    app.innerHTML = `<div class="top"><div class="shop">${D.shop.logo ? `<img src="${E(D.shop.logo)}" alt="">` : ''}${E(D.shop.name)}</div><h1>${E(D.person.name)}’s Timebook</h1></div>
+    const schedHtml = sched.length ? sched.slice(0, 15).map(schedItem).join('') : '<div class="mut">Nothing on the schedule for you right now.</div>';
+    app.innerHTML = `<div class="top slim"><button class="back" data-a="home">‹ Home</button><h1>☰ More</h1></div>
       <div class="wrap">
-        ${installHtml()}${helpHtml()}
-        <div class="card"><div class="h">${E(longDay(t))}</div>${staleHtml}${todayHtml}${awHtml}</div>
-        ${jobsHtml()}
-        <div class="card"><div class="row" style="margin-bottom:6px"><div class="h" style="margin:0">${isNow ? 'This pay period' : 'Pay period'}</div><div style="flex:0 0 auto;display:flex;gap:6px"><button class="btn sm" data-a="per" data-v="-1" aria-label="Earlier">‹</button>${isNow ? '' : '<button class="btn sm" data-a="per" data-v="0">Now</button>'}<button class="btn sm" data-a="per" data-v="1" aria-label="Later">›</button></div></div>
-          <div class="mut" style="margin-bottom:6px">${E(parseD(view[0]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))} – ${E(parseD(view[1]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))} · tap a day to fill it in or change it</div>
-          ${rows}<div class="tot"><span>Total</span><b>${hrs(tot)}</b></div>
-          <button class="btn gold" data-a="send" style="width:100%;margin-top:10px">📤 Send my hours</button></div>
-        <div class="card"><div class="h">Time away & days off</div>
-          <div class="grid2"><button class="btn" data-a="away-new">＋ Appointment / leaving early</button><button class="btn" data-a="off-new">＋ Book days off</button></div>
-          <div class="mut" style="margin:8px 0 2px">${D.approve && (D.approve.off || D.approve.away) ? `${[D.approve.off ? 'Days off' : '', D.approve.away ? 'appointments & time away' : ''].filter(Boolean).join(' and ').replace(/^./, c => c.toUpperCase())} need your boss’s OK. ` : ''}Time away comes off your hours by itself — if you make it up, add the extra time on that day.</div>
+        <div class="card"><div class="h">Time off & appointments</div>
+          <div class="grid2"><button class="btn" data-a="off-new">🌴 Book days off</button><button class="btn" data-a="away-new">🔔 Leaving early</button></div>
+          <div class="mut" style="margin:8px 0 2px">${D.approve && (D.approve.off || D.approve.away) ? 'Your boss OKs these.' : 'Time away comes off your hours by itself.'}</div>
           ${awayList}</div>
         <div class="card"><div class="h">Your schedule</div>${schedHtml}</div>
         <div class="card"><div class="h">Reminders</div>${remindHtml()}</div>
         ${upHol()}
-        <div class="mut" style="text-align:center;margin-top:10px">Only you and your boss see this Timebook.${installed() ? '' : '<br><a href="#" data-a="install">📲 Add it to your home screen</a>'} · <a href="#" data-a="help-show">How it works</a></div>
+        <div class="card"><div class="grid2"><button class="btn" data-a="help-show">❓ How it works</button>${installed() ? '<button class="btn" data-a="cal">📅 Calendar</button>' : '<button class="btn" data-a="install">📲 Home screen</button>'}</div></div>
+        <div class="mut" style="text-align:center;margin-top:10px">Only you and your boss see this Timebook.</div>
       </div>`;
+  }
+  // first time: three pictures, not a page of words
+  function firstTime(force) {
+    let seen = false; try { seen = localStorage.getItem('mq_tb_help') === '1'; } catch (e) {}
+    if (seen && !force) return;
+    let sh = document.getElementById('sheet'); if (sh && !force) return; if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); }
+    const ud = usualDay();
+    sh.innerHTML = `<div id="tb-help"><h2 style="text-align:center">Your Timebook</h2><div class="mut" style="text-align:center">Three things to know</div>
+      <div class="hstep"><span class="n">1</span><div style="flex:1"><div class="mini ok">✓ I worked my normal day<small>${E(t12(ud.start))} – ${E(t12(ud.end))}</small></div><div class="mut" style="margin-top:6px">Normal day? Tap the green button. Done.</div></div></div>
+      <div class="hstep"><span class="n">2</span><div style="flex:1"><div class="week mini-week">${['M', 'T', 'W', 'T', 'F'].map((w, i) => `<span class="dot"><span class="w">${w}</span><span class="c" style="${['background:#16a34a;color:#fff', 'background:#16a34a;color:#fff', 'background:#fcd34d;color:#713f12', 'background:#3b82f6;color:#fff', ''][i]}">${i + 1}</span></span>`).join('')}</div><div class="mut" style="margin-top:6px">Different day? Tap that day and change it.</div></div></div>
+      <div class="hstep"><span class="n">3</span><div style="flex:1"><div class="legend" style="margin:0;justify-content:flex-start"><span><i style="background:#16a34a"></i>Done</span><span><i style="background:#fcd34d"></i>Fill in</span><span><i style="background:#3b82f6"></i>Day off</span><span><i style="background:#f9a8d4"></i>Holiday</span></div><div class="mut" style="margin-top:6px">The colours tell you how each day is doing.</div></div></div>
+      <button class="big ok" data-a="help-x" style="margin-top:14px">Got it 👍</button></div>`;
   }
   function remindHtml() {
     const r = D.person.remind || {};
@@ -554,6 +668,14 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   }
   // the "on the clock" timer
   setInterval(() => { if (!D) return; const el = document.getElementById('clk-el'), oc = openClock(); if (el && oc) el.textContent = since(oc.c.in); const je = document.getElementById('job-el'), rj = runOf(today(), 'jobs'); if (je && rj) je.textContent = since(rj.in); const be = document.getElementById('brk-el'), rb = runOf(today(), 'breaks'); if (be && rb) be.textContent = since(rb.in); }, 30000);
+  function sheetOpen(html) { let sh = document.getElementById('sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); sh.addEventListener('click', e => { if (e.target === sh) closeSheet(); }); } sh.innerHTML = html; return sh; }
+  function futurePick(s) {
+    const st = dayState(s);
+    sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>${E(longDay(s))}</h2>${pill(st)}</div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+      <button class="big off" data-a="off-new" data-d="${s}" style="margin-top:12px">🌴 Book this day off</button>
+      <button class="big ghost" data-a="away-new" data-d="${s}" style="margin-top:8px">🔔 Leaving early / appointment</button>
+      <button class="lnk" data-a="edit" data-d="${s}" style="display:block;margin:12px auto 0">✏️ Put in hours for this day</button></div>`);
+  }
   // ── the day editor ──
   let ed = null;
   function openDay(s, clk) {
@@ -571,24 +693,33 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     let sh = document.getElementById('sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); sh.addEventListener('click', e => { if (e.target === sh) closeSheet(); }); }
     const d = ed.day, s = ed.s, aw = awayOn(s);
     const L = [0, 15, 30, 45, 60];
-    sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>${E(dayName(s) === 'Today' ? 'Today' : longDay(s))}</h2><div class="mut">Start with your usual day, then change anything that was different.</div></div><button class="x" data-a="close">×</button></div>${ed.clk ? (() => { const c = (d.clock || [])[(d.clock || []).length - 1]; return c ? `<div class="hol" style="margin-top:10px">⏱ ${c.out ? `You were on the clock <b>${E(clockT(c.in))} – ${E(clockT(c.out))}</b>.` : `You clocked in at <b>${E(clockT(c.in))}</b> and didn’t clock out — put in when you really finished.`} Check your lunch, add what you worked on, then tap <b>Save</b>.</div>` : ''; })() : ''}
-      ${X().hrsOnly !== false ? `<div class="chips" style="margin-top:12px"><button type="button" data-a="mode" data-v="times" class="${ed.mode !== 'hrs' ? 'on' : ''}">🕒 Start & finish</button><button type="button" data-a="mode" data-v="hrs" class="${ed.mode === 'hrs' ? 'on' : ''}">⌨️ Just the hours</button></div>` : ''}
-      ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><input type="number" id="e-hrs" inputmode="decimal" step="0.25" min="0" max="24" value="${E(d.hrs != null ? d.hrs : '')}" placeholder="e.g. 9" style="font-size:22px;font-weight:800;flex:0 0 120px"><span class="mut">hours · lunch already taken off</span></div>`
-      : `<div class="grid2" style="margin-top:6px"><div><label class="f">Started</label><input type="time" id="e-start" value="${E(d.start || '')}"></div><div><label class="f">Finished</label><input type="time" id="e-end" value="${E(d.end || '')}"></div></div>
-      <label class="f">Lunch / breaks (unpaid)</label><div class="chips">${L.map(v => `<button type="button" class="${Number(d.lunch) === v ? 'on' : ''}" data-a="lunch" data-v="${v}">${v ? v + ' min' : 'None'}</button>`).join('')}${L.includes(Number(d.lunch)) ? '' : `<button class="on">${Number(d.lunch)} min</button>`}</div>`}
+    const st = dayState(s), o = ed.open = ed.open || { adj: d.adj.length > 0, work: d.work.some(w => String(w.note || '').trim() || Number(w.h) || w.job), note: !!d.note };
+    const fresh = !dayOf(s) && s <= today();
+    sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>${E(dayName(s) === 'Today' ? 'Today — ' + parseD(s).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : longDay(s))}</h2><div style="margin-top:6px">${pill(st)}</div></div><button class="x" data-a="close">×</button></div>${ed.clk ? (() => { const c = (d.clock || [])[(d.clock || []).length - 1]; return c ? `<div class="hol" style="margin-top:10px">⏱ ${c.out ? `You were on the clock <b>${E(clockT(c.in))} – ${E(clockT(c.out))}</b>.` : `You clocked in at <b>${E(clockT(c.in))}</b> and didn’t clock out — put in when you really finished.`} Check your lunch, add what you worked on, then tap <b>Save</b>.</div>` : ''; })() : ''}
+      
+      ${fresh && ed.mode !== 'hrs' && !ed.clk ? `<button class="big ok" data-a="day-usual" style="margin-top:14px">✓ Normal day · ${hrs(dayMins(usualDay(), s))}<small>${E(t12(D.person.usual.start))} – ${E(t12(D.person.usual.end))}</small></button><div class="mut" style="text-align:center;margin-top:10px">or put in your times:</div>` : ''}
+      ${X().hrsOnly !== false ? `<div class="chips" style="margin-top:12px;justify-content:center"><button type="button" data-a="mode" data-v="times" class="${ed.mode !== 'hrs' ? 'on' : ''}">🕒 Start → Finish</button><button type="button" data-a="mode" data-v="hrs" class="${ed.mode === 'hrs' ? 'on' : ''}">⌨️ Just the hours</button></div>` : ''}
+${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><input type="number" id="e-hrs" inputmode="decimal" step="0.25" min="0" max="24" value="${E(d.hrs != null ? d.hrs : '')}" placeholder="e.g. 9" style="font-size:22px;font-weight:800;flex:0 0 120px"><span class="mut">hours · lunch already taken off</span></div>`
+      : `<div class="tt"><div><label for="e-start">Start</label><input type="time" id="e-start" value="${E(d.start || '')}"></div><span class="ar">→</span><div><label for="e-end">Finish</label><input type="time" id="e-end" value="${E(d.end || '')}"></div></div>
+      <label class="f" style="text-align:center">Lunch</label><div class="chips" style="justify-content:center">${L.map(v => `<button type="button" class="${Number(d.lunch) === v ? 'on' : ''}" data-a="lunch" data-v="${v}">${v ? v + ' min' : 'None'}</button>`).join('')}${L.includes(Number(d.lunch)) ? '' : `<button class="on">${Number(d.lunch)} min</button>`}</div>`}
       ${aw.length ? `<div class="mut" style="margin-top:10px">🔔 ${aw.map(a => `${E(a.why || 'Time away')} ${E(t12(a.from))}–${E(t12(a.until))}`).join(', ')} comes off this day.</div>` : ''}
-      <label class="f">Extra or less time <span style="font-weight:500;color:#6b7280">(made up time, stayed late, shorter lunch…)</span></label>
-      ${d.adj.map((a, i) => `<div class="line"><select data-a="adj-m" data-i="${i}" style="flex:0 0 118px">${[-120, -90, -60, -45, -30, -15, 15, 30, 45, 60, 90, 120, 180, 240].concat(a.mins && ![-120, -90, -60, -45, -30, -15, 15, 30, 45, 60, 90, 120, 180, 240].includes(a.mins) ? [a.mins] : []).map(v => `<option value="${v}" ${v === a.mins ? 'selected' : ''}>${v > 0 ? '+' : '−'}${Math.abs(v) >= 60 ? (Math.abs(v) / 60) + ' h' : Math.abs(v) + ' min'}</option>`).join('')}</select><input type="text" data-a="adj-n" data-i="${i}" value="${E(a.note)}" placeholder="Why — e.g. made up doctor time" maxlength="200"><button class="x" data-a="adj-x" data-i="${i}">×</button></div>`).join('')}
-      <div class="chips" style="margin-top:8px"><button type="button" data-a="adj-add" data-v="15">+15 min</button><button type="button" data-a="adj-add" data-v="30">+30 min</button><button type="button" data-a="adj-add" data-v="60">+1 h</button><button type="button" data-a="adj-add" data-v="-15">−15 min</button><button type="button" data-a="adj-add" data-v="-30">−30 min</button></div>
+      <div class="eqt">= <span id="e-tot">${hrs(dayMins(d, s))}</span></div>
       ${(d.jobs || []).length ? `<label class="f">Jobs you timed</label>${d.jobs.map((j, i) => `<div class="line"><span style="flex:1">${E(j.n)} <span class="mut">${E(clockT(j.in))}–${j.out ? E(clockT(j.out)) : 'now'}${j.desc ? ' · ' + E(j.desc) : ''}</span></span><b>${hrs(jobMins(j, d))}</b>${dayName(s) === 'Today' || ed.s === today() ? `<button class="x" data-a="job-del" data-i="${i}" title="Remove">×</button>` : ''}</div>`).join('')}` : ''}
       ${(d.breaks || []).length ? `<div class="mut" style="margin-top:8px">🥪 Lunch measured: ${d.breaks.reduce((n, x) => n + jobMins(x), 0)} min</div>` : ''}
       ${((D.sheet || {}).fields || []).length ? `<label class="f">For your timesheet</label><div class="grid2">${D.sheet.fields.map(x => { const v = (d.f || {})[x.id]; return `<div><div class="mut" style="font-weight:700;margin-bottom:4px">${E(x.label)}</div>${x.kind === 'yesno' ? `<div class="chips"><button type="button" data-a="cf-yn" data-k="${E(x.id)}" data-v="yes" class="${v === 'yes' ? 'on' : ''}">Yes</button><button type="button" data-a="cf-yn" data-k="${E(x.id)}" data-v="no" class="${v === 'no' ? 'on' : ''}">No</button></div>` : `<input type="${x.kind === 'number' ? 'number' : 'text'}" ${x.kind === 'number' ? 'inputmode="decimal" step="any"' : 'maxlength="80"'} data-a="cf" data-k="${E(x.id)}" value="${E(v == null ? '' : v)}">`}</div>`; }).join('')}</div>` : ''}
-      <label class="f">What you worked on <span style="font-weight:500;color:#6b7280">(add as many as you like)</span></label>
+      <div class="more-b"><button type="button" data-a="sec" data-v="adj" class="${o.adj ? 'on' : ''}"><span>⏱</span>Extra time</button><button type="button" data-a="sec" data-v="work" class="${o.work ? 'on' : ''}"><span>${X().jobs ? '🧰' : '📝'}</span>${X().jobs ? 'Job' : 'What I did'}</button><button type="button" data-a="sec" data-v="note" class="${o.note ? 'on' : ''}"><span>✍️</span>Note</button></div>
+      ${o.adj ? `<div class="sec">      <label class="f">Extra or less time <span style="font-weight:500;color:#6b7280">(made up time, stayed late, shorter lunch…)</span></label>
+      ${d.adj.map((a, i) => `<div class="line"><select data-a="adj-m" data-i="${i}" style="flex:0 0 118px">${[-120, -90, -60, -45, -30, -15, 15, 30, 45, 60, 90, 120, 180, 240].concat(a.mins && ![-120, -90, -60, -45, -30, -15, 15, 30, 45, 60, 90, 120, 180, 240].includes(a.mins) ? [a.mins] : []).map(v => `<option value="${v}" ${v === a.mins ? 'selected' : ''}>${v > 0 ? '+' : '−'}${Math.abs(v) >= 60 ? (Math.abs(v) / 60) + ' h' : Math.abs(v) + ' min'}</option>`).join('')}</select><input type="text" data-a="adj-n" data-i="${i}" value="${E(a.note)}" placeholder="Why — e.g. made up doctor time" maxlength="200"><button class="x" data-a="adj-x" data-i="${i}">×</button></div>`).join('')}
+      <div class="chips" style="margin-top:8px"><button type="button" data-a="adj-add" data-v="15">+15 min</button><button type="button" data-a="adj-add" data-v="30">+30 min</button><button type="button" data-a="adj-add" data-v="60">+1 h</button><button type="button" data-a="adj-add" data-v="-15">−15 min</button><button type="button" data-a="adj-add" data-v="-30">−30 min</button></div>
+</div>` : ''}
+      ${o.work ? `<div class="sec">      <label class="f">What you worked on <span style="font-weight:500;color:#6b7280">(add as many as you like)</span></label>
       ${d.work.map((w, i) => `${X().jobs ? `<div class="line" style="margin-top:12px"><select data-a="w-j" data-i="${i}" style="flex:1">${jobOpts(w)}</select></div>${w.job === '__new' ? `<div class="line"><input type="text" data-a="w-jn" data-i="${i}" value="${E(w.jn || '')}" placeholder="New job name — like Darcy" maxlength="80"></div>` : ''}` : ''}<div class="line"><input type="number" inputmode="decimal" step="0.25" min="0" max="24" data-a="w-h" data-i="${i}" value="${E(w.h)}" placeholder="hrs" style="flex:0 0 74px"><input type="text" data-a="w-n" data-i="${i}" value="${E(w.note)}" placeholder="${X().jobs ? 'What you did — e.g. installed uppers' : 'e.g. Smith kitchen install'}" maxlength="300"><button class="x" data-a="w-x" data-i="${i}">×</button></div>`).join('')}
       <button class="btn sm" data-a="w-add" style="margin-top:8px">＋ Add another</button>
-      <label class="f">Anything else? <span style="font-weight:500;color:#6b7280">(optional)</span></label><textarea id="e-note" maxlength="500" placeholder="A note for your boss">${E(d.note || '')}</textarea>
-      <div class="tot"><span>This day</span><b id="e-tot">${hrs(dayMins(d, s))}</b></div>
-      <div class="grid2" style="margin-top:12px">${dayOf(s) ? '<button class="btn" data-a="day-clear">Clear this day</button>' : '<button class="btn" data-a="close">Cancel</button>'}<button class="btn go" data-a="day-save">Save</button></div></div>`;
+</div>` : ''}
+      ${o.note ? `<div class="sec">      <label class="f">Anything else? <span style="font-weight:500;color:#6b7280">(optional)</span></label><textarea id="e-note" maxlength="500" placeholder="A note for your boss">${E(d.note || '')}</textarea>
+</div>` : ''}
+      <button class="big" data-a="day-save" style="margin-top:16px">Save this day</button>
+      ${dayOf(s) ? '<button class="lnk" data-a="day-clear" style="color:#b91c1c">Clear this day</button>' : ''}</div>`;
   }
   function readDay() {
     if (!ed) return; const d = ed.day;
@@ -615,9 +746,10 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   }
   // ── time away / days off ──
   let aw = null;
-  function openAway(kind) {
+  function openAway(kind, date) {
     const t = today();
-    aw = { kind, date: t, to: t, from: '13:00', until: '14:00', why: '', note: '' };
+    const d0 = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : t;
+    aw = { kind, date: d0, to: d0, from: '13:00', until: '14:00', why: '', note: '' };
     paintAway();
   }
   function paintAway() {
@@ -722,8 +854,16 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     if (a === 'edit') return openDay(t.dataset.d, t.dataset.clk === '1');
     if (a === 'install') return install();
     if (a === 'inst-later') { try { localStorage.setItem('mq_tb_inst_later', String(Date.now() + 7 * 864e5)); } catch (x) {} render(); return; }
-    if (a === 'help-x') { try { localStorage.setItem('mq_tb_help', '1'); } catch (x) {} const h = document.getElementById('tb-help'); if (h) h.remove(); return; }
-    if (a === 'help-show') { const h = document.getElementById('tb-help'); if (h) { h.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } const w = document.querySelector('.wrap'); if (w) { w.insertAdjacentHTML('afterbegin', helpHtml(true)); window.scrollTo({ top: 0, behavior: 'smooth' }); } return; }
+    if (a === 'help-x') { try { localStorage.setItem('mq_tb_help', '1'); } catch (x) {} closeSheet(); return; }
+    if (a === 'help-show') { firstTime(true); return; }
+    if (a === 'home' || a === 'more') { scr = a; render(); window.scrollTo(0, 0); return; }
+    if (a === 'cal' || a === 'cal-today') { scr = 'cal'; calM = today().slice(0, 7); if (!view) view = periodOf(today()); render(); window.scrollTo(0, 0); return; }
+    if (a === 'cal-m') { const [y, m] = (calM || today().slice(0, 7)).split('-').map(Number), d0 = new Date(y, m - 1 + (+t.dataset.v), 1); calM = d0.getFullYear() + '-' + pad(d0.getMonth() + 1); const n = new Date(d0.getFullYear(), d0.getMonth() + 1, 0).getDate(); render(); await ensureMonths(calM + '-01', calM + '-' + pad(n)); render(); return; }
+    if (a === 'tap') { const s0 = t.dataset.d; if (s0 > today()) return futurePick(s0); return openDay(s0); }
+    if (a === 'off-pick') { sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>🌴 Time off</h2></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+        <button class="big off" data-a="off-new" style="margin-top:10px">🌴 Book days off<small>A whole day or a few days</small></button>
+        <button class="big ghost" data-a="away-new" style="margin-top:8px">🔔 Leaving early / appointment<small>Part of a day</small></button>
+        <button class="lnk" data-a="more" style="display:block;margin:12px auto 0">See what’s booked ›</button></div>`); return; }
     if (a === 'clock-in' || a === 'clock-out') {
       if (busy) return; busy = true; const j = await api('clock', { date: today(), act: a === 'clock-in' ? 'in' : 'out', hm: nowHM() }); busy = false;
       if (j.error) { toast(j.message || 'Couldn’t save'); return; }
@@ -764,8 +904,8 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     if (a === 'copy') { try { await navigator.clipboard.writeText(hoursText()); toast('Copied'); } catch (x) { toast('Couldn’t copy'); } return; }
     if (a === 'push-on') return pushOn();
     if (a === 'push-off') return pushOff();
-    if (a === 'away-new') return openAway('away');
-    if (a === 'off-new') return openAway('off');
+    if (a === 'away-new') return openAway('away', t.dataset.d);
+    if (a === 'off-new') return openAway('off', t.dataset.d);
     if (a === 'why') { readAway(); aw.why = t.dataset.v; paintAway(); return; }
     if (a === 'away-save') {
       readAway(); if (busy) return; busy = true;
@@ -782,6 +922,8 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     if (!ed) return;
     readDay();
     if (a === 'lunch') ed.day.lunch = Number(t.dataset.v);
+    else if (a === 'sec') { ed.open[t.dataset.v] = !ed.open[t.dataset.v]; if (t.dataset.v === 'work' && !ed.day.work.length) ed.day.work.push({ h: '', note: '' }); }
+    else if (a === 'day-usual') { Object.assign(ed.day, { start: D.person.usual.start, end: D.person.usual.end, lunch: D.person.usual.lunch }); ed.mode = 'times'; paintDay(); const sv = document.querySelector('#sheet [data-a="day-save"]'); if (sv) sv.click(); return; }
     else if (a === 'cf-yn') { ed.day.f = ed.day.f || {}; ed.day.f[t.dataset.k] = ed.day.f[t.dataset.k] === t.dataset.v ? '' : t.dataset.v; }
     else if (a === 'mode') { ed.mode = t.dataset.v; if (ed.mode === 'hrs' && ed.day.hrs == null) { const m0 = dayMins(Object.assign({}, ed.day, { hrs: null }), ed.s); ed.day.hrs = m0 ? Math.round(m0 / 15) / 4 : null; } }
     else if (a === 'adj-add') ed.day.adj.push({ mins: Number(t.dataset.v), note: '' });
