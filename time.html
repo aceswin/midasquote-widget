@@ -139,12 +139,17 @@
   .job.sw-card { display: block; text-align: center; padding: 14px; }
   .ts-paper { font-size: 16px; margin-top: 12px; }
   .ts-paper .mqts-tap:active td { background: #eef2f7 !important; }
-  .vbox { position: relative; } .vbox input { padding-right: 56px; }
+  .vbox { position: relative; flex: 1; min-width: 0; } .vbox input, .vbox textarea { padding-right: 56px; } .vbox textarea ~ .mic { top: 8px; transform: none; }
   .mic { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 44px; height: 38px; border: 0; border-radius: 9px; background: #eef2f7; font-size: 19px; cursor: pointer; }
   .mic.on { background: #dc2626; color: #fff; animation: micp 1s ease-in-out infinite; }
   @keyframes micp { 50% { box-shadow: 0 0 0 6px rgba(220,38,38,.25); } }
   .nfy { border: 2px solid var(--b); }
   .snz { border: 2px solid #fcd34d; background: #fffbeb; }
+  .jlb { width: 100%; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; padding: 8px 0; border-top: 1px solid #f1f3f6; }
+  .ntc { display: block; width: 100%; text-align: left; border: 0; font: inherit; color: inherit; cursor: pointer; } .ntc.dn { opacity: .65; }
+  .pbar { width: 64px; height: 6px; border-radius: 3px; background: #e5e7eb; margin-top: 4px; overflow: hidden; } .pbar i { display: block; height: 100%; background: #15803d; }
+  .chk.lg .ci { font-size: 18px; padding: 13px 2px; align-items: center; } .chk.lg .ci input { width: 26px; height: 26px; flex-basis: 26px; }
+  .dnl { margin-top: 18px; } .dnl summary { font-weight: 800; color: var(--mut); cursor: pointer; padding: 6px 4px; }
   .chk { margin-top: 10px; } .ci { display: flex; gap: 10px; align-items: flex-start; padding: 8px 2px; font-size: 16px; border-top: 1px solid #f1f3f6; cursor: pointer; }
   .ci input { width: 22px; height: 22px; flex: 0 0 22px; margin: 0; } .ci.dn span { text-decoration: line-through; color: #9ca3af; }
   .ntx { margin-top: 10px; white-space: pre-wrap; color: #374151; font-size: 15px; background: #f8fafc; border-radius: 10px; padding: 10px 12px; }
@@ -565,6 +570,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     if (scr === 'cal') return renderCal();
     if (scr === 'more' || scr === 'sched') return renderMore();
     if (scr === 'lists') return renderLists();
+    if (scr === 'one') return renderOne();
     if (scr === 'ts') return renderTs();
     const t = today(), d = dayOf(t), off = offOn(t), aw = awayOn(t), u = D.person.usual;
     const oc = openClock(), clockIn = oc && oc.s === t ? oc.c : null, hol = holOn(t), st = dayState(t);
@@ -605,7 +611,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
           <button class="tile" data-a="off-pick"><span>🌴</span>Time off</button>
           <button class="tile" data-a="ts"><span>📄</span>My timesheet</button>
           <button class="tile" data-a="sched"><span>📅</span>My schedule${(D.schedule || []).some(a => String(a.start).slice(0, 10) >= t) ? `<i class="tdot">${(D.schedule || []).filter(a => String(a.start).slice(0, 10) >= t).length}</i>` : ''}</button>
-          <button class="tile" data-a="lists"><span>📝</span>Lists</button>
+          <button class="tile" data-a="lists"><span>📝</span>Lists${NOTES && ntOpenCount() ? `<i class="tdot">${ntOpenCount()}</i>` : ''}</button>
           <button class="tile" data-a="more"><span>⚙️</span>Settings</button>
           <button class="tile" data-a="help-show"><span>❓</span>Help</button>
         </div>
@@ -684,32 +690,59 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
           ${isNow ? '' : `<button class="lnk" data-a="ts-per" data-v="0" style="display:block;margin:8px auto 0">Back to this pay period</button>`}</div>
         <div class="ts-paper">${mqTbHtml(sd, { tap: true })}</div>
         <div class="mut" style="text-align:center;margin:10px 4px 0">${old ? '🔒 This pay period is finished. If something’s wrong, ask your boss — they can fix it.' : 'Tap a day to change it.'}</div>
-        <button class="btn gold" data-a="ts-send" style="width:100%;margin-top:12px;padding:15px;font-size:16px">${old ? '📄 Share or print this timesheet' : '📤 Send this timesheet'}</button>
+        ${'speechSynthesis' in window ? '<button class="btn" data-a="say-ts" style="width:100%;margin-top:12px">🔊 Hear my pay period</button>' : ''}
+        <button class="btn gold" data-a="ts-send" style="width:100%;margin-top:8px;padding:15px;font-size:16px">${old ? '📄 Share or print this timesheet' : '📤 Send this timesheet'}</button>
       </div>`;
   }
   // 📝 Lists (Dec 27, Jordan: "a list of things they need to remember for the next job, or just notes about
   // the job or whatever they want"). A checklist and/or a note, tagged to a job if they like. Private to them.
   let NOTES = null, SHARED = [], PEOPLE = [], PHOTOS_ON = true, nt2 = null; // nt2: the list being edited
   const gotNotes = j => { NOTES = j.notes || []; SHARED = j.shared || []; PEOPLE = j.people || PEOPLE; if (j.photosOn != null) PHOTOS_ON = j.photosOn; };
-  async function loadNotes() { const j = await api('notes', {}); if (j.error) { toast(j.message || 'Couldn’t load your lists'); return; } gotNotes(j); if (scr === 'lists') render(); }
+  async function loadNotes() { const j = await api('notes', {}); if (j.error) { toast(j.message || 'Couldn’t load your lists'); return; } gotNotes(j); if (['lists', 'one', 'home'].includes(scr)) render(); }
   async function saveNotes(msg) { const j = await api('notes', { notes: NOTES.map(n => Object.assign({}, n, { photos: undefined })) }); if (j.error) { toast(j.message || 'Couldn’t save — try again'); return false; } gotNotes(j); if (msg) toast(msg); return true; }
   const VIS = { me: ['🔒', 'Just me', 'Not even your boss'], team: ['👥', 'Everyone', 'Everyone on the team, and your boss'], some: ['👤', 'Certain people', 'Only the people you pick'] };
   const visTxt = n => n.vis === 'team' ? '👥 Everyone' : n.vis === 'some' ? '👤 ' + ((n.who || []).map(id => id === 'boss' ? 'Boss' : ((PEOPLE.find(x => x.id === id) || {}).name || '').split(' ')[0]).filter(Boolean).join(', ') || 'Certain people') : '🔒 Just me';
   const thumbs = (ph, act, extra) => (ph || []).length ? `<div class="thumbs">${ph.map(x => `<button type="button" class="th" data-a="${act}" data-u="${E(x.url)}" data-id="${E(x.id)}"${extra || ''}><img src="${E(x.url)}" alt="" loading="lazy"></button>`).join('')}</div>` : '';
+  // Dec 27 (Jordan: "be nice to open a list just as itself without distraction… the lists button should also
+  // have like a red star… the lists should be able to be marked as fully completed… others can check off lists
+  // that are shared with them or add items too")
+  const ntLeft = n => (n.items || []).filter(x => !x.done).length;
+  const ntOpenCount = () => [...(NOTES || []), ...(SHARED || [])].filter(n => !n.done && ntLeft(n) > 0).length;
+  let one = null; // { owner, id } — the list open on its own
+  const ntFind = (o, id) => (o ? SHARED : NOTES || []).find(x => x.id === id && (!o || x.owner === o));
   function renderLists() {
     const L = NOTES;
-    const card = (n, other) => { const left = n.items.filter(x => !x.done).length;
-      return `<div class="card nt"><div class="row" style="align-items:flex-start;gap:8px"><div style="flex:1;min-width:0" ${other ? '' : `data-a="nt-open" data-id="${E(n.id)}"`}><div style="font-size:17px;font-weight:800;overflow-wrap:anywhere">${E(n.title || (n.items[0] && n.items[0].t) || 'Note')}</div>
-        <div class="mut">${other ? `From <b>${E(n.ownerName || 'someone')}</b> · ` : `${visTxt(n)} · `}${n.job ? `🧰 ${E(n.job)} · ` : ''}${n.items.length ? (left ? `${left} of ${n.items.length} to do` : '✓ All done') : 'Note'} · ${E(parseD(n.at.slice(0, 10)).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</div></div>
-        ${other ? '' : `<button class="btn sm" data-a="nt-open" data-id="${E(n.id)}" style="flex:0 0 auto">✏️</button>`}</div>
-        ${n.items.length ? `<div class="chk">${n.items.map((x, i) => `<label class="ci${x.done ? ' dn' : ''}"><input type="checkbox" data-a="nt-tick" data-id="${E(n.id)}" data-o="${E(other ? n.owner : '')}" data-i="${i}" ${x.done ? 'checked' : ''}><span>${E(x.t)}${x.done && x.by && other ? ` <i class="mut">· ${E(x.by)}</i>` : ''}</span></label>`).join('')}</div>` : ''}
-        ${n.text ? `<div class="ntx">${E(n.text)}</div>` : ''}${thumbs(n.photos, 'ph-view')}</div>`; };
+    const card = (n, other) => { const left = ntLeft(n), tot = (n.items || []).length;
+      return `<button type="button" class="card ntc${n.done ? ' dn' : ''}" data-a="nt-one" data-id="${E(n.id)}" data-o="${E(other ? n.owner : '')}">
+        <div class="row" style="align-items:center;gap:10px"><div style="flex:1;min-width:0;text-align:left"><div style="font-size:17px;font-weight:800;overflow-wrap:anywhere">${n.done ? '✓ ' : ''}${E(n.title || (n.items[0] && n.items[0].t) || 'Note')}</div>
+        <div class="mut">${other ? `From <b>${E(n.ownerName || 'someone')}</b>` : visTxt(n)}${n.job ? ` · 🧰 ${E(n.job)}` : ''}${(n.photos || []).length ? ` · 📸 ${n.photos.length}` : ''}</div></div>
+        <div style="flex:0 0 auto;text-align:right">${tot ? `<div style="font-weight:800;font-size:15px">${n.done ? 'Done' : left ? `${left} left` : 'All ticked'}</div><div class="pbar"><i style="width:${Math.round((tot - left) / tot * 100)}%"></i></div>` : `<span class="mut">${n.done ? 'Done' : 'Note'}</span>`}</div><span style="color:#9ca3af;font-size:20px">›</span></div></button>`; };
+    const mineOpen = (L || []).filter(n => !n.done), shOpen = SHARED.filter(n => !n.done), done = [...(L || []).filter(n => n.done).map(n => [n, false]), ...SHARED.filter(n => n.done).map(n => [n, true])];
+    const byAt = (a, b) => String(b.at).localeCompare(String(a.at));
     app.innerHTML = `<div class="top slim"><button class="back" data-a="home">‹ Home</button><h1>📝 Lists</h1></div>
       <div class="wrap">
         <button class="big ok" data-a="nt-new">＋ New list or note<small>Things to remember, what to bring, notes about a job</small></button>
-        ${L == null ? '<div class="mut" style="text-align:center;margin-top:20px">Loading…</div>' : L.length ? L.slice().sort((a, b) => String(b.at).localeCompare(String(a.at))).map(n => card(n)).join('') : '<div class="card" style="text-align:center"><div style="font-size:34px">📝</div><div class="mut">Nothing yet. Tap ＋ to start one — you can say it with 🎤 too.</div></div>'}
-        ${SHARED.length ? `<div class="h" style="margin:18px 4px 8px">Shared with you</div>${SHARED.slice().sort((a, b) => String(b.at).localeCompare(String(a.at))).map(n => card(n, true)).join('')}` : ''}
+        ${L == null ? '<div class="mut" style="text-align:center;margin-top:20px">Loading…</div>' : mineOpen.length ? mineOpen.sort(byAt).map(n => card(n)).join('') : (!shOpen.length && !done.length ? '<div class="card" style="text-align:center"><div style="font-size:34px">📝</div><div class="mut">Nothing yet. Tap ＋ to start one — you can say it with 🎤 too.</div></div>' : '')}
+        ${shOpen.length ? `<div class="h" style="margin:18px 4px 8px">Shared with you</div>${shOpen.sort(byAt).map(n => card(n, true)).join('')}` : ''}
+        ${done.length ? `<details class="dnl"><summary>✓ Done (${done.length})</summary>${done.sort((a, b) => byAt(a[0], b[0])).map(([n, o]) => card(n, o)).join('')}</details>` : ''}
         <div class="mut" style="text-align:center;margin-top:10px">You pick who sees each list — 🔒 just you, 👥 everyone or 👤 certain people.</div>
+      </div>`;
+  }
+  // one list, on its own — tick things off, add to it, mark it done
+  function renderOne() {
+    const n = one && ntFind(one.owner, one.id); if (!n) { scr = 'lists'; return renderLists(); }
+    const mine = !one.owner, left = ntLeft(n);
+    app.innerHTML = `<div class="top slim"><button class="back" data-a="lists">‹ Lists</button><h1 style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📝 ${E(n.title || 'List')}</h1></div>
+      <div class="wrap">
+        <div class="card">
+          <div class="mut">${mine ? visTxt(n) : `From <b>${E(n.ownerName)}</b>`}${n.job ? ` · 🧰 ${E(n.job)}` : ''}${n.done ? ` · ✓ Done${n.doneBy ? ' by ' + E(n.doneBy) : ''}` : (n.items || []).length ? ` · ${left ? left + ' left' : 'all ticked'}` : ''}</div>
+          ${(n.items || []).length ? `<div class="chk lg">${n.items.map((x, i) => `<label class="ci${x.done ? ' dn' : ''}"><input type="checkbox" data-a="nt-tick" data-id="${E(n.id)}" data-o="${E(one.owner || '')}" data-i="${i}" ${x.done ? 'checked' : ''}><span>${E(x.t)}${x.add ? ` <i class="mut">· added by ${E(x.add)}</i>` : ''}${x.done && x.by && x.by !== D.person.name ? ` <i class="mut">· ✓ ${E(x.by)}</i>` : ''}</span></label>`).join('')}</div>` : ''}
+          <div class="row" style="gap:8px;margin-top:10px"><div style="flex:1;min-width:0">${voiceBox('one-add', 'maxlength="200" placeholder="＋ Add a thing" enterkeyhint="done"')}</div><button class="btn go" data-a="one-add" style="flex:0 0 auto">Add</button></div>
+          ${n.text ? `<div class="ntx">${E(n.text)}</div>` : ''}${thumbs(n.photos, 'ph-view')}
+        </div>
+        ${n.done ? `<button class="big ghost" data-a="nt-done" data-v="0">↺ Not done yet</button>` : `<button class="big ok" data-a="nt-done" data-v="1">✓ This list is done</button>`}
+        ${mine ? `<button class="btn" data-a="nt-open" data-id="${E(n.id)}" style="width:100%;margin-top:8px">✏️ Change it, photos, who can see it</button>` : ''}
+        ${'speechSynthesis' in window ? '<button class="btn" data-a="say-list" style="width:100%;margin-top:8px">🔊 Read it to me</button>' : ''}
       </div>`;
   }
   function ntSheet() {
@@ -720,7 +753,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       <label class="f">Checklist</label>
       ${n.items.map((x, i) => `<div class="line" style="margin-top:6px"><label class="ci${x.done ? ' dn' : ''}" style="flex:1;margin:0"><input type="checkbox" data-a="nt-ed-tick" data-i="${i}" ${x.done ? 'checked' : ''}><span>${E(x.t)}</span></label><button class="x" data-a="nt-del-item" data-i="${i}" title="Remove">×</button></div>`).join('')}
       <div class="row" style="gap:8px;margin-top:8px"><div style="flex:1;min-width:0">${voiceBox('nt-item', 'maxlength="200" placeholder="Add a thing — e.g. 2 boxes of screws" enterkeyhint="done"')}</div><button class="btn go" data-a="nt-add" style="flex:0 0 auto">＋ Add</button></div>
-      <label class="f">Notes <span style="font-weight:500;color:#6b7280">(optional)</span></label><textarea id="nt-text" rows="3" maxlength="2000" placeholder="Anything else to remember">${E(n.text)}</textarea>
+      <label class="f">Notes <span style="font-weight:500;color:#6b7280">(optional)</span></label>${vwrap(`<textarea id="nt-text" rows="3" maxlength="2000" placeholder="Anything else to remember">${E(n.text)}</textarea>`)}
       ${PHOTOS_ON ? `<label class="f">📸 Photos</label>${thumbs(n.photos, 'ph-view', ' data-note="1"')}<button class="btn" data-a="ph-add" data-to="note" style="width:100%;margin-top:6px">📸 Add a photo</button>` : ''}
       <label class="f">Who can see it?</label>
       <div class="vis">${Object.entries(VIS).map(([k, [ic, t, sub]]) => `<button type="button" data-a="nt-vis" data-v="${k}" class="${(n.vis || 'me') === k ? 'on' : ''}"><span style="font-size:20px">${ic}</span><b>${t}</b><small>${sub}</small></button>`).join('')}</div>
@@ -795,7 +828,9 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     if (scr === 'sched') {
       app.innerHTML = `<div class="top slim"><button class="back" data-a="home">‹ Home</button><h1>📅 My schedule</h1></div>
       <div class="wrap">
-        <div class="card"><div class="h">📍 Where you’re booked</div>${schedHtml}<div class="mut" style="margin-top:6px">Jobs your boss puts you on in the schedule, for the next 3 weeks.</div></div>
+        <div class="card"><div class="h">📍 Where you’re booked</div>${sched.length ? sched.slice(0, 15).map(a => `<div class="row" style="align-items:flex-start;gap:6px"><div style="flex:1;min-width:0">${schedItem(a)}</div><button class="x" data-a="sc-hide" data-k="${E(a.id + '@' + a.start)}" title="Take it off my list" style="flex:0 0 34px;margin-top:10px">×</button></div>`).join('') : schedHtml}
+          ${sched.some(a => Date.parse(a.end || a.start) < Date.now()) ? '<button class="lnk" data-a="sc-clear" style="display:block;margin:8px auto 0">🧹 Clear the finished ones</button>' : ''}
+          <div class="mut" style="margin-top:6px">Jobs your boss puts you on, for the next 3 weeks. × takes one off your list (it stays in your boss’s schedule).</div></div>
         <div class="card"><div class="h">🌴 Time off & appointments</div>
           <div class="grid2"><button class="btn" data-a="off-new">🌴 Book days off</button><button class="btn" data-a="away-new">🔔 Leaving early</button></div>
           <div class="mut" style="margin:8px 0 2px">${D.approve && (D.approve.off || D.approve.away) ? 'Your boss OKs these.' : 'Time away comes off your hours by itself.'}</div>
@@ -839,7 +874,37 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       <div class="hstep"><span class="n">1</span><div style="flex:1"><div class="mini ok">✓ I worked my normal day<small>${E(t12(ud.start))} – ${E(t12(ud.end))}</small></div><div class="mut" style="margin-top:6px">Normal day? Tap the green button. Done.</div></div></div>
       <div class="hstep"><span class="n">2</span><div style="flex:1"><div class="week mini-week">${['M', 'T', 'W', 'T', 'F'].map((w, i) => `<span class="dot"><span class="w">${w}</span><span class="c" style="${['background:#15803d;color:#fff', 'background:#15803d;color:#fff', 'background:#fcd34d;color:#713f12', 'background:#3b82f6;color:#fff', ''][i]}">${i + 1}</span></span>`).join('')}</div><div class="mut" style="margin-top:6px">Different day? Tap that day and change it.</div></div></div>
       <div class="hstep"><span class="n">3</span><div style="flex:1"><div class="legend" style="margin:0;justify-content:flex-start"><span><i style="background:#15803d"></i>Done</span><span><i style="background:#fcd34d"></i>Fill in</span><span><i style="background:#3b82f6"></i>Day off</span><span><i style="background:#f9a8d4"></i>Holiday</span></div><div class="mut" style="margin-top:6px">The colours tell you how each day is doing.</div></div></div>
-      <button class="big ok" data-a="help-x" style="margin-top:14px">Got it 👍</button></div>`;
+      ${'speechSynthesis' in window ? '<button class="btn" data-a="say-help" style="width:100%;margin-top:14px">🔊 Read it to me</button>' : ''}
+      <button class="big ok" data-a="help-x" style="margin-top:10px">Got it 👍</button></div>`;
+  }
+  // 🔊 read things out loud (Dec 27, Jordan: "it could be helpful to have a voice read to the employee… give me my
+  // time period review… a time period summary"). The phone's own voice — free, works without signal once loaded.
+  function say(text) {
+    if (!('speechSynthesis' in window)) { toast('This phone can’t read out loud'); return; }
+    try { speechSynthesis.cancel(); } catch (e) {}
+    const parts = String(text).replace(/\s+/g, ' ').match(/[^.!?]+[.!?]*/g) || [text]; // short pieces read more reliably on phones
+    parts.forEach(p2 => { const u = new SpeechSynthesisUtterance(p2.trim()); u.lang = navigator.language || 'en-CA'; u.rate = 0.95; speechSynthesis.speak(u); });
+    toast('🔊 Reading… tap 🔊 again to stop', 3000);
+  }
+  const sayStop = () => { try { if (speechSynthesis.speaking) { speechSynthesis.cancel(); return true; } } catch (e) {} return false; };
+  const spokenT = hm => t12(hm).replace(/\b(am|pm)\b/i, x => x.toUpperCase().split('').join(' '));
+  const spokenH = m => { const h = Math.floor(m / 60), mi = Math.round(m % 60); return (h ? `${h} hour${h === 1 ? '' : 's'}` : '') + (h && mi ? ' and ' : '') + (mi ? `${mi} minutes` : '') || '0 hours'; };
+  function periodSpeech() {
+    const sd = sheetData(), [a, b] = view, ds = daysIn(a, b), t = today();
+    const fl = s => parseD(s).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+    let tot = 0, nDays = 0; const said = [], todo = [];
+    ds.forEach(s2 => { const d = dayOf(s2), m = d ? dayMins(d, s2) : 0, jl = ((d && d.jobs) || []).filter(j => j.out);
+      const jobsTxt = jl.length ? ' Jobs: ' + jl.map(j => `${j.n}${j.desc ? ', ' + j.desc : ''}, ${spokenH(jobMins(j, d))}`).join('; ') + '.' : '';
+      if (m) { tot += m; nDays++; said.push(`${fl(s2)}: ${d.start && d.end ? `${spokenT(d.start)} to ${spokenT(d.end)}, ` : ''}${spokenH(m)}.` + jobsTxt); }
+      else if (jl.length) { said.push(`${fl(s2)}: you timed jobs, but the day’s hours aren’t in yet.` + jobsTxt); if (s2 < t) todo.push(fl(s2)); }
+      else if (dayState(s2).k === 'todo' && s2 < t) todo.push(fl(s2)); });
+    const off = (sd.away || []);
+    return `Your timesheet for ${parseD(a).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })} to ${parseD(b).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}. `
+      + (nDays ? `You've put in ${spokenH(tot)} over ${nDays} day${nDays === 1 ? '' : 's'}. ` : 'No hours put in yet. ')
+      + said.join(' ') + ' '
+      + (todo.length > 4 ? `${todo.length} days still to fill in, starting ${todo[0]}. ` : todo.length ? `Still to fill in: ${todo.join(', ')}. ` : nDays ? 'Nothing left to fill in so far. ' : '')
+      + (off.length ? `Time off: ${off.join('. ')}. ` : '')
+      + (sd.jobs && sd.jobs.length ? `Time by job: ${sd.jobs.map(j => `${j[0].replace(' · ', ', ')}, ${j[1].replace(/ h$/, ' hours')}`).join('; ')}.` : '');
   }
   function remindHtml() {
     const r = D.person.remind || {};
@@ -949,13 +1014,25 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   function jobsHtml() {
     if (!X().jobs) return '';
     const t = today(), d = dayOf(t), run = runOf(t, 'jobs'), done = ((d && d.jobs) || []).filter(j => j.out);
-    const lines = [...done.map(j => ({ n: j.n, t: `${clockT(j.in)}–${clockT(j.out)}`, m: jobMins(j, d), desc: j.desc })), ...((d && d.work) || []).filter(w => w.jn && w.h > 0).map(w => ({ n: w.jn, t: 'put in', m: Math.round(w.h * 60), desc: w.note }))];
+    const lines = [...((d && d.jobs) || []).map((j, i) => ({ j, i })).filter(x => x.j.out).map(({ j, i }) => ({ n: j.n, t: `${clockT(j.in)}–${clockT(j.out)}`, m: jobMins(j, d), desc: j.desc, i })), ...((d && d.work) || []).filter(w => w.jn && w.h > 0).map(w => ({ n: w.jn, t: 'put in', m: Math.round(w.h * 60), desc: w.note }))];
     return `<div class="card"><div class="h">🧰 Jobs today</div>
       ${run ? `<div class="job sw-card"><div class="mut" style="color:#1e3a8a"><span class="live"></span>Timing</div><div style="font-size:19px;font-weight:800;color:#1e3a8a;margin-top:2px">${E(run.n)}</div>${run.desc ? `<div style="font-size:16px;font-weight:700;color:#1e3a8a">${E(run.desc)}</div>` : ''}<div class="sw" id="job-sw" data-in="${E(run.in)}">${E(stopw(run.in, d))}</div><div class="mut">started ${E(clockT(run.in))}</div></div>
         <div class="grid2" style="margin-top:8px"><button class="btn" data-a="job-pick">↔ Switch</button><button class="btn go" data-a="job-stop">⏹ Stop timing</button></div>`
         : `<button class="btn go" data-a="job-pick" style="width:100%;padding:14px">⏱ Start timing a job</button><div class="mut" style="margin-top:6px;text-align:center">Like a stopwatch — tap Stop when you’re done.</div>`}
-      ${lines.length ? `<div style="margin-top:10px">${lines.map(x => `<div class="jl"><span style="min-width:0"><b>${E(x.n)}</b> <span class="mut">${E(x.t)}${x.desc ? ' · ' + E(x.desc) : ''}</span></span><b>${hrs(x.m)}</b></div>`).join('')}</div>` : ''}
+      ${lines.length ? `<div style="margin-top:10px">${lines.map(x => x.i != null ? `<button type="button" class="jl jlb" data-a="jt-edit" data-i="${x.i}"><span style="min-width:0;text-align:left"><b>${E(x.n)}</b> <span class="mut">${E(x.t)}${x.desc ? ' · ' + E(x.desc) : ''}</span></span><span style="display:flex;gap:8px;align-items:center"><b>${hrs(x.m)}</b><span class="mut">✏️</span></span></button>` : `<div class="jl"><span style="min-width:0"><b>${E(x.n)}</b> <span class="mut">${E(x.t)}${x.desc ? ' · ' + E(x.desc) : ''}</span></span><b>${hrs(x.m)}</b></div>`).join('')}<div class="mut" style="margin-top:4px">Tap a job to change its times or take it off today.</div></div>` : ''}
       <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="lnk" data-a="my-jobs" style="margin:0">📋 All my job times</button><button class="lnk" data-a="jp-list" style="margin:0;flex:0 0 auto">📸 Job photos</button>${X().teamDone !== false && (D.jobs || []).length ? '<button class="lnk" data-a="job-finish" style="margin:0;flex:0 0 auto">✓ A job is finished</button>' : ''}</div></div>`;
+  }
+  // ✏️ a timed job from today: change its times or task, or take it off (Dec 27, Jordan: "they could click each one
+  // and open it and alter times or delete it from their time that day")
+  function jtSheet(i) {
+    const s0 = today(), d = dayOf(s0), j = d && d.jobs && d.jobs[i]; if (!j) return;
+    const tasks = ((D.jobs || []).find(x => x.id === j.job || x.n === j.n) || {}).tasks || [];
+    sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h2 style="overflow-wrap:anywhere">🧰 ${E(j.n)}</h2><div class="mut">Timed today · ${hrs(jobMins(j, d))}</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+      <div class="tt"><div><label for="jt-in">Start</label><input type="time" id="jt-in" value="${E(hmOf(j.in))}"></div><span class="ar">→</span><div><label for="jt-out">Finish</label><input type="time" id="jt-out" value="${E(hmOf(j.out))}"></div></div>
+      <label class="f">Task / what you did</label>${voiceBox('jt-d', `maxlength="300" value="${E(j.desc || '')}" placeholder="e.g. installing uppers"`)}
+      ${tasks.length ? `<div class="chips" style="margin-top:6px">${tasks.slice(0, 8).map(t2 => `<button type="button" data-a="jt-task" data-v="${E(t2)}">${E(t2)}</button>`).join('')}</div>` : ''}
+      <button class="big ok" data-a="jt-save" data-i="${i}" style="margin-top:14px">Save</button>
+      <button class="lnk" data-a="jt-del" data-i="${i}" style="display:block;margin:10px auto 0;color:#b91c1c">🗑 Take it off today</button></div>`);
   }
   // 📋 every time they put on each job — each one on its own line, with the total
   function openMyJobs() {
@@ -983,17 +1060,21 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   function voiceBox(id, attrs) {
     return `<div class="vbox"><input type="text" id="${id}" ${attrs}>${SR ? `<button type="button" class="mic" data-a="mic" data-v="${id}" aria-label="Say it">🎤</button>` : ''}</div>${SR ? '' : '<div class="mut" style="margin-top:4px">Tip: tap 🎤 on your keyboard to say it.</div>'}`;
   }
+  const micBtn = () => SR ? '<button type="button" class="mic" data-a="mic" aria-label="Say it">🎤</button>' : '';
+  const vwrap = html => SR ? `<div class="vbox">${html}${micBtn()}</div>` : html;
   let rec = null;
   function listen(btn) {
-    const inp = document.getElementById(btn.dataset.v); if (!inp) return;
+    const inp = (btn.dataset.v && document.getElementById(btn.dataset.v)) || btn.parentElement.querySelector('input, textarea'); if (!inp) return;
     if (rec) { try { rec.stop(); } catch (e) {} return; }
     try { rec = new SR(); } catch (e) { toast('Talking isn’t available here — tap 🎤 on your keyboard instead'); return; }
     rec.lang = navigator.language || 'en-CA'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
     const before = inp.value; let got = '';
-    btn.classList.add('on'); btn.textContent = '⏺'; inp.placeholder = 'Listening… say it now';
-    rec.onresult = e => { got = [...e.results].map(r => r[0].transcript).join(' ').trim(); inp.value = got.charAt(0).toUpperCase() + got.slice(1); };
+    btn.classList.add('on'); btn.textContent = '⏺';
+    const add = inp.tagName === 'TEXTAREA' && before.trim(); // long boxes: what they say goes on the end
+    rec.onresult = e => { got = [...e.results].map(r => r[0].transcript).join(' ').trim(); const g2 = got.charAt(0).toUpperCase() + got.slice(1); inp.value = add ? before.replace(/\s*$/, '') + (/[.!?]$/.test(before.trim()) ? ' ' : '. ') + g2 : g2; inp.dispatchEvent(new Event('input', { bubbles: true })); };
     rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Allow the microphone to talk — or tap 🎤 on your keyboard'); else if (e.error === 'no-speech') toast('Didn’t hear anything — tap 🎤 and try again'); };
-    rec.onend = () => { rec = null; btn.classList.remove('on'); btn.textContent = '🎤'; inp.placeholder = ''; if (!got) inp.value = before; else { inp.focus(); toast('✓ Got it — check it, then tap the button'); } };
+    const ph0 = inp.placeholder; inp.placeholder = 'Listening… say it now';
+    rec.onend = () => { rec = null; btn.classList.remove('on'); btn.textContent = '🎤'; inp.placeholder = ph0 === 'Listening… say it now' ? '' : ph0; if (!got) inp.value = before; else { inp.dispatchEvent(new Event('input', { bubbles: true })); toast('✓ Got it — check it, then save'); } };
     try { rec.start(); } catch (e) { rec = null; btn.classList.remove('on'); btn.textContent = '🎤'; }
   }
   function openJobPick(job) {
@@ -1072,20 +1153,20 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       <label class="f" style="text-align:center">Lunch</label><div class="chips" style="justify-content:center">${L.map(v => `<button type="button" class="${Number(d.lunch) === v ? 'on' : ''}" data-a="lunch" data-v="${v}">${v ? v + ' min' : 'None'}</button>`).join('')}${L.includes(Number(d.lunch)) ? '' : `<button class="on">${Number(d.lunch)} min</button>`}</div>`}
       ${aw.length ? `<div class="mut" style="margin-top:10px">🔔 ${aw.map(a => `${E(a.why || 'Time away')} ${E(t12(a.from))}–${E(t12(a.until))}`).join(', ')} comes off this day.</div>` : ''}
       <div class="eqt">= <span id="e-tot">${hrs(dayMins(d, s))}</span></div>
-      ${(d.jobs || []).length ? `<label class="f">Jobs you timed</label>${d.jobs.map((j, i) => ed.jedit === i ? `<div class="jedit"><div style="font-weight:800">✏️ ${E(j.n)}</div><div class="tt"><div><label for="je-in">Start</label><input type="time" id="je-in" value="${E(hmOf(j.in))}"></div><span class="ar">→</span><div><label for="je-out">Finish</label>${j.out ? `<input type="time" id="je-out" value="${E(hmOf(j.out))}">` : '<div class="mut" style="text-align:center;padding:12px 0">still running</div>'}</div></div><input type="text" id="je-d" maxlength="300" value="${E(j.desc || '')}" placeholder="What you did" style="margin-top:8px"><div class="grid2" style="margin-top:8px"><button class="btn" data-a="job-edit-x">Cancel</button><button class="btn go" data-a="job-edit-ok" data-i="${i}">Save times</button></div></div>`
+      ${(d.jobs || []).length ? `<label class="f">Jobs you timed</label>${d.jobs.map((j, i) => ed.jedit === i ? `<div class="jedit"><div style="font-weight:800">✏️ ${E(j.n)}</div><div class="tt"><div><label for="je-in">Start</label><input type="time" id="je-in" value="${E(hmOf(j.in))}"></div><span class="ar">→</span><div><label for="je-out">Finish</label>${j.out ? `<input type="time" id="je-out" value="${E(hmOf(j.out))}">` : '<div class="mut" style="text-align:center;padding:12px 0">still running</div>'}</div></div><div style="margin-top:8px">${vwrap(`<input type="text" id="je-d" maxlength="300" value="${E(j.desc || '')}" placeholder="What you did">`)}</div><div class="grid2" style="margin-top:8px"><button class="btn" data-a="job-edit-x">Cancel</button><button class="btn go" data-a="job-edit-ok" data-i="${i}">Save times</button></div></div>`
           : `<div class="line"><span style="flex:1">${E(j.n)} <span class="mut">${E(clockT(j.in))}–${j.out ? E(clockT(j.out)) : 'now'}${j.desc ? ' · ' + E(j.desc) : ''}${j.edited ? ' · fixed' : ''}</span></span><b>${hrs(jobMins(j, d))}</b><button class="x" data-a="job-edit" data-i="${i}" title="Fix the times">✏️</button><button class="x" data-a="job-del" data-i="${i}" title="Remove">×</button></div>`).join('')}<div class="mut" style="margin-top:4px">Timer ran too long? Tap ✏️ to fix it.</div>` : ''}
       ${(d.breaks || []).length ? `<div class="mut" style="margin-top:8px">🥪 Lunch measured: ${d.breaks.reduce((n, x) => n + jobMins(x), 0)} min</div>` : ''}
       ${((D.sheet || {}).fields || []).length ? `<label class="f">For your timesheet</label><div class="grid2">${D.sheet.fields.map(x => { const v = (d.f || {})[x.id]; return `<div><div class="mut" style="font-weight:700;margin-bottom:4px">${E(x.label)}</div>${x.kind === 'yesno' ? `<div class="chips"><button type="button" data-a="cf-yn" data-k="${E(x.id)}" data-v="yes" class="${v === 'yes' ? 'on' : ''}">Yes</button><button type="button" data-a="cf-yn" data-k="${E(x.id)}" data-v="no" class="${v === 'no' ? 'on' : ''}">No</button></div>` : `<input type="${x.kind === 'number' ? 'number' : 'text'}" ${x.kind === 'number' ? 'inputmode="decimal" step="any"' : 'maxlength="80"'} data-a="cf" data-k="${E(x.id)}" value="${E(v == null ? '' : v)}">`}</div>`; }).join('')}</div>` : ''}
       <div class="more-b"><button type="button" data-a="sec" data-v="adj" class="${o.adj ? 'on' : ''}"><span>±</span>More or less time</button><button type="button" data-a="sec" data-v="work" class="${o.work ? 'on' : ''}"><span>${X().jobs ? '🧰' : '📝'}</span>${X().jobs ? 'Job' : 'What I did'}</button><button type="button" data-a="sec" data-v="note" class="${o.note ? 'on' : ''}"><span>✍️</span>Note</button></div>
       ${o.adj ? `<div class="sec">      <label class="f">Worked longer or shorter than the times above? <span style="font-weight:500;color:#6b7280">(stayed late, left early, made up time…)</span></label>
-      ${d.adj.map((a, i) => `<div class="line"><select data-a="adj-m" data-i="${i}" style="flex:0 0 118px">${[-120, -90, -60, -45, -30, -15, 15, 30, 45, 60, 90, 120, 180, 240].concat(a.mins && ![-120, -90, -60, -45, -30, -15, 15, 30, 45, 60, 90, 120, 180, 240].includes(a.mins) ? [a.mins] : []).map(v => `<option value="${v}" ${v === a.mins ? 'selected' : ''}>${v > 0 ? '+' : '−'}${Math.abs(v) >= 60 ? (Math.abs(v) / 60) + ' h' : Math.abs(v) + ' min'}</option>`).join('')}</select><input type="text" data-a="adj-n" data-i="${i}" value="${E(a.note)}" placeholder="Why — e.g. made up doctor time" maxlength="200"><button class="x" data-a="adj-x" data-i="${i}">×</button></div>`).join('')}
+      ${d.adj.map((a, i) => `<div class="line"><select data-a="adj-m" data-i="${i}" style="flex:0 0 118px">${[-120, -90, -60, -45, -30, -15, 15, 30, 45, 60, 90, 120, 180, 240].concat(a.mins && ![-120, -90, -60, -45, -30, -15, 15, 30, 45, 60, 90, 120, 180, 240].includes(a.mins) ? [a.mins] : []).map(v => `<option value="${v}" ${v === a.mins ? 'selected' : ''}>${v > 0 ? '+' : '−'}${Math.abs(v) >= 60 ? (Math.abs(v) / 60) + ' h' : Math.abs(v) + ' min'}</option>`).join('')}</select>${vwrap(`<input type="text" data-a="adj-n" data-i="${i}" value="${E(a.note)}" placeholder="Why — e.g. made up doctor time" maxlength="200">`)}<button class="x" data-a="adj-x" data-i="${i}">×</button></div>`).join('')}
       <div class="chips" style="margin-top:8px"><button type="button" data-a="adj-add" data-v="15">+15 min</button><button type="button" data-a="adj-add" data-v="30">+30 min</button><button type="button" data-a="adj-add" data-v="60">+1 h</button><button type="button" data-a="adj-add" data-v="-15">−15 min</button><button type="button" data-a="adj-add" data-v="-30">−30 min</button></div>
 </div>` : ''}
       ${o.work ? `<div class="sec">      <label class="f">What you worked on <span style="font-weight:500;color:#6b7280">(add as many as you like)</span></label>
-      ${d.work.map((w, i) => `${X().jobs ? `<div class="line" style="margin-top:12px"><select data-a="w-j" data-i="${i}" style="flex:1">${jobOpts(w)}</select></div>${w.job === '__new' ? `<div class="line"><input type="text" data-a="w-jn" data-i="${i}" value="${E(w.jn || '')}" placeholder="New job name — like Darcy" maxlength="80"></div>` : ''}` : ''}<div class="line"><input type="number" inputmode="decimal" step="0.25" min="0" max="24" data-a="w-h" data-i="${i}" value="${E(w.h)}" placeholder="hrs" style="flex:0 0 74px"><input type="text" data-a="w-n" data-i="${i}" value="${E(w.note)}" placeholder="${X().jobs ? 'What you did — e.g. installed uppers' : 'e.g. Smith kitchen install'}" maxlength="300"><button class="x" data-a="w-x" data-i="${i}">×</button></div>`).join('')}
+      ${d.work.map((w, i) => `${X().jobs ? `<div class="line" style="margin-top:12px"><select data-a="w-j" data-i="${i}" style="flex:1">${jobOpts(w)}</select></div>${w.job === '__new' ? `<div class="line"><input type="text" data-a="w-jn" data-i="${i}" value="${E(w.jn || '')}" placeholder="New job name — like Darcy" maxlength="80"></div>` : ''}` : ''}<div class="line"><input type="number" inputmode="decimal" step="0.25" min="0" max="24" data-a="w-h" data-i="${i}" value="${E(w.h)}" placeholder="hrs" style="flex:0 0 74px">${vwrap(`<input type="text" data-a="w-n" data-i="${i}" value="${E(w.note)}" placeholder="${X().jobs ? 'What you did — e.g. installed uppers' : 'e.g. Smith kitchen install'}" maxlength="300">`)}<button class="x" data-a="w-x" data-i="${i}">×</button></div>`).join('')}
       <button class="btn sm" data-a="w-add" style="margin-top:8px">＋ Add another</button>
 </div>` : ''}
-      ${o.note ? `<div class="sec">      <label class="f">Anything else? <span style="font-weight:500;color:#6b7280">(optional)</span></label><textarea id="e-note" maxlength="500" placeholder="A note for your boss">${E(d.note || '')}</textarea>
+      ${o.note ? `<div class="sec">      <label class="f">Anything else? <span style="font-weight:500;color:#6b7280">(optional)</span></label>${vwrap(`<textarea id="e-note" maxlength="500" placeholder="A note for your boss">${E(d.note || '')}</textarea>`)}
 </div>` : ''}
       <button class="big" data-a="day-save" style="margin-top:16px">Save this day</button>
       ${dayOf(s) ? '<button class="lnk" data-a="day-clear" style="color:#b91c1c">Clear this day</button>' : ''}</div>`;
@@ -1131,7 +1212,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       ${off ? `<div class="grid2"><div><label class="f">From</label><input type="date" id="a-date" value="${E(aw.date)}"></div><div><label class="f">To</label><input type="date" id="a-to" value="${E(aw.to)}"></div></div>`
         : `<label class="f">Day</label><input type="date" id="a-date" value="${E(aw.date)}"><div class="grid2"><div><label class="f">From</label><input type="time" id="a-from" value="${E(aw.from)}"></div><div><label class="f">Until</label><input type="time" id="a-until" value="${E(aw.until)}"></div></div>
           <div class="mut" style="margin-top:6px">Leaving early? Put your leave time in From and your usual finish in Until.</div>`}
-      <label class="f">Note <span style="font-weight:500;color:#6b7280">(optional)</span></label><input type="text" id="a-note" maxlength="300" value="${E(aw.note)}" placeholder="${off ? 'e.g. family trip' : 'e.g. pick up Emma from school'}">
+      <label class="f">Note <span style="font-weight:500;color:#6b7280">(optional)</span></label>${vwrap(`<input type="text" id="a-note" maxlength="300" value="${E(aw.note)}" placeholder="${off ? 'e.g. family trip' : 'e.g. pick up Emma from school'}">`)}
       <div class="grid2" style="margin-top:14px"><button class="btn" data-a="close">Cancel</button><button class="btn go" data-a="away-save">${need ? 'Send to my boss' : 'Save'}</button></div></div>`;
   }
   function readAway() { const v = id => (document.getElementById(id) || {}).value; if (!aw) return; aw.date = v('a-date') || aw.date; if (aw.kind === 'off') aw.to = v('a-to') || aw.date; else { aw.from = v('a-from') || ''; aw.until = v('a-until') || ''; } aw.note = v('a-note') || ''; }
@@ -1202,14 +1283,16 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     try { localStorage.removeItem('mq_tb_push'); } catch (e) {} render();
   }
   // ── clicks ──
-  document.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target) return; if (e.target.id === 'nt-item') { e.preventDefault(); ntAdd(); return; } const sel = e.target.id === 'job-n' ? '#sheet .btn[data-a="job-open"]' : e.target.id === 'job-d' ? '#sheet .btn[data-a="job-go"]' : ''; if (!sel) return; e.preventDefault(); const b = document.querySelector(sel); if (b) b.click(); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target) return; if (e.target.id === 'nt-item') { e.preventDefault(); ntAdd(); return; } if (e.target.id === 'one-add') { e.preventDefault(); document.querySelector('[data-a="one-add"].btn').click(); return; } const sel = e.target.id === 'job-n' ? '#sheet .btn[data-a="job-open"]' : e.target.id === 'job-d' ? '#sheet .btn[data-a="job-go"]' : ''; if (!sel) return; e.preventDefault(); const b = document.querySelector(sel); if (b) b.click(); });
   document.addEventListener('input', e => { if (ed && e.target.closest('#sheet')) readDay(); });
   document.addEventListener('change', async e => {
     const a = e.target.dataset && e.target.dataset.a;
     if (a === 'nt-tick') {
       const ow = e.target.dataset.o;
-      if (ow) { const j = await api('note-tick', { owner: ow, id: e.target.dataset.id, i: +e.target.dataset.i, done: e.target.checked }); if (j.error) { toast(j.message || 'Couldn’t tick it'); e.target.checked = !e.target.checked; return; } gotNotes(j); render(); return; }
-      const n = (NOTES || []).find(x => x.id === e.target.dataset.id); if (!n) return; n.items[+e.target.dataset.i].done = e.target.checked; render(); await saveNotes(); return; }
+      const box = e.target, lab = box.closest('.ci'); if (lab) lab.classList.toggle('dn', box.checked);
+      const j = await api('note-tick', { owner: ow || '', id: box.dataset.id, i: +box.dataset.i, done: box.checked });
+      if (j.error) { toast(j.message || 'Couldn’t tick it'); box.checked = !box.checked; if (lab) lab.classList.toggle('dn', box.checked); return; }
+      gotNotes(j); const n2 = ntFind(ow || '', box.dataset.id); if (n2 && !n2.done && (n2.items || []).length && !ntLeft(n2)) toast('All ticked ✓ — tap “This list is done” when you’re finished'); render(); return; }
     if (e.target.id === 'ph-file') { const fs2 = [...(e.target.files || [])]; for (const f of fs2.slice(0, 10)) await phUpload(f); return; }
     if (a === 'nt-ed-tick') { ntRead(); nt2.items[+e.target.dataset.i].done = e.target.checked; ntSheet(); return; }
     if (a === 'rem-on' || a === 'rem-at' || a === 'rem-sch') {
@@ -1223,6 +1306,8 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     const a = t.dataset.a;
     if (['rem-on', 'rem-at', 'rem-sch', 'adj-m', 'adj-n', 'w-h', 'w-n', 'w-j', 'w-jn', 'cf'].includes(a)) return;
     if (t.tagName === 'A' && !t.getAttribute('href').startsWith('#') && a !== 'push-off') return;
+    // Dec 27 (Jordan: "im not able to check off list items"): a tap on a tick box must still tick it
+    if (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA') return;
     e.preventDefault();
     if (a === 'close') return closeSheet();
     if (a === 'usual' && !t.dataset.sure && nowHM() < addMin(D.person.usual.end, -15)) { sheetOpen(`<div><h2 style="text-align:center">Your day ends at ${E(t12(D.person.usual.end))}</h2><div class="mut" style="text-align:center;margin-top:4px">Save your normal day now anyway?</div><button class="big ok" data-a="usual" data-sure="1" style="margin-top:14px">✓ Yes, save it</button><button class="big ghost" data-a="close" style="margin-top:8px">Not yet</button></div>`); return; }
@@ -1237,7 +1322,10 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (a === 'help-x') { try { localStorage.setItem('mq_tb_help', '1'); } catch (x) {} closeSheet(); return; }
     if (a === 'help-show') { firstTime(true); return; }
     if (a === 'home' || a === 'more' || a === 'sched') { scr = a; render(); window.scrollTo(0, 0); return; }
-    if (a === 'lists') { scr = 'lists'; render(); window.scrollTo(0, 0); loadNotes(); return; }
+    if (a === 'lists') { scr = 'lists'; one = null; render(); window.scrollTo(0, 0); loadNotes(); return; }
+    if (a === 'nt-one') { one = { owner: t.dataset.o || '', id: t.dataset.id }; scr = 'one'; render(); window.scrollTo(0, 0); return; }
+    if (a === 'one-add') { const i = document.getElementById('one-add'), v = (i && i.value || '').trim(); if (!v) { toast('Type a thing — or tap 🎤'); return; } const j = await api('note-add', { owner: one.owner || '', id: one.id, t: v }); if (j.error) { toast(j.message || 'Couldn’t add it'); return; } gotNotes(j); render(); setTimeout(() => { const k = document.getElementById('one-add'); if (k) k.focus(); }, 30); return; }
+    if (a === 'nt-done') { const j = await api('note-done', { owner: one.owner || '', id: one.id, done: t.dataset.v === '1' }); if (j.error) { toast(j.message || 'Couldn’t save'); return; } gotNotes(j); toast(t.dataset.v === '1' ? '✓ Done — it’s under ✓ Done on your lists' : 'OK — back on your lists'); if (t.dataset.v === '1') { scr = 'lists'; one = null; } render(); return; }
     if (a === 'cal' || a === 'cal-today') { scr = 'cal'; calM = today().slice(0, 7); if (!view) view = periodOf(today()); render(); window.scrollTo(0, 0); return; }
     if (a === 'cal-m') { const [y, m] = (calM || today().slice(0, 7)).split('-').map(Number), d0 = new Date(y, m - 1 + (+t.dataset.v), 1); calM = d0.getFullYear() + '-' + pad(d0.getMonth() + 1); const n = new Date(d0.getFullYear(), d0.getMonth() + 1, 0).getDate(); render(); await ensureMonths(calM + '-01', calM + '-' + pad(n)); render(); return; }
     if (a === 'tap') { const s0 = t.dataset.d; if (s0 > today()) return futurePick(s0); return openDay(s0); }
@@ -1264,6 +1352,12 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (a === 'ue-day') { ueRead(); const d = +t.dataset.v; ue.days = ue.days.includes(d) ? ue.days.filter(x => x !== d) : ue.days.concat([d]); usualSheet(); return; }
     if (a === 'ue-l') { ueRead(); ue.lunch = +t.dataset.v; usualSheet(); return; }
     if (a === 'ue-save') { ueRead(); if (!ue.start || !ue.end || ue.end <= ue.start) { toast('Finish has to be after start'); return; } const j = await api('usual', ue); if (j.error) { toast(j.message || 'Couldn’t save'); return; } D.person = Object.assign({}, D.person, j.person); closeSheet(); toast('✓ Saved — your normal day'); render(); return; }
+    if (a === 'jt-edit') return jtSheet(+t.dataset.i);
+    if (a === 'jt-task') { const i = document.getElementById('jt-d'); if (i) i.value = t.dataset.v; return; }
+    if (a === 'jt-save') { const i = +t.dataset.i, v = id => (document.getElementById(id) || {}).value, s0 = today(), j0 = (dayOf(s0).jobs || [])[i];
+      let o = isoOn(s0, v('jt-out')); const st = isoOn(s0, v('jt-in')); if (Date.parse(o) <= Date.parse(st)) { toast('Finish has to be after start'); return; }
+      if (await jobAct('job', 'edit', { i, date: s0, in: st, out: j0 && j0.out ? o : undefined, desc: v('jt-d') || '' })) { closeSheet(); toast('✓ Saved'); render(); } return; }
+    if (a === 'jt-del') { if (!confirm('Take this job off today? Its time comes off too.')) return; if (await jobAct('job', 'del', { i: +t.dataset.i, date: today() })) { closeSheet(); toast('Taken off today'); render(); } return; }
     if (a === 'job-pick') return openJobPick();
     if (a === 'my-jobs') return openMyJobs();
     if (a === 'job-finish') return openFinish();
@@ -1280,6 +1374,19 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       if (!(h > 0 && h <= 24)) { toast('Put in how many hours — like 9'); return; }
       const ok = await saveDay({ start: '', end: '', lunch: 0, hrs: Math.round(h * 4) / 4, adj: [], work: [], done: true }, today()); if (ok) { closeSheet(); toast(`✓ Saved — ${Math.round(h * 4) / 4} h today`); render(); } return; }
     if (a === 'mic') return listen(t);
+    if (a === 'say-ts' || a === 'say-list' || a === 'say-help') {
+      if (sayStop()) return;
+      if (a === 'say-ts') return say(periodSpeech());
+      if (a === 'say-help') { const ud = usualDay(); return say(`Here's how your Timebook works. One: on a normal day, tap the big green button, I worked my normal day. That's it. Two: if your day was different, tap Different, or tap Start work when you get there and Stop work when you leave. Three: the calendar shows each day in colour. Green is done. Yellow means you still need to fill it in. Blue is a day off. Tap any day to fill it in or book it off. You can also time each job with Start timing a job, keep lists, and see where you're booked under My schedule.`); }
+      const n = one && ntFind(one.owner, one.id); if (!n) return;
+      const left = (n.items || []).filter(x => !x.done), done2 = (n.items || []).filter(x => x.done);
+      return say(`${n.title || 'Your list'}. ` + (left.length ? `${left.length} thing${left.length === 1 ? '' : 's'} left: ${left.map(x => x.t).join('. ')}. ` : (n.items || []).length ? 'Everything is ticked off. ' : '') + (done2.length && left.length ? `Already done: ${done2.map(x => x.t).join('. ')}. ` : '') + (n.text ? `Notes: ${n.text}` : ''));
+    }
+    if (a === 'sc-hide' || a === 'sc-clear') {
+      const keys = a === 'sc-hide' ? [t.dataset.k] : (D.schedule || []).filter(x => Date.parse(x.end || x.start) < Date.now()).map(x => x.id + '@' + x.start);
+      if (a === 'sc-hide' && !confirm('Take this off your list? It stays in your boss’s schedule.')) return;
+      const j = await api('sched-hide', { keys }); if (j.error) { toast(j.message || 'Couldn’t do that'); return; }
+      D.schedule = j.schedule; toast(a === 'sc-hide' ? 'Taken off your list' : '🧹 Cleared'); render(); return; }
     if (a === 'snz') return snooze(+t.dataset.v);
     if (a === 'nt-new') { nt2 = { id: '', title: '', text: '', job: '', items: [], vis: 'me', who: [], photos: [] }; return ntSheet(); }
     if (a === 'nt-vis') { ntRead(); nt2.vis = t.dataset.v; return ntSheet(); }
@@ -1395,6 +1502,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (!S_ || !K_) { app.innerHTML = `<div class="wrap"><div class="err" style="margin-top:3rem"><b>Open your Timebook from the QR code.</b><br>Ask your boss to show you your Timebook QR code in MidasQuote Pro, then scan it with your phone’s camera.</div></div>`; return; }
     if (!(await load(monthOf(today())))) return;
     tick = Date.now(); applyTheme(); setManifest(); view = periodOf(today()); await ensureMonths(view[0], view[1]); render();
+    loadNotes(); // for the red number on 📝 Lists
     try { if (localStorage.getItem('mq_tb_push') === '1' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js'); } catch (e) {}
   })();
 })();
