@@ -520,29 +520,37 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   const jobMins = (j, d) => { if (!j || !j.in) return 0; const a = Date.parse(j.in), z = j.out ? Date.parse(j.out) : Date.now(); let m = Math.max(0, z - a); ((d && d.breaks) || []).forEach(x => { if (x === j) return; const f = Math.max(a, Date.parse(x.in)), t = Math.min(z, x.out ? Date.parse(x.out) : Date.now()); if (t > f) m -= t - f; }); return Math.max(0, Math.round(m / 60000)); };
   const recentJobs = () => { const seen = new Set(), out = []; for (let i = 0; i < 21; i++) { const d = dayOf(addD(today(), -i)); ((d && d.jobs) || []).slice().reverse().forEach(j => { const k = j.n.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(j.n); } }); } return out.slice(0, 8); };
   const schedJobs = () => (D.schedule || []).filter(a => String(a.start).slice(0, 10) === today()).map(a => [a.name, a.type].filter(Boolean).join(' — ')).filter(Boolean);
+  const jobOpts = w => { const open = D.jobs || [], cur = w.job && w.job !== '__new' && !open.some(j => j.id === w.job) ? [{ id: w.job, n: w.jn || 'Job' }] : [];
+    return `<option value="">— No job —</option>${[...open, ...cur].map(j => `<option value="${E(j.id)}" ${w.job === j.id ? 'selected' : ''}>🧰 ${E(j.n)}</option>`).join('')}<option value="__new" ${w.job === '__new' ? 'selected' : ''}>＋ New job…</option>`; };
+  const workOut = w => { const o = { h: Number(w.h) || 0, note: String(w.note || '').trim() }; if (w.job === '__new') { if (String(w.jn || '').trim()) o.jn = String(w.jn).trim(); } else if (w.job) { o.job = w.job; o.jn = w.jn || ((D.jobs || []).find(j => j.id === w.job) || {}).n || ''; } return o; };
+  // after saving, any brand-new job joins the list right away
+  const learnJobs = day => { ((day && day.work) || []).concat((day && day.jobs) || []).forEach(x => { if (x.job && !(D.jobs || []).some(j => j.id === x.job)) (D.jobs = D.jobs || []).unshift({ id: x.job, n: x.jn || x.n }); }); };
   function jobsHtml() {
     if (!X().jobs) return '';
     const t = today(), d = dayOf(t), run = runOf(t, 'jobs'), done = ((d && d.jobs) || []).filter(j => j.out);
-    const tot = {}; done.forEach(j => { tot[j.n] = (tot[j.n] || 0) + jobMins(j, d); });
+    const tot = {}; done.forEach(j => { tot[j.n] = (tot[j.n] || 0) + jobMins(j, d); }); ((d && d.work) || []).forEach(w => { if (w.jn && w.h > 0) tot[w.jn] = (tot[w.jn] || 0) + Math.round(w.h * 60); });
     return `<div class="card"><div class="h">Jobs today</div>
-      ${run ? `<div class="job"><span class="live"></span><div style="flex:1;min-width:0"><b>${E(run.n)}</b><div class="mut">since ${E(clockT(run.in))} · <span id="job-el">${E(since(run.in))}</span></div></div></div>
+      ${run ? `<div class="job"><span class="live"></span><div style="flex:1;min-width:0"><b>${E(run.n)}</b><div class="mut">since ${E(clockT(run.in))} · <span id="job-el">${E(since(run.in))}</span>${run.desc ? ' · ' + E(run.desc) : ''}</div></div></div>
         <div class="grid2" style="margin-top:8px"><button class="btn" data-a="job-pick">↔ Switch job</button><button class="btn go" data-a="job-stop">⏹ Stop this job</button></div>`
-        : `<button class="btn go" data-a="job-pick" style="width:100%">▶ Start a job</button><div class="mut" style="margin-top:6px">Tap when you start something — “Lila’s kitchen cabinets”, “Picking up flooring” — and stop it when you’re done. Your boss sees how long each job takes.</div>`}
+        : `<button class="btn go" data-a="job-pick" style="width:100%">▶ Start a job</button><div class="mut" style="margin-top:6px">Tap when you start something — “Darcy”, “Picking up flooring” — and stop it when you’re done. Not timing it? Add the job to your hours in <b>✏️ Something different</b>.</div>`}
       ${Object.keys(tot).length ? `<div style="margin-top:10px">${Object.entries(tot).map(([n, m]) => `<div class="jl"><span>${E(n)}</span><b>${hrs(m)}</b></div>`).join('')}</div>` : ''}</div>`;
   }
   function openJobPick() {
     let sh = document.getElementById('sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); sh.addEventListener('click', e => { if (e.target === sh) closeSheet(); }); }
-    const run = runOf(today(), 'jobs'), sug = [...new Set([...schedJobs(), ...recentJobs()])].filter(n => !run || n !== run.n).slice(0, 10);
+    const run = runOf(today(), 'jobs'), shop = (D.jobs || []).filter(j => !run || j.id !== run.job).slice(0, 14), low = new Set((D.jobs || []).map(j => j.n.toLowerCase())), sug = [...new Set([...schedJobs(), ...recentJobs()])].filter(n => (!run || n !== run.n) && !low.has(n.toLowerCase())).slice(0, 6);
     sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>▶ ${run ? 'Switch to another job' : 'Start a job'}</h2><div class="mut">${run ? `Stops “${E(run.n)}” and starts the new one.` : 'What are you starting now?'}</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
-      ${sug.length ? `<label class="f">Tap one</label><div class="chips">${sug.map(n => `<button type="button" data-a="job-go" data-v="${E(n)}">${E(n)}</button>`).join('')}</div>` : ''}
-      <label class="f">${sug.length ? 'Or type it' : 'Job or task'}</label><input type="text" id="job-n" maxlength="80" placeholder="e.g. Lila’s kitchen cabinets" enterkeyhint="go">
+      <label class="f">What are you doing? <span style="font-weight:500;color:#6b7280">(optional)</span></label><input type="text" id="job-d" maxlength="300" placeholder="e.g. installing the uppers">
+      ${shop.length ? `<label class="f">Your shop’s jobs</label><div class="chips">${shop.map(j => `<button type="button" data-a="job-go" data-id="${E(j.id)}" data-v="${E(j.n)}">🧰 ${E(j.n)}</button>`).join('')}</div>` : ''}
+      ${sug.length ? `<label class="f">${shop.length ? 'Or one of these' : 'Tap one'}</label><div class="chips">${sug.map(n => `<button type="button" data-a="job-go" data-v="${E(n)}">${E(n)}</button>`).join('')}</div>` : ''}
+      <label class="f">${shop.length || sug.length ? 'Or a new job' : 'Job or task'}</label><input type="text" id="job-n" maxlength="80" placeholder="e.g. Darcy" enterkeyhint="go">
+      <div class="mut" style="margin-top:4px">A new job shows up for everyone on your team, so they can add their time to it too.</div>
       <button class="btn go" data-a="job-go" style="width:100%;margin-top:12px">▶ Start</button></div>`;
     setTimeout(() => { const i = document.getElementById('job-n'); if (i && !sug.length) i.focus(); }, 50);
   }
   async function jobAct(route, act, extra) {
     if (busy) return; busy = true; const j = await api(route, Object.assign({ date: today(), act }, extra || {})); busy = false;
     if (j.error) { toast(j.message || 'Couldn’t save'); return false; }
-    const m = D.months[monthOf(today())] = D.months[monthOf(today())] || {}; m.days = m.days || {}; m.days[today()] = j.day; return true;
+    const m = D.months[monthOf(today())] = D.months[monthOf(today())] || {}; m.days = m.days || {}; m.days[today()] = j.day; learnJobs(j.day); return true;
   }
   // the "on the clock" timer
   setInterval(() => { if (!D) return; const el = document.getElementById('clk-el'), oc = openClock(); if (el && oc) el.textContent = since(oc.c.in); const je = document.getElementById('job-el'), rj = runOf(today(), 'jobs'); if (je && rj) je.textContent = since(rj.in); const be = document.getElementById('brk-el'), rb = runOf(today(), 'breaks'); if (be && rb) be.textContent = since(rb.in); }, 30000);
@@ -551,6 +559,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   function openDay(s, clk) {
     const d = dayOf(s);
     ed = { s, clk: clk === true, day: JSON.parse(JSON.stringify(d || usualDay())) };
+    if (d && !d.start && !d.end && d.hrs == null) Object.assign(ed.day, { start: D.person.usual.start, end: D.person.usual.end, lunch: d.lunch != null ? d.lunch : D.person.usual.lunch }); // only timed jobs / clock so far → start from the usual day
     ed.mode = d && d.hrs != null && !(d.start && d.end) ? 'hrs' : (!d && clk === 'hrs' ? 'hrs' : 'times');
     const cl = (d && d.clock) || [], lc = cl[cl.length - 1];
     if (clk && lc && !lc.out && !ed.day.end) ed.day.end = ''; // forgot to clock out: they put in the real finish
@@ -571,11 +580,11 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       <label class="f">Extra or less time <span style="font-weight:500;color:#6b7280">(made up time, stayed late, shorter lunch…)</span></label>
       ${d.adj.map((a, i) => `<div class="line"><select data-a="adj-m" data-i="${i}" style="flex:0 0 118px">${[-120, -90, -60, -45, -30, -15, 15, 30, 45, 60, 90, 120, 180, 240].concat(a.mins && ![-120, -90, -60, -45, -30, -15, 15, 30, 45, 60, 90, 120, 180, 240].includes(a.mins) ? [a.mins] : []).map(v => `<option value="${v}" ${v === a.mins ? 'selected' : ''}>${v > 0 ? '+' : '−'}${Math.abs(v) >= 60 ? (Math.abs(v) / 60) + ' h' : Math.abs(v) + ' min'}</option>`).join('')}</select><input type="text" data-a="adj-n" data-i="${i}" value="${E(a.note)}" placeholder="Why — e.g. made up doctor time" maxlength="200"><button class="x" data-a="adj-x" data-i="${i}">×</button></div>`).join('')}
       <div class="chips" style="margin-top:8px"><button type="button" data-a="adj-add" data-v="15">+15 min</button><button type="button" data-a="adj-add" data-v="30">+30 min</button><button type="button" data-a="adj-add" data-v="60">+1 h</button><button type="button" data-a="adj-add" data-v="-15">−15 min</button><button type="button" data-a="adj-add" data-v="-30">−30 min</button></div>
-      ${(d.jobs || []).length ? `<label class="f">Jobs you timed</label>${d.jobs.map((j, i) => `<div class="line"><span style="flex:1">${E(j.n)} <span class="mut">${E(clockT(j.in))}–${j.out ? E(clockT(j.out)) : 'now'}</span></span><b>${hrs(jobMins(j, d))}</b>${dayName(s) === 'Today' || ed.s === today() ? `<button class="x" data-a="job-del" data-i="${i}" title="Remove">×</button>` : ''}</div>`).join('')}` : ''}
+      ${(d.jobs || []).length ? `<label class="f">Jobs you timed</label>${d.jobs.map((j, i) => `<div class="line"><span style="flex:1">${E(j.n)} <span class="mut">${E(clockT(j.in))}–${j.out ? E(clockT(j.out)) : 'now'}${j.desc ? ' · ' + E(j.desc) : ''}</span></span><b>${hrs(jobMins(j, d))}</b>${dayName(s) === 'Today' || ed.s === today() ? `<button class="x" data-a="job-del" data-i="${i}" title="Remove">×</button>` : ''}</div>`).join('')}` : ''}
       ${(d.breaks || []).length ? `<div class="mut" style="margin-top:8px">🥪 Lunch measured: ${d.breaks.reduce((n, x) => n + jobMins(x), 0)} min</div>` : ''}
       ${((D.sheet || {}).fields || []).length ? `<label class="f">For your timesheet</label><div class="grid2">${D.sheet.fields.map(x => { const v = (d.f || {})[x.id]; return `<div><div class="mut" style="font-weight:700;margin-bottom:4px">${E(x.label)}</div>${x.kind === 'yesno' ? `<div class="chips"><button type="button" data-a="cf-yn" data-k="${E(x.id)}" data-v="yes" class="${v === 'yes' ? 'on' : ''}">Yes</button><button type="button" data-a="cf-yn" data-k="${E(x.id)}" data-v="no" class="${v === 'no' ? 'on' : ''}">No</button></div>` : `<input type="${x.kind === 'number' ? 'number' : 'text'}" ${x.kind === 'number' ? 'inputmode="decimal" step="any"' : 'maxlength="80"'} data-a="cf" data-k="${E(x.id)}" value="${E(v == null ? '' : v)}">`}</div>`; }).join('')}</div>` : ''}
       <label class="f">What you worked on <span style="font-weight:500;color:#6b7280">(add as many as you like)</span></label>
-      ${d.work.map((w, i) => `<div class="line"><input type="number" inputmode="decimal" step="0.25" min="0" max="24" data-a="w-h" data-i="${i}" value="${E(w.h)}" placeholder="hrs" style="flex:0 0 74px"><input type="text" data-a="w-n" data-i="${i}" value="${E(w.note)}" placeholder="e.g. Smith kitchen install" maxlength="300"><button class="x" data-a="w-x" data-i="${i}">×</button></div>`).join('')}
+      ${d.work.map((w, i) => `${X().jobs ? `<div class="line" style="margin-top:12px"><select data-a="w-j" data-i="${i}" style="flex:1">${jobOpts(w)}</select></div>${w.job === '__new' ? `<div class="line"><input type="text" data-a="w-jn" data-i="${i}" value="${E(w.jn || '')}" placeholder="New job name — like Darcy" maxlength="80"></div>` : ''}` : ''}<div class="line"><input type="number" inputmode="decimal" step="0.25" min="0" max="24" data-a="w-h" data-i="${i}" value="${E(w.h)}" placeholder="hrs" style="flex:0 0 74px"><input type="text" data-a="w-n" data-i="${i}" value="${E(w.note)}" placeholder="${X().jobs ? 'What you did — e.g. installed uppers' : 'e.g. Smith kitchen install'}" maxlength="300"><button class="x" data-a="w-x" data-i="${i}">×</button></div>`).join('')}
       <button class="btn sm" data-a="w-add" style="margin-top:8px">＋ Add another</button>
       <label class="f">Anything else? <span style="font-weight:500;color:#6b7280">(optional)</span></label><textarea id="e-note" maxlength="500" placeholder="A note for your boss">${E(d.note || '')}</textarea>
       <div class="tot"><span>This day</span><b id="e-tot">${hrs(dayMins(d, s))}</b></div>
@@ -589,6 +598,8 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     document.querySelectorAll('[data-a="adj-m"]').forEach(el => { d.adj[+el.dataset.i].mins = Number(el.value); });
     document.querySelectorAll('[data-a="w-h"]').forEach(el => { d.work[+el.dataset.i].h = el.value; });
     document.querySelectorAll('[data-a="w-n"]').forEach(el => { d.work[+el.dataset.i].note = el.value; });
+    document.querySelectorAll('#sheet [data-a="w-j"]').forEach(el => { const w = d.work[+el.dataset.i]; if (w.job !== el.value) { w.job = el.value; w.jn = el.value === '__new' ? '' : ((D.jobs || []).find(j => j.id === el.value) || {}).n || w.jn || ''; } });
+    document.querySelectorAll('#sheet [data-a="w-jn"]').forEach(el => { d.work[+el.dataset.i].jn = el.value; });
     document.querySelectorAll('#sheet [data-a="cf"]').forEach(el => { d.f = d.f || {}; d.f[el.dataset.k] = el.value; });
     const t = document.getElementById('e-tot'); if (t) t.textContent = hrs(dayMins(d, ed.s));
   }
@@ -599,7 +610,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     busy = false;
     if (j.error) { toast(j.message || 'Couldn’t save — try again.'); return false; }
     const m = D.months[monthOf(s)] = D.months[monthOf(s)] || {}; m.days = m.days || {};
-    if (j.day) m.days[s] = j.day; else delete m.days[s];
+    if (j.day) { m.days[s] = j.day; learnJobs(j.day); } else delete m.days[s];
     return true;
   }
   // ── time away / days off ──
@@ -633,7 +644,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       if (!d) return { day: wd, date: fd(s), tag, s };
       const m = dayMins(d, s); tot += m;
       (d.jobs || []).forEach(j => { const jm = jobMins(j, d); if (jm) jobs[j.n] = (jobs[j.n] || 0) + jm; });
-      const notes = [...(d.work || []).filter(w => w.note || w.h).map(w => `${w.h ? w.h + ' h ' : ''}${w.note || ''}`.trim()),
+      const notes = [...(d.work || []).filter(w => w.note || w.h).map(w => `${w.jn ? w.jn + ': ' : ''}${w.h ? w.h + ' h ' : ''}${w.note || ''}`.trim()),
         ...Object.entries((d.jobs || []).reduce((t, j) => { t[j.n] = (t[j.n] || 0) + jobMins(j, d); return t; }, {})).map(([n, jm]) => `${n} (${hrs(jm)})`),
         ...(d.adj || []).map(x => `${x.mins > 0 ? '+' : '−'}${Math.abs(x.mins)} min${x.note ? ' ' + x.note : ''}`),
         ...awayOn(s).map(w => `${w.why || 'Away'} ${t12(w.from)}–${t12(w.until)}`), d.note || ''].filter(Boolean).join(' · ');
@@ -698,12 +709,12 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       const on = document.querySelector('[data-a="rem-on"]').checked, at = document.querySelector('[data-a="rem-at"]').value;
       const j = await api('remind', { on, at }); if (j.error) toast(j.message || 'Couldn’t save'); else { D.person.remind = j.remind; toast(on ? `Reminder set for ${t12(at)}` : 'Daily reminder off'); }
     }
-    if (ed && e.target.closest('#sheet')) readDay();
+    if (ed && e.target.closest('#sheet')) { readDay(); if (a === 'w-j') paintDay(); }
   });
   document.addEventListener('click', async e => {
     const t = e.target.closest('[data-a]'); if (!t) return;
     const a = t.dataset.a;
-    if (['rem-on', 'rem-at', 'adj-m', 'adj-n', 'w-h', 'w-n', 'cf'].includes(a)) return;
+    if (['rem-on', 'rem-at', 'adj-m', 'adj-n', 'w-h', 'w-n', 'w-j', 'w-jn', 'cf'].includes(a)) return;
     if (t.tagName === 'A' && !t.getAttribute('href').startsWith('#') && a !== 'push-off') return;
     e.preventDefault();
     if (a === 'close') return closeSheet();
@@ -740,8 +751,13 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     if (a === 'q-save' || a === 'q-more') { const h = Number((document.getElementById('q-hrs') || {}).value); if (a === 'q-more') { closeSheet(); openDay(today(), 'hrs'); if (h > 0) { ed.day.hrs = h; ed.mode = 'hrs'; ed.day.start = ''; ed.day.end = ''; paintDay(); } return; }
       if (!(h > 0 && h <= 24)) { toast('Put in how many hours — like 9'); return; }
       const ok = await saveDay({ start: '', end: '', lunch: 0, hrs: Math.round(h * 4) / 4, adj: [], work: [], done: true }, today()); if (ok) { closeSheet(); toast(`✓ Saved — ${Math.round(h * 4) / 4} h today`); render(); } return; }
-    if (a === 'job-go') { const n = (t.dataset.v || (document.getElementById('job-n') || {}).value || '').trim(); if (!n) { toast('Say what job it is'); return; } if (await jobAct('job', 'start', { name: n })) { closeSheet(); toast('▶ ' + n + ' — started'); render(); } return; }
-    if (a === 'job-stop') { const rj = runOf(today(), 'jobs'); if (await jobAct('job', 'stop')) { toast(`⏹ ${rj ? rj.n + ' — ' + hrs(jobMins(Object.assign({}, rj, { out: new Date().toISOString() }), dayOf(today()))) : 'Stopped'}`); render(); } return; }
+    if (a === 'job-go') { const n = (t.dataset.v || (document.getElementById('job-n') || {}).value || '').trim(), desc = ((document.getElementById('job-d') || {}).value || '').trim(); if (!n) { toast('Say what job it is'); return; } if (await jobAct('job', 'start', { name: n, id: t.dataset.id || '', desc })) { closeSheet(); toast('▶ ' + n + ' — started'); render(); } return; }
+    if (a === 'job-stop') { const rj = runOf(today(), 'jobs'); if (!rj) return; let sh = document.getElementById('sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); sh.addEventListener('click', e => { if (e.target === sh) closeSheet(); }); }
+      sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>⏹ Stop ${E(rj.n)}</h2><div class="mut">${E(since(rj.in))} on it today.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+        <label class="f">What did you do? <span style="font-weight:500;color:#6b7280">(your boss sees this on the job)</span></label><input type="text" id="job-sd" maxlength="300" value="${E(rj.desc || '')}" placeholder="e.g. installed the uppers, trimmed out the pantry">
+        <button class="btn go" data-a="job-stop2" style="width:100%;margin-top:12px;padding:14px">⏹ Stop this job</button></div>`;
+      setTimeout(() => { const i = document.getElementById('job-sd'); if (i) i.focus(); }, 60); return; }
+    if (a === 'job-stop2') { const rj = runOf(today(), 'jobs'), desc = ((document.getElementById('job-sd') || {}).value || '').trim(); if (await jobAct('job', 'stop', { desc })) { closeSheet(); toast(`⏹ ${rj ? rj.n + ' — ' + hrs(jobMins(Object.assign({}, rj, { out: new Date().toISOString() }), dayOf(today()))) : 'Stopped'}`); render(); } return; }
     if (a === 'job-del') { if (!confirm('Remove this job from today?')) return; if (await jobAct('job', 'del', { i: +t.dataset.i })) { if (ed) { ed.day.jobs = dayOf(ed.s).jobs; paintDay(); } render(); } return; }
     if (a === 'brk-start') { if (await jobAct('brk', 'start')) { toast('🥪 Enjoy your lunch'); render(); } return; }
     if (a === 'brk-stop') { if (await jobAct('brk', 'stop')) { const d = dayOf(today()); toast(`Welcome back — ${d && d.lunch != null ? d.lunch + ' min lunch' : 'lunch saved'}`); render(); } return; }
@@ -778,11 +794,11 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       let day;
       if (ed.mode === 'hrs') {
         if (!(d.hrs > 0 && d.hrs <= 24)) { toast('Put in how many hours you worked — like 9.'); return; }
-        day = { start: '', end: '', lunch: 0, hrs: Math.round(d.hrs * 4) / 4, adj: d.adj.filter(x => x.mins), work: d.work.filter(w => String(w.note).trim() || Number(w.h)).map(w => ({ h: Number(w.h) || 0, note: String(w.note).trim() })), note: d.note, done: true };
+        day = { start: '', end: '', lunch: 0, hrs: Math.round(d.hrs * 4) / 4, adj: d.adj.filter(x => x.mins), work: d.work.filter(w => String(w.note).trim() || Number(w.h)).map(workOut), note: d.note, done: true };
       } else {
       if (!d.start || !d.end) { toast('Put in when you started and finished.'); return; }
       if (mins(d.end) <= mins(d.start)) { toast('Finished has to be after Started.'); return; }
-      day = { start: d.start, end: d.end, lunch: d.lunch, adj: d.adj.filter(x => x.mins), work: d.work.filter(w => String(w.note).trim() || Number(w.h)).map(w => ({ h: Number(w.h) || 0, note: String(w.note).trim() })), note: d.note, done: true };
+      day = { start: d.start, end: d.end, lunch: d.lunch, adj: d.adj.filter(x => x.mins), work: d.work.filter(w => String(w.note).trim() || Number(w.h)).map(workOut), note: d.note, done: true };
       }
       if (d.f) day.f = d.f;
       if (await saveDay(day, s)) { closeSheet(); render(); toast('✓ Saved'); }
