@@ -563,12 +563,29 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
           <div class="mut" style="margin:8px 0 2px">${D.approve && (D.approve.off || D.approve.away) ? 'Your boss OKs these.' : 'Time away comes off your hours by itself.'}</div>
           ${awayList}</div>
         <div class="card"><div class="h">Your schedule</div>${schedHtml}</div>
+        <div class="card"><div class="h">🗓 My normal day</div>${usualTxt()}<button class="btn" data-a="usual-edit" style="margin-top:10px">✏️ Change my normal day</button></div>
         <div class="card"><div class="h">Reminders</div>${remindHtml()}</div>
         ${upHol()}
         <div class="card"><div class="grid2"><button class="btn" data-a="help-show">❓ How it works</button>${installed() ? '<button class="btn" data-a="cal">📅 Calendar</button>' : '<button class="btn" data-a="install">📲 Home screen</button>'}</div></div>
         <div class="mut" style="text-align:center;margin-top:10px">Only you and your boss see this Timebook.</div>
       </div>`;
   }
+  // 🗓 my normal day — the boss sets it up, I can change it (Dec 26)
+  const WDS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function usualTxt() {
+    const u = D.person.usual || {}, ds = (u.days || []).slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+    return `<div style="font-size:17px;font-weight:800">${E(ds.map(d => WDS[d]).join(', ') || 'No usual days')}</div><div class="mut">${E(t12(u.start))} – ${E(t12(u.end))}${u.lunch ? ' · ' + u.lunch + ' min lunch' : ''}</div><div class="mut" style="margin-top:4px">Other days show as days off. You can still put in hours on any day.</div>`;
+  }
+  let ue = null;
+  function usualSheet() {
+    const L = [0, 15, 30, 45, 60];
+    sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>🗓 My normal day</h2><div class="mut">The days and hours you usually work.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+      <label class="f">Days I work</label><div class="chips">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button class="${ue.days.includes(d) ? 'on' : ''}" data-a="ue-day" data-v="${d}" style="flex:1 1 0;min-width:0;padding:9px 0">${WDS[d]}</button>`).join('')}</div>
+      <div class="tt" style="margin-top:12px"><div><label for="ue-s">Start</label><input type="time" id="ue-s" value="${E(ue.start)}"></div><span class="ar">→</span><div><label for="ue-e">Finish</label><input type="time" id="ue-e" value="${E(ue.end)}"></div></div>
+      <label class="f">Lunch</label><div class="chips">${L.map(m => `<button class="${+ue.lunch === m ? 'on' : ''}" data-a="ue-l" data-v="${m}" style="flex:1 1 0;min-width:0;padding:9px 0;white-space:nowrap;font-size:13px">${m ? m + ' min' : 'None'}</button>`).join('')}</div>
+      <button class="big ok" data-a="ue-save" style="margin-top:16px">Save</button></div>`);
+  }
+  const ueRead = () => { const a = document.getElementById('ue-s'), b = document.getElementById('ue-e'); if (a) ue.start = a.value; if (b) ue.end = b.value; };
   // first time: three pictures, not a page of words
   function firstTime(force) {
     let seen = false; try { seen = localStorage.getItem('mq_tb_help') === '1'; } catch (e) {}
@@ -926,6 +943,10 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       if (a === 'pdf-open') { mqTbOpenPdf(job.blob); return; }
       const r = await mqTbShare(job.blob, job.sd.file, D.person.name + ' — timesheet'); if (r === 'saved') toast('📄 Saved — attach it to a text or email'); return;
     }
+    if (a === 'usual-edit') { ue = JSON.parse(JSON.stringify(D.person.usual || { days: [1, 2, 3, 4, 5], start: '08:00', end: '16:30', lunch: 30 })); usualSheet(); return; }
+    if (a === 'ue-day') { ueRead(); const d = +t.dataset.v; ue.days = ue.days.includes(d) ? ue.days.filter(x => x !== d) : ue.days.concat([d]); usualSheet(); return; }
+    if (a === 'ue-l') { ueRead(); ue.lunch = +t.dataset.v; usualSheet(); return; }
+    if (a === 'ue-save') { ueRead(); if (!ue.start || !ue.end || ue.end <= ue.start) { toast('Finish has to be after start'); return; } const j = await api('usual', ue); if (j.error) { toast(j.message || 'Couldn’t save'); return; } D.person = Object.assign({}, D.person, j.person); closeSheet(); toast('✓ Saved — your normal day'); render(); return; }
     if (a === 'job-pick') return openJobPick();
     if (a === 'my-jobs') return openMyJobs();
     if (a === 'job-finish') return openFinish();
