@@ -15,18 +15,18 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif; font-size: 15px; -webkit-tap-highlight-color: transparent; }
   button, input, select, textarea { font-family: inherit; font-size: 16px; } /* 16px+ so iPhones don't zoom in when you tap a box */
-  .top { background: var(--b); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 16px 18px; }
+  .top { background: var(--b); color: var(--on-b, #fff); padding: calc(14px + env(safe-area-inset-top)) 16px 18px; }
   .top .shop { display: flex; align-items: center; gap: 10px; font-size: 13px; opacity: .85; }
   .top .shop img { width: 30px; height: 30px; border-radius: 8px; object-fit: contain; background: #fff; }
   .top h1 { margin: 8px 0 0; font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
   .wrap { max-width: 640px; margin: 0 auto; padding: 14px 14px 60px; }
   .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
   .h { font-size: 12px; font-weight: 800; color: var(--mut); text-transform: uppercase; letter-spacing: .07em; margin: 0 0 10px; }
-  .big { width: 100%; border: 0; border-radius: 14px; padding: 16px; font-size: 17px; font-weight: 800; cursor: pointer; background: var(--b); color: #fff; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .big { width: 100%; border: 0; border-radius: 14px; padding: 16px; font-size: 17px; font-weight: 800; cursor: pointer; background: var(--b); color: var(--on-b, #fff); display: flex; flex-direction: column; align-items: center; gap: 3px; }
   .big small { font-size: 13px; font-weight: 600; opacity: .85; }
   .btn { border: 1.5px solid var(--line); background: #fff; color: #374151; border-radius: 11px; padding: 11px 14px; font-weight: 700; cursor: pointer; }
-  .btn.go { background: var(--b); border-color: var(--b); color: #fff; }
-  .btn.gold { background: var(--g); border-color: var(--g); color: #0f2a52; }
+  .btn.go { background: var(--b); border-color: var(--b); color: var(--on-b, #fff); }
+  .btn.gold { background: var(--g); border-color: var(--g); color: var(--on-g, #0f2a52); }
   .btn.sm { padding: 7px 11px; font-size: 13.5px; border-radius: 9px; }
   .row { display: flex; gap: 8px; align-items: center; }
   .row > * { flex: 1; }
@@ -44,7 +44,7 @@
   textarea { resize: vertical; min-height: 64px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips button { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 12px; font-weight: 700; font-size: 13.5px; cursor: pointer; color: #374151; }
-  .chips button.on { background: var(--b); border-color: var(--b); color: #fff; }
+  .chips button.on { background: var(--b); border-color: var(--b); color: var(--on-b, #fff); }
   .sheet { position: fixed; inset: 0; background: rgba(15, 23, 42, .5); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
   .sheet > div { background: #fff; width: 100%; max-width: 640px; max-height: 92vh; overflow: auto; border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
   .sheet h2 { margin: 0 0 2px; font-size: 19px; }
@@ -70,7 +70,7 @@
   .inst img { width: 52px; height: 52px; border-radius: 12px; flex: 0 0 52px; }
   .step { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #f0f1f3; font-size: 15px; }
   .step:first-of-type { border-top: 0; }
-  .step .n { width: 28px; height: 28px; border-radius: 50%; background: var(--b); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: 0 0 28px; }
+  .step .n { width: 28px; height: 28px; border-radius: 50%; background: var(--b); color: var(--on-b, #fff); font-weight: 800; display: flex; align-items: center; justify-content: center; flex: 0 0 28px; }
   .step svg { flex: 0 0 auto; }
   .job { display: flex; align-items: center; gap: 8px; background: #eef6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 12px; }
   .job b { color: #1e3a8a; }
@@ -85,12 +85,12 @@
   table.ts tr.tag td { background: #fbf8f1; color: #8a7350; font-style: italic; }
   .top.slim { padding: calc(10px + env(safe-area-inset-top)) 12px 14px; display: flex; align-items: center; gap: 10px; }
   .top.slim h1 { margin: 0; font-size: 19px; }
-  .back { border: 0; background: rgba(255,255,255,.14); color: #fff; border-radius: 10px; padding: 8px 12px; font-weight: 700; cursor: pointer; }
+  .back { border: 0; background: rgba(127,127,127,.18); color: var(--on-b, #fff); border-radius: 10px; padding: 8px 12px; font-weight: 700; cursor: pointer; }
   .cal-page { text-align: center; background: #fff; }
-  .cal-top { background: var(--b); color: #fff; font-weight: 800; font-size: 14px; padding: 9px 12px; letter-spacing: .02em; }
+  .cal-top { background: var(--b); color: var(--on-b, #fff); font-weight: 800; font-size: 14px; padding: 9px 12px; letter-spacing: .02em; }
   .cal-num { font-size: 84px; line-height: 1; font-weight: 800; color: var(--b); padding: 10px 0 8px; letter-spacing: -.03em; }
   .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 800; padding: 6px 14px; border-radius: 999px; }
-  .big.ok { background: #16a34a; } .big.off { background: #3b82f6; }
+  .big.ok { background: #16a34a; color: #fff; } .big.off { background: #3b82f6; color: #fff; } .big.on { color: #fff; }
   .big.ghost { background: #fff; color: var(--b); border: 2px solid var(--line); }
   .big.cal-btn { background: #fff; color: var(--b); border: 2px solid var(--b); margin-bottom: 12px; }
   .lnk { border: 0; background: none; color: #2563eb; font-weight: 700; font-size: 15px; cursor: pointer; display: block; margin: 12px auto 0; padding: 4px; }
@@ -113,7 +113,7 @@
   .legend { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; font-size: 13px; font-weight: 700; color: #374151; }
   .legend i { display: inline-block; width: 13px; height: 13px; border-radius: 4px; margin-right: 4px; vertical-align: -2px; }
   .hstep { display: flex; gap: 12px; align-items: flex-start; padding: 14px 0; border-top: 1px solid #f0f1f3; }
-  .hstep .n { width: 30px; height: 30px; border-radius: 50%; background: var(--b); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: 0 0 30px; }
+  .hstep .n { width: 30px; height: 30px; border-radius: 50%; background: var(--b); color: var(--on-b, #fff); font-weight: 800; display: flex; align-items: center; justify-content: center; flex: 0 0 30px; }
   .mini { border-radius: 12px; padding: 10px; text-align: center; font-weight: 800; color: #fff; font-size: 14px; } .mini.ok { background: #16a34a; } .mini small { display: block; font-weight: 600; font-size: 12px; opacity: .9; }
   .mini-week .dot { cursor: default; }
   .tt { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
@@ -125,7 +125,7 @@
   .more-b button { border: 1.5px solid var(--line); background: #fff; border-radius: 14px; padding: 12px 4px; font-weight: 800; font-size: 13px; color: #374151; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; font-family: inherit; }
   .more-b button span { font-size: 22px; } .more-b button.on { border-color: var(--b); background: #eef2f7; color: var(--b); }
   .sec { border-top: 1px solid #f0f1f3; margin-top: 14px; padding-top: 4px; }
-  table.ts tr.sum td { background: var(--b); color: #fff; font-weight: 800; border: 0; font-size: 14px; }
+  table.ts tr.sum td { background: var(--b); color: var(--on-b, #fff); font-weight: 800; border: 0; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -414,12 +414,24 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   async function ensureMonths(a, b) {
     for (const m of new Set([monthOf(a), monthOf(b)])) if (!D.months[m]) await load(m);
   }
+  // 🎨 the shop's colours (Timesheet design in Pro) dress the whole Timebook, not only the PDF
+  function applyTheme() {
+    const ds = D.sheet || {}, ok = v => /^#[0-9a-f]{6}$/i.test(String(v || ''));
+    // a timesheet design the shop saved wins; otherwise the shop's brand colour; otherwise navy
+    const designed = ok(ds.colour) && (ds.colour.toLowerCase() !== '#0f2a52' || (ds.tpl && ds.tpl !== 'classic'));
+    const b = designed ? ds.colour : ok(D.shop && D.shop.colour) ? D.shop.colour : '#0f2a52', g = ok(ds.accent) ? ds.accent : '#c9a45c';
+    const lum = h => { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+    const r = document.documentElement.style;
+    r.setProperty('--b', b); r.setProperty('--g', g);
+    r.setProperty('--on-b', lum(b) > .45 ? '#111827' : '#ffffff'); r.setProperty('--on-g', lum(g) > .45 ? '#111827' : '#ffffff');
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', b);
+  }
   function setManifest() {
     try {
       const m = { name: D.person.name + '’s Timebook', short_name: 'Timebook', start_url: `${location.origin}/time.html?s=${encodeURIComponent(S_)}&k=${encodeURIComponent(K_)}`, display: 'standalone', background_color: '#0f2a52', theme_color: '#0f2a52', icons: [{ src: `${location.origin}/icons/timebook-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: `${location.origin}/icons/timebook-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] };
       const l = document.createElement('link'); l.rel = 'manifest'; l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/json' })); document.head.appendChild(l);
       document.title = D.person.name + '’s Timebook';
-      if (D.shop.colour && /^#[0-9a-f]{6}$/i.test(D.shop.colour)) document.documentElement.style.setProperty('--b', D.shop.colour);
+
     } catch (e) {}
   }
   // ── screens (Dec 26, Jordan's brother: "open it and see a calendar right away"; Jordan: "a 6 year old
@@ -572,6 +584,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     else if (!canPush) push = '<div class="mut">This phone’s browser can’t show reminders. Try Chrome or Safari.</div>';
     else push = `<button class="btn go" data-a="push-on" style="width:100%">🔔 Turn on reminders on this phone</button>`;
     return `<label class="row" style="gap:10px;margin-bottom:10px"><input type="checkbox" ${r.on !== false ? 'checked' : ''} data-a="rem-on" style="flex:0 0 22px;width:22px;height:22px"><span style="flex:1">Remind me to put in my hours at <input type="time" value="${E(r.at || '16:45')}" data-a="rem-at" style="width:auto;padding:6px 8px;display:inline-block"> on work days</span></label>
+      <label class="row" style="gap:10px;margin-bottom:10px"><input type="checkbox" ${r.sched !== false ? 'checked' : ''} data-a="rem-sch" style="flex:0 0 22px;width:22px;height:22px"><span style="flex:1">📅 Tell me when I’m booked on the schedule, and an hour before each job</span></label>
       <div class="mut" style="margin-bottom:10px">You also get a reminder 30 minutes before time away you add.</div>${push}`;
   }
   // ── 📲 home screen (Dec 26, Jordan: "a quick way for the employees to add the timebook to their home screens") ──
@@ -837,16 +850,16 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
   document.addEventListener('input', e => { if (ed && e.target.closest('#sheet')) readDay(); });
   document.addEventListener('change', async e => {
     const a = e.target.dataset && e.target.dataset.a;
-    if (a === 'rem-on' || a === 'rem-at') {
-      const on = document.querySelector('[data-a="rem-on"]').checked, at = document.querySelector('[data-a="rem-at"]').value;
-      const j = await api('remind', { on, at }); if (j.error) toast(j.message || 'Couldn’t save'); else { D.person.remind = j.remind; toast(on ? `Reminder set for ${t12(at)}` : 'Daily reminder off'); }
+    if (a === 'rem-on' || a === 'rem-at' || a === 'rem-sch') {
+      const on = document.querySelector('[data-a="rem-on"]').checked, at = document.querySelector('[data-a="rem-at"]').value, sched = (document.querySelector('[data-a="rem-sch"]') || {}).checked !== false;
+      const j = await api('remind', { on, at, sched }); if (j.error) toast(j.message || 'Couldn’t save'); else { D.person.remind = j.remind; toast(a === 'rem-sch' ? (sched ? '📅 You’ll hear about your jobs' : 'Schedule notices off') : on ? `Reminder set for ${t12(at)}` : 'Daily reminder off'); }
     }
     if (ed && e.target.closest('#sheet')) { readDay(); if (a === 'w-j') paintDay(); }
   });
   document.addEventListener('click', async e => {
     const t = e.target.closest('[data-a]'); if (!t) return;
     const a = t.dataset.a;
-    if (['rem-on', 'rem-at', 'adj-m', 'adj-n', 'w-h', 'w-n', 'w-j', 'w-jn', 'cf'].includes(a)) return;
+    if (['rem-on', 'rem-at', 'rem-sch', 'adj-m', 'adj-n', 'w-h', 'w-n', 'w-j', 'w-jn', 'cf'].includes(a)) return;
     if (t.tagName === 'A' && !t.getAttribute('href').startsWith('#') && a !== 'push-off') return;
     e.preventDefault();
     if (a === 'close') return closeSheet();
@@ -953,7 +966,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
   (async () => {
     if (!S_ || !K_) { app.innerHTML = `<div class="wrap"><div class="err" style="margin-top:3rem"><b>Open your Timebook from the QR code.</b><br>Ask your boss to show you your Timebook QR code in MidasQuote Pro, then scan it with your phone’s camera.</div></div>`; return; }
     if (!(await load(monthOf(today())))) return;
-    tick = Date.now(); setManifest(); view = periodOf(today()); await ensureMonths(view[0], view[1]); render();
+    tick = Date.now(); applyTheme(); setManifest(); view = periodOf(today()); await ensureMonths(view[0], view[1]); render();
     try { if (localStorage.getItem('mq_tb_push') === '1' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js'); } catch (e) {}
   })();
 })();
