@@ -31,6 +31,8 @@ self.addEventListener('push', (event) => {
     body: String(d.body || '').slice(0, 240),
     tag: d.tag || undefined,
     renotify: !!d.tag,
+    // Dec 27 (Jordan: "it showed then vanished… be better that all these hold"): stays up until it's tapped or closed
+    requireInteraction: true,
     icon: '/icons/favicon.png',
     badge: '/icons/favicon.png',
     data: { url: d.url || '/pro.html', shop: d.shop || '', snooze: !!d.snooze, title, body: String(d.body || '').slice(0, 240), tag: d.tag || '', tbDay: d.tbDay || '' },

@@ -103,6 +103,8 @@
   .dot.now .c { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--b); }
   .dot .hv { font-size: 11.5px; font-weight: 700; color: var(--mut); min-height: 14px; }
   .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .tile { position: relative; }
+  .tdot { position: absolute; top: 6px; right: 8px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #dc2626; color: #fff; font: 800 11.5px/20px system-ui, sans-serif; font-style: normal; }
   .tile { border: 1.5px solid var(--line); background: #fff; border-radius: 16px; padding: 14px 4px; font-weight: 800; font-size: 14px; color: #374151; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: inherit; }
   .tile span { font-size: 26px; }
   .grid7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
@@ -143,6 +145,9 @@
   @keyframes micp { 50% { box-shadow: 0 0 0 6px rgba(220,38,38,.25); } }
   .nfy { border: 2px solid var(--b); }
   .snz { border: 2px solid #fcd34d; background: #fffbeb; }
+  .chk { margin-top: 10px; } .ci { display: flex; gap: 10px; align-items: flex-start; padding: 8px 2px; font-size: 16px; border-top: 1px solid #f1f3f6; cursor: pointer; }
+  .ci input { width: 22px; height: 22px; flex: 0 0 22px; margin: 0; } .ci.dn span { text-decoration: line-through; color: #9ca3af; }
+  .ntx { margin-top: 10px; white-space: pre-wrap; color: #374151; font-size: 15px; background: #f8fafc; border-radius: 10px; padding: 10px 12px; }
   .jpick { display: flex; flex-direction: column; gap: 8px; }
   .jpick button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: #fff; border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 14px; font: inherit; font-size: 17px; cursor: pointer; color: #0f172a; }
   .jpick button:active { background: #f1f5f9; }
@@ -551,7 +556,8 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   }
   function render() {
     if (scr === 'cal') return renderCal();
-    if (scr === 'more') return renderMore();
+    if (scr === 'more' || scr === 'sched') return renderMore();
+    if (scr === 'lists') return renderLists();
     if (scr === 'ts') return renderTs();
     const t = today(), d = dayOf(t), off = offOn(t), aw = awayOn(t), u = D.person.usual;
     const oc = openClock(), clockIn = oc && oc.s === t ? oc.c : null, hol = holOn(t), st = dayState(t);
@@ -584,15 +590,17 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
           <div style="padding:14px 16px 16px">${staleHtml}${act}${awHtml}</div>
         </div>
         ${jobsHtml()}
-        <div class="card"><div class="row" style="margin-bottom:8px"><div class="h" style="margin:0">This week</div><button class="lnk" data-a="cal" style="flex:0 0 auto;margin:0">See all ›</button></div>
+        <div class="card"><div class="row" style="margin-bottom:8px"><div style="flex:1"><div class="h" style="margin:0">This week</div><div class="mut" style="font-size:12.5px">This pay period so far: <b>${hrs(ptot)}</b></div></div><button class="lnk" data-a="cal" style="flex:0 0 auto;margin:0">📅 Calendar ›</button></div>
           <div class="week">${weekOf(t).map(s => dotHtml(s)).join('')}</div>
           ${todo ? `<div class="mut" style="margin-top:8px;text-align:center">🟡 ${todo} day${todo === 1 ? '' : 's'} to fill in — tap ${todo === 1 ? 'it' : 'them'}</div>` : ''}</div>
-        <button class="big cal-btn" data-a="cal">📅 My calendar<small>This pay period so far: ${hrs(ptot)}</small></button>
         ${(() => { const tm = addD(t, 1), sc = (D.schedule || []).filter(a => [t, tm].includes(String(a.start).slice(0, 10))); return sc.length ? `<div class="card"><div class="h">📍 On the schedule</div>${sc.slice(0, 4).map(schedItem).join('')}</div>` : ''; })()}
         <div class="tiles">
           <button class="tile" data-a="off-pick"><span>🌴</span>Time off</button>
           <button class="tile" data-a="ts"><span>📄</span>My timesheet</button>
-          <button class="tile" data-a="more"><span>☰</span>More</button>
+          <button class="tile" data-a="sched"><span>📅</span>My schedule${(D.schedule || []).some(a => String(a.start).slice(0, 10) >= t) ? `<i class="tdot">${(D.schedule || []).filter(a => String(a.start).slice(0, 10) >= t).length}</i>` : ''}</button>
+          <button class="tile" data-a="lists"><span>📝</span>Lists</button>
+          <button class="tile" data-a="more"><span>⚙️</span>Settings</button>
+          <button class="tile" data-a="help-show"><span>❓</span>Help</button>
         </div>
       </div>`;
     firstTime();
@@ -650,7 +658,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   async function snooze(mins) {
     try {
       const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription();
-      if (!sub) { toast('Turn on reminders first (☰ More → Reminders)'); return; }
+      if (!sub) { toast('Turn on reminders first (⚙️ Settings → Reminders)'); return; }
       const r = await (await fetch(API + '/push-snooze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shopToken: nt.s || `tb:${qs.get('s')}:${D.person.id}`, endpoint: sub.endpoint, mins, title: nt.t, body: nt.b, tag: nt.g || 'mq-tb-snz', url: location.origin + location.pathname + '?s=' + encodeURIComponent(qs.get('s') || '') + '&k=' + encodeURIComponent(qs.get('k') || ''), tbDay: nt.d || today() }) })).json();
       if (r.error) throw new Error(r.message || r.error);
       nt = null; toast(`⏰ OK — I’ll remind you in ${mins < 60 ? mins + ' minutes' : mins === 60 ? '1 hour' : mins / 60 + ' hours'}`); render();
@@ -672,6 +680,41 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
         <button class="btn gold" data-a="ts-send" style="width:100%;margin-top:12px;padding:15px;font-size:16px">${old ? '📄 Share or print this timesheet' : '📤 Send this timesheet'}</button>
       </div>`;
   }
+  // 📝 Lists (Dec 27, Jordan: "a list of things they need to remember for the next job, or just notes about
+  // the job or whatever they want"). A checklist and/or a note, tagged to a job if they like. Private to them.
+  let NOTES = null, nt2 = null; // nt2: the list being edited
+  async function loadNotes() { const j = await api('notes', {}); if (j.error) { toast(j.message || 'Couldn’t load your lists'); return; } NOTES = j.notes || []; if (scr === 'lists') render(); }
+  async function saveNotes(msg) { const j = await api('notes', { notes: NOTES }); if (j.error) { toast(j.message || 'Couldn’t save — try again'); return false; } NOTES = j.notes || []; if (msg) toast(msg); return true; }
+  function renderLists() {
+    const L = NOTES;
+    const card = n => { const left = n.items.filter(x => !x.done).length;
+      return `<div class="card nt"><div class="row" style="align-items:flex-start;gap:8px"><div style="flex:1;min-width:0" data-a="nt-open" data-id="${E(n.id)}"><div style="font-size:17px;font-weight:800;overflow-wrap:anywhere">${E(n.title || (n.items[0] && n.items[0].t) || 'Note')}</div>
+        <div class="mut">${n.job ? `🧰 ${E(n.job)} · ` : ''}${n.items.length ? (left ? `${left} of ${n.items.length} to do` : '✓ All done') : 'Note'} · ${E(parseD(n.at.slice(0, 10)).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</div></div>
+        <button class="btn sm" data-a="nt-open" data-id="${E(n.id)}" style="flex:0 0 auto">✏️</button></div>
+        ${n.items.length ? `<div class="chk">${n.items.map((x, i) => `<label class="ci${x.done ? ' dn' : ''}"><input type="checkbox" data-a="nt-tick" data-id="${E(n.id)}" data-i="${i}" ${x.done ? 'checked' : ''}><span>${E(x.t)}</span></label>`).join('')}</div>` : ''}
+        ${n.text ? `<div class="ntx">${E(n.text)}</div>` : ''}</div>`; };
+    app.innerHTML = `<div class="top slim"><button class="back" data-a="home">‹ Home</button><h1>📝 Lists</h1></div>
+      <div class="wrap">
+        <button class="big ok" data-a="nt-new">＋ New list or note<small>Things to remember, what to bring, notes about a job</small></button>
+        ${L == null ? '<div class="mut" style="text-align:center;margin-top:20px">Loading…</div>' : L.length ? L.slice().sort((a, b) => String(b.at).localeCompare(String(a.at))).map(card).join('') : '<div class="card" style="text-align:center"><div style="font-size:34px">📝</div><div class="mut">Nothing yet. Tap ＋ to start one — you can say it with 🎤 too.</div></div>'}
+        <div class="mut" style="text-align:center;margin-top:10px">Only you see your lists.</div>
+      </div>`;
+  }
+  function ntSheet() {
+    const n = nt2, jobs = (D.jobs || []).map(j => j.n);
+    sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>📝 ${n.id ? 'Your list' : 'New list or note'}</h2></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+      <label class="f">Name it</label>${voiceBox('nt-title', `maxlength="80" value="${E(n.title)}" placeholder="e.g. Bring to Darcy’s"`)}
+      ${jobs.length ? `<label class="f">For a job? <span style="font-weight:500;color:#6b7280">(optional)</span></label><div class="chips">${jobs.slice(0, 12).map(j => `<button type="button" data-a="nt-job" data-v="${E(j)}" class="${n.job === j ? 'on' : ''}">🧰 ${E(j)}</button>`).join('')}</div>` : ''}
+      <label class="f">Checklist</label>
+      ${n.items.map((x, i) => `<div class="line" style="margin-top:6px"><label class="ci${x.done ? ' dn' : ''}" style="flex:1;margin:0"><input type="checkbox" data-a="nt-ed-tick" data-i="${i}" ${x.done ? 'checked' : ''}><span>${E(x.t)}</span></label><button class="x" data-a="nt-del-item" data-i="${i}" title="Remove">×</button></div>`).join('')}
+      <div class="row" style="gap:8px;margin-top:8px"><div style="flex:1;min-width:0">${voiceBox('nt-item', 'maxlength="200" placeholder="Add a thing — e.g. 2 boxes of screws" enterkeyhint="done"')}</div><button class="btn go" data-a="nt-add" style="flex:0 0 auto">＋ Add</button></div>
+      <label class="f">Notes <span style="font-weight:500;color:#6b7280">(optional)</span></label><textarea id="nt-text" rows="3" maxlength="2000" placeholder="Anything else to remember">${E(n.text)}</textarea>
+      <button class="big ok" data-a="nt-save" style="margin-top:14px">Save</button>
+      ${n.id ? '<button class="lnk" data-a="nt-del" style="display:block;margin:10px auto 0;color:#b91c1c">Delete this list</button>' : ''}</div>`);
+    if (!n.id) setTimeout(() => { const i = document.getElementById('nt-title'); if (i) i.focus(); }, 60);
+  }
+  const ntRead = () => { if (!nt2) return; const v = id => (document.getElementById(id) || {}).value; if (v('nt-title') != null) nt2.title = v('nt-title').trim(); if (v('nt-text') != null) nt2.text = v('nt-text'); };
+  const ntAdd = () => { const i = document.getElementById('nt-item'); const t = (i && i.value || '').trim(); if (!t) return false; ntRead(); nt2.items.push({ t, done: false }); ntSheet(); setTimeout(() => { const j = document.getElementById('nt-item'); if (j) j.focus(); }, 40); return true; };
   function renderMore() {
     const t = today();
     const upcoming = allAway().filter(a => (a.to || a.date) >= t).sort((x, y) => (x.date + (x.from || '')).localeCompare(y.date + (y.from || '')));
@@ -681,17 +724,24 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
         <button class="x" data-a="away-del" data-id="${E(a.id)}" data-m="${monthOf(a.date)}" title="Remove">×</button></div></div>`).join('') : '<div class="mut">Nothing booked.</div>';
     const sched = (D.schedule || []).filter(a => String(a.start).slice(0, 10) >= addD(t, -1));
     const schedHtml = sched.length ? sched.slice(0, 15).map(schedItem).join('') : '<div class="mut">Nothing on the schedule for you right now.</div>';
-    app.innerHTML = `<div class="top slim"><button class="back" data-a="home">‹ Home</button><h1>☰ More</h1></div>
+    if (scr === 'sched') {
+      app.innerHTML = `<div class="top slim"><button class="back" data-a="home">‹ Home</button><h1>📅 My schedule</h1></div>
       <div class="wrap">
-        <div class="card"><div class="h">Time off & appointments</div>
+        <div class="card"><div class="h">📍 Where you’re booked</div>${schedHtml}<div class="mut" style="margin-top:6px">Jobs your boss puts you on in the schedule, for the next 3 weeks.</div></div>
+        <div class="card"><div class="h">🌴 Time off & appointments</div>
           <div class="grid2"><button class="btn" data-a="off-new">🌴 Book days off</button><button class="btn" data-a="away-new">🔔 Leaving early</button></div>
           <div class="mut" style="margin:8px 0 2px">${D.approve && (D.approve.off || D.approve.away) ? 'Your boss OKs these.' : 'Time away comes off your hours by itself.'}</div>
           ${awayList}</div>
-        <div class="card"><div class="h">Your schedule</div>${schedHtml}</div>
-        <div class="card"><div class="h">🗓 My normal day</div>${usualTxt()}<button class="btn" data-a="usual-edit" style="margin-top:10px">✏️ Change my normal day</button></div>
-        <div class="card"><div class="h">Reminders</div>${remindHtml()}</div>
         ${upHol()}
-        <div class="card"><div class="grid2"><button class="btn" data-a="help-show">❓ How it works</button>${installed() ? '<button class="btn" data-a="cal">📅 Calendar</button>' : '<button class="btn" data-a="install">📲 Home screen</button>'}</div></div>
+        <button class="big cal-btn" data-a="cal">📅 See my calendar</button>
+      </div>`;
+      return;
+    }
+    app.innerHTML = `<div class="top slim"><button class="back" data-a="home">‹ Home</button><h1>⚙️ Settings</h1></div>
+      <div class="wrap">
+        <div class="card"><div class="h">🗓 My normal day</div>${usualTxt()}<button class="btn" data-a="usual-edit" style="margin-top:10px">✏️ Change my normal day</button></div>
+        <div class="card"><div class="h">🔔 Reminders & notifications</div>${remindHtml()}</div>
+        <div class="card"><div class="grid2"><button class="btn" data-a="help-show">❓ How it works</button>${installed() ? '<button class="btn" data-a="sched">📅 My schedule</button>' : '<button class="btn" data-a="install">📲 Home screen</button>'}</div></div>
         <div class="mut" style="text-align:center;margin-top:10px">Only you and your boss see this Timebook.</div>
       </div>`;
   }
@@ -745,7 +795,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   const later = k => { try { return Number(localStorage.getItem(k) || 0) > Date.now(); } catch (e) { return false; } };
   // 🔔 reminders on or off? (Dec 27, Jordan: "the whole point is to have notifications on... although of
   // course we cant force them"). Asked once on the home screen; saying no explains what they'll miss and
-  // where to turn them on later (☰ More → Reminders).
+  // where to turn them on later (⚙️ Settings → Reminders).
   function notifyHtml() {
     const iOS = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) return '';
@@ -761,7 +811,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>🔕 Keep reminders off?</h2></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
       <div style="margin-top:10px;line-height:1.55">Without them you <b>won’t</b> get:</div>
       <div class="jl"><span>⏱ A reminder to put in your hours</span></div><div class="jl"><span>📅 A heads-up when you’re booked on the schedule</span></div><div class="jl"><span>🔔 Reminders for time away you add</span></div>
-      <div class="mut" style="margin-top:12px;line-height:1.55">Changed your mind later? It’s in <b>☰ More → Reminders</b>.</div>
+      <div class="mut" style="margin-top:12px;line-height:1.55">Changed your mind later? It’s in <b>⚙️ Settings → Reminders</b>.</div>
       <div class="grid2" style="margin-top:14px"><button class="btn" data-a="nfy-no2">Keep them off</button><button class="btn go" data-a="push-on">🔔 Turn on</button></div></div>`);
   }
   function installHtml() {
@@ -1083,10 +1133,12 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     try { localStorage.removeItem('mq_tb_push'); } catch (e) {} render();
   }
   // ── clicks ──
-  document.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target) return; const sel = e.target.id === 'job-n' ? '#sheet .btn[data-a="job-open"]' : e.target.id === 'job-d' ? '#sheet .btn[data-a="job-go"]' : ''; if (!sel) return; e.preventDefault(); const b = document.querySelector(sel); if (b) b.click(); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target) return; if (e.target.id === 'nt-item') { e.preventDefault(); ntAdd(); return; } const sel = e.target.id === 'job-n' ? '#sheet .btn[data-a="job-open"]' : e.target.id === 'job-d' ? '#sheet .btn[data-a="job-go"]' : ''; if (!sel) return; e.preventDefault(); const b = document.querySelector(sel); if (b) b.click(); });
   document.addEventListener('input', e => { if (ed && e.target.closest('#sheet')) readDay(); });
   document.addEventListener('change', async e => {
     const a = e.target.dataset && e.target.dataset.a;
+    if (a === 'nt-tick') { const n = (NOTES || []).find(x => x.id === e.target.dataset.id); if (!n) return; n.items[+e.target.dataset.i].done = e.target.checked; render(); await saveNotes(); return; }
+    if (a === 'nt-ed-tick') { ntRead(); nt2.items[+e.target.dataset.i].done = e.target.checked; ntSheet(); return; }
     if (a === 'rem-on' || a === 'rem-at' || a === 'rem-sch') {
       const on = document.querySelector('[data-a="rem-on"]').checked, at = document.querySelector('[data-a="rem-at"]').value, sched = (document.querySelector('[data-a="rem-sch"]') || {}).checked !== false;
       const j = await api('remind', { on, at, sched }); if (j.error) toast(j.message || 'Couldn’t save'); else { D.person.remind = j.remind; toast(a === 'rem-sch' ? (sched ? '📅 You’ll hear about your jobs' : 'Schedule notices off') : on ? `Reminder set for ${t12(at)}` : 'Daily reminder off'); }
@@ -1111,7 +1163,8 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (a === 'inst-later') { try { localStorage.setItem('mq_tb_inst_later', String(Date.now() + 7 * 864e5)); } catch (x) {} render(); return; }
     if (a === 'help-x') { try { localStorage.setItem('mq_tb_help', '1'); } catch (x) {} closeSheet(); return; }
     if (a === 'help-show') { firstTime(true); return; }
-    if (a === 'home' || a === 'more') { scr = a; render(); window.scrollTo(0, 0); return; }
+    if (a === 'home' || a === 'more' || a === 'sched') { scr = a; render(); window.scrollTo(0, 0); return; }
+    if (a === 'lists') { scr = 'lists'; render(); window.scrollTo(0, 0); loadNotes(); return; }
     if (a === 'cal' || a === 'cal-today') { scr = 'cal'; calM = today().slice(0, 7); if (!view) view = periodOf(today()); render(); window.scrollTo(0, 0); return; }
     if (a === 'cal-m') { const [y, m] = (calM || today().slice(0, 7)).split('-').map(Number), d0 = new Date(y, m - 1 + (+t.dataset.v), 1); calM = d0.getFullYear() + '-' + pad(d0.getMonth() + 1); const n = new Date(d0.getFullYear(), d0.getMonth() + 1, 0).getDate(); render(); await ensureMonths(calM + '-01', calM + '-' + pad(n)); render(); return; }
     if (a === 'tap') { const s0 = t.dataset.d; if (s0 > today()) return futurePick(s0); return openDay(s0); }
@@ -1155,8 +1208,17 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       const ok = await saveDay({ start: '', end: '', lunch: 0, hrs: Math.round(h * 4) / 4, adj: [], work: [], done: true }, today()); if (ok) { closeSheet(); toast(`✓ Saved — ${Math.round(h * 4) / 4} h today`); render(); } return; }
     if (a === 'mic') return listen(t);
     if (a === 'snz') return snooze(+t.dataset.v);
+    if (a === 'nt-new') { nt2 = { id: '', title: '', text: '', job: '', items: [] }; return ntSheet(); }
+    if (a === 'nt-open') { const n = (NOTES || []).find(x => x.id === t.dataset.id); if (!n) return; nt2 = JSON.parse(JSON.stringify(n)); return ntSheet(); }
+    if (a === 'nt-job') { ntRead(); nt2.job = nt2.job === t.dataset.v ? '' : t.dataset.v; return ntSheet(); }
+    if (a === 'nt-add') { if (!ntAdd()) toast('Type a thing to add — or tap 🎤'); return; }
+    if (a === 'nt-del-item') { ntRead(); nt2.items.splice(+t.dataset.i, 1); return ntSheet(); }
+    if (a === 'nt-save') { ntRead(); const pend = (document.getElementById('nt-item') || {}).value; if (pend && pend.trim()) nt2.items.push({ t: pend.trim(), done: false }); if (!nt2.title && !nt2.text.trim() && !nt2.items.length) { toast('Add a name, a thing or a note first'); return; }
+      nt2.at = new Date().toISOString(); if (!nt2.id) nt2.id = 'n' + Date.now().toString(36); const i = NOTES.findIndex(x => x.id === nt2.id); if (i >= 0) NOTES[i] = nt2; else NOTES.push(nt2);
+      if (await saveNotes('✓ Saved')) { closeSheet(); nt2 = null; render(); } return; }
+    if (a === 'nt-del') { if (!confirm('Delete this list?')) return; NOTES = NOTES.filter(x => x.id !== nt2.id); if (await saveNotes('Deleted')) { closeSheet(); nt2 = null; render(); } return; }
     if (a === 'nfy-no') return nfyNo();
-    if (a === 'nfy-no2') { try { localStorage.setItem('mq_tb_notif_no', '1'); } catch (e) {} closeSheet(); toast('OK — turn them on any time in ☰ More → Reminders'); render(); return; }
+    if (a === 'nfy-no2') { try { localStorage.setItem('mq_tb_notif_no', '1'); } catch (e) {} closeSheet(); toast('OK — turn them on any time in ⚙️ Settings → Reminders'); render(); return; }
     if (a === 'job-open') { const n = (t.dataset.v || (document.getElementById('job-n') || {}).value || '').trim(); if (!n) { toast('Say what job it is'); return; } return openJobPick({ id: t.dataset.id || '', n }); }
     if (a === 'job-back') return openJobPick();
     if (a === 'job-go') { if (!jp) return openJobPick(); const n = jp.n, desc = (t.dataset.t != null ? t.dataset.t : ((document.getElementById('job-d') || {}).value || '')).trim();
@@ -1185,7 +1247,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (a === 'brk-stop') { if (await jobAct('brk', 'stop')) { const d = dayOf(today()); toast(`Welcome back — ${d && d.lunch != null ? d.lunch + ' min lunch' : 'lunch saved'}`); render(); } return; }
     if (a === 'copy') { try { await navigator.clipboard.writeText(hoursText()); toast('Copied'); } catch (x) { toast('Couldn’t copy'); } return; }
     if (a === 'push-on') { if (document.getElementById('sheet')) closeSheet(); return pushOn(); }
-    if (a === 'push-off') { e.preventDefault && e.preventDefault(); if (!confirm('Turn off reminders on this phone?\n\nYou won’t get reminders to put in your hours, a heads-up when you’re booked on the schedule, or reminders for time away.\n\nTo turn them back on: ☰ More → Reminders.')) return; try { localStorage.setItem('mq_tb_notif_no', '1'); } catch (x) {} return pushOff(); }
+    if (a === 'push-off') { e.preventDefault && e.preventDefault(); if (!confirm('Turn off reminders on this phone?\n\nYou won’t get reminders to put in your hours, a heads-up when you’re booked on the schedule, or reminders for time away.\n\nTo turn them back on: ⚙️ Settings → Reminders.')) return; try { localStorage.setItem('mq_tb_notif_no', '1'); } catch (x) {} return pushOff(); }
     if (a === 'away-new') return openAway('away', t.dataset.d);
     if (a === 'off-new') return openAway('off', t.dataset.d);
     if (a === 'why') { readAway(); aw.why = t.dataset.v; paintAway(); return; }
