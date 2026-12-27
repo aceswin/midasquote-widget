@@ -148,6 +148,12 @@
   .chk { margin-top: 10px; } .ci { display: flex; gap: 10px; align-items: flex-start; padding: 8px 2px; font-size: 16px; border-top: 1px solid #f1f3f6; cursor: pointer; }
   .ci input { width: 22px; height: 22px; flex: 0 0 22px; margin: 0; } .ci.dn span { text-decoration: line-through; color: #9ca3af; }
   .ntx { margin-top: 10px; white-space: pre-wrap; color: #374151; font-size: 15px; background: #f8fafc; border-radius: 10px; padding: 10px 12px; }
+  .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin-top: 10px; }
+  .th { border: 0; padding: 0; border-radius: 10px; overflow: hidden; aspect-ratio: 1; background: #eef2f7; cursor: pointer; } .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #ph-big { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; }
+  #ph-big img { max-width: 100%; max-height: calc(100vh - 110px); border-radius: 10px; } .phb { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; max-width: 640px; margin-top: 10px; color: #fff; font-size: 14px; }
+  .vis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .vis button { border: 1.5px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font: inherit; cursor: pointer; color: #111; }
+  .vis button.on { border-color: var(--b); background: #eef2f7; } .vis b { font-size: 13.5px; } .vis small { font-size: 11px; color: var(--mut); text-align: center; line-height: 1.25; }
   .jpick { display: flex; flex-direction: column; gap: 8px; }
   .jpick button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: #fff; border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 14px; font: inherit; font-size: 17px; cursor: pointer; color: #0f172a; }
   .jpick button:active { background: #f1f5f9; }
@@ -164,6 +170,7 @@
 </style>
 </head>
 <body>
+<input type="file" id="ph-file" accept="image/*" multiple hidden>
 <div id="app"><div class="spin"></div><div style="text-align:center;color:#6b7280">Loading your Timebook…</div></div>
 <script>
 // ⏱️ Timebook (Dec 25, Jordan) — an employee's own page, opened from the QR code in
@@ -188,7 +195,7 @@
   const longDay = s => parseD(s).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   let D = null, busy = false, tick = 0;
   const today = () => ymd(new Date());
-  const toast = t => { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); };
+  const toast = (t, ms) => { document.querySelectorAll('.toast').forEach(x => x.remove()); const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), ms || 2600); };
   async function api(route, body) {
     try {
       const r = await fetch(API + '/tb/' + route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(Object.assign({ s: S_, k: K_ }, body || {})) });
@@ -682,22 +689,27 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   }
   // 📝 Lists (Dec 27, Jordan: "a list of things they need to remember for the next job, or just notes about
   // the job or whatever they want"). A checklist and/or a note, tagged to a job if they like. Private to them.
-  let NOTES = null, nt2 = null; // nt2: the list being edited
-  async function loadNotes() { const j = await api('notes', {}); if (j.error) { toast(j.message || 'Couldn’t load your lists'); return; } NOTES = j.notes || []; if (scr === 'lists') render(); }
-  async function saveNotes(msg) { const j = await api('notes', { notes: NOTES }); if (j.error) { toast(j.message || 'Couldn’t save — try again'); return false; } NOTES = j.notes || []; if (msg) toast(msg); return true; }
+  let NOTES = null, SHARED = [], PEOPLE = [], PHOTOS_ON = true, nt2 = null; // nt2: the list being edited
+  const gotNotes = j => { NOTES = j.notes || []; SHARED = j.shared || []; PEOPLE = j.people || PEOPLE; if (j.photosOn != null) PHOTOS_ON = j.photosOn; };
+  async function loadNotes() { const j = await api('notes', {}); if (j.error) { toast(j.message || 'Couldn’t load your lists'); return; } gotNotes(j); if (scr === 'lists') render(); }
+  async function saveNotes(msg) { const j = await api('notes', { notes: NOTES.map(n => Object.assign({}, n, { photos: undefined })) }); if (j.error) { toast(j.message || 'Couldn’t save — try again'); return false; } gotNotes(j); if (msg) toast(msg); return true; }
+  const VIS = { me: ['🔒', 'Just me', 'Not even your boss'], team: ['👥', 'Everyone', 'Everyone on the team, and your boss'], some: ['👤', 'Certain people', 'Only the people you pick'] };
+  const visTxt = n => n.vis === 'team' ? '👥 Everyone' : n.vis === 'some' ? '👤 ' + ((n.who || []).map(id => id === 'boss' ? 'Boss' : ((PEOPLE.find(x => x.id === id) || {}).name || '').split(' ')[0]).filter(Boolean).join(', ') || 'Certain people') : '🔒 Just me';
+  const thumbs = (ph, act, extra) => (ph || []).length ? `<div class="thumbs">${ph.map(x => `<button type="button" class="th" data-a="${act}" data-u="${E(x.url)}" data-id="${E(x.id)}"${extra || ''}><img src="${E(x.url)}" alt="" loading="lazy"></button>`).join('')}</div>` : '';
   function renderLists() {
     const L = NOTES;
-    const card = n => { const left = n.items.filter(x => !x.done).length;
-      return `<div class="card nt"><div class="row" style="align-items:flex-start;gap:8px"><div style="flex:1;min-width:0" data-a="nt-open" data-id="${E(n.id)}"><div style="font-size:17px;font-weight:800;overflow-wrap:anywhere">${E(n.title || (n.items[0] && n.items[0].t) || 'Note')}</div>
-        <div class="mut">${n.job ? `🧰 ${E(n.job)} · ` : ''}${n.items.length ? (left ? `${left} of ${n.items.length} to do` : '✓ All done') : 'Note'} · ${E(parseD(n.at.slice(0, 10)).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</div></div>
-        <button class="btn sm" data-a="nt-open" data-id="${E(n.id)}" style="flex:0 0 auto">✏️</button></div>
-        ${n.items.length ? `<div class="chk">${n.items.map((x, i) => `<label class="ci${x.done ? ' dn' : ''}"><input type="checkbox" data-a="nt-tick" data-id="${E(n.id)}" data-i="${i}" ${x.done ? 'checked' : ''}><span>${E(x.t)}</span></label>`).join('')}</div>` : ''}
-        ${n.text ? `<div class="ntx">${E(n.text)}</div>` : ''}</div>`; };
+    const card = (n, other) => { const left = n.items.filter(x => !x.done).length;
+      return `<div class="card nt"><div class="row" style="align-items:flex-start;gap:8px"><div style="flex:1;min-width:0" ${other ? '' : `data-a="nt-open" data-id="${E(n.id)}"`}><div style="font-size:17px;font-weight:800;overflow-wrap:anywhere">${E(n.title || (n.items[0] && n.items[0].t) || 'Note')}</div>
+        <div class="mut">${other ? `From <b>${E(n.ownerName || 'someone')}</b> · ` : `${visTxt(n)} · `}${n.job ? `🧰 ${E(n.job)} · ` : ''}${n.items.length ? (left ? `${left} of ${n.items.length} to do` : '✓ All done') : 'Note'} · ${E(parseD(n.at.slice(0, 10)).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</div></div>
+        ${other ? '' : `<button class="btn sm" data-a="nt-open" data-id="${E(n.id)}" style="flex:0 0 auto">✏️</button>`}</div>
+        ${n.items.length ? `<div class="chk">${n.items.map((x, i) => `<label class="ci${x.done ? ' dn' : ''}"><input type="checkbox" data-a="nt-tick" data-id="${E(n.id)}" data-o="${E(other ? n.owner : '')}" data-i="${i}" ${x.done ? 'checked' : ''}><span>${E(x.t)}${x.done && x.by && other ? ` <i class="mut">· ${E(x.by)}</i>` : ''}</span></label>`).join('')}</div>` : ''}
+        ${n.text ? `<div class="ntx">${E(n.text)}</div>` : ''}${thumbs(n.photos, 'ph-view')}</div>`; };
     app.innerHTML = `<div class="top slim"><button class="back" data-a="home">‹ Home</button><h1>📝 Lists</h1></div>
       <div class="wrap">
         <button class="big ok" data-a="nt-new">＋ New list or note<small>Things to remember, what to bring, notes about a job</small></button>
-        ${L == null ? '<div class="mut" style="text-align:center;margin-top:20px">Loading…</div>' : L.length ? L.slice().sort((a, b) => String(b.at).localeCompare(String(a.at))).map(card).join('') : '<div class="card" style="text-align:center"><div style="font-size:34px">📝</div><div class="mut">Nothing yet. Tap ＋ to start one — you can say it with 🎤 too.</div></div>'}
-        <div class="mut" style="text-align:center;margin-top:10px">Only you see your lists.</div>
+        ${L == null ? '<div class="mut" style="text-align:center;margin-top:20px">Loading…</div>' : L.length ? L.slice().sort((a, b) => String(b.at).localeCompare(String(a.at))).map(n => card(n)).join('') : '<div class="card" style="text-align:center"><div style="font-size:34px">📝</div><div class="mut">Nothing yet. Tap ＋ to start one — you can say it with 🎤 too.</div></div>'}
+        ${SHARED.length ? `<div class="h" style="margin:18px 4px 8px">Shared with you</div>${SHARED.slice().sort((a, b) => String(b.at).localeCompare(String(a.at))).map(n => card(n, true)).join('')}` : ''}
+        <div class="mut" style="text-align:center;margin-top:10px">You pick who sees each list — 🔒 just you, 👥 everyone or 👤 certain people.</div>
       </div>`;
   }
   function ntSheet() {
@@ -709,12 +721,68 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       ${n.items.map((x, i) => `<div class="line" style="margin-top:6px"><label class="ci${x.done ? ' dn' : ''}" style="flex:1;margin:0"><input type="checkbox" data-a="nt-ed-tick" data-i="${i}" ${x.done ? 'checked' : ''}><span>${E(x.t)}</span></label><button class="x" data-a="nt-del-item" data-i="${i}" title="Remove">×</button></div>`).join('')}
       <div class="row" style="gap:8px;margin-top:8px"><div style="flex:1;min-width:0">${voiceBox('nt-item', 'maxlength="200" placeholder="Add a thing — e.g. 2 boxes of screws" enterkeyhint="done"')}</div><button class="btn go" data-a="nt-add" style="flex:0 0 auto">＋ Add</button></div>
       <label class="f">Notes <span style="font-weight:500;color:#6b7280">(optional)</span></label><textarea id="nt-text" rows="3" maxlength="2000" placeholder="Anything else to remember">${E(n.text)}</textarea>
+      ${PHOTOS_ON ? `<label class="f">📸 Photos</label>${thumbs(n.photos, 'ph-view', ' data-note="1"')}<button class="btn" data-a="ph-add" data-to="note" style="width:100%;margin-top:6px">📸 Add a photo</button>` : ''}
+      <label class="f">Who can see it?</label>
+      <div class="vis">${Object.entries(VIS).map(([k, [ic, t, sub]]) => `<button type="button" data-a="nt-vis" data-v="${k}" class="${(n.vis || 'me') === k ? 'on' : ''}"><span style="font-size:20px">${ic}</span><b>${t}</b><small>${sub}</small></button>`).join('')}</div>
+      ${n.vis === 'some' ? `<div class="chips" style="margin-top:8px">${[{ id: 'boss', name: 'Boss' }].concat(PEOPLE).map(x => `<button type="button" data-a="nt-who" data-v="${E(x.id)}" class="${(n.who || []).includes(x.id) ? 'on' : ''}">${x.id === 'boss' ? '⭐ ' : ''}${E(x.name)}</button>`).join('')}</div>` : ''}
       <button class="big ok" data-a="nt-save" style="margin-top:14px">Save</button>
       ${n.id ? '<button class="lnk" data-a="nt-del" style="display:block;margin:10px auto 0;color:#b91c1c">Delete this list</button>' : ''}</div>`);
     if (!n.id) setTimeout(() => { const i = document.getElementById('nt-title'); if (i) i.focus(); }, 60);
   }
   const ntRead = () => { if (!nt2) return; const v = id => (document.getElementById(id) || {}).value; if (v('nt-title') != null) nt2.title = v('nt-title').trim(); if (v('nt-text') != null) nt2.text = v('nt-text'); };
   const ntAdd = () => { const i = document.getElementById('nt-item'); const t = (i && i.value || '').trim(); if (!t) return false; ntRead(); nt2.items.push({ t, done: false }); ntSheet(); setTimeout(() => { const j = document.getElementById('nt-item'); if (j) j.focus(); }, 40); return true; };
+  // 📸 photos (Dec 27): shrunk on the phone to a JPG (1600 px, about 300 KB), then saved for the job or list
+  let phTo = null;
+  async function toJpg(file) {
+    let src; try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { src = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); }); }
+    const w0 = src.width, h0 = src.height, k = Math.min(1, 1600 / Math.max(w0, h0)), c = document.createElement('canvas');
+    c.width = Math.round(w0 * k); c.height = Math.round(h0 * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.8);
+  }
+  async function phUpload(file) {
+    if (!phTo || !/^image\//.test(file.type || 'image/')) return;
+    if (phTo.to === 'note') { ntRead(); if (!nt2.id) { nt2.at = new Date().toISOString(); nt2.id = 'n' + Date.now().toString(36); if (!nt2.title && !nt2.items.length && !nt2.text) nt2.title = 'Photos'; NOTES.push(nt2); if (!(await saveNotes())) return; nt2 = JSON.parse(JSON.stringify(NOTES.find(x => x.id === nt2.id))); } phTo.id = nt2.id; }
+    toast('⏳ Adding your photo…', 15000);
+    let data; try { data = await toJpg(file); } catch (e) { toast('Couldn’t read that picture'); return; }
+    const j = await api('photo-up', { to: phTo.to, id: phTo.id, data });
+    if (j.error) { toast(j.message || 'Couldn’t add the photo — try again'); return; }
+    toast('📸 Added');
+    if (phTo.to === 'note') { nt2.photos = j.photos; const n = NOTES.find(x => x.id === nt2.id); if (n) n.photos = j.photos; ntSheet(); }
+    else { JP.photos = j.photos; const jb = (D.jobs || []).find(x => x.id === phTo.id); if (jb) jb.photos = j.photos.length; jpSheet(); }
+  }
+  function phView(url, id, to, jobId) {
+    const list = to === 'note' ? (nt2 ? nt2.photos : []) : to === 'job' ? JP.photos : [], ph = (list || []).find(x => x.id === id) || {};
+    const mine = to === 'note' || (to === 'job' && ph.pid === D.person.id);
+    let ov = document.getElementById('ph-big'); if (ov) ov.remove(); ov = document.createElement('div'); ov.id = 'ph-big';
+    ov.innerHTML = `<img src="${E(url)}" alt=""><div class="phb">${ph.by ? `<span>${E(ph.by)} · ${E(new Date(ph.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</span>` : '<span></span>'}<span style="display:flex;gap:8px">${mine ? `<button class="btn sm" data-a="ph-del" data-id="${E(id)}" data-to="${to}" data-ref="${E(jobId)}">🗑 Remove</button>` : ''}<button class="btn sm go" data-a="ph-close">Close</button></span></div>`;
+    ov.onclick = e => { if (e.target === ov || e.target.dataset.a === 'ph-close') ov.remove(); };
+    document.body.appendChild(ov);
+  }
+  async function phDel(id, to, ref) {
+    if (!confirm('Remove this photo?')) return;
+    const j = await api('photo-del', { to, id: to === 'note' ? nt2.id : ref, pid: id });
+    if (j.error) { toast(j.message || 'Couldn’t remove it'); return; }
+    const ov = document.getElementById('ph-big'); if (ov) ov.remove();
+    if (to === 'note') { nt2.photos = j.photos; const n = NOTES.find(x => x.id === nt2.id); if (n) n.photos = j.photos; ntSheet(); } else { JP.photos = j.photos; jpSheet(); }
+    toast('Removed');
+  }
+  // 📸 a job's photos — everyone on the job sees them
+  let JP = { id: '', n: '', photos: [] };
+  async function openJobPhotos(id, n) {
+    JP = { id, n, photos: null }; jpSheet();
+    const j = await api('photos', { to: 'job', id }); if (j.error) { toast(j.message || 'Couldn’t load the photos'); return; }
+    JP.photos = j.photos; if (j.photosOn === false) PHOTOS_ON = false; jpSheet();
+  }
+  function jpSheet() {
+    sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h2 style="overflow-wrap:anywhere">📸 ${E(JP.n)}</h2><div class="mut">Everyone on your team and your boss can see these.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+      ${JP.photos == null ? '<div class="mut" style="margin-top:12px">Loading…</div>' : JP.photos.length ? thumbs(JP.photos.slice().reverse(), 'ph-view', ` data-job="${E(JP.id)}"`) : '<div class="mut" style="margin-top:12px">No photos yet.</div>'}
+      ${PHOTOS_ON ? `<button class="big ok" data-a="ph-add" data-to="job" data-id="${E(JP.id)}" style="margin-top:14px">📸 Add a photo</button>` : '<div class="warn" style="margin-top:12px">Photos aren’t switched on for your shop yet.</div>'}</div>`);
+  }
+  function jobPhotoList() {
+    const L = D.jobs || [];
+    sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>📸 Job photos</h2><div class="mut">Pick the job.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+      ${L.length ? `<div class="jpick" style="margin-top:12px">${L.map(j => `<button type="button" data-a="jp-open" data-id="${E(j.id)}" data-v="${E(j.n)}"><span class="jn">🧰 ${E(j.n)}</span><span class="jt">${j.photos ? j.photos + ' 📸' : 'No photos'} ›</span></button>`).join('')}</div>` : '<div class="mut" style="margin-top:12px">No jobs yet.</div>'}</div>`);
+  }
   function renderMore() {
     const t = today();
     const upcoming = allAway().filter(a => (a.to || a.date) >= t).sort((x, y) => (x.date + (x.from || '')).localeCompare(y.date + (y.from || '')));
@@ -887,7 +955,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
         <div class="grid2" style="margin-top:8px"><button class="btn" data-a="job-pick">↔ Switch</button><button class="btn go" data-a="job-stop">⏹ Stop timing</button></div>`
         : `<button class="btn go" data-a="job-pick" style="width:100%;padding:14px">⏱ Start timing a job</button><div class="mut" style="margin-top:6px;text-align:center">Like a stopwatch — tap Stop when you’re done.</div>`}
       ${lines.length ? `<div style="margin-top:10px">${lines.map(x => `<div class="jl"><span style="min-width:0"><b>${E(x.n)}</b> <span class="mut">${E(x.t)}${x.desc ? ' · ' + E(x.desc) : ''}</span></span><b>${hrs(x.m)}</b></div>`).join('')}</div>` : ''}
-      <div class="row" style="margin-top:8px"><button class="lnk" data-a="my-jobs" style="margin:0">📋 All my job times</button>${X().teamDone !== false && (D.jobs || []).length ? '<button class="lnk" data-a="job-finish" style="margin:0;flex:0 0 auto">✓ A job is finished</button>' : ''}</div></div>`;
+      <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="lnk" data-a="my-jobs" style="margin:0">📋 All my job times</button><button class="lnk" data-a="jp-list" style="margin:0;flex:0 0 auto">📸 Job photos</button>${X().teamDone !== false && (D.jobs || []).length ? '<button class="lnk" data-a="job-finish" style="margin:0;flex:0 0 auto">✓ A job is finished</button>' : ''}</div></div>`;
   }
   // 📋 every time they put on each job — each one on its own line, with the total
   function openMyJobs() {
@@ -950,7 +1018,8 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       <label class="f">＋ New task</label>${voiceBox('job-d', 'maxlength="120" placeholder="e.g. building countertops" enterkeyhint="go"')}
       <div class="mut" style="margin-top:4px">Your team can pick it too, so the boss sees the time for each part of the job.</div>
       <button class="btn go" data-a="job-go" style="width:100%;margin-top:12px">▶ Start</button>
-      <button class="lnk" data-a="job-go" data-t="" style="display:block;margin:10px auto 0">Just start ${E(j.n)} — no task</button></div>`);
+      <button class="lnk" data-a="job-go" data-t="" style="display:block;margin:10px auto 0">Just start ${E(j.n)} — no task</button>
+      ${sj && sj.id ? `<button class="btn" data-a="jp-open" data-id="${E(sj.id)}" data-v="${E(sj.n)}" style="width:100%;margin-top:12px">📸 Photos for ${E(sj.n)}${sj.photos ? ' (' + sj.photos + ')' : ''}</button>` : ''}</div>`);
     setTimeout(() => { const i = document.getElementById('job-d'); if (i && !tasks.length) i.focus(); }, 50);
   }
   async function jobAct(route, act, extra) {
@@ -1137,7 +1206,11 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
   document.addEventListener('input', e => { if (ed && e.target.closest('#sheet')) readDay(); });
   document.addEventListener('change', async e => {
     const a = e.target.dataset && e.target.dataset.a;
-    if (a === 'nt-tick') { const n = (NOTES || []).find(x => x.id === e.target.dataset.id); if (!n) return; n.items[+e.target.dataset.i].done = e.target.checked; render(); await saveNotes(); return; }
+    if (a === 'nt-tick') {
+      const ow = e.target.dataset.o;
+      if (ow) { const j = await api('note-tick', { owner: ow, id: e.target.dataset.id, i: +e.target.dataset.i, done: e.target.checked }); if (j.error) { toast(j.message || 'Couldn’t tick it'); e.target.checked = !e.target.checked; return; } gotNotes(j); render(); return; }
+      const n = (NOTES || []).find(x => x.id === e.target.dataset.id); if (!n) return; n.items[+e.target.dataset.i].done = e.target.checked; render(); await saveNotes(); return; }
+    if (e.target.id === 'ph-file') { const fs2 = [...(e.target.files || [])]; for (const f of fs2.slice(0, 10)) await phUpload(f); return; }
     if (a === 'nt-ed-tick') { ntRead(); nt2.items[+e.target.dataset.i].done = e.target.checked; ntSheet(); return; }
     if (a === 'rem-on' || a === 'rem-at' || a === 'rem-sch') {
       const on = document.querySelector('[data-a="rem-on"]').checked, at = document.querySelector('[data-a="rem-at"]').value, sched = (document.querySelector('[data-a="rem-sch"]') || {}).checked !== false;
@@ -1208,12 +1281,20 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       const ok = await saveDay({ start: '', end: '', lunch: 0, hrs: Math.round(h * 4) / 4, adj: [], work: [], done: true }, today()); if (ok) { closeSheet(); toast(`✓ Saved — ${Math.round(h * 4) / 4} h today`); render(); } return; }
     if (a === 'mic') return listen(t);
     if (a === 'snz') return snooze(+t.dataset.v);
-    if (a === 'nt-new') { nt2 = { id: '', title: '', text: '', job: '', items: [] }; return ntSheet(); }
+    if (a === 'nt-new') { nt2 = { id: '', title: '', text: '', job: '', items: [], vis: 'me', who: [], photos: [] }; return ntSheet(); }
+    if (a === 'nt-vis') { ntRead(); nt2.vis = t.dataset.v; return ntSheet(); }
+    if (a === 'nt-who') { ntRead(); const v = t.dataset.v; nt2.who = (nt2.who || []).includes(v) ? nt2.who.filter(x => x !== v) : (nt2.who || []).concat([v]); return ntSheet(); }
+    if (a === 'ph-view') return phView(t.dataset.u, t.dataset.id, t.dataset.note === '1' ? 'note' : t.dataset.job ? 'job' : '', t.dataset.job || '');
+    if (a === 'ph-del') return phDel(t.dataset.id, t.dataset.to, t.dataset.ref);
+    if (a === 'ph-add') { phTo = { to: t.dataset.to, id: t.dataset.id || '' }; const f = document.getElementById('ph-file'); f.value = ''; f.click(); return; }
+    if (a === 'jp-open') return openJobPhotos(t.dataset.id, t.dataset.v);
+    if (a === 'jp-list') return jobPhotoList();
     if (a === 'nt-open') { const n = (NOTES || []).find(x => x.id === t.dataset.id); if (!n) return; nt2 = JSON.parse(JSON.stringify(n)); return ntSheet(); }
     if (a === 'nt-job') { ntRead(); nt2.job = nt2.job === t.dataset.v ? '' : t.dataset.v; return ntSheet(); }
     if (a === 'nt-add') { if (!ntAdd()) toast('Type a thing to add — or tap 🎤'); return; }
     if (a === 'nt-del-item') { ntRead(); nt2.items.splice(+t.dataset.i, 1); return ntSheet(); }
-    if (a === 'nt-save') { ntRead(); const pend = (document.getElementById('nt-item') || {}).value; if (pend && pend.trim()) nt2.items.push({ t: pend.trim(), done: false }); if (!nt2.title && !nt2.text.trim() && !nt2.items.length) { toast('Add a name, a thing or a note first'); return; }
+    if (a === 'nt-save') { ntRead(); const pend = (document.getElementById('nt-item') || {}).value; if (pend && pend.trim()) nt2.items.push({ t: pend.trim(), done: false }); if (!nt2.title && !nt2.text.trim() && !nt2.items.length && !(nt2.photos || []).length) { toast('Add a name, a thing or a note first'); return; }
+      if (nt2.vis === 'some' && !(nt2.who || []).length) { toast('Pick who can see it — or choose Just me'); return; }
       nt2.at = new Date().toISOString(); if (!nt2.id) nt2.id = 'n' + Date.now().toString(36); const i = NOTES.findIndex(x => x.id === nt2.id); if (i >= 0) NOTES[i] = nt2; else NOTES.push(nt2);
       if (await saveNotes('✓ Saved')) { closeSheet(); nt2 = null; render(); } return; }
     if (a === 'nt-del') { if (!confirm('Delete this list?')) return; NOTES = NOTES.filter(x => x.id !== nt2.id); if (await saveNotes('Deleted')) { closeSheet(); nt2 = null; render(); } return; }
