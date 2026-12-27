@@ -125,6 +125,8 @@
   .more-b { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
   .more-b button { border: 1.5px solid var(--line); background: #fff; border-radius: 14px; padding: 12px 4px; font-weight: 800; font-size: 13px; color: #374151; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; font-family: inherit; }
   .more-b button span { font-size: 22px; } .more-b button.on { border-color: var(--b-ink, var(--b)); background: #eef2f7; color: var(--b-ink, var(--b)); }
+  .sw { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .02em; line-height: 1.1; margin: 4px 0 2px; color: #1e3a8a; }
+  .job.sw-card { display: block; text-align: center; padding: 14px; }
   .sec { border-top: 1px solid #f0f1f3; margin-top: 14px; padding-top: 4px; }
   table.ts tr.sum td { background: var(--b); color: var(--on-b, #fff); font-weight: 800; border: 0; font-size: 14px; }
 </style>
@@ -471,7 +473,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     const staleHtml = oc && oc.s !== t ? `<div class="warn"><b>⏱ You’re still clocked in from ${E(dayName(oc.s))}</b> (since ${E(clockT(oc.c.in))}). Put in the time you really finished.<button class="btn go" data-a="edit" data-d="${oc.s}" data-clk="1" style="width:100%;margin-top:10px">Fix ${E(dayName(oc.s))}’s times</button></div>` : '';
     let act;
     if (clockIn) {
-      act = `<div class="clk"><span class="live"></span><b>Working</b>&nbsp;since ${E(clockT(clockIn.in))}<span class="el" id="clk-el">${E(since(clockIn.in))}</span></div>
+      act = `<div style="text-align:center;margin-bottom:10px"><div class="mut" style="color:#15803d;font-weight:800"><span class="live"></span>Working since ${E(clockT(clockIn.in))}</div><div class="sw" id="clk-sw" data-in="${E(clockIn.in)}" style="color:#15803d">${E(stopw(clockIn.in))}</div><span id="clk-el" hidden>${E(since(clockIn.in))}</span></div>
         <button class="big on" data-a="clock-out">⏹ Stop work<small>Tap when you finish for the day</small></button>
         ${X().lunch ? (() => { const rb = runOf(t, 'breaks'), bt = ((d && d.breaks) || []).filter(x => x.out).reduce((n, x) => n + jobMins(x), 0); return rb ? `<button class="btn" data-a="brk-stop" style="width:100%;margin-top:8px;border-color:#f59e0b;background:#fffbeb">🥪 On lunch since ${E(clockT(rb.in))} · <span id="brk-el">${E(since(rb.in))}</span> — tap when you’re back</button>` : `<button class="btn" data-a="brk-start" style="width:100%;margin-top:8px">🥪 Start lunch${bt ? ` <span class="mut">(${bt} min so far)</span>` : ''}</button>`; })() : ''}`;
     } else if (d && d.done) {
@@ -494,12 +496,12 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
           <div class="cal-page"><div class="cal-top">${E(dt.toLocaleDateString(undefined, { weekday: 'long' }))} · ${E(dt.toLocaleDateString(undefined, { month: 'long' }))}</div><div class="cal-num">${dt.getDate()}</div><div style="padding:0 0 14px">${pill(st) || '<span class="pill" style="background:#eef0f3;color:#4b5563">Today</span>'}</div></div>
           <div style="padding:14px 16px 16px">${staleHtml}${act}${awHtml}</div>
         </div>
+        ${jobsHtml()}
         <div class="card"><div class="row" style="margin-bottom:8px"><div class="h" style="margin:0">This week</div><button class="lnk" data-a="cal" style="flex:0 0 auto;margin:0">See all ›</button></div>
           <div class="week">${weekOf(t).map(s => dotHtml(s)).join('')}</div>
           ${todo ? `<div class="mut" style="margin-top:8px;text-align:center">🟡 ${todo} day${todo === 1 ? '' : 's'} to fill in — tap ${todo === 1 ? 'it' : 'them'}</div>` : ''}</div>
         <button class="big cal-btn" data-a="cal">📅 My calendar<small>This pay period so far: ${hrs(ptot)}</small></button>
         ${(() => { const tm = addD(t, 1), sc = (D.schedule || []).filter(a => [t, tm].includes(String(a.start).slice(0, 10))); return sc.length ? `<div class="card"><div class="h">📍 On the schedule</div>${sc.slice(0, 4).map(schedItem).join('')}</div>` : ''; })()}
-        ${jobsHtml()}
         <div class="tiles">
           <button class="tile" data-a="off-pick"><span>🌴</span>Time off</button>
           <button class="tile" data-a="send"><span>📤</span>Send hours</button>
@@ -654,14 +656,17 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   const workOut = w => { const o = { h: Number(w.h) || 0, note: String(w.note || '').trim() }; if (w.job === '__new') { if (String(w.jn || '').trim()) o.jn = String(w.jn).trim(); } else if (w.job) { o.job = w.job; o.jn = w.jn || ((D.jobs || []).find(j => j.id === w.job) || {}).n || ''; } return o; };
   // after saving, any brand-new job joins the list right away
   const learnJobs = day => { ((day && day.work) || []).concat((day && day.jobs) || []).forEach(x => { if (x.job && !(D.jobs || []).some(j => j.id === x.job)) (D.jobs = D.jobs || []).unshift({ id: x.job, n: x.jn || x.n }); }); };
+  // ⏱ stopwatch h:mm:ss (lunch taken while it ran doesn't count)
+  const stopw = (iso, d) => { let ms = Math.max(0, Date.now() - Date.parse(iso)); ((d && d.breaks) || []).forEach(x => { const f = Math.max(Date.parse(iso), Date.parse(x.in)), z = x.out ? Date.parse(x.out) : Date.now(); if (z > f) ms -= z - f; }); const sec = Math.max(0, Math.floor(ms / 1000)); return Math.floor(sec / 3600) + ':' + pad(Math.floor(sec / 60) % 60) + ':' + pad(sec % 60); };
+  setInterval(() => { const el = document.getElementById('job-sw'); if (el && D) el.textContent = stopw(el.dataset.in, dayOf(today())); const ck = document.getElementById('clk-sw'); if (ck && D) ck.textContent = stopw(ck.dataset.in); }, 1000);
   function jobsHtml() {
     if (!X().jobs) return '';
     const t = today(), d = dayOf(t), run = runOf(t, 'jobs'), done = ((d && d.jobs) || []).filter(j => j.out);
     const tot = {}; done.forEach(j => { tot[j.n] = (tot[j.n] || 0) + jobMins(j, d); }); ((d && d.work) || []).forEach(w => { if (w.jn && w.h > 0) tot[w.jn] = (tot[w.jn] || 0) + Math.round(w.h * 60); });
-    return `<div class="card"><div class="h">Jobs today</div>
-      ${run ? `<div class="job"><span class="live"></span><div style="flex:1;min-width:0"><b>${E(run.n)}</b><div class="mut">since ${E(clockT(run.in))} · <span id="job-el">${E(since(run.in))}</span>${run.desc ? ' · ' + E(run.desc) : ''}</div></div></div>
-        <div class="grid2" style="margin-top:8px"><button class="btn" data-a="job-pick">↔ Switch job</button><button class="btn go" data-a="job-stop">⏹ Stop this job</button></div>`
-        : `<button class="btn go" data-a="job-pick" style="width:100%">▶ Start a job</button><div class="mut" style="margin-top:6px">Tap when you start something — “Darcy”, “Picking up flooring” — and stop it when you’re done. Not timing it? Add the job to your hours in <b>✏️ Something different</b>.</div>`}
+    return `<div class="card"><div class="h">🧰 Jobs today</div>
+      ${run ? `<div class="job sw-card"><div class="mut" style="color:#1e3a8a"><span class="live"></span>Timing</div><div style="font-size:19px;font-weight:800;color:#1e3a8a;margin-top:2px">${E(run.n)}</div><div class="sw" id="job-sw" data-in="${E(run.in)}">${E(stopw(run.in, d))}</div><div class="mut">started ${E(clockT(run.in))}${run.desc ? ' · ' + E(run.desc) : ''}</div></div>
+        <div class="grid2" style="margin-top:8px"><button class="btn" data-a="job-pick">↔ Switch job</button><button class="btn go" data-a="job-stop">⏹ Stop timing</button></div>`
+        : `<button class="btn go" data-a="job-pick" style="width:100%;padding:14px">⏱ Start timing a job</button><div class="mut" style="margin-top:6px;text-align:center">Like a stopwatch — tap Stop when you’re done.</div>`}
       ${Object.keys(tot).length ? `<div style="margin-top:10px">${Object.entries(tot).map(([n, m]) => `<div class="jl"><span>${E(n)}</span><b>${hrs(m)}</b></div>`).join('')}</div>` : ''}</div>`;
   }
   function openJobPick() {
