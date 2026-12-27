@@ -346,13 +346,13 @@ async function mqTbPdf(o, into) {
     const tagLine = r.tag && !r.hrs ? T(r.tag) : '';
     const top = Math.max(32, Math.max(1, ...cellW.map(w => (w ? w.length : 1))) * 14 + 18), h = top + (sub.length ? sub.length * 15 + 4 : 0);
     room(Math.min(h, 200));
-    if (r.tag && !r.hrs) { doc.setFillColor(250, 248, 242); doc.rect(M, y, W - 2 * M, h, 'F'); } else if (i % 2) { doc.setFillColor(248, 249, 251); doc.rect(M, y, W - 2 * M, h, 'F'); }
+    if (r.warn) { doc.setFillColor(255, 251, 235); doc.rect(M, y, W - 2 * M, h, 'F'); } else if (r.tag && !r.hrs) { doc.setFillColor(250, 248, 242); doc.rect(M, y, W - 2 * M, h, 'F'); } else if (i % 2) { doc.setFillColor(248, 249, 251); doc.rect(M, y, W - 2 * M, h, 'F'); }
     let x = M; const base = y + 20;
     cols.forEach((c, ci) => {
       if (c.k === 'day') {
         doc.setFont('helvetica', 'bold'); doc.setFontSize(12.5); doc.setTextColor(17, 24, 39); doc.text(T(r.day), x + 6, base);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(107, 114, 128); doc.text(T(r.date), x + 6 + doc.getTextWidth(T(r.day) + '  ') * 12.5 / 11, base);
-        if (tagLine) { doc.setFont('helvetica', 'italic'); doc.setFontSize(11.5); doc.setTextColor(120, 113, 98); doc.text(doc.splitTextToSize(tagLine, W - 2 * M - c.w - 70)[0], x + c.w + 6, base); }
+        if (tagLine) { doc.setFont('helvetica', r.warn ? 'bold' : 'italic'); doc.setFontSize(11.5); if (r.warn) doc.setTextColor(180, 83, 9); else doc.setTextColor(120, 113, 98); doc.text(doc.splitTextToSize(tagLine, W - 2 * M - c.w - 70)[0], x + c.w + 6, base); }
       }
       else if (tagLine && c.k !== 'hrs') { /* day off: the words run across */ }
       else if (c.f && c.f.kind === 'text') { doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(55, 65, 81); doc.text(cellW[ci], x + 5, base); }
@@ -399,10 +399,10 @@ function mqTbHtml(o, opts) {
   const rows = (o.rows || []).map((r, i) => {
     const off = r.tag && !r.hrs, lines = mqTbLines(r, ds);
     cols.forEach(c => { if (c.f && c.f.kind === 'number' && c.f.total) { const n = Number(mqTbCell(r, c)); if (isFinite(n) && mqTbCell(r, c) !== '') totals[c.k] = (totals[c.k] || 0) + n; } });
-    const bg = off ? '#faf8f2' : i % 2 ? '#f8f9fb' : '#fff', tap = opts.tap && r.s ? ` data-a="ts-day" data-d="${E(r.s)}"` : '';
+    const bg = r.warn ? '#fffbeb' : off ? '#faf8f2' : i % 2 ? '#f8f9fb' : '#fff', tap = opts.tap && r.s ? ` data-a="ts-day" data-d="${E(r.s)}"` : '';
     const main = `<tr class="mqts-r${tap ? ' mqts-tap' : ''}" style="background:${bg}"${tap}>${cols.map(c => c.k === 'day'
         ? `<td class="mqts-d"><b>${E(r.day)}</b><span>${E(r.date)}</span></td>`
-        : off && c.k !== 'hrs' ? (c === cols[1] ? `<td colspan="${cols.length - 2}" class="mqts-off">${E(r.tag)}</td>` : '')
+        : off && c.k !== 'hrs' ? (c === cols[1] ? `<td colspan="${cols.length - 2}" class="mqts-off"${r.warn ? ' style="color:#b45309;font-style:normal;font-weight:700"' : ''}>${r.warn ? '⚠️ ' : ''}${E(r.tag)}</td>` : '')
         : `<td style="text-align:${c.r ? 'right' : 'left'}${['start', 'end', 'lunch'].includes(c.k) ? ';white-space:nowrap;font-size:.88em;padding-top:.75em' : ''}"${c.k === 'hrs' ? ' class="mqts-h"' : ''}>${E(c.k === 'hrs' ? (r.hrs || '–') : mqTbCell(r, c))}</td>`).join('')}</tr>`;
     return main + (lines.length ? `<tr style="background:${bg}"${tap}${tap ? ' class="mqts-tap"' : ''}><td colspan="${cols.length}" class="mqts-n" style="border-left-color:${E(A)}">${lines.map(l => `<div>${E(l)}</div>`).join('')}</td></tr>` : '');
   }).join('');
@@ -619,15 +619,18 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   // cant edit old ones but could edit existing ones. Id like them to look like a real timesheet"). The same
   // sheet as the PDF the payroll person gets, drawn big enough to read on a phone.
   const nowPer = () => periodOf(today());
-  const locked = s => s < nowPer()[0];
+  // a finished pay period stays open for the shop's grace days (default 2) — Dec 27
+  const grace = () => { const g = (D.period || {}).grace; return g == null || g === '' ? 2 : Math.max(0, Number(g) || 0); };
+  const openFrom = () => periodOf(addD(today(), -grace()))[0];
+  const locked = s => s < openFrom();
   const firstPer = () => periodOf(D.person.since || firstDay() || today());
   function renderTs() {
     if (!view) view = nowPer();
-    const isNow = view[0] === nowPer()[0], old = view[1] < nowPer()[0], sd = sheetData(), canBack = view[0] > firstPer()[0];
+    const isNow = view[0] === nowPer()[0], old = locked(view[1]), late = !isNow && !old, until = addD(view[1], grace()), sd = sheetData(), canBack = view[0] > firstPer()[0];
     app.innerHTML = `<div class="top slim"><button class="back" data-a="home">‹ Home</button><h1>📄 My timesheet</h1></div>
       <div class="wrap">
         <div class="card"><div class="row"><button class="btn sm" data-a="ts-per" data-v="-1" aria-label="Earlier timesheet" style="flex:0 0 auto${canBack ? '' : ';visibility:hidden'}">‹</button>
-          <div style="text-align:center;flex:1"><div style="font-weight:800;font-size:18px">${E(sd.period)}</div><div style="margin-top:4px">${isNow ? '<span class="chip ok">This pay period · you can change it</span>' : old ? '<span class="chip">🔒 Finished · can’t be changed</span>' : ''}</div></div>
+          <div style="text-align:center;flex:1"><div style="font-weight:800;font-size:18px">${E(sd.period)}</div><div style="margin-top:4px">${isNow ? '<span class="chip ok">This pay period · you can change it</span>' : old ? '<span class="chip">🔒 Finished · can’t be changed</span>' : `<span class="chip wait">⏳ Finished · you can still fix it until ${E(parseD(until).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}</span>`}</div></div>
           <button class="btn sm" data-a="ts-per" data-v="1" aria-label="Later timesheet" style="flex:0 0 auto${isNow ? ';visibility:hidden' : ''}">›</button></div>
           ${isNow ? '' : `<button class="lnk" data-a="ts-per" data-v="0" style="display:block;margin:8px auto 0">Back to this pay period</button>`}</div>
         <div class="ts-paper">${mqTbHtml(sd, { tap: true })}</div>
@@ -950,6 +953,8 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       const m = dayMins(d, s); tot += m;
       const dl = mqTbDay(d, { mins: j => jobMins(Object.assign({}, j, { out: j.out || new Date().toISOString() }), d), hrs, t12, clock: clockT, away: awayOn(s) }); Object.entries(dl.jobs).forEach(([k, x]) => { jobs[k] = (jobs[k] || 0) + x; });
       const notes = dl.lines.join(' · ');
+      // Dec 27: timed jobs show on the day, but the day itself still needs its hours put in
+      if (!d.done && !m) return { day: wd, date: fd(s), hrs: '', notes, lines: dl.lines, tag: 'Day’s hours not put in yet', warn: true, s, f: d.f || {} };
       return { day: wd, date: fd(s), start: t12(d.start), end: t12(d.end), lunch: d.lunch ? d.lunch + ' min' : '', hrs: hrs(m), notes: notes || (tag ? tag : ''), lines: dl.lines, tag: notes ? '' : tag, s, f: d.f || {} };
     });
     const away = allAway().filter(x => x.status !== 'no' && (x.to || x.date) >= a && x.date <= b).map(x => x.kind === 'off' ? `${x.why || 'Day off'}: ${fd(x.date)}${x.to && x.to !== x.date ? ' to ' + fd(x.to) : ''}${x.status === 'pending' ? ' (waiting for OK)' : ''}` : `${x.why || 'Time away'}: ${fd(x.date)}, ${t12(x.from)}–${t12(x.until)}`);
