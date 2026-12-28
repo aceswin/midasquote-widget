@@ -242,6 +242,7 @@
   .cc { border: 0; border-radius: 12px; min-height: 54px; background: #f5f6f8; color: #374151; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; font-family: inherit; padding: 4px 0; }
   .cc b { font-size: 16px; } .cc small { font-size: 11.5px; font-weight: 700; min-height: 13px; }
   .cc.now { box-shadow: inset 0 0 0 3px var(--b); }
+  .lrow { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 18px; } .lrow .lnk { margin-left: 0; margin-right: 0; }
   .cc { position: relative; } .cc .bk { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: #7c3aed; box-shadow: 0 0 0 2px #fff; }
   .legend .bk-l { background: #7c3aed !important; border-radius: 50% !important; }
   .onday { margin-top: 12px; background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 14px; padding: 10px 12px 4px; } .onday .appt { background: #fff; }
@@ -746,12 +747,12 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     } else if (d && d.done) {
       act = `<button class="big ghost" data-a="edit" data-d="${t}">✏️ Change today<small>${d.start && d.end ? `${E(t12(d.start))} – ${E(t12(d.end))}${d.lunch ? ` · ${d.lunch} min lunch` : ''}` : 'Hours put in'}${d.by === 'boss' ? ' · changed by ' + E(SH()) : ''}</small></button>`;
     } else if (hol || off) {
-      act = `<div class="mut" style="text-align:center;margin:-2px 0 10px">${hol && !off ? (hol.own ? 'The shop’s closed' : 'Stat holiday') + ' — enjoy the day off.' : 'Enjoy your day off.'}</div><div class="grid2"><button class="btn" data-a="edit" data-d="${t}">✏️ I worked today</button><button class="btn" data-a="clock-in">⏱ Start work</button></div>`;
+      act = `<div class="mut" style="text-align:center;margin:-2px 0 10px">${hol && !off ? (hol.own ? 'The shop’s closed' : 'Stat holiday') + ' — enjoy the day off.' : 'Enjoy your day off.'}${off && off.nw ? ` <button class="lnk" data-a="doff-undo" data-d="${t}" style="display:inline;margin:0">Undo</button>` : ''}</div><div class="grid2"><button class="btn" data-a="edit" data-d="${t}">✏️ I worked today</button><button class="btn" data-a="clock-in">⏱ Start work</button></div>`;
     } else {
       act = `<button class="big ok" data-a="usual">✓ I worked my normal day<small>${E(t12(u.start))} – ${E(t12(u.end))}${u.lunch ? ` · ${u.lunch} min lunch` : ''} · ${hrs(dayMins(usualDay(), t))}</small></button>
         <div class="grid2" style="margin-top:8px"><button class="btn" data-a="clock-in">⏱ Start work</button><button class="btn" data-a="edit" data-d="${t}">✏️ Different</button></div>
         ${xbRow(t)}
-        ${X().hrsOnly !== false ? `<button class="lnk" data-a="hrs-quick">⌨️ Just type my hours</button>` : ''}`;
+        <div class="lrow">${X().hrsOnly !== false ? `<button class="lnk" data-a="hrs-quick">⌨️ Just type my hours</button>` : ''}${isWork(t) ? `<button class="lnk" data-a="doff" data-d="${t}">🌴 ${hmNow() < (u.end || '17:00') ? 'Not working today' : 'I didn’t work today'}</button>` : ''}</div>`;
     }
     const awHtml = aw.length ? aw.map(a => `<div class="mut" style="margin-top:10px">🔔 ${E(a.why || 'Time away')} ${E(t12(a.from))}–${E(t12(a.until))}${a.status === 'pending' ? ' · waiting for OK' : ''}</div>`).join('') : '';
     if (!view) view = periodOf(t);
@@ -1836,17 +1837,17 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       const j = await api('away', { del: t.dataset.id, month: t.dataset.m }); if (j.error) { toast(j.message || 'Couldn’t remove'); return; }
       const m = D.months[t.dataset.m]; if (m) m.away = (m.away || []).filter(x => x.id !== t.dataset.id); render(); return;
     }
-    if (a === 'doff') { const s0 = t.dataset.d, need = D.approve.off;
-      sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>🌴 Didn’t work</h2><div class="mut">${E(longDay(s0))} — it won’t ask you to fill this day in.${need ? ' ' + E(SH()) + ' gets it and OKs it.' : ''}</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+    if (a === 'doff') { const s0 = t.dataset.d;
+      sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>🌴 ${s0 === today() && hmNow() < ((D.person.usual || {}).end || '17:00') ? 'Not working today' : 'Didn’t work'}</h2><div class="mut">${E(longDay(s0))} — it won’t ask you to fill this day in. ${E(SH())} sees it too.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
         <button class="big off" data-a="doff-go" data-d="${s0}" data-v="Sick day" style="margin-top:12px">🤒 I was sick</button>
         <button class="big off" data-a="doff-go" data-d="${s0}" data-v="Day off" style="margin-top:8px">🌴 Day off</button>
         <button class="big ghost" data-a="off-new" data-d="${s0}" style="margin-top:8px">✏️ Something else, or a few days</button>
         <button class="lnk" data-a="edit" data-d="${s0}" style="display:block;margin:12px auto 0">‹ Back</button></div>`); return; }
     if (a === 'doff-go') { if (busy) return; busy = true; const s0 = t.dataset.d;
-      const j = await api('away', { item: { kind: 'off', date: s0, to: s0, why: t.dataset.v, note: '' } }); busy = false;
+      const j = await api('away', { item: { kind: 'off', date: s0, to: s0, why: t.dataset.v, note: '', nw: true } }); busy = false;
       if (j.error) { toast(j.message || 'Couldn’t save — try again'); return; }
       const m = D.months[monthOf(j.item.date)] = D.months[monthOf(j.item.date)] || {}; m.away = (m.away || []).concat([j.item]);
-      closeSheet(); render(); snd('whoosh'); toast(j.item.status === 'pending' ? '🌴 Sent ✓ — ' + SH() + ' will OK it' : '🌴 Saved — ' + (t.dataset.v === 'Sick day' ? 'feel better!' : 'enjoy it!')); return; }
+      closeSheet(); render(); snd('whoosh'); toast('🌴 Saved — ' + (t.dataset.v === 'Sick day' ? 'feel better!' : 'enjoy it!')); return; }
     if (a === 'doff-undo') { const o = offOn(t.dataset.d); if (!o) return;
       if (!confirm((o.to && o.to !== o.date ? `Undo the days off (${longDay(o.date)} to ${longDay(o.to)})?` : 'Undo this day off?'))) return;
       const mo = monthOf(o.date), j = await api('away', { del: o.id, month: mo }); if (j.error) { toast(j.message || 'Couldn’t undo'); return; }
