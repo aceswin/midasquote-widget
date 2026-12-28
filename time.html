@@ -42,14 +42,31 @@
     const g = c.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(o.vol || 0.3, t0 + (o.a || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     s.connect(f); f.connect(g); g.connect(master); s.start(t0); s.stop(t0 + dur + 0.05);
   }
+  // a metal bell — inharmonic partials like a real register bell, struck twice a hair apart for shimmer
+  function regBell(t0, f, vol) {
+    [[1, 1, 1.5], [2.32, 0.45, 0.9], [4.25, 0.22, 0.55], [6.63, 0.12, 0.35], [1.003, 0.6, 1.4]].forEach(([k, a, d]) => tone(t0, f * k, d, { vol: vol * a, a: 0.002 }));
+    [[1, 0.5, 1.1], [2.32, 0.2, 0.6]].forEach(([k, a, d]) => tone(t0 + 0.035, f * 1.012 * k, d, { vol: vol * a, a: 0.002 }));
+  }
+  function register(t, coins) {
+    // ka-chunk: the key going down
+    noise(t, 0.05, { type: 'lowpass', f: 900, vol: 0.9, a: 0.002 });
+    tone(t, 150, 0.09, { type: 'square', to: 55, glide: 0.08, vol: 0.35, lp: 700, a: 0.002 });
+    [0.035, 0.055, 0.075].forEach((d, i) => noise(t + d, 0.018, { f: 2600 + i * 700, q: 4, vol: 0.5, a: 0.001 })); // the gears
+    // the drawer sliding out and hitting the stop
+    noise(t + 0.1, 0.17, { type: 'bandpass', f: 500, to: 1700, q: 1.2, vol: 0.5, a: 0.02 });
+    noise(t + 0.27, 0.05, { type: 'lowpass', f: 1200, vol: 0.8, a: 0.002 });
+    // ching!
+    regBell(t + 0.27, 2093, 0.55);
+    if (coins) [0.5, 0.58, 0.63, 0.71, 0.76, 0.84].forEach((d, i) => { const f = 3400 + (i * 397 % 900); tone(t + d, f, 0.12, { vol: 0.16, a: 0.001 }); tone(t + d, f * 1.51, 0.08, { vol: 0.08, a: 0.001 }); noise(t + d, 0.02, { f: 6000, q: 3, vol: 0.12, a: 0.001 }); });
+  }
   const C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5, G4 = 392, E6 = 1318.5;
   const SOUNDS = {
     // ✅ a day put in — bright little up-arpeggio
     chime: t => { [C5, E5, G5, C6].forEach((f, i) => bell(t + i * 0.075, f, 0.5, 0.32)); },
-    // 💰 timesheet sent / new quote — "ch-ching"
-    kaching: t => { noise(t, 0.07, { f: 5000, q: 0.8, vol: 0.25 }); noise(t + 0.09, 0.06, { f: 6500, q: 1, vol: 0.2 }); bell(t + 0.16, 2093, 0.9, 0.38); bell(t + 0.16, 2637, 0.8, 0.26); },
-    // 🧾 invoice paid — cash drawer + bell
-    register: t => { noise(t, 0.05, { f: 1800, q: 2, vol: 0.3 }); noise(t + 0.06, 0.05, { f: 2400, q: 2, vol: 0.3 }); noise(t + 0.14, 0.22, { type: 'lowpass', f: 900, vol: 0.18 }); bell(t + 0.2, 2093, 1, 0.4); bell(t + 0.2, 2637, 0.9, 0.28); },
+    // 💰 timesheet sent / new quote — a real cash register: key "ka-chunk", the drawer sliding out, then the bell
+    kaching: t => { register(t, false); },
+    // 🧾 invoice paid — the same register, plus coins dropping in
+    register: t => { register(t, true); },
     // 🔔 job stopped / booking saved — one soft ding
     ding: t => { bell(t, E6, 0.8, 0.75); bell(t, 1975.5, 0.5, 0.2); },
     // ☑️ list item ticked — tiny pop
@@ -442,6 +459,7 @@ function mqTbDay(d, h) {
   (d.jobs || []).forEach(j => { const m = h.mins(j); const k = j.n + (j.desc ? ' · ' + j.desc : ''); if (m) jobs[k] = (jobs[k] || 0) + m; lines.push(`${k} — ${h.clock(j.in)}–${j.out ? h.clock(j.out) : 'now'} (${h.hrs(m)})`); });
   (d.work || []).filter(w => w.note || w.h).forEach(w => { if (w.jn && w.h > 0) { const k = w.jn; jobs[k] = (jobs[k] || 0) + Math.round(w.h * 60); } lines.push(`${w.jn ? w.jn + ': ' : ''}${w.h ? w.h + ' h ' : ''}${w.note || ''}`.trim()); });
   (d.adj || []).forEach(x => lines.push(`${x.mins > 0 ? '+' : '−'}${Math.abs(x.mins)} min${x.note ? ' ' + x.note : ''}`));
+  (d.breaks || []).filter(x => x.x).forEach(x => { const m = x.out ? Math.round(Math.max(0, Date.parse(x.out) - Date.parse(x.in)) / 60000) : 0; lines.push(`☕ ${x.why || 'Break'} ${h.clock(x.in)}–${x.out ? h.clock(x.out) : 'now'}${m ? ` (−${m} min)` : ''}`); });
   (h.away || []).forEach(w => lines.push(`${w.why || 'Away'} ${h.t12(w.from)}–${h.t12(w.until)}`));
   if (d.note) lines.push(d.note);
   return { lines: lines.filter(Boolean), jobs };
@@ -603,6 +621,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       for (const w of awayOn(s)) { const f = Math.max(a, mins(w.from)), t = Math.min(b, mins(w.until)); if (t > f) m -= t - f; }
     }
     (day.adj || []).forEach(x => { m += Number(x.mins) || 0; });
+    if (!(day.hrs != null && day.hrs !== '' && !(a != null && b != null))) (day.breaks || []).forEach(x => { if (x.x && x.in && x.out) m -= Math.round(Math.max(0, Date.parse(x.out) - Date.parse(x.in)) / 60000); }); // ☕ unexpected breaks
     return Math.max(0, m);
   }
   const usualDay = () => ({ start: D.person.usual.start, end: D.person.usual.end, lunch: D.person.usual.lunch, adj: [], work: [] });
@@ -688,7 +707,8 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     if (clockIn) {
       act = `<div style="text-align:center;margin-bottom:10px"><div class="mut" style="color:#15803d;font-weight:800"><span class="live"></span>Working since ${E(clockT(clockIn.in))}</div><div class="sw" id="clk-sw" data-in="${E(clockIn.in)}" style="color:#15803d">${E(stopw(clockIn.in))}</div><span id="clk-el" hidden>${E(since(clockIn.in))}</span></div>
         <button class="big on" data-a="clock-out">⏹ Stop work<small>Tap when you finish for the day</small></button>
-        ${X().lunch ? (() => { const rb = runOf(t, 'breaks'), bt = ((d && d.breaks) || []).filter(x => x.out).reduce((n, x) => n + jobMins(x), 0); return rb ? `<button class="btn" data-a="brk-stop" style="width:100%;margin-top:8px;border-color:#f59e0b;background:#fffbeb">🥪 On lunch since ${E(clockT(rb.in))} · <span id="brk-el">${E(since(rb.in))}</span> — tap when you’re back</button>` : `<button class="btn" data-a="brk-start" style="width:100%;margin-top:8px">🥪 Start lunch${bt ? ` <span class="mut">(${bt} min so far)</span>` : ''}</button>`; })() : ''}`;
+        ${X().lunch ? (() => { const rb = runOf(t, 'breaks'), bt = ((d && d.breaks) || []).filter(x => x.out && !x.x).reduce((n, x) => n + jobMins(x), 0); return rb ? `<button class="btn" data-a="brk-stop" style="width:100%;margin-top:8px;border-color:#f59e0b;background:#fffbeb">🥪 On lunch since ${E(clockT(rb.in))} · <span id="brk-el">${E(since(rb.in))}</span> — tap when you’re back</button>` : `<button class="btn" data-a="brk-start" style="width:100%;margin-top:8px">🥪 Start lunch${bt ? ` <span class="mut">(${bt} min so far)</span>` : ''}</button>`; })() : ''}
+        ${xbRow(t)}`;
     } else if (d && d.done) {
       act = `<button class="big ghost" data-a="edit" data-d="${t}">✏️ Change today<small>${d.start && d.end ? `${E(t12(d.start))} – ${E(t12(d.end))}${d.lunch ? ` · ${d.lunch} min lunch` : ''}` : 'Hours put in'}${d.by === 'boss' ? ' · changed by ' + E(SH()) : ''}</small></button>`;
     } else if (hol || off) {
@@ -696,6 +716,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     } else {
       act = `<button class="big ok" data-a="usual">✓ I worked my normal day<small>${E(t12(u.start))} – ${E(t12(u.end))}${u.lunch ? ` · ${u.lunch} min lunch` : ''} · ${hrs(dayMins(usualDay(), t))}</small></button>
         <div class="grid2" style="margin-top:8px"><button class="btn" data-a="clock-in">⏱ Start work</button><button class="btn" data-a="edit" data-d="${t}">✏️ Different</button></div>
+        ${xbRow(t)}
         ${X().hrsOnly !== false ? `<button class="lnk" data-a="hrs-quick">⌨️ Just type my hours</button>` : ''}`;
     }
     const awHtml = aw.length ? aw.map(a => `<div class="mut" style="margin-top:10px">🔔 ${E(a.why || 'Time away')} ${E(t12(a.from))}–${E(t12(a.until))}${a.status === 'pending' ? ' · waiting for OK' : ''}</div>`).join('') : '';
@@ -776,6 +797,27 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   // Shows on the home screen too, so it works with notifications off.
   let stillAsk = false;
   const stillKey = rj => 'mq_still_' + rj.in;
+  // ☕ "Leaving early" + "Unexpected break" under Start work (Dec 27, Jordan)
+  function xbRow(t) {
+    const rx = runX(t);
+    if (rx) return `<button class="btn" data-a="xb-stop" style="width:100%;margin-top:8px;border-color:#f59e0b;background:#fffbeb;font-weight:700">☕ ${E(rx.why || 'Break')} since ${E(clockT(rx.in))} · <span id="xb-el">${E(since(rx.in))}</span> — tap when you’re back</button>`;
+    const xs = ((dayOf(t) || {}).breaks || []).filter(x => x.x && x.out), xm = xs.reduce((n, x) => n + Math.round((Date.parse(x.out) - Date.parse(x.in)) / 60000), 0);
+    return `<div class="grid2" style="margin-top:8px"><button class="btn" data-a="away-new" data-d="${t}">🔔 Leaving early</button><button class="btn" data-a="xb-open">☕ Unexpected break${xm ? ` <span class="mut">(${xm} min)</span>` : ''}</button></div>`;
+  }
+  let xbWhy = '', xbSet = false;
+  function xbSheet() {
+    const t = today(), d = dayOf(t) || {}, xs = (d.breaks || []).filter(x => x.x), n = new Date(), hm = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
+    const CH = [['🥪', 'Early lunch'], ['🩺', 'Appointment'], ['👶', 'Kids'], ['🚗', 'Errand'], ['🤒', 'Not feeling well'], ['☎️', 'Phone call']];
+    sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>☕ Unexpected break</h2><div class="mut">The time comes off today’s hours. (Your normal lunch is separate.)</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+      <label class="f">What’s it for?</label>
+      <div class="chips">${CH.map(([e, w]) => `<button type="button" data-a="xb-why" data-v="${E(w)}" class="${xbWhy === w ? 'on' : ''}">${e} ${E(w)}</button>`).join('')}</div>
+      <div style="margin-top:8px">${voiceBox('xb-w', `maxlength="60" value="${E(xbWhy)}" placeholder="Or say what it is…"`)}</div>
+      <button class="big ok" data-a="xb-start" style="margin-top:14px">▶ Start it now<small>Tap ☕ again when you’re back — it times it for you</small></button>
+      ${xbSet ? `<div class="card" style="margin-top:10px;padding:12px"><div class="grid2"><div><label class="f" for="xb-in" style="margin-top:0">From</label><input type="time" id="xb-in" value="${hm}" style="width:100%"></div><div><label class="f" for="xb-out" style="margin-top:0">Until</label><input type="time" id="xb-out" style="width:100%"></div></div><button class="btn go" data-a="xb-add" style="width:100%;margin-top:10px">Save the break</button></div>`
+        : `<button class="btn" data-a="xb-set" style="width:100%;margin-top:8px">🕑 Set the time instead</button>`}
+      ${xs.length ? `<label class="f">Today</label>${xs.map(x => `<div class="row" style="gap:8px;padding:8px 0;border-top:1px solid #eef2f7"><span style="flex:1">☕ ${E(x.why || 'Break')} · ${E(clockT(x.in))}–${x.out ? E(clockT(x.out)) : 'now'}${x.out ? ` <span class="mut">(${Math.round((Date.parse(x.out) - Date.parse(x.in)) / 60000)} min)</span>` : ''}</span><button class="btn sm" data-a="xb-del" data-v="${E(x.in)}">🗑</button></div>`).join('')}` : ''}</div>`);
+  }
+  const xbWhyNow = () => { const v = ((document.getElementById('xb-w') || {}).value || '').trim(); return v || xbWhy || 'Break'; };
   function stillDue() {
     const rj = runOf(today(), 'jobs'); if (!rj || (D.person.remind || {}).job === false) return null;
     if (qs.get('still')) return rj; // they tapped the notification
@@ -1184,7 +1226,8 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   }
   // ▶ jobs + 🥪 lunch (Dec 26, Jordan: "as they are working… starting this job now… then clock out from that job")
   const X = () => (D && D.extras) || {};
-  const runOf = (s, k) => { const d = dayOf(s); return d && (d[k] || []).find(x => !x.out) || null; };
+  const runOf = (s, k) => { const d = dayOf(s); return d && (d[k] || []).find(x => !x.out && (k !== 'breaks' || !x.x)) || null; };
+  const runX = s => { const d = dayOf(s); return d && (d.breaks || []).find(x => x.x && !x.out) || null; }; // ☕ unexpected break running
   // a job's minutes, minus any lunch taken while it ran
   const jobMins = (j, d) => { if (!j || !j.in) return 0; const a = Date.parse(j.in), z = j.out ? Date.parse(j.out) : Date.now(); let m = Math.max(0, z - a); ((d && d.breaks) || []).forEach(x => { if (x === j) return; const f = Math.max(a, Date.parse(x.in)), t = Math.min(z, x.out ? Date.parse(x.out) : Date.now()); if (t > f) m -= t - f; }); return Math.max(0, Math.round(m / 60000)); };
   const recentJobs = () => { const seen = new Set(), out = []; for (let i = 0; i < 21; i++) { const d = dayOf(addD(today(), -i)); ((d && d.jobs) || []).slice().reverse().forEach(j => { const k = j.n.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(j.n); } }); } return out.slice(0, 8); };
@@ -1297,7 +1340,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     const dt = body.date, m = D.months[monthOf(dt)] = D.months[monthOf(dt)] || {}; m.days = m.days || {}; m.days[dt] = j.day; learnJobs(j.day); return true;
   }
   // the "on the clock" timer
-  setInterval(() => { if (!D) return; const el = document.getElementById('clk-el'), oc = openClock(); if (el && oc) el.textContent = since(oc.c.in); const je = document.getElementById('job-el'), rj = runOf(today(), 'jobs'); if (je && rj) je.textContent = since(rj.in); const be = document.getElementById('brk-el'), rb = runOf(today(), 'breaks'); if (be && rb) be.textContent = since(rb.in); }, 30000);
+  setInterval(() => { if (!D) return; const el = document.getElementById('clk-el'), oc = openClock(); if (el && oc) el.textContent = since(oc.c.in); const je = document.getElementById('job-el'), rj = runOf(today(), 'jobs'); if (je && rj) je.textContent = since(rj.in); const be = document.getElementById('brk-el'), rb = runOf(today(), 'breaks'); if (be && rb) be.textContent = since(rb.in); const xe = document.getElementById('xb-el'), rx = runX(today()); if (xe && rx) xe.textContent = since(rx.in); }, 30000);
   function sheetOpen(html) { let sh = document.getElementById('sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); sh.addEventListener('click', e => { if (e.target === sh) closeSheet(); }); } sh.innerHTML = html; return sh; }
   function futurePick(s) {
     const st = dayState(s);
@@ -1595,6 +1638,13 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (a === 'ue-l') { ueRead(); ue.lunch = +t.dataset.v; usualSheet(); return; }
     if (a === 'ue-save') { ueRead(); if (!ue.start || !ue.end || ue.end <= ue.start) { toast('Finish has to be after start'); return; } const j = await api('usual', ue); if (j.error) { toast(j.message || 'Couldn’t save'); return; } D.person = Object.assign({}, D.person, j.person); closeSheet(); toast('✓ Saved — your normal day'); render(); return; }
     if (a === 'jt-edit') return jtSheet(+t.dataset.i);
+    if (a === 'xb-open') { xbWhy = ''; xbSet = false; return xbSheet(); }
+    if (a === 'xb-why') { xbWhy = t.dataset.v; const w = document.getElementById('xb-w'); if (w) w.value = xbWhy; document.querySelectorAll('#sheet [data-a="xb-why"]').forEach(b => b.classList.toggle('on', b === t)); return; }
+    if (a === 'xb-set') { xbWhy = xbWhyNow() === 'Break' ? xbWhy : xbWhyNow(); xbSet = true; xbSheet(); setTimeout(() => { const x = document.getElementById('xb-out'); if (x) x.focus(); }, 60); return; }
+    if (a === 'xb-start') { const why = xbWhyNow(); if (await jobAct('xbrk', 'start', { why })) { closeSheet(); snd('pop'); toast(`☕ ${why} — tap the ☕ button when you’re back`, 3500); render(); } return; }
+    if (a === 'xb-stop') { const rx = runX(today()); if (await jobAct('xbrk', 'stop', {})) { const d = dayOf(today()), x = d && (d.breaks || []).find(b => b.in === (rx && rx.in)); const m = x && x.out ? Math.max(0, Math.round((Date.parse(x.out) - Date.parse(x.in)) / 60000)) : 0; snd('ding'); toast(`Welcome back 👋 — ${m} min ${x ? (x.why || 'break').toLowerCase() : 'break'} taken off today`, 3500); render(); } return; }
+    if (a === 'xb-add') { const v = id => (document.getElementById(id) || {}).value || '', i0 = v('xb-in'), o0 = v('xb-out'); if (!i0 || !o0) { toast('Put in both times'); return; } if (o0 <= i0) { toast('“Until” has to be after “From”'); return; } const why = xbWhyNow(); if (await jobAct('xbrk', 'add', { why, in: isoOn(today(), i0), out: isoOn(today(), o0) })) { closeSheet(); snd('pop'); toast(`☕ ${why} ${t12(i0)}–${t12(o0)} saved — it comes off today’s hours`, 3500); render(); } return; }
+    if (a === 'xb-del') { if (!confirm('Remove this break? Its time goes back on today.')) return; if (await jobAct('xbrk', 'del', { in: t.dataset.v })) { xbSheet(); render(); toast('Removed'); } return; }
     if (a === 'still-yes') { stillAsk = true; render(); return; }
     if (a === 'still-in') return stillLater(+t.dataset.v);
     if (a === 'still-at') { stillAsk = 'at'; render(); setTimeout(() => { const x = document.getElementById('still-t'); if (x) x.focus(); }, 60); return; }
