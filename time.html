@@ -590,7 +590,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
         <button class="big on" data-a="clock-out">⏹ Stop work<small>Tap when you finish for the day</small></button>
         ${X().lunch ? (() => { const rb = runOf(t, 'breaks'), bt = ((d && d.breaks) || []).filter(x => x.out).reduce((n, x) => n + jobMins(x), 0); return rb ? `<button class="btn" data-a="brk-stop" style="width:100%;margin-top:8px;border-color:#f59e0b;background:#fffbeb">🥪 On lunch since ${E(clockT(rb.in))} · <span id="brk-el">${E(since(rb.in))}</span> — tap when you’re back</button>` : `<button class="btn" data-a="brk-start" style="width:100%;margin-top:8px">🥪 Start lunch${bt ? ` <span class="mut">(${bt} min so far)</span>` : ''}</button>`; })() : ''}`;
     } else if (d && d.done) {
-      act = `<button class="big ghost" data-a="edit" data-d="${t}">✏️ Change today<small>${d.start && d.end ? `${E(t12(d.start))} – ${E(t12(d.end))}${d.lunch ? ` · ${d.lunch} min lunch` : ''}` : 'Hours put in'}${d.by === 'boss' ? ' · changed by your boss' : ''}</small></button>`;
+      act = `<button class="big ghost" data-a="edit" data-d="${t}">✏️ Change today<small>${d.start && d.end ? `${E(t12(d.start))} – ${E(t12(d.end))}${d.lunch ? ` · ${d.lunch} min lunch` : ''}` : 'Hours put in'}${d.by === 'boss' ? ' · changed by ' + E(SH()) : ''}</small></button>`;
     } else if (hol || off) {
       act = `<div class="mut" style="text-align:center;margin:-2px 0 10px">${hol && !off ? (hol.own ? 'The shop’s closed' : 'Stat holiday') + ' — enjoy the day off.' : 'Enjoy your day off.'}</div><div class="grid2"><button class="btn" data-a="edit" data-d="${t}">✏️ I worked today</button><button class="btn" data-a="clock-in">⏱ Start work</button></div>`;
     } else {
@@ -739,7 +739,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
           <button class="btn sm" data-a="ts-per" data-v="1" aria-label="Later timesheet" style="flex:0 0 auto${isNow ? ';visibility:hidden' : ''}">›</button></div>
           ${isNow ? '' : `<button class="lnk" data-a="ts-per" data-v="0" style="display:block;margin:8px auto 0">Back to this pay period</button>`}</div>
         <div class="ts-paper">${mqTbHtml(sd, { tap: true })}</div>
-        <div class="mut" style="text-align:center;margin:10px 4px 0">${old ? '🔒 This pay period is finished. If something’s wrong, ask your boss — they can fix it.' : 'Tap a day to change it.'}</div>
+        <div class="mut" style="text-align:center;margin:10px 4px 0">${old ? `🔒 This pay period is finished. If something’s wrong, let ${E(SH())} know — they can fix it.` : 'Tap a day to change it.'}</div>
         ${'speechSynthesis' in window ? '<button class="btn" data-a="say-ts" style="width:100%;margin-top:12px">🔊 Hear my pay period</button>' : ''}
         <button class="btn gold" data-a="ts-send" style="width:100%;margin-top:8px;padding:15px;font-size:16px">${old ? '📄 Share or print this timesheet' : '📤 Send this timesheet'}</button>
       </div>`;
@@ -750,8 +750,10 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   const gotNotes = j => { NOTES = j.notes || []; SHARED = j.shared || []; PEOPLE = j.people || PEOPLE; if (j.photosOn != null) PHOTOS_ON = j.photosOn; };
   async function loadNotes() { const j = await api('notes', {}); if (j.error) { toast(j.message || 'Couldn’t load your lists'); return; } gotNotes(j); if (['lists', 'one', 'home'].includes(scr)) render(); }
   async function saveNotes(msg) { const j = await api('notes', { notes: NOTES.map(n => Object.assign({}, n, { photos: undefined })) }); if (j.error) { toast(j.message || 'Couldn’t save — try again'); return false; } gotNotes(j); if (msg) toast(msg); return true; }
-  const VIS = { me: ['🔒', 'Just me', 'Not even your boss'], team: ['👥', 'Everyone', 'Everyone on the team, and your boss'], some: ['👤', 'Certain people', 'Only the people you pick'] };
-  const visTxt = n => n.vis === 'team' ? '👥 Everyone' : n.vis === 'some' ? '👤 ' + ((n.who || []).map(id => id === 'boss' ? 'Boss' : ((PEOPLE.find(x => x.id === id) || {}).name || '').split(' ')[0]).filter(Boolean).join(', ') || 'Certain people') : '🔒 Just me';
+  // Dec 27 (Jordan: "less of the word boss.. i dont like people feeling under anyone") — the shop's name instead
+  const SH = () => (D && D.shop && D.shop.name) || 'the shop';
+  const VIS = { me: ['🔒', 'Just me', 'Only you'], team: ['👥', 'Everyone', 'The whole team'], some: ['👤', 'Certain people', 'Only the people you pick'] };
+  const visTxt = n => n.vis === 'team' ? '👥 Everyone' : n.vis === 'some' ? '👤 ' + ((n.who || []).map(id => id === 'boss' ? SH() : ((PEOPLE.find(x => x.id === id) || {}).name || '').split(' ')[0]).filter(Boolean).join(', ') || 'Certain people') : '🔒 Just me';
   const thumbs = (ph, act, extra) => (ph || []).length ? `<div class="thumbs">${ph.map(x => `<button type="button" class="th" data-a="${act}" data-u="${E(x.url)}" data-id="${E(x.id)}"${extra || ''}><img src="${E(x.url)}" alt="" loading="lazy">${x.note ? `<span class="thn">${E(x.note)}</span>` : ''}</button>`).join('')}</div>` : '';
   // Dec 27 (Jordan: "be nice to open a list just as itself without distraction… the lists button should also
   // have like a red star… the lists should be able to be marked as fully completed… others can check off lists
@@ -807,7 +809,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       ${PHOTOS_ON ? `<label class="f">📸 Photos</label>${thumbs(n.photos, 'ph-view', ' data-note="1"')}${n.job ? `<label class="row" style="gap:10px;margin-top:8px;font-size:14px"><input type="checkbox" id="nt-alsojob" ${n.alsoJob !== false ? 'checked' : ''} style="flex:0 0 22px;width:22px;height:22px"><span style="flex:1">Also put new photos on <b>🧰 ${E(n.job)}</b>’s job photos</span></label>` : ''}<button class="btn" data-a="ph-add" data-to="note" style="width:100%;margin-top:6px">📸 Add a photo</button>` : ''}
       <label class="f">Who can see it?</label>
       <div class="vis">${Object.entries(VIS).map(([k, [ic, t, sub]]) => `<button type="button" data-a="nt-vis" data-v="${k}" class="${(n.vis || 'me') === k ? 'on' : ''}"><span style="font-size:20px">${ic}</span><b>${t}</b><small>${sub}</small></button>`).join('')}</div>
-      ${n.vis === 'some' ? `<div class="chips" style="margin-top:8px">${[{ id: 'boss', name: 'Boss' }].concat(PEOPLE).map(x => `<button type="button" data-a="nt-who" data-v="${E(x.id)}" class="${(n.who || []).includes(x.id) ? 'on' : ''}">${x.id === 'boss' ? '⭐ ' : ''}${E(x.name)}</button>`).join('')}</div>` : ''}
+      ${n.vis === 'some' ? `<div class="chips" style="margin-top:8px">${[{ id: 'boss', name: SH() }].concat(PEOPLE).map(x => `<button type="button" data-a="nt-who" data-v="${E(x.id)}" class="${(n.who || []).includes(x.id) ? 'on' : ''}">${x.id === 'boss' ? '⭐ ' : ''}${E(x.name)}</button>`).join('')}</div>` : ''}
       <button class="big ok" data-a="nt-save" style="margin-top:14px">Save</button>
       ${n.id ? '<button class="lnk" data-a="nt-del" style="display:block;margin:10px auto 0;color:#b91c1c">Delete this list</button>' : ''}</div>`);
     if (!n.id) setTimeout(() => { const i = document.getElementById('nt-title'); if (i) i.focus(); }, 60);
@@ -891,7 +893,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     JP.photos = j.photos; if (j.photosOn === false) PHOTOS_ON = false; jpSheet();
   }
   function jpSheet() {
-    sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h2 style="overflow-wrap:anywhere">📸 ${E(JP.n)}</h2><div class="mut">Everyone on your team and your boss can see these.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+    sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h2 style="overflow-wrap:anywhere">📸 ${E(JP.n)}</h2><div class="mut">Everyone at ${E(SH())} can see these.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
       ${JP.photos == null ? '<div class="mut" style="margin-top:12px">Loading…</div>' : JP.photos.length ? thumbs(JP.photos.slice().reverse(), 'ph-view', ` data-job="${E(JP.id)}"`) : '<div class="mut" style="margin-top:12px">No photos yet.</div>'}
       ${PHOTOS_ON ? `<button class="big ok" data-a="ph-add" data-to="job" data-id="${E(JP.id)}" style="margin-top:14px">📸 Add a photo</button>` : '<div class="warn" style="margin-top:12px">Photos aren’t switched on for your shop yet.</div>'}</div>`);
   }
@@ -905,7 +907,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     const upcoming = allAway().filter(a => (a.to || a.date) >= t).sort((x, y) => (x.date + (x.from || '')).localeCompare(y.date + (y.from || '')));
     const stChip = a => a.status === 'pending' ? '<span class="chip wait">Waiting for OK</span>' : a.status === 'no' ? '<span class="chip no">Not approved</span>' : '<span class="chip ok">OK</span>';
     const awayList = upcoming.length ? upcoming.map(a => `<div class="appt"><div class="row" style="align-items:flex-start"><div style="flex:1"><div class="w">${a.kind === 'off' ? '🌴' : '🔔'} ${E(a.why || (a.kind === 'off' ? 'Day off' : 'Time away'))} ${stChip(a)}</div>
-        <div class="mut">${a.kind === 'off' ? E(longDay(a.date)) + (a.to && a.to !== a.date ? ' to ' + E(longDay(a.to)) : '') : E(longDay(a.date)) + ' · ' + E(t12(a.from)) + '–' + E(t12(a.until))}${a.note ? ' · ' + E(a.note) : ''}${a.reply ? `<br>Boss: ${E(a.reply)}` : ''}</div></div>
+        <div class="mut">${a.kind === 'off' ? E(longDay(a.date)) + (a.to && a.to !== a.date ? ' to ' + E(longDay(a.to)) : '') : E(longDay(a.date)) + ' · ' + E(t12(a.from)) + '–' + E(t12(a.until))}${a.note ? ' · ' + E(a.note) : ''}${a.reply ? `<br>${E(SH())}: ${E(a.reply)}` : ''}</div></div>
         <button class="x" data-a="away-del" data-id="${E(a.id)}" data-m="${monthOf(a.date)}" title="Remove">×</button></div></div>`).join('') : '<div class="mut">Nothing booked.</div>';
     const sched = (D.schedule || []).filter(a => String(a.start).slice(0, 10) >= addD(t, -1));
     const schedHtml = sched.length ? sched.slice(0, 15).map(schedItem).join('') : '<div class="mut">Nothing on the schedule for you right now.</div>';
@@ -914,10 +916,10 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       <div class="wrap">
         <div class="card"><div class="h">📍 Where you’re booked</div>${sched.length ? sched.slice(0, 15).map(a => `<div class="row" style="align-items:flex-start;gap:6px"><div style="flex:1;min-width:0">${schedItem(a)}</div><button class="x" data-a="sc-hide" data-k="${E(a.id + '@' + a.start)}" title="Take it off my list" style="flex:0 0 34px;margin-top:10px">×</button></div>`).join('') : schedHtml}
           ${sched.some(a => Date.parse(a.end || a.start) < Date.now()) ? '<button class="lnk" data-a="sc-clear" style="display:block;margin:8px auto 0">🧹 Clear the finished ones</button>' : ''}
-          <div class="mut" style="margin-top:6px">Jobs your boss puts you on, for the next 3 weeks. × takes one off your list (it stays in your boss’s schedule).</div></div>
+          <div class="mut" style="margin-top:6px">Jobs you’re on for the next 3 weeks. × takes one off your list (it stays on the shop’s schedule).</div></div>
         <div class="card"><div class="h">🌴 Time off & appointments</div>
           <div class="grid2"><button class="btn" data-a="off-new">🌴 Book days off</button><button class="btn" data-a="away-new">🔔 Leaving early</button></div>
-          <div class="mut" style="margin:8px 0 2px">${D.approve && (D.approve.off || D.approve.away) ? 'Your boss OKs these.' : 'Time away comes off your hours by itself.'}</div>
+          <div class="mut" style="margin:8px 0 2px">${D.approve && (D.approve.off || D.approve.away) ? `${E(SH())} OKs these.` : 'Time away comes off your hours by itself.'}</div>
           ${awayList}</div>
         ${upHol()}
         <button class="big cal-btn" data-a="cal">📅 See my calendar</button>
@@ -929,7 +931,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
         <div class="card"><div class="h">🗓 My normal day</div>${usualTxt()}<button class="btn" data-a="usual-edit" style="margin-top:10px">✏️ Change my normal day</button></div>
         <div class="card"><div class="h">🔔 Reminders & notifications</div>${remindHtml()}</div>
         <div class="card"><div class="grid2"><button class="btn" data-a="help-show">❓ How it works</button>${installed() ? '<button class="btn" data-a="sched">📅 My schedule</button>' : '<button class="btn" data-a="install">📲 Home screen</button>'}</div></div>
-        <div class="mut" style="text-align:center;margin-top:10px">Only you and your boss see this Timebook.</div>
+        <div class="mut" style="text-align:center;margin-top:10px">Only you and ${E(SH())} see this Timebook.</div>
       </div>`;
   }
   // 🗓 my normal day — the boss sets it up, I can change it (Dec 26)
@@ -1068,7 +1070,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       <ol><li><b>Normal day?</b> Tap <b>✓ Usual hours today</b> — that’s it.</li>
       <li><b>Different day?</b> Tap <b>✏️ Something different</b> and change your start, finish or lunch.</li>
       <li><b>Like to clock in?</b> Tap <b>⏱ Clock in</b> when you start. It turns green — tap <b>Clock out</b> when you finish, then add what you worked on.</li>
-      <li><b>Appointment or days off?</b> Add them under <b>Time away & days off</b>${D.approve && (D.approve.off || D.approve.away) ? ' — your boss gets them to OK' : ''}.</li>
+      <li><b>Appointment or days off?</b> Add them under <b>Time away & days off</b>${D.approve && (D.approve.off || D.approve.away) ? ' — ' + E(SH()) + ' gets them to OK' : ''}.</li>
       <li>At the end of the pay period, tap <b>📤 Send my hours</b>.</li></ol>
       <button class="btn go" data-a="help-x" style="width:100%;margin-top:10px">Got it</button></div>`;
   }
@@ -1182,7 +1184,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     sheetOpen(`<div><div class="row" style="align-items:flex-start"><button class="x" data-a="job-back" style="flex:0 0 auto;width:auto;padding:0 12px;font-size:15px;font-weight:700">‹ Jobs</button><div style="flex:1;min-width:0"><h2 style="overflow-wrap:anywhere">🧰 ${E(j.n)}</h2><div class="mut">What part of the job?</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
       ${tasks.length ? `<div class="jpick" style="margin-top:12px">${tasks.map(t => `<button type="button" data-a="job-go" data-t="${E(t)}" ${isNow(t) ? 'disabled' : ''}><span class="jn">${E(t)}${isNow(t) ? ' <span class="now">● now</span>' : ''}</span><span class="jt">▶ Start</span></button>`).join('')}</div>` : '<div class="mut" style="margin-top:12px">No tasks on this job yet — add the first one.</div>'}
       <label class="f">＋ New task</label>${voiceBox('job-d', 'maxlength="120" placeholder="e.g. building countertops" enterkeyhint="go"')}
-      <div class="mut" style="margin-top:4px">Your team can pick it too, so the boss sees the time for each part of the job.</div>
+      <div class="mut" style="margin-top:4px">Your team can pick it too, so you can all see the time for each part of the job.</div>
       <button class="btn go" data-a="job-go" style="width:100%;margin-top:12px">▶ Start</button>
       <button class="lnk" data-a="job-go" data-t="" style="display:block;margin:10px auto 0">Just start ${E(j.n)} — no task</button>
       ${sj && sj.id ? `<button class="btn" data-a="jp-open" data-id="${E(sj.id)}" data-v="${E(sj.n)}" style="width:100%;margin-top:12px">📸 Photos for ${E(sj.n)}${sj.photos ? ' (' + sj.photos + ')' : ''}</button>` : ''}</div>`);
@@ -1211,7 +1213,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       const st = dayState(s), m = d ? dayMins(d, s) : 0, dl = d ? mqTbDay(d, { mins: j => jobMins(Object.assign({}, j, { out: j.out || new Date().toISOString() }), d), hrs, t12, clock: clockT, away: awayOn(s) }).lines : [];
       sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>${E(longDay(s))}</h2>${pill(st)}</div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
         ${d ? `<div class="tot" style="margin-top:12px"><span>${d.start && d.end ? E(t12(d.start)) + ' – ' + E(t12(d.end)) + (d.lunch ? ' · ' + d.lunch + ' min lunch' : '') : 'Hours'}</span><b>${hrs(m)}</b></div>${dl.map(l => `<div class="jl"><span>${E(l)}</span></div>`).join('')}` : '<div class="mut" style="margin-top:12px">Nothing put in.</div>'}
-        <div class="warn" style="margin-top:14px">🔒 This pay period is finished, so this day can’t be changed. If something’s wrong, ask your boss — they can fix it.</div></div>`);
+        <div class="warn" style="margin-top:14px">🔒 This pay period is finished, so this day can’t be changed. If something’s wrong, let ${E(SH())} know — they can fix it.</div></div>`);
       return;
     }
     ed = { s, clk: clk === true, day: JSON.parse(JSON.stringify(d || usualDay())) };
@@ -1251,7 +1253,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       ${d.work.map((w, i) => `${X().jobs ? `<div class="line" style="margin-top:12px"><select data-a="w-j" data-i="${i}" style="flex:1">${jobOpts(w)}</select></div>${w.job === '__new' ? `<div class="line"><input type="text" data-a="w-jn" data-i="${i}" value="${E(w.jn || '')}" placeholder="New job name — like Darcy" maxlength="80"></div>` : ''}` : ''}<div class="line"><input type="number" inputmode="decimal" step="0.25" min="0" max="24" data-a="w-h" data-i="${i}" value="${E(w.h)}" placeholder="hrs" style="flex:0 0 74px">${vwrap(`<input type="text" data-a="w-n" data-i="${i}" value="${E(w.note)}" placeholder="${X().jobs ? 'What you did — e.g. installed uppers' : 'e.g. Smith kitchen install'}" maxlength="300">`)}<button class="x" data-a="w-x" data-i="${i}">×</button></div>`).join('')}
       <button class="btn sm" data-a="w-add" style="margin-top:8px">＋ Add another</button>
 </div>` : ''}
-      ${o.note ? `<div class="sec">      <label class="f">Anything else? <span style="font-weight:500;color:#6b7280">(optional)</span></label>${vwrap(`<textarea id="e-note" maxlength="500" placeholder="A note for your boss">${E(d.note || '')}</textarea>`)}
+      ${o.note ? `<div class="sec">      <label class="f">Anything else? <span style="font-weight:500;color:#6b7280">(optional)</span></label>${vwrap(`<textarea id="e-note" maxlength="500" placeholder="A note about this day (optional)">${E(d.note || '')}</textarea>`)}
 </div>` : ''}
       <button class="big" data-a="day-save" style="margin-top:16px">Save this day</button>
       ${dayOf(s) ? '<button class="lnk" data-a="day-clear" style="color:#b91c1c">Clear this day</button>' : ''}</div>`;
@@ -1292,13 +1294,13 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     const off = aw.kind === 'off';
     const why = off ? ['Holiday', 'Sick day', 'Family', 'Other'] : ['Doctor / dentist', 'Kid / family', 'Leaving early', 'Coming in late', 'Other'];
     const need = off ? D.approve.off : D.approve.away;
-    sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>${off ? '🌴 Book days off' : '🔔 Appointment or time away'}</h2><div class="mut">${need ? 'Your boss gets it and OKs it.' : 'Your boss sees it in their Timebook.'}${off ? '' : ' It comes off that day’s hours by itself.'}</div></div><button class="x" data-a="close">×</button></div>
+    sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>${off ? '🌴 Book days off' : '🔔 Appointment or time away'}</h2><div class="mut">${need ? E(SH()) + ' gets it and OKs it.' : E(SH()) + ' sees it in their Timebook.'}${off ? '' : ' It comes off that day’s hours by itself.'}</div></div><button class="x" data-a="close">×</button></div>
       <label class="f">What for</label><div class="chips">${why.map(w => `<button type="button" class="${aw.why === w ? 'on' : ''}" data-a="why" data-v="${E(w)}">${E(w)}</button>`).join('')}</div>
       ${off ? `<div class="grid2"><div><label class="f">From</label><input type="date" id="a-date" value="${E(aw.date)}"></div><div><label class="f">To</label><input type="date" id="a-to" value="${E(aw.to)}"></div></div>`
         : `<label class="f">Day</label><input type="date" id="a-date" value="${E(aw.date)}"><div class="grid2"><div><label class="f">From</label><input type="time" id="a-from" value="${E(aw.from)}"></div><div><label class="f">Until</label><input type="time" id="a-until" value="${E(aw.until)}"></div></div>
           <div class="mut" style="margin-top:6px">Leaving early? Put your leave time in From and your usual finish in Until.</div>`}
       <label class="f">Note <span style="font-weight:500;color:#6b7280">(optional)</span></label>${vwrap(`<input type="text" id="a-note" maxlength="300" value="${E(aw.note)}" placeholder="${off ? 'e.g. family trip' : 'e.g. pick up Emma from school'}">`)}
-      <div class="grid2" style="margin-top:14px"><button class="btn" data-a="close">Cancel</button><button class="btn go" data-a="away-save">${need ? 'Send to my boss' : 'Save'}</button></div></div>`;
+      <div class="grid2" style="margin-top:14px"><button class="btn" data-a="close">Cancel</button><button class="btn go" data-a="away-save">${need ? 'Send it' : 'Save'}</button></div></div>`;
   }
   function readAway() { const v = id => (document.getElementById(id) || {}).value; if (!aw) return; aw.date = v('a-date') || aw.date; if (aw.kind === 'off') aw.to = v('a-to') || aw.date; else { aw.from = v('a-from') || ''; aw.until = v('a-until') || ''; } aw.note = v('a-note') || ''; }
   // ── send my hours ──
@@ -1340,7 +1342,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     // 📄 the PDF is made as the window opens, so the Share tap opens the share sheet right away
     pdfJob = { sd, blob: null, err: '' };
     const job = pdfJob; mqTbPdf(sd).then(bl => { job.blob = bl; const b = document.getElementById('pdf-share'); if (b && pdfJob === job) { b.disabled = false; b.innerHTML = '📄 Share my timesheet (PDF)'; } }).catch(e => { job.err = e.message || 'Couldn’t make the PDF'; const b = document.getElementById('pdf-share'); if (b) { b.innerHTML = '⚠️ ' + E(job.err); } });
-    sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>📤 Send my hours</h2><div class="mut">${E(sd.period)} · your boss can already see these in their Timebook.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+    sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>📤 Send my hours</h2><div class="mut">${E(sd.period)} · ${E(SH())} can already see these in their Timebook.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
       <div class="ts-paper" style="max-height:52vh;overflow:auto;border-radius:12px;font-size:15px">${mqTbHtml(sd)}</div>
       <div style="height:12px"></div>
       <button class="btn gold" id="pdf-share" data-a="pdf-share" style="width:100%;padding:14px;font-size:16px" disabled>⏳ Making your timesheet…</button>
@@ -1400,7 +1402,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (a === 'edit') return openDay(t.dataset.d, t.dataset.clk === '1');
     if (a === 'ts') { scr = 'ts'; view = nowPer(); await ensureMonths(view[0], view[1]); render(); window.scrollTo(0, 0); return; }
     if (a === 'ts-per') { const v = +t.dataset.v; view = v === 0 ? nowPer() : periodOf(v < 0 ? addD(view[0], -1) : addD(view[1], 1)); if (view[0] > nowPer()[0]) view = nowPer(); await ensureMonths(view[0], view[1]); render(); return; }
-    if (a === 'ts-day') { const s2 = t.dataset.d; if (locked(s2)) { toast('🔒 That pay period is finished — ask your boss to change it'); return; } if (s2 > today()) return futurePick(s2); return openDay(s2); }
+    if (a === 'ts-day') { const s2 = t.dataset.d; if (locked(s2)) { toast('🔒 That pay period is finished — ' + SH() + ' can change it'); return; } if (s2 > today()) return futurePick(s2); return openDay(s2); }
     if (a === 'ts-send') return openSend();
     if (a === 'install') return install();
     if (a === 'inst-later') { try { localStorage.setItem('mq_tb_inst_later', String(Date.now() + 7 * 864e5)); } catch (x) {} render(); return; }
@@ -1483,7 +1485,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     }
     if (a === 'sc-hide' || a === 'sc-clear') {
       const keys = a === 'sc-hide' ? [t.dataset.k] : (D.schedule || []).filter(x => Date.parse(x.end || x.start) < Date.now()).map(x => x.id + '@' + x.start);
-      if (a === 'sc-hide' && !confirm('Take this off your list? It stays in your boss’s schedule.')) return;
+      if (a === 'sc-hide' && !confirm('Take this off your list? It stays on the shop’s schedule.')) return;
       const j = await api('sched-hide', { keys }); if (j.error) { toast(j.message || 'Couldn’t do that'); return; }
       D.schedule = j.schedule; toast(a === 'sc-hide' ? 'Taken off your list' : '🧹 Cleared'); render(); return; }
     if (a === 'snz') return snooze(+t.dataset.v);
@@ -1522,7 +1524,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       return; }
     if (a === 'job-stop') { const rj = runOf(today(), 'jobs'); if (!rj) return; let sh = document.getElementById('sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); sh.addEventListener('click', e => { if (e.target === sh) closeSheet(); }); }
       sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>⏹ Stop ${E(rj.n)}</h2><div class="mut">${E(since(rj.in))} on it today.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
-        <label class="f">What did you do? <span style="font-weight:500;color:#6b7280">(your boss sees this on the job)</span></label>${voiceBox('job-sd', `maxlength="300" value="${E(rj.desc || '')}" placeholder="e.g. installed the uppers, trimmed out the pantry"`)}
+        <label class="f">What did you do? <span style="font-weight:500;color:#6b7280">(the shop sees this on the job)</span></label>${voiceBox('job-sd', `maxlength="300" value="${E(rj.desc || '')}" placeholder="e.g. installed the uppers, trimmed out the pantry"`)}
         <button class="btn go" data-a="job-stop2" style="width:100%;margin-top:12px;padding:14px">⏹ Stop this job</button></div>`;
       setTimeout(() => { const i = document.getElementById('job-sd'); if (i) i.focus(); }, 60); return; }
     if (a === 'job-stop2') { const rj = runOf(today(), 'jobs'), desc = ((document.getElementById('job-sd') || {}).value || '').trim(); if (await jobAct('job', 'stop', { desc })) { closeSheet(); toast(`⏹ ${rj ? rj.n + ' — ' + hrs(jobMins(Object.assign({}, rj, { out: new Date().toISOString() }), dayOf(today()))) : 'Stopped'}`); render(); } return; }
@@ -1545,7 +1547,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       const j = await api('away', { item: Object.assign({}, aw) }); busy = false;
       if (j.error) { toast(j.message || 'Check the date and times.'); return; }
       const m = D.months[monthOf(j.item.date)] = D.months[monthOf(j.item.date)] || {}; m.away = (m.away || []).concat([j.item]);
-      closeSheet(); render(); toast(j.item.status === 'pending' ? 'Sent to your boss ✓' : 'Saved ✓'); return;
+      closeSheet(); render(); toast(j.item.status === 'pending' ? 'Sent ✓ — ' + SH() + ' will OK it' : 'Saved ✓'); return;
     }
     if (a === 'away-del') {
       if (!confirm('Remove this?')) return;
@@ -1600,7 +1602,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
   // refresh when coming back to the app (reminder tapped, next day…)
   document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && D && !ed && !aw && Date.now() - tick > 60000) { tick = Date.now(); if (await load(monthOf(today()))) render(); } });
   (async () => {
-    if (!S_ || !K_) { app.innerHTML = `<div class="wrap"><div class="err" style="margin-top:3rem"><b>Open your Timebook from the QR code.</b><br>Ask your boss to show you your Timebook QR code in MidasQuote Pro, then scan it with your phone’s camera.</div></div>`; return; }
+    if (!S_ || !K_) { app.innerHTML = `<div class="wrap"><div class="err" style="margin-top:3rem"><b>Open your Timebook from the QR code.</b><br>Ask the shop to show you your Timebook QR code in MidasQuote Pro, then scan it with your phone’s camera.</div></div>`; return; }
     if (!(await load(monthOf(today())))) return;
     tick = Date.now(); applyTheme(); setManifest(); view = periodOf(today()); await ensureMonths(view[0], view[1]); render();
     loadNotes(); // for the red number on 📝 Lists
