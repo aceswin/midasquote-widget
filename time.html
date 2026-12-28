@@ -943,7 +943,9 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     } catch (e) { toast('Couldn’t set that — ' + (e.message || 'try again')); }
   }
   // 🔴 a dot on the app icon while days still need filling in (phones that support it; Dec 27)
-  function badge(n) { try { if (n > 0 && navigator.setAppBadge) navigator.setAppBadge(n); else if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) {} }
+  // phones only — on a computer's taskbar it's a plain grey dot (Dec 28, Jordan: "looks cheap")
+  const mobileBadge = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent || ''));
+  function badge(n) { try { if (n > 0 && navigator.setAppBadge && mobileBadge()) navigator.setAppBadge(n); else if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) {} }
   function renderTs() {
     if (!view) view = nowPer();
     const isNow = view[0] === nowPer()[0], old = locked(view[1]), late = !isNow && !old, until = addD(view[1], grace()), sd = sheetData(), canBack = view[0] > firstPer()[0];
