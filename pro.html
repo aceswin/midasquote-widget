@@ -55,6 +55,8 @@
       const manifest = {
         name: 'MidasQuote Pro',
         short_name: 'MidasQuote Pro',
+        // only the pro pages — so an installed Pro doesn't grab Timebook (time.html) on the same computer (Dec 27)
+        scope: `${origin}/pro`,
         start_url: `${origin}/pro.html?shop=${encodeURIComponent(shopToken)}${proKey ? '&k=' + encodeURIComponent(proKey) : ''}`,
         display: 'standalone',
         background_color: '#0f2a52',

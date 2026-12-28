@@ -138,6 +138,19 @@
   .top .shop img { width: 30px; height: 30px; border-radius: 8px; object-fit: contain; background: #fff; }
   .top h1 { margin: 8px 0 0; font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
   .wrap { max-width: 640px; margin: 0 auto; padding: 14px 14px 60px; }
+  /* 🖥 computers (Dec 27, Jordan: "Timebook really doesn't work well on desktop"): the header lines up with the page,
+     and the home screen goes two across — today + the week on the left, the buttons on the right */
+  .top { padding-left: max(16px, calc((100% - var(--cw, 640px)) / 2 + 14px)); padding-right: max(16px, calc((100% - var(--cw, 640px)) / 2 + 14px)); }
+  @media (min-width: 980px) {
+    body.wide { --cw: 1040px; }
+    .wrap.home { max-width: 1040px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 18px; align-items: start; padding-top: 18px; }
+    .wrap.home .hside { position: sticky; top: 18px; }
+    .wrap.home .tiles { margin-top: 0 !important; } .wrap.home .hside > .card { margin-top: 12px; }
+    .top h1 { font-size: 26px; }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tile:hover, .btn:hover { filter: brightness(.97); } .tile, .btn, .big, button { cursor: pointer; }
+  }
   .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
   .h { font-size: 12px; font-weight: 800; color: var(--mut); text-transform: uppercase; letter-spacing: .07em; margin: 0 0 10px; }
   .big { width: 100%; border: 0; border-radius: 14px; padding: 16px; font-size: 17px; font-weight: 800; cursor: pointer; background: var(--b); color: var(--on-b, #fff); display: flex; flex-direction: column; align-items: center; gap: 3px; }
@@ -245,7 +258,8 @@
      unless they're told they may shrink; and nothing in a sheet may push the page sideways */
   input[type=time], input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; display: block; min-height: 46px; }
   input[type=time]::-webkit-date-and-time-value { text-align: center; }
-  html, body { overflow-x: hidden; max-width: 100%; }
+  /* Dec 27: overflow-x on <body> made the body its own scroll box, and with overscroll contain the mouse wheel did nothing on computers */
+  html { overflow-x: hidden; max-width: 100%; } body { overflow-x: clip; max-width: 100%; }
   .sheet, .sheet > div { overflow-x: hidden; max-width: 100vw; }
   .line, .jl, .row { min-width: 0; }
   .eqt { text-align: center; font-size: 26px; font-weight: 800; color: var(--b-ink, var(--b)); margin: 14px 0 4px; }
@@ -293,7 +307,7 @@
   .jpick .now { font-size: 13px; color: #15803d; font-weight: 800; }
   #ptr { position: fixed; left: 50%; top: 0; transform: translate(-50%, -50px); opacity: 0; z-index: 60; width: 40px; height: 40px; border-radius: 50%; background: #fff; box-shadow: 0 4px 14px rgba(15,23,42,.18); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: var(--b-ink, var(--b)); transition: transform .15s, opacity .15s; pointer-events: none; }
   #ptr.spin2 span { display: inline-block; animation: s .7s linear infinite; }
-  html, body { overscroll-behavior-y: contain; }
+  html { overscroll-behavior-y: contain; }
   .jedit { border: 1.5px solid var(--b); border-radius: 12px; padding: 10px 12px; margin-top: 8px; background: #f8fafc; }
   .sec { border-top: 1px solid #f0f1f3; margin-top: 14px; padding-top: 4px; }
   table.ts tr.sum td { background: var(--b); color: var(--on-b, #fff); font-weight: 800; border: 0; font-size: 14px; }
@@ -661,7 +675,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   }
   function setManifest() {
     try {
-      const m = { name: D.person.name + '’s Timebook', short_name: 'Timebook', start_url: `${location.origin}/time.html?s=${encodeURIComponent(S_)}&k=${encodeURIComponent(K_)}`, display: 'standalone', background_color: '#0f2a52', theme_color: '#0f2a52', icons: [{ src: `${location.origin}/icons/timebook-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: `${location.origin}/icons/timebook-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] };
+      const m = { name: D.person.name + '’s Timebook', short_name: 'Timebook', scope: `${location.origin}/time`, start_url: `${location.origin}/time.html?s=${encodeURIComponent(S_)}&k=${encodeURIComponent(K_)}`, display: 'standalone', background_color: '#0f2a52', theme_color: '#0f2a52', icons: [{ src: `${location.origin}/icons/timebook-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: `${location.origin}/icons/timebook-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] };
       const l = document.createElement('link'); l.rel = 'manifest'; l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/json' })); document.head.appendChild(l);
       document.title = D.person.name + '’s Timebook';
 
@@ -694,6 +708,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     return `<button type="button" class="dot${s === t ? ' now' : ''}" data-a="tap" data-d="${s}" aria-label="${E(longDay(s))}${st.label ? ' — ' + E(st.label) : ''}"><span class="w">${E(wd)}</span><span class="c" style="${c ? `background:${c[0]};color:${c[1]}` : ''}">${E(parseD(s).getDate())}</span><span class="hv">${st.k === 'done' ? E(st.short) + 'h' : st.k ? E(st.short) : ''}</span></button>`;
   }
   function render() {
+    document.body.classList.remove('wide'); // only the home screen goes two across on a computer
     if (scr === 'cal') return renderCal();
     if (scr === 'more' || scr === 'sched') return renderMore();
     if (scr === 'lists') return renderLists();
@@ -724,9 +739,10 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     const ptot = daysIn(view[0], view[1]).reduce((n, s) => n + (dayOf(s) ? dayMins(dayOf(s), s) : 0), 0);
     const todo = daysIn(view[0], t).filter(s => dayState(s).k === 'todo' && s !== t).length;
     badge(todo + (dayState(t).k === 'todo' && X() && (D.person.usual.days || []).includes(parseD(t).getDay()) && new Date().getHours() >= 16 ? 1 : 0));
+    document.body.classList.add('wide');
     app.innerHTML = `<div class="top"><div class="shop">${D.shop.logo ? `<img src="${E(D.shop.logo)}" alt="">` : ''}${E(D.shop.name)}</div><h1>Hi ${E(String(D.person.name).split(' ')[0])} 👋</h1></div>
-      <div class="wrap">
-        ${stillHtml()}${snoozeHtml()}${notifyHtml()}${installHtml()}
+      <div class="wrap home"><div class="hmain">
+        ${stillHtml()}${snoozeHtml()}${notifyHtml()}
         <div class="card" style="padding:0;overflow:hidden">
           <div class="cal-page"><div class="cal-top">${E(dt.toLocaleDateString(undefined, { weekday: 'long' }))} · ${E(dt.toLocaleDateString(undefined, { month: 'long' }))}</div><div class="cal-num">${dt.getDate()}</div><div style="padding:0 0 14px">${pill(st) || '<span class="pill" style="background:#eef0f3;color:#4b5563">Today</span>'}</div></div>
           <div style="padding:14px 16px 16px">${staleHtml}${act}${awHtml}</div>
@@ -736,6 +752,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
           <div class="week">${weekOf(t).map(s => dotHtml(s)).join('')}</div>
           ${todo ? `<div class="mut" style="margin-top:8px;text-align:center">🟡 ${todo} day${todo === 1 ? '' : 's'} to fill in — tap ${todo === 1 ? 'it' : 'them'}</div>` : ''}</div>
         ${(() => { const tm = addD(t, 1), sc = (D.schedule || []).filter(a => [t, tm].includes(String(a.start).slice(0, 10))); return sc.length ? `<div class="card"><div class="h">📍 On the schedule</div>${sc.slice(0, 4).map(schedItem).join('')}</div>` : ''; })()}
+        </div><div class="hside">
         <div class="tiles">
           <button class="tile" data-a="off-pick"><span>🌴</span>Time off</button>
           <button class="tile" data-a="ts"><span>📄</span>My timesheet</button>
@@ -744,7 +761,8 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
           <button class="tile" data-a="more"><span>⚙️</span>Settings</button>
           <button class="tile" data-a="help-show"><span>❓</span>Help</button>
         </div>
-      </div>`;
+        ${installHtml()}
+      </div></div>`;
     firstTime();
   }
   // 📅 the big calendar — a month at a time, coloured days, pay period total
@@ -1179,7 +1197,8 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   }
   function installHtml() {
     if (installed() || later('mq_tb_inst_later')) return '';
-    return `<div class="card"><div class="inst"><img src="icons/timebook-180.png" alt=""><div style="flex:1"><b>Put Timebook on your home screen</b><div class="mut">One tap to open — like an app. Reminders need it on iPhone.</div></div></div>
+    const pc = !/iphone|ipad|ipod|android/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /macintosh/i.test(navigator.userAgent));
+    return `<div class="card"><div class="inst"><img src="icons/timebook-180.png" alt=""><div style="flex:1"><b>${pc ? 'Put Timebook on this computer' : 'Put Timebook on your home screen'}</b><div class="mut">${pc ? 'It opens in its own window, like an app — one click from your taskbar or dock.' : 'One tap to open — like an app. Reminders need it on iPhone.'}</div></div></div>
       <div class="grid2" style="margin-top:12px"><button class="btn" data-a="inst-later">Not now</button><button class="btn go" data-a="install">📲 Add it</button></div></div>`;
   }
   const SHARE_SVG = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
@@ -1199,7 +1218,8 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       ['Tap <b>Add to Home screen</b> (or <b>Install app</b>)', ADD_SVG],
       ['Tap <b>Add</b> / <b>Install</b>', ''],
       ['Open <b>Timebook</b> from your home screen from now on', '<img src="icons/timebook-180.png" alt="" style="width:30px;height:30px;border-radius:8px">']];
-    else steps = [['Open this page on your phone — scan your QR code again, or text yourself the link', ''], ['Then tap <b>📲 Add it</b> there', '']];
+    else if (/safari/i.test(ua) && !/chrome|chromium|edg/i.test(ua)) steps = [['In Safari’s menu bar, click <b>File</b> → <b>Add to Dock…</b>', ''], ['Click <b>Add</b>', ''], ['Open <b>Timebook</b> from your Dock from now on', '<img src="icons/timebook-180.png" alt="" style="width:30px;height:30px;border-radius:8px">']];
+    else steps = [['Click the <b>install</b> icon at the right end of the address bar (a little screen with an arrow) — or the <b>⋮</b> menu → <b>Cast, save and share</b> → <b>Install page as app</b>', ''], ['Click <b>Install</b>', ''], ['Open <b>Timebook</b> from your taskbar, dock or Start menu from now on — or just bookmark this page (<b>Ctrl+D</b>, or <b>⌘D</b> on a Mac)', '<img src="icons/timebook-180.png" alt="" style="width:30px;height:30px;border-radius:8px">']];
     let sh = document.getElementById('sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); sh.addEventListener('click', e => { if (e.target === sh) closeSheet(); }); }
     sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>📲 Add Timebook to your home screen</h2><div class="mut">Takes 10 seconds. It opens straight to your Timebook — no link to find.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
       <div style="margin-top:10px">${steps.map((x, i) => `<div class="step"><span class="n">${i + 1}</span><span style="flex:1">${x[0]}</span>${x[1]}</div>`).join('')}</div>
