@@ -27,6 +27,8 @@ self.addEventListener('push', (event) => {
   const title = String(d.title || 'MidasQuote Pro').slice(0, 120);
   // 🔴 a dot on the app icon until it's opened (Dec 27) — phones that support app badges
   try { if (self.navigator.setAppBadge) self.navigator.setAppBadge(); } catch (e) {}
+  // 🔊 if MidasQuote is open on screen, let it play a fun sound (💰 new quote, 🎉 proposal accepted) — Dec 27
+  if (d.snd && /^[a-z]{2,12}$/.test(d.snd)) { try { self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => cs.forEach(c => { try { c.postMessage({ mq: 'push', snd: d.snd, tag: d.tag || '', title: String(d.title || '').slice(0, 120) }); } catch (e) {} })); } catch (e) {} }
   event.waitUntil(self.registration.showNotification(title, {
     body: String(d.body || '').slice(0, 240),
     tag: d.tag || undefined,

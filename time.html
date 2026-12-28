@@ -3,7 +3,107 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-<script>/* iPhone: no auto zoom-in when a box is tapped (pinch zoom still works there) */ if (/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /macintosh/i.test(navigator.userAgent))) document.querySelector('meta[name=viewport]').setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover');</script>
+<script>
+/* mqsound:start — 🔊 fun sounds + 🎉 confetti (Dec 27, Jordan: "I'd like employees to be excited after they complete
+   their time… a nice sound… a cha-ching… sounds make the experience more enjoyable"). Made in code with Web Audio — no
+   sound files, nothing to download. Short and quiet. Each phone can turn them off (🔊 Sounds in Settings). Shared by
+   Timebook, MidasQuote Pro and the dashboard — edit /home/claude/mq/shared/mqsound.js, then run embed-sound.py. */
+(function () {
+  if (window.mqSound) return;
+  const KEY = 'mq_sounds';
+  const on = () => { try { return localStorage.getItem(KEY) !== 'off'; } catch (e) { return true; } };
+  let ctx = null, master = null;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  function ac() {
+    if (!AC) return null;
+    if (!ctx) { try { ctx = new AC(); master = ctx.createGain(); master.gain.value = 0.32; const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination); } catch (e) { ctx = null; return null; } }
+    if (ctx.state === 'suspended') { try { const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+    return ctx;
+  }
+  // phones only let a page make sound after a tap — wake the audio on the first tap so later sounds (after saving) play
+  const unlock = () => { const c = ac(); if (c && c.state === 'running') { ['pointerdown', 'touchend', 'keydown'].forEach(t => removeEventListener(t, unlock, true)); } };
+  ['pointerdown', 'touchend', 'keydown'].forEach(t => addEventListener(t, unlock, true));
+
+  function tone(t0, f, dur, o) {
+    o = o || {}; const c = ctx, os = c.createOscillator(), g = c.createGain();
+    os.type = o.type || 'sine'; os.frequency.setValueAtTime(f, t0);
+    if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, t0 + (o.glide || dur));
+    const v = o.vol == null ? 0.5 : o.vol, a = o.a || 0.005;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    let out = g;
+    if (o.lp) { const f2 = c.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = o.lp; g.connect(f2); out = f2; }
+    os.connect(g); out.connect(master); os.start(t0); os.stop(t0 + dur + 0.05);
+  }
+  function bell(t0, f, dur, vol) { tone(t0, f, dur, { vol: vol || 0.4 }); tone(t0, f * 2.01, dur * 0.6, { vol: (vol || 0.4) * 0.35 }); tone(t0, f * 3.02, dur * 0.35, { vol: (vol || 0.4) * 0.15 }); }
+  function noise(t0, dur, o) {
+    o = o || {}; const c = ctx, n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(o.f || 3000, t0); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t0 + dur); f.Q.value = o.q || 1;
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(o.vol || 0.3, t0 + (o.a || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t0); s.stop(t0 + dur + 0.05);
+  }
+  const C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5, G4 = 392, E6 = 1318.5;
+  const SOUNDS = {
+    // ✅ a day put in — bright little up-arpeggio
+    chime: t => { [C5, E5, G5, C6].forEach((f, i) => bell(t + i * 0.075, f, 0.5, 0.32)); },
+    // 💰 timesheet sent / new quote — "ch-ching"
+    kaching: t => { noise(t, 0.07, { f: 5000, q: 0.8, vol: 0.25 }); noise(t + 0.09, 0.06, { f: 6500, q: 1, vol: 0.2 }); bell(t + 0.16, 2093, 0.9, 0.38); bell(t + 0.16, 2637, 0.8, 0.26); },
+    // 🧾 invoice paid — cash drawer + bell
+    register: t => { noise(t, 0.05, { f: 1800, q: 2, vol: 0.3 }); noise(t + 0.06, 0.05, { f: 2400, q: 2, vol: 0.3 }); noise(t + 0.14, 0.22, { type: 'lowpass', f: 900, vol: 0.18 }); bell(t + 0.2, 2093, 1, 0.4); bell(t + 0.2, 2637, 0.9, 0.28); },
+    // 🔔 job stopped / booking saved — one soft ding
+    ding: t => { bell(t, E6, 0.8, 0.75); bell(t, 1975.5, 0.5, 0.2); },
+    // ☑️ list item ticked — tiny pop
+    pop: t => { tone(t, 420, 0.1, { to: 1150, glide: 0.05, vol: 0.9 }); tone(t + 0.01, 1700, 0.05, { vol: 0.25 }); },
+    // 📝 whole list done — ta-da
+    tada: t => { tone(t, G4, 0.14, { type: 'triangle', vol: 0.35 }); [C5, E5, G5].forEach(f => tone(t + 0.15, f, 0.65, { type: 'triangle', vol: 0.22 })); },
+    // 🏖 time off sent — gentle whoosh
+    whoosh: t => { noise(t, 0.5, { type: 'bandpass', f: 350, to: 2800, q: 0.6, vol: 0.85, a: 0.18 }); bell(t + 0.38, 1568, 0.45, 0.12); },
+    // ✨ picture finished — sparkle
+    sparkle: t => { [1568, 2093, 1760, 2637, 2349, 3136].forEach((f, i) => bell(t + i * 0.055, f, 0.35, 0.16)); },
+    // 🎉 pay period done / proposal accepted / streak — little fanfare
+    fanfare: t => { const n = [[C5, 0, 0.12], [C5, 0.13, 0.12], [C5, 0.26, 0.12], [G5, 0.4, 0.5]]; n.forEach(([f, d, l]) => { tone(t + d, f, l + 0.15, { type: 'sawtooth', vol: 0.16, lp: 2200, a: 0.02 }); tone(t + d, f * 2, l, { type: 'triangle', vol: 0.08 }); }); [C5, E5, G5, C6].forEach(f => tone(t + 0.4, f, 0.9, { type: 'triangle', vol: 0.12 })); },
+    // 🔥 streak
+    streak: t => { [G4, C5, E5, G5, C6, E6].forEach((f, i) => bell(t + i * 0.06, f, 0.4, 0.22)); }
+  };
+  const BUZZ = { chime: [18], kaching: [20, 40, 30], register: [25, 40, 35], ding: [12], pop: [8], tada: [20, 50, 40], whoosh: [15], sparkle: [10, 30, 10], fanfare: [30, 60, 30, 60, 60], streak: [20, 40, 20, 40, 50] };
+  window.mqSound = function (name) {
+    if (!on() || !SOUNDS[name]) return false;
+    try { if (navigator.vibrate && BUZZ[name]) navigator.vibrate(BUZZ[name]); } catch (e) {}
+    const c = ac(); if (!c) return false;
+    try { SOUNDS[name](c.currentTime + 0.02); } catch (e) { return false; }
+    return true;
+  };
+  window.mqSound.on = on;
+  window.mqSound.set = v => { try { localStorage.setItem(KEY, v ? 'on' : 'off'); } catch (e) {} if (v) window.mqSound('ding'); };
+  window.mqSound.names = Object.keys(SOUNDS);
+
+  // 🎉 confetti — a quick burst, gone in about 2 seconds. Skipped for people who turned motion down on their phone.
+  window.mqConfetti = function (n, colors) {
+    try {
+      if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const cv = document.createElement('canvas'), W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+      cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483600'; cv.setAttribute('aria-hidden', 'true'); cv.className = 'mq-confetti';
+      document.body.appendChild(cv); const g = cv.getContext('2d'); g.scale(dpr, dpr);
+      const C = colors || ['#c9a45c', '#fde68a', '#16a34a', '#2563eb', '#f43f5e', '#a855f7', '#0f2a52'];
+      const ps = Array.from({ length: n || 90 }, () => ({ x: W / 2 + (Math.random() - 0.5) * W * 0.3, y: H * 0.42, vx: (Math.random() - 0.5) * 13, vy: -Math.random() * 13 - 5, r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.35, w: 6 + Math.random() * 6, h: 4 + Math.random() * 6, c: C[Math.floor(Math.random() * C.length)] }));
+      const t0 = performance.now();
+      (function fr(t) {
+        const k = (t - t0) / 1000; g.clearRect(0, 0, W, H);
+        for (const p of ps) { p.vy += 0.42; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr; g.save(); g.globalAlpha = Math.max(0, 1 - Math.max(0, k - 1.4) / 0.7); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); }
+        if (k < 2.1) requestAnimationFrame(fr); else cv.remove();
+      })(t0);
+    } catch (e) {}
+  };
+  // a friendly message at the bottom of the screen (used where the page has no message box of its own)
+  window.mqFunToast = function (t, ms) {
+    try { let d = document.getElementById('mq-fun-toast'); if (!d) { d = document.createElement('div'); d.id = 'mq-fun-toast'; d.setAttribute('role', 'status'); d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:2147483601;width:min(440px,calc(100vw - 24px));box-sizing:border-box;background:#0f2a52;color:#fff;border-radius:14px;padding:13px 16px;font:700 15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.28);text-align:center;pointer-events:none'; document.body.appendChild(d); }
+      d.textContent = t; d.style.display = 'block'; clearTimeout(window._mqFunT); window._mqFunT = setTimeout(() => { d.style.display = 'none'; }, ms || 5000); } catch (e) {}
+  };
+  // a sound and confetti together
+  window.mqCelebrate = function (name, n) { window.mqSound(name || 'fanfare'); window.mqConfetti(n || 120); };
+})();
+/* mqsound:end */
+/* iPhone: no auto zoom-in when a box is tapped (pinch zoom still works there) */ if (/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /macintosh/i.test(navigator.userAgent))) document.querySelector('meta[name=viewport]').setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover');</script>
 <title>Timebook</title>
 <link rel="icon" type="image/png" href="icons/timebook-32.png"/>
 <link rel="apple-touch-icon" href="icons/timebook-180.png"/>
@@ -154,7 +254,7 @@
   .ci input { width: 22px; height: 22px; flex: 0 0 22px; margin: 0; } .ci.dn span { text-decoration: line-through; color: #9ca3af; }
   .ntx { margin-top: 10px; white-space: pre-wrap; color: #374151; font-size: 15px; background: #f8fafc; border-radius: 10px; padding: 10px 12px; }
   .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin-top: 10px; }
-  .th { position: relative; border: 0; padding: 0; border-radius: 10px; overflow: hidden; aspect-ratio: 1; background: #eef2f7; cursor: pointer; } .thn { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(transparent, rgba(0,0,0,.72)); color: #fff; font-size: 11px; line-height: 1.25; padding: 14px 5px 4px; text-align: left; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .th { position: relative; border: 0; padding: 0; border-radius: 10px; overflow: hidden; aspect-ratio: 1; background: #eef2f7; cursor: pointer; } .strk { display: inline-block; background: #fff7ed; color: #c2410c; font-weight: 800; border-radius: 99px; padding: 1px 8px; white-space: nowrap; } .thn { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(transparent, rgba(0,0,0,.72)); color: #fff; font-size: 11px; line-height: 1.25; padding: 14px 5px 4px; text-align: left; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
   #ph-big { position: fixed; inset: 0; z-index: 90; background: #0b0f19; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; }
   #ph-big { justify-content: flex-start; padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); touch-action: pan-y; user-select: none; }
   #ph-big .pht { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 640px; color: #fff; font-size: 14px; font-weight: 700; }
@@ -611,7 +711,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
           <div style="padding:14px 16px 16px">${staleHtml}${act}${awHtml}</div>
         </div>
         ${jobsHtml()}
-        <div class="card"><div class="row" style="margin-bottom:8px"><div style="flex:1"><div class="h" style="margin:0">This week</div><div class="mut" style="font-size:12.5px">This pay period so far: <b>${hrs(ptot)}</b></div></div><button class="lnk" data-a="cal" style="flex:0 0 auto;margin:0">📅 Calendar ›</button></div>
+        <div class="card"><div class="row" style="margin-bottom:8px"><div style="flex:1"><div class="h" style="margin:0">This week</div><div class="mut" style="font-size:12.5px">This pay period so far: <b>${hrs(ptot)}</b>${(() => { const k = streak(); return k >= 2 ? ` · <span class="strk" title="Work days in a row put in on time">🔥 ${k} days in a row</span>` : ''; })()}</div></div><button class="lnk" data-a="cal" style="flex:0 0 auto;margin:0">📅 Calendar ›</button></div>
           <div class="week">${weekOf(t).map(s => dotHtml(s)).join('')}</div>
           ${todo ? `<div class="mut" style="margin-top:8px;text-align:center">🟡 ${todo} day${todo === 1 ? '' : 's'} to fill in — tap ${todo === 1 ? 'it' : 'them'}</div>` : ''}</div>
         ${(() => { const tm = addD(t, 1), sc = (D.schedule || []).filter(a => [t, tm].includes(String(a.start).slice(0, 10))); return sc.length ? `<div class="card"><div class="h">📍 On the schedule</div>${sc.slice(0, 4).map(schedItem).join('')}</div>` : ''; })()}
@@ -1004,6 +1104,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     else push = `<button class="btn go" data-a="push-on" style="width:100%">🔔 Turn on reminders on this phone</button>`;
     return `<label class="row" style="gap:10px;margin-bottom:10px"><input type="checkbox" ${r.on !== false ? 'checked' : ''} data-a="rem-on" style="flex:0 0 22px;width:22px;height:22px"><span style="flex:1">Remind me to put in my hours at <input type="time" value="${E(r.at || '16:45')}" data-a="rem-at" style="width:auto;padding:6px 8px;display:inline-block"> on work days</span></label>
       <label class="row" style="gap:10px;margin-bottom:10px"><input type="checkbox" ${r.sched !== false ? 'checked' : ''} data-a="rem-sch" style="flex:0 0 22px;width:22px;height:22px"><span style="flex:1">📅 Tell me when I’m booked on the schedule, and an hour before each job</span></label>
+      ${window.mqSound ? `<label class="row" style="gap:10px;margin-bottom:10px"><input type="checkbox" ${window.mqSound.on() ? 'checked' : ''} data-a="snd-on" style="flex:0 0 22px;width:22px;height:22px"><span style="flex:1">🔊 Fun sounds (when you finish a day, send your hours, tick a list…) — on this phone</span></label>` : ''}
       ${(D.extras || {}).jobs ? `<label class="row" style="gap:10px;margin-bottom:10px"><input type="checkbox" ${r.job !== false ? 'checked' : ''} data-a="rem-job" style="flex:0 0 22px;width:22px;height:22px"><span style="flex:1">⏱️ Ask if I’m still on a job when it runs past my normal finish</span></label>` : ''}
       <div class="mut" style="margin-bottom:10px">You also get a reminder 30 minutes before time away you add.</div>${push}`;
   }
@@ -1274,12 +1375,64 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
   function closeSheet() { const sh = document.getElementById('sheet'); if (sh) sh.remove(); ed = null; aw = null; }
   async function saveDay(day, s) {
     if (busy) return; busy = true;
+    const was = dayState(s).k;
     const j = await api('day', { date: s, day });
     busy = false;
     if (j.error) { toast(j.message || 'Couldn’t save — try again.'); return false; }
     const m = D.months[monthOf(s)] = D.months[monthOf(s)] || {}; m.days = m.days || {};
     if (j.day) { m.days[s] = j.day; learnJobs(j.day); } else delete m.days[s];
+    celebrateDay(s, was);
     return true;
+  }
+  // 🎉 fun bits (Dec 27, Jordan: "I'd like employees to be excited after they complete their time… sounds make the
+  // experience more enjoyable" + "I like the streak idea too"). Sounds are made in code (see mqSound); 🔊 Sounds in
+  // Settings turns them off on this phone.
+  const snd = n => { try { return window.mqSound && window.mqSound(n); } catch (e) {} };
+  const MILES = [3, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250, 300, 365, 500];
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  // on time = put in that day, or the next morning before noon. Days put in before Dec 27 count as on time.
+  function onTime(s, d) {
+    if (!d || !d.done) return false; if (!d.fd) return true;
+    const f = new Date(d.fd), fs = `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
+    return fs <= s || (fs === addD(s, 1) && f.getHours() < 12);
+  }
+  // 🔥 work days in a row put in on time. Days off, holidays and non-work days don't break it; today still to do doesn't either.
+  function streak() {
+    const t = today(), from = D.person.since || firstDay(); let n = 0;
+    for (let k = 0, s = t; k < 400 && s >= from; k++, s = addD(s, -1)) {
+      const d = dayOf(s);
+      if (d && d.done) { if (onTime(s, d)) { n++; continue; } break; }
+      if (!isWork(s) || offOn(s) || holOn(s)) continue;
+      if (s === t) continue;
+      break;
+    }
+    return n;
+  }
+  function periodAllIn(s) {
+    const [a, b] = periodOf(s), t = today(), from = D.person.since || firstDay();
+    const ds = daysIn(a, b).filter(x => x >= from);
+    if (ds.some(x => x > t && isWork(x) && !offOn(x) && !holOn(x) && !(dayOf(x) || {}).done)) return false; // work days still to come
+    return ds.some(x => (dayOf(x) || {}).done) && !ds.some(x => dayState(x).k === 'todo' || dayState(x).k === 'work');
+  }
+  function celebrateDay(s, was) {
+    if (was === 'done' || dayState(s).k !== 'done') return;
+    const pid = D.person.id, [pa] = periodOf(s), st = streak(), last = +lsGet('mq_streak_' + pid) || 0;
+    const d = dayOf(s), h = hrs(dayMins(d, s));
+    let big = '', msg = `✓ ${s === today() ? 'Day' : longDay(s).split(',')[0]} done — ${h}${st >= 2 ? ` · 🔥 ${st} days in a row` : ''}`;
+    if (periodAllIn(s) && !lsGet(`mq_pdone_${pid}_${pa}`)) {
+      lsSet(`mq_pdone_${pid}_${pa}`, '1'); big = 'fanfare';
+      const tot = daysIn(...periodOf(s)).reduce((m, x) => m + (dayOf(x) && dayOf(x).done ? dayMins(dayOf(x), x) : 0), 0);
+      msg = `🎉 Your whole pay period is in — ${hrs(tot)}! Send it from My timesheet when you’re ready.`;
+    } else if (st > last && MILES.some(m => st >= m && last < m)) { big = 'streak'; msg = `🔥 ${st} days in a row, on time! Keep it going.`; }
+    if (st > last) lsSet('mq_streak_' + pid, String(st)); else if (st < last) lsSet('mq_streak_' + pid, String(st));
+    setTimeout(() => {
+      if (big) { snd(big); window.mqConfetti && window.mqConfetti(big === 'fanfare' ? 170 : 130); }
+      else { snd('chime'); window.mqConfetti && window.mqConfetti(55); }
+      toast(msg, big ? 5000 : 3200);
+    }, 250);
+  }
+  function sentTs() { // 💰 timesheet sent
+    const sd = sheetData(); setTimeout(() => { snd('kaching'); window.mqConfetti && window.mqConfetti(70, ['#c9a45c', '#fde68a', '#16a34a', '#facc15']); toast(`💰 Sent! Nice work — ${sd.total} this pay period 💪`, 4500); }, 150);
   }
   // ── time away / days off ──
   let aw = null;
@@ -1334,6 +1487,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       ${sd.rows.map(r => `<tr class="${r.tag && !r.hrs ? 'tag' : ''}${(r.notes || Object.values(r.f || {}).some(v => v !== '')) && r.hrs ? ' hasn' : ''}"><td style="white-space:nowrap"><b>${E(r.day)}</b> <span class="mut" style="font-size:12px">${E(r.date)}</span></td><td>${r.start ? E(r.start) + '–' + E(r.end) + (r.lunch ? ` <span class="mut" style="font-size:11.5px">· ${E(r.lunch)} lunch</span>` : '') : E(r.tag || '')}</td><td class="hh">${E(r.hrs || '—')}</td></tr>${(() => { const ff = ((D.sheet || {}).fields || []).map(x => { const v = (r.f || {})[x.id]; return v === '' || v == null ? '' : `${x.label}: ${x.kind === 'yesno' ? (v === 'yes' ? 'Yes' : 'No') : v}`; }).filter(Boolean).join(' · '); const n = [ff, r.notes].filter(Boolean).join(' · '); return n && r.hrs ? `<tr class="nt"><td colspan="3">${E(n)}</td></tr>` : ''; })()}`).join('')}
       <tr class="sum"><td colspan="2">Total</td><td class="hh">${E(sd.total)}</td></tr></table></div>`;
   }
+  window.mqTbSent = () => sentTs();
   function openSend() {
     let sh = document.getElementById('sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); sh.addEventListener('click', e => { if (e.target === sh) closeSheet(); }); }
     const txt = hoursText(), st = D.sendTo || {}, sd = sheetData();
@@ -1350,7 +1504,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       <button class="btn" data-a="pdf-open" style="width:100%;margin-top:8px">🖨 Open it to print or save</button>
       <details style="margin-top:12px"><summary class="mut" style="cursor:pointer;font-weight:700">Send as a plain text message instead</summary>
       <pre style="white-space:pre-wrap;background:#f5f6f8;border-radius:12px;padding:12px;font-size:13px;font-family:inherit;max-height:30vh;overflow:auto;margin:10px 0">${E(txt)}</pre>
-      <div class="grid2"><a class="btn go" href="${sms}" style="text-align:center;text-decoration:none">💬 Text${st.phone ? ' it' : ''}</a><a class="btn go" href="${mail}" style="text-align:center;text-decoration:none">✉️ Email${st.email ? ' it' : ''}</a></div>
+      <div class="grid2"><a class="btn go" href="${sms}" onclick="window.mqTbSent&&mqTbSent()" style="text-align:center;text-decoration:none">💬 Text${st.phone ? ' it' : ''}</a><a class="btn go" href="${mail}" onclick="window.mqTbSent&&mqTbSent()" style="text-align:center;text-decoration:none">✉️ Email${st.email ? ' it' : ''}</a></div>
       <button class="btn" data-a="copy" style="width:100%;margin-top:8px">Copy</button></details></div>`;
   }
   // ── reminders on this phone ──
@@ -1379,9 +1533,10 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       const box = e.target, lab = box.closest('.ci'); if (lab) lab.classList.toggle('dn', box.checked);
       const j = await api('note-tick', { owner: ow || '', id: box.dataset.id, i: +box.dataset.i, done: box.checked });
       if (j.error) { toast(j.message || 'Couldn’t tick it'); box.checked = !box.checked; if (lab) lab.classList.toggle('dn', box.checked); return; }
-      gotNotes(j); const n2 = ntFind(ow || '', box.dataset.id); if (n2 && !n2.done && (n2.items || []).length && !ntLeft(n2)) toast('All ticked ✓ — tap “This list is done” when you’re finished'); render(); return; }
+      gotNotes(j); const n2 = ntFind(ow || '', box.dataset.id); if (n2 && !n2.done && (n2.items || []).length && !ntLeft(n2)) { snd('tada'); toast('All ticked ✓ — tap “This list is done” when you’re finished'); } else if (box.checked) snd('pop'); render(); return; }
     if (e.target.id === 'ph-file') { const fs2 = [...(e.target.files || [])]; for (const f of fs2.slice(0, 10)) await phUpload(f); return; }
     if (a === 'nt-ed-tick') { ntRead(); nt2.items[+e.target.dataset.i].done = e.target.checked; ntSheet(); return; }
+    if (a === 'snd-on') { window.mqSound && window.mqSound.set(e.target.checked); toast(e.target.checked ? '🔊 Sounds on' : '🔇 Sounds off'); return; }
     if (a === 'rem-on' || a === 'rem-at' || a === 'rem-sch' || a === 'rem-job') {
       const on = document.querySelector('[data-a="rem-on"]').checked, at = document.querySelector('[data-a="rem-at"]').value, sched = (document.querySelector('[data-a="rem-sch"]') || {}).checked !== false, job = (document.querySelector('[data-a="rem-job"]') || {}).checked !== false;
       const j = await api('remind', { on, at, sched, job }); if (j.error) toast(j.message || 'Couldn’t save'); else { D.person.remind = j.remind; toast(a === 'rem-job' ? (job ? '⏱️ I’ll ask if a job runs late' : 'OK — I won’t ask') : a === 'rem-sch' ? (sched ? '📅 You’ll hear about your jobs' : 'Schedule notices off') : on ? `Reminder set for ${t12(at)}` : 'Daily reminder off'); }
@@ -1412,7 +1567,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (a === 'lists') { scr = 'lists'; one = null; render(); window.scrollTo(0, 0); loadNotes(); return; }
     if (a === 'nt-one') { one = { owner: t.dataset.o || '', id: t.dataset.id }; scr = 'one'; render(); window.scrollTo(0, 0); return; }
     if (a === 'one-add') { const i = document.getElementById('one-add'), v = (i && i.value || '').trim(); if (!v) { toast('Type a thing — or tap 🎤'); return; } const j = await api('note-add', { owner: one.owner || '', id: one.id, t: v }); if (j.error) { toast(j.message || 'Couldn’t add it'); return; } gotNotes(j); render(); setTimeout(() => { const k = document.getElementById('one-add'); if (k) k.focus(); }, 30); return; }
-    if (a === 'nt-done') { const j = await api('note-done', { owner: one.owner || '', id: one.id, done: t.dataset.v === '1' }); if (j.error) { toast(j.message || 'Couldn’t save'); return; } gotNotes(j); toast(t.dataset.v === '1' ? '✓ Done — it’s under ✓ Done on your lists' : 'OK — back on your lists'); if (t.dataset.v === '1') { scr = 'lists'; one = null; } render(); return; }
+    if (a === 'nt-done') { const j = await api('note-done', { owner: one.owner || '', id: one.id, done: t.dataset.v === '1' }); if (j.error) { toast(j.message || 'Couldn’t save'); return; } gotNotes(j); if (t.dataset.v === '1') { snd('tada'); window.mqConfetti && window.mqConfetti(60); } toast(t.dataset.v === '1' ? '✓ Done — it’s under ✓ Done on your lists' : 'OK — back on your lists'); if (t.dataset.v === '1') { scr = 'lists'; one = null; } render(); return; }
     if (a === 'cal' || a === 'cal-today') { scr = 'cal'; calM = today().slice(0, 7); if (!view) view = periodOf(today()); render(); window.scrollTo(0, 0); return; }
     if (a === 'cal-m') { const [y, m] = (calM || today().slice(0, 7)).split('-').map(Number), d0 = new Date(y, m - 1 + (+t.dataset.v), 1); calM = d0.getFullYear() + '-' + pad(d0.getMonth() + 1); const n = new Date(d0.getFullYear(), d0.getMonth() + 1, 0).getDate(); render(); await ensureMonths(calM + '-01', calM + '-' + pad(n)); render(); return; }
     if (a === 'tap') { const s0 = t.dataset.d; if (s0 > today()) return futurePick(s0); return openDay(s0); }
@@ -1421,10 +1576,10 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
         <button class="big ghost" data-a="away-new" style="margin-top:8px">🔔 Leaving early / appointment<small>Part of a day</small></button>
         <button class="lnk" data-a="more" style="display:block;margin:12px auto 0">See what’s booked ›</button></div>`); return; }
     if (a === 'clock-in' || a === 'clock-out') {
-      if (busy) return; busy = true; const j = await api('clock', { date: today(), act: a === 'clock-in' ? 'in' : 'out', hm: nowHM() }); busy = false;
+      if (busy) return; busy = true; const was0 = dayState(today()).k; const j = await api('clock', { date: today(), act: a === 'clock-in' ? 'in' : 'out', hm: nowHM() }); busy = false;
       if (j.error) { toast(j.message || 'Couldn’t save'); return; }
       const m = D.months[monthOf(today())] = D.months[monthOf(today())] || {}; m.days = m.days || {}; m.days[today()] = j.day;
-      if (a === 'clock-in') { toast('⏱ Clocked in at ' + t12(nowHM()) + ' — tap Clock out when you finish'); render(); } else { render(); openDay(today(), true); }
+      if (a === 'clock-in') { snd('ding'); toast('⏱ Clocked in at ' + t12(nowHM()) + ' — tap Clock out when you finish'); render(); } else { render(); openDay(today(), true); celebrateDay(today(), was0 === 'done' ? 'done' : 'work'); }
       return;
     }
     if (a === 'per') { const v = +t.dataset.v; if (v === 0) view = periodOf(today()); else view = periodOf(v < 0 ? addD(view[0], -1) : addD(view[1], 1)); await ensureMonths(view[0], view[1]); render(); return; }
@@ -1433,7 +1588,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       const job = pdfJob; if (!job) return;
       if (!job.blob) { if (job.err) { toast(job.err); return; } toast('Still making it — one second…'); try { job.blob = await mqTbPdf(job.sd); } catch (x) { toast(x.message || 'Couldn’t make the PDF'); return; } }
       if (a === 'pdf-open') { mqTbOpenPdf(job.blob); return; }
-      const r = await mqTbShare(job.blob, job.sd.file, D.person.name + ' — timesheet'); if (r === 'saved') toast('📄 Saved — attach it to a text or email'); return;
+      const r = await mqTbShare(job.blob, job.sd.file, D.person.name + ' — timesheet'); if (r === 'shared') sentTs(); else if (r === 'saved') { snd('ding'); toast('📄 Saved — attach it to a text or email'); } return;
     }
     if (a === 'usual-edit') { ue = JSON.parse(JSON.stringify(D.person.usual || { days: [1, 2, 3, 4, 5], start: '08:00', end: '16:30', lunch: 30 })); usualSheet(); return; }
     if (a === 'ue-day') { ueRead(); const d = +t.dataset.v; ue.days = ue.days.includes(d) ? ue.days.filter(x => x !== d) : ue.days.concat([d]); usualSheet(); return; }
@@ -1450,7 +1605,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       if (!v('st-out') || Date.parse(out) <= Date.parse(st)) { toast('The stop time has to be after you started (' + clockT(st) + ')'); return; }
       if (Date.parse(out) > Date.now() + 60000) { toast('That’s later than now'); return; }
       const i = (dayOf(s0).jobs || []).indexOf(rj);
-      if (!(await jobAct('job', 'stop', { desc }))) return;
+      if (!(await jobAct('job', 'stop', { desc }))) return; snd('ding');
       if (Date.now() - Date.parse(out) > 120000) { busy = false; await jobAct('job', 'edit', { i, date: s0, in: st, out, desc }); }
       if (qs.get('still')) { qs.delete('still'); try { history.replaceState(null, '', location.pathname + '?' + qs.toString()); } catch (e) {} }
       closeSheet(); const d = dayOf(s0), j2 = d && d.jobs && d.jobs[i]; toast(`⏹ ${rj.n}${j2 ? ' — ' + hrs(jobMins(j2, d)) : ''}`); render(); return; }
@@ -1514,7 +1669,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (a === 'job-back') return openJobPick();
     if (a === 'job-go') { if (!jp) return openJobPick(); const n = jp.n, desc = (t.dataset.t != null ? t.dataset.t : ((document.getElementById('job-d') || {}).value || '')).trim();
       if (t.dataset.t == null && !desc) { toast('Type the task — or tap “Just start”'); return; }
-      if (await jobAct('job', 'start', { name: n, id: jp.id || '', desc })) {
+      if (await jobAct('job', 'start', { name: n, id: jp.id || '', desc })) { snd('pop');
         // the new task shows for everyone next time; show it here right away too
         const rj = runOf(today(), 'jobs'); let sj = (D.jobs || []).find(x => (rj && x.id === rj.job) || x.n.toLowerCase() === n.toLowerCase());
         if (!sj && rj) { sj = { id: rj.job, n: rj.n, tasks: [] }; D.jobs = [sj].concat(D.jobs || []); }
@@ -1527,7 +1682,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
         <label class="f">What did you do? <span style="font-weight:500;color:#6b7280">(the shop sees this on the job)</span></label>${voiceBox('job-sd', `maxlength="300" value="${E(rj.desc || '')}" placeholder="e.g. installed the uppers, trimmed out the pantry"`)}
         <button class="btn go" data-a="job-stop2" style="width:100%;margin-top:12px;padding:14px">⏹ Stop this job</button></div>`;
       setTimeout(() => { const i = document.getElementById('job-sd'); if (i) i.focus(); }, 60); return; }
-    if (a === 'job-stop2') { const rj = runOf(today(), 'jobs'), desc = ((document.getElementById('job-sd') || {}).value || '').trim(); if (await jobAct('job', 'stop', { desc })) { closeSheet(); toast(`⏹ ${rj ? rj.n + ' — ' + hrs(jobMins(Object.assign({}, rj, { out: new Date().toISOString() }), dayOf(today()))) : 'Stopped'}`); render(); } return; }
+    if (a === 'job-stop2') { const rj = runOf(today(), 'jobs'), desc = ((document.getElementById('job-sd') || {}).value || '').trim(); if (await jobAct('job', 'stop', { desc })) { snd('ding'); closeSheet(); toast(`⏹ ${rj ? rj.n + ' — ' + hrs(jobMins(Object.assign({}, rj, { out: new Date().toISOString() }), dayOf(today()))) : 'Stopped'}`); render(); } return; }
     if (a === 'job-del') { if (!confirm('Remove this timed job?')) return; if (await jobAct('job', 'del', { i: +t.dataset.i, date: ed ? ed.s : today() })) { if (ed) { ed.day.jobs = dayOf(ed.s).jobs; paintDay(); } render(); } return; }
     if (a === 'job-edit') { if (ed) { readDay(); ed.jedit = +t.dataset.i; paintDay(); } return; }
     if (a === 'job-edit-x') { if (ed) { readDay(); ed.jedit = null; paintDay(); } return; }
@@ -1547,7 +1702,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       const j = await api('away', { item: Object.assign({}, aw) }); busy = false;
       if (j.error) { toast(j.message || 'Check the date and times.'); return; }
       const m = D.months[monthOf(j.item.date)] = D.months[monthOf(j.item.date)] || {}; m.away = (m.away || []).concat([j.item]);
-      closeSheet(); render(); toast(j.item.status === 'pending' ? 'Sent ✓ — ' + SH() + ' will OK it' : 'Saved ✓'); return;
+      closeSheet(); render(); snd('whoosh'); toast(j.item.status === 'pending' ? 'Sent ✓ — ' + SH() + ' will OK it' : 'Saved ✓'); return;
     }
     if (a === 'away-del') {
       if (!confirm('Remove this?')) return;
