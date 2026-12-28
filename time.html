@@ -820,7 +820,42 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     const rx = runX(t);
     if (rx) return `<button class="btn" data-a="xb-stop" style="width:100%;margin-top:8px;border-color:#f59e0b;background:#fffbeb;font-weight:700">☕ ${E(rx.why || 'Break')} since ${E(clockT(rx.in))} · <span id="xb-el">${E(since(rx.in))}</span> — tap when you’re back</button>`;
     const xs = ((dayOf(t) || {}).breaks || []).filter(x => x.x && x.out), xm = xs.reduce((n, x) => n + Math.round((Date.parse(x.out) - Date.parse(x.in)) / 60000), 0);
-    return `<div class="grid2" style="margin-top:8px"><button class="btn" data-a="away-new" data-d="${t}">🔔 Leaving early</button><button class="btn" data-a="xb-open">☕ Unexpected break${xm ? ` <span class="mut">(${xm} min)</span>` : ''}</button></div>`;
+    return `<div class="grid2" style="margin-top:8px"><button class="btn" data-a="le-open">🔔 Leaving early</button><button class="btn" data-a="xb-open">☕ Unexpected break${xm ? ` <span class="mut">(${xm} min)</span>` : ''}</button></div>`;
+  }
+  // 🔔 Leaving early (Dec 27, Jordan: "should basically just say what time will you be leaving (which it will alter
+  // your time from) or optionally they can click leaving now and it will stop their day at whatever time it is")
+  const hmNow = () => { const n = new Date(); return String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); };
+  function leSheet() {
+    const t = today(), d = dayOf(t), oc = openClock(), clk = oc && oc.s === t, n = new Date(); n.setMinutes(Math.ceil((n.getMinutes() + 1) / 15) * 15, 0, 0);
+    const later = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'), u = D.person.usual || {};
+    sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>🔔 Leaving early</h2><div class="mut">${d && d.done ? `Today’s finish changes to the time you pick.` : clk ? `You’re working since ${E(clockT(oc.c.in))}.` : `Today goes in as your normal day (${E(t12(u.start))} start${u.lunch ? `, ${u.lunch} min lunch` : ''}), finishing when you leave.`}</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+      <button class="big ok" data-a="le-now" style="margin-top:12px">🚪 I’m leaving now<small>Stops your day at ${E(t12(hmNow()))}</small></button>
+      <label class="f" for="le-at">Or what time are you leaving?</label>
+      <div class="row" style="gap:8px"><input type="time" id="le-at" value="${E(later)}" style="flex:1"><button class="btn go" data-a="le-at" style="flex:0 0 auto">Save</button></div>
+      ${clk ? `<div class="mut" style="margin-top:8px">A later time: I’ll remind you then to tap ⏹ Stop work.</div>` : ''}
+      <div class="mut" style="margin-top:12px;font-size:12.5px">Booking time away on another day? Tap the day on your calendar.</div></div>`);
+  }
+  async function leaveAt(hm) {
+    const t = today(), d = dayOf(t), oc = openClock(), clk = oc && oc.s === t, u = D.person.usual || {};
+    if (!/^\d{2}:\d{2}$/.test(hm || '')) { toast('Pick a time'); return; }
+    const was = dayState(t).k;
+    if (clk) {
+      if (hm > hmNow()) { // later today — a reminder to tap Stop work
+        let pushed = false;
+        try { const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription(); const at = new Date(); at.setHours(+hm.slice(0, 2), +hm.slice(3), 0, 0); const mins = Math.max(1, Math.round((at - Date.now()) / 60000));
+          if (sub) { const r = await (await fetch(API + '/push-snooze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shopToken: `tb:${qs.get('s')}:${D.person.id}`, endpoint: sub.endpoint, mins, title: '🚪 Time to head out?', body: 'Tap to stop work for today.', tag: 'mq-tb-le', url: location.origin + location.pathname + '?s=' + encodeURIComponent(qs.get('s') || '') + '&k=' + encodeURIComponent(qs.get('k') || '') }) })).json(); pushed = !r.error; } } catch (e) {}
+        closeSheet(); snd('ding'); toast(pushed ? `👍 I’ll remind you at ${t12(hm)} — tap ⏹ Stop work when you go` : `👍 Tap ⏹ Stop work when you go at ${t12(hm)}`, 4000); return;
+      }
+      if (busy) return; busy = true; const j = await api('clock', { date: t, act: 'out', hm }); busy = false;
+      if (j.error) { toast(j.message || 'Couldn’t save'); return; }
+      const m = D.months[monthOf(t)] = D.months[monthOf(t)] || {}; m.days = m.days || {}; m.days[t] = j.day;
+      closeSheet(); render(); celebrateDay(t, was === 'done' ? 'done' : 'work'); return;
+    }
+    const base = d && d.done ? Object.assign({}, d) : Object.assign(usualDay(), d && d.start ? { start: d.start } : {});
+    if (base.start && hm <= base.start) { toast(`That’s before you started (${t12(base.start)})`); return; }
+    base.end = hm; base.done = true; delete base.hrs;
+    closeSheet();
+    if (await saveDay(base, t)) { render(); if (was === 'done') toast(`✓ Today now finishes at ${t12(hm)} — ${hrs(dayMins(dayOf(t), t))}`); }
   }
   let xbWhy = '', xbSet = false;
   function xbSheet() {
@@ -1658,6 +1693,9 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (a === 'ue-l') { ueRead(); ue.lunch = +t.dataset.v; usualSheet(); return; }
     if (a === 'ue-save') { ueRead(); if (!ue.start || !ue.end || ue.end <= ue.start) { toast('Finish has to be after start'); return; } const j = await api('usual', ue); if (j.error) { toast(j.message || 'Couldn’t save'); return; } D.person = Object.assign({}, D.person, j.person); closeSheet(); toast('✓ Saved — your normal day'); render(); return; }
     if (a === 'jt-edit') return jtSheet(+t.dataset.i);
+    if (a === 'le-open') return leSheet();
+    if (a === 'le-now') return leaveAt(hmNow());
+    if (a === 'le-at') return leaveAt((document.getElementById('le-at') || {}).value || '');
     if (a === 'xb-open') { xbWhy = ''; xbSet = false; return xbSheet(); }
     if (a === 'xb-why') { xbWhy = t.dataset.v; const w = document.getElementById('xb-w'); if (w) w.value = xbWhy; document.querySelectorAll('#sheet [data-a="xb-why"]').forEach(b => b.classList.toggle('on', b === t)); return; }
     if (a === 'xb-set') { xbWhy = xbWhyNow() === 'Break' ? xbWhy : xbWhyNow(); xbSet = true; xbSheet(); setTimeout(() => { const x = document.getElementById('xb-out'); if (x) x.focus(); }, 60); return; }
