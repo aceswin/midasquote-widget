@@ -156,6 +156,7 @@
   .big { width: 100%; border: 0; border-radius: 14px; padding: 16px; font-size: 17px; font-weight: 800; cursor: pointer; background: var(--b); color: var(--on-b, #fff); display: flex; flex-direction: column; align-items: center; gap: 3px; }
   .big small { font-size: 13px; font-weight: 600; opacity: .85; }
   .btn { border: 1.5px solid var(--line); background: #fff; color: #374151; border-radius: 11px; padding: 11px 14px; font-weight: 700; cursor: pointer; }
+  .btn.on { border-color: #16a34a; background: #f0fdf4; color: #166534; }
   .btn.go { background: var(--b); border-color: var(--b-ink, var(--b)); color: var(--on-b, #fff); }
   .btn.gold { background: var(--g); border-color: var(--g); color: var(--on-g, #0f2a52); }
   .btn.sm { padding: 7px 11px; font-size: 13.5px; border-radius: 9px; }
@@ -651,6 +652,24 @@ async function mqTbShare(blob, name, title) {
   if (mob && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title }); return 'shared'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; } }
   const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); return 'saved';
 }
+// 📊 the same timesheet as a spreadsheet (Dec 29, Jordan: "maybe in pro settings the shop owner could determine what he
+// wants sent? pdf and csv or just one or another?")
+function mqTbCsv(o) {
+  const q = v => { const t = String(v == null ? '' : v); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const num = h => { const n = parseFloat(String(h || '').replace(/[^0-9.]/g, '')); return isFinite(n) ? n : ''; };
+  const out = [['Name', 'Date', 'Day', 'Start', 'Finish', 'Lunch (min)', 'Hours', 'Notes']];
+  (o.rows || []).forEach(r => out.push([o.person, r.s || r.date, r.day, r.start || '', r.end || '', r.lunch ? parseInt(r.lunch, 10) || '' : '', r.hrs ? num(r.hrs) : '', [r.tag, r.notes].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' · ')]));
+  out.push(['', '', '', '', '', 'Total', num(o.total), '']);
+  if ((o.jobs || []).length) { out.push([]); out.push(['Time by job', '', '', '', '', '', 'Hours', '']); o.jobs.forEach(j => out.push([j[0], '', '', '', '', '', num(j[1]), ''])); }
+  return new Blob(['\ufeff' + out.map(r => r.map(q).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv' });
+}
+async function mqTbShareFiles(list, title) {
+  const fs = list.map(x => new File([x.blob], x.name, { type: x.type || x.blob.type }));
+  const mob = /iphone|ipad|ipod|android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /macintosh/i.test(navigator.userAgent));
+  if (mob && navigator.canShare && navigator.canShare({ files: fs })) { try { await navigator.share({ files: fs, title }); return 'shared'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; } }
+  list.forEach((x, i) => setTimeout(() => { const u = URL.createObjectURL(x.blob), a = document.createElement('a'); a.href = u; a.download = x.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }, i * 400));
+  return 'saved';
+}
 function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = window.open(u, '_blank'); if (!w) location.href = u; }
   const _hol = {};
   const holOn = s => { const reg = (D && D.hol) || '', hx = (D && D.holX) || []; if ((!reg || reg === 'none') && !hx.length) return null; const y = +String(s).slice(0, 4); const k = reg + y; if (!_hol[k]) _hol[k] = mqHolidays(y, reg, hx); return _hol[k].find(h => h.date === s) || null; };
@@ -698,7 +717,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   async function load(month) {
     const j = await api('me', { month });
     if (j.error) { app.innerHTML = `<div class="wrap"><div class="err" style="margin-top:3rem"><b>Can’t open your Timebook.</b><br>${E(j.message || 'Please try again.')}</div><button class="btn" style="margin-top:12px;width:100%" onclick="location.reload()">Try again</button></div>`; return false; }
-    if (!D) D = j; else { Object.assign(D.months, j.months); ['schedule', 'cal', 'mine', 'person', 'approve', 'sendTo', 'period', 'jobs', 'sheet', 'extras', 'hol', 'holX', 'shop', 'show'].forEach(k => { if (j[k] !== undefined) D[k] = j[k]; }); }
+    if (!D) D = j; else { Object.assign(D.months, j.months); ['schedule', 'cal', 'mine', 'money', 'person', 'approve', 'sendTo', 'period', 'jobs', 'sheet', 'extras', 'hol', 'holX', 'shop', 'show'].forEach(k => { if (j[k] !== undefined) D[k] = j[k]; }); }
     return true;
   }
   async function ensureMonths(a, b) {
@@ -782,6 +801,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     if (rep === 'day') return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
     if (rep === 'weekday') { let t = Date.UTC(y, m - 1, d + 1); while ([0, 6].includes(new Date(t).getUTCDay())) t += 864e5; return new Date(t).toISOString().slice(0, 10); }
     if (rep === 'week') return new Date(Date.UTC(y, m - 1, d + 7)).toISOString().slice(0, 10);
+    if (rep === '2week') return new Date(Date.UTC(y, m - 1, d + 14)).toISOString().slice(0, 10);
     if (rep === 'month') return m === 12 ? iso(y + 1, 1, d) : iso(y, m + 1, d);
     if (rep === 'year') return iso(y + 1, m, d);
     return '';
@@ -798,7 +818,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   }
   
   const myTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || D.tz || ''; } catch (e) { return D.tz || ''; } };
-  const REP = { '': 'Just once', day: 'Every day', weekday: 'Every weekday (Mon–Fri)', week: 'Every week', month: 'Every month', year: 'Every year' };
+  const REP = { '': 'Just once', day: 'Every day', weekday: 'Every weekday (Mon–Fri)', week: 'Every week', '2week': 'Every 2 weeks', month: 'Every month', year: 'Every year' };
   const LEAD = { 0: 'At the time', 5: '5 minutes before', 15: '15 minutes before', 30: '30 minutes before', 60: '1 hour before', 120: '2 hours before', 1440: '1 day before', 2880: '2 days before' };
   const EMO = ['🔔', '💊', '🎂', '🦷', '🩺', '🚗', '🏋️', '💸', '🐶', '📞', '👶', '⭐'];
   const mineNexts = () => (D.mine || []).map(it => ({ it, nx: mqMineNext(Object.assign({}, it, { lead: 0 }), Date.now() - 6 * 3600e3) })).filter(x => x.nx).sort((a, b) => a.nx.at - b.nx.at);
@@ -840,6 +860,266 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     sheetEl()._em = it.em || '🔔';
     if (!id) setTimeout(() => { const i = document.getElementById('mn-t'); if (i) i.focus(); }, 250);
   }
+  // ── 💰 My money (Dec 29, Jordan: "a simple budgeting section where they can input their income, expenses, savings
+  // plans… bills and be able to set reminders… a savings calculator and investment calculator… a mortgage calculator…
+  // a credit card payoff calculator or debt repayment plan… confirm they paid a bill or saved with sounds").
+  // Private like My reminders: kept with their own account (comes along to a new phone), never shown to the shop.
+  let MY = null, myCalc = '', myCalcIn = {};
+  const MF = { week: 'Every week', '2week': 'Every 2 weeks', semi: 'Twice a month', month: 'Every month', year: 'Every year', once: 'Just once' };
+  const moOf = (amt, f) => (+amt || 0) * ({ week: 52 / 12, '2week': 26 / 12, semi: 2, month: 1, year: 1 / 12, once: 0 }[f] ?? 1);
+  const myCur = () => (MY && MY.cur) || '$';
+  const $$ = (v, cents) => { const n = Math.round((+v || 0) * 100) / 100; return (n < 0 ? '−' : '') + myCur() + Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: cents === false ? 0 : (n % 1 ? 2 : 0), maximumFractionDigits: cents === false ? 0 : 2 }); };
+  const myId = () => Math.random().toString(36).slice(2, 12);
+  const myLoad = () => { if (!MY) MY = Object.assign({ inc: [], bills: [], goals: [], spend: [], cur: '$' }, D.money || {}); ['inc', 'bills', 'goals', 'spend'].forEach(k => { if (!Array.isArray(MY[k])) MY[k] = []; }); return MY; };
+  async function mySave(quiet) { const j = await api('money-save', { money: MY }); if (j.error) { if (!quiet) toast(j.message || 'Couldn’t save — try again'); return false; } MY = j.money; D.money = j.money; return true; }
+  const stepF = (s, f) => f === 'week' ? addD(s, 7) : f === '2week' ? addD(s, 14) : f === 'semi' ? (parseD(s).getDate() < 15 ? s.slice(0, 8) + '15' : mqMineStep(s.slice(0, 8) + '01', 'month')) : f === 'year' ? mqMineStep(s, 'year') : f === 'once' ? '' : mqMineStep(s, 'month');
+  function billDue(b) { // the bill to pay next: the first due day that isn't marked paid
+    if (!b.d) return ''; let s = b.d, n = 0; const paid = new Set(b.paid || []);
+    while (s && n++ < 600) { if (!paid.has(s)) return s; s = stepF(s, b.f); }
+    return '';
+  }
+  function myTotals() {
+    const M = myLoad(), inc = M.inc.reduce((t, x) => t + moOf(x.amt, x.f), 0);
+    const bills = M.bills.reduce((t, x) => t + moOf(x.amt, x.f), 0), spend = M.spend.reduce((t, x) => t + (+x.amt || 0), 0);
+    const save = M.goals.reduce((t, g) => t + goalPer(g).mo, 0);
+    return { inc, bills, spend, save, left: inc - bills - spend - save };
+  }
+  function goalPer(g) { // how much each payday to reach it by the date
+    const left = Math.max(0, (+g.target || 0) - (+g.saved || 0)); if (!left) return { per: 0, mo: 0, n: 0 };
+    if (!g.by) return { per: 0, mo: 0, n: 0 };
+    const days = Math.max(1, (parseD(g.by) - parseD(today())) / 864e5), per = { week: 7, '2week': 14, month: 365.25 / 12 }[g.f] || 30.44, n = Math.max(1, Math.floor(days / per));
+    return { per: left / n, mo: moOf(left / n, g.f), n };
+  }
+  const myDays = s => { const t = today(); if (s === t) return 'today'; if (s === addD(t, 1)) return 'tomorrow'; const d = Math.round((parseD(s) - parseD(t)) / 864e5); return d < 0 ? `${-d} day${d === -1 ? '' : 's'} late` : d < 7 ? 'in ' + d + ' days' : parseD(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+  const bar = (frac, col) => `<div style="height:10px;border-radius:99px;background:#eef0f3;overflow:hidden;margin-top:6px"><i style="display:block;height:100%;width:${Math.max(0, Math.min(100, frac * 100))}%;background:${col || '#16a34a'};border-radius:99px"></i></div>`;
+  function renderMoney() {
+    const M = myLoad();
+    if (myCalc) return renderCalc();
+    const T = myTotals(), t = today();
+    const bills = M.bills.map(b => ({ b, due: billDue(b) })).sort((x, y) => (x.due || '9') < (y.due || '9') ? -1 : 1);
+    const sumRow = (ic, l, v, col) => `<div style="display:flex;justify-content:space-between;padding:5px 0;font-size:15.5px"><span>${ic} ${l}</span><b style="color:${col || 'inherit'}">${$$(v, false)}</b></div>`;
+    app.innerHTML = `<div class="top slim"><button class="back" data-a="home">‹ Home</button><h1>💰 My money</h1></div>
+      <div class="wrap">
+        <div class="mut" style="text-align:center;margin:-4px 0 12px">🔒 Just for you — ${E(SH())} can’t see any of this.</div>
+        <div class="card"><div class="h">This month (about)</div>
+          ${M.inc.length || M.bills.length || M.spend.length || M.goals.length ? `${sumRow('💵', 'Money in', T.inc, '#166534')}${sumRow('🧾', 'Bills', -T.bills)}${sumRow('🛒', 'Spending', -T.spend)}${sumRow('🐷', 'Saving', -T.save)}
+          <div style="border-top:2px solid var(--line);margin-top:6px;padding-top:8px;display:flex;justify-content:space-between;font-size:18px"><b>${T.left >= 0 ? '✨ Left over' : '⚠️ Short by'}</b><b style="color:${T.left >= 0 ? '#166534' : '#b91c1c'}">${$$(Math.abs(T.left), false)}</b></div>
+          ${T.inc ? bar((T.bills + T.spend + T.save) / T.inc, T.left >= 0 ? '#16a34a' : '#dc2626') + `<div class="mut" style="font-size:12.5px;margin-top:4px">${Math.round((T.bills + T.spend + T.save) / T.inc * 100)}% of your money in is planned</div>` : ''}`
+          : '<div class="mut" style="font-size:15px">Add what comes in and your bills below — this fills in by itself.</div>'}</div>
+        <div class="card"><div class="h">🧾 Bills</div>
+          ${bills.length ? bills.map(({ b, due }) => `<div style="display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)"><button type="button" data-a="my-bill" data-id="${E(b.id)}" style="flex:1;min-width:0;text-align:left;border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:0"><div style="font-weight:800">${E(b.n)} <span style="font-weight:600">${$$(b.amt)}</span></div><div class="mut" style="font-size:13px">${due ? (due < t ? '<b style="color:#b91c1c">Due ' + myDays(due) + '</b>' : 'Due ' + myDays(due)) : '✓ All paid'}${b.rem ? ' · 🔔' : ''} · ${E(MF[b.f] || '')}</div></button>
+            ${due ? `<button class="btn go" data-a="my-paid" data-id="${E(b.id)}" style="flex:0 0 auto;padding:9px 12px">✓ Paid</button>` : ''}</div>`).join('') : '<div class="mut">Phone, rent, car payment, insurance…</div>'}
+          <button class="btn" data-a="my-bill" style="width:100%;margin-top:10px">＋ Add a bill</button></div>
+        <div class="card"><div class="h">🐷 Saving for</div>
+          ${M.goals.length ? M.goals.map(g => { const gp = goalPer(g), fr = g.target ? g.saved / g.target : 0; return `<div style="padding:10px 0;border-top:1px solid var(--line)"><button type="button" data-a="my-goal" data-id="${E(g.id)}" style="width:100%;text-align:left;border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${E(g.em || '🐷')} ${E(g.n)}</b><span><b>${$$(g.saved, false)}</b> <span class="mut">of ${$$(g.target, false)}</span></span></div>${bar(fr, fr >= 1 ? '#ca8a04' : '#16a34a')}
+            <div class="mut" style="font-size:13px;margin-top:4px">${fr >= 1 ? '🎉 You did it!' : gp.per ? `Put <b>${$$(gp.per)}</b> away ${{ week: 'every week', '2week': 'every 2 weeks', month: 'every month' }[g.f]} to have it by ${parseD(g.by).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}` : 'Pick a “by” date to see how much each payday'}${g.rem ? ' · 🔔' : ''}</div></button>
+            ${fr < 1 ? `<button class="btn" data-a="my-add" data-id="${E(g.id)}" style="width:100%;margin-top:8px">＋ I put some away</button>` : ''}</div>`; }).join('') : '<div class="mut">A truck, a trip, a rainy-day fund…</div>'}
+          <button class="btn" data-a="my-goal" style="width:100%;margin-top:10px">＋ New savings goal</button></div>
+        <div class="card"><div class="h">💵 Money in</div>
+          ${M.inc.map(x => `<button type="button" data-a="my-inc" data-id="${E(x.id)}" style="display:flex;justify-content:space-between;width:100%;padding:9px 0;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;cursor:pointer;text-align:left"><span><b>${E(x.n || 'Pay')}</b><br><span class="mut" style="font-size:13px">${$$(x.amt)} ${E((MF[x.f] || '').toLowerCase())}</span></span><b>about ${$$(moOf(x.amt, x.f), false)}/mo</b></button>`).join('') || '<div class="mut">Your take-home pay, and anything else that comes in.</div>'}
+          <button class="btn" data-a="my-inc" style="width:100%;margin-top:10px">＋ Add money in</button></div>
+        <div class="card"><div class="h">🛒 Everyday spending <span class="mut" style="font-weight:600;font-size:12px;text-transform:none;letter-spacing:0">a month</span></div>
+          ${M.spend.map(x => `<button type="button" data-a="my-sp" data-id="${E(x.id)}" style="display:flex;justify-content:space-between;width:100%;padding:9px 0;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;cursor:pointer"><span>${E(x.n)}</span><b>${$$(x.amt, false)}</b></button>`).join('') || '<div class="mut">Groceries, gas, eating out, fun…</div>'}
+          <button class="btn" data-a="my-sp" style="width:100%;margin-top:10px">＋ Add spending</button></div>
+        <div class="card"><div class="h">🧮 Calculators</div>
+          <div class="grid2"><button class="btn" data-a="my-calc" data-v="save" style="padding:14px 8px">📈 Savings &amp; investing</button><button class="btn" data-a="my-calc" data-v="mort" style="padding:14px 8px">🏡 Mortgage</button>
+          <button class="btn" data-a="my-calc" data-v="card" style="padding:14px 8px">💳 Pay off a credit card</button><button class="btn" data-a="my-calc" data-v="debt" style="padding:14px 8px">⛓️ Debt payoff plan</button></div></div>
+        <div class="mut" style="text-align:center;font-size:12.5px;margin:6px 0 20px">These are estimates to help you plan — not financial advice.</div>
+      </div>`;
+  }
+  // —— add / change sheets ——
+  const mIn = (id, lbl, val, attrs) => `<label class="f" for="${id}">${lbl}</label><input id="${id}" value="${E(val == null ? '' : val)}" ${attrs || 'type="text"'} autocomplete="off">`;
+  const mSel = (id, lbl, val, opts) => `<label class="f" for="${id}">${lbl}</label><select id="${id}">${Object.entries(opts).map(([v, t]) => `<option value="${v}" ${val === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  const mHead = (t, sub) => `<div class="row" style="align-items:flex-start"><div style="flex:1"><h2>${t}</h2><div class="mut">${sub || '🔒 Only you see this'}</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>`;
+  const NUM = 'type="text" inputmode="decimal"';
+  const mv = i => (document.getElementById(i) || {}).value || '', mn = i => { const v = parseFloat(String(mv(i)).replace(/[^0-9.]/g, '')); return isFinite(v) ? v : 0; };
+  function myBillSheet(id) {
+    const b = myLoad().bills.find(x => x.id === id) || { n: '', amt: '', f: 'month', d: today(), rem: '' };
+    sheetOpen(`<div>${mHead(id ? '🧾 Change bill' : '🧾 Add a bill')}${mIn('mb-n', 'What is it?', b.n, 'type="text" maxlength="60" placeholder="e.g. Phone, rent, car payment"')}
+      <div class="grid2"><div>${mIn('mb-a', 'How much?', b.amt, NUM + ' placeholder="0.00"')}</div><div>${mSel('mb-f', 'How often?', b.f, { month: 'Every month', week: 'Every week', '2week': 'Every 2 weeks', year: 'Every year', once: 'Just once' })}</div></div>
+      ${mIn('mb-d', id ? 'Next one is due' : 'When is it due next?', billDue(b) || b.d || today(), 'type="date"')}
+      <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:16px;cursor:pointer"><input type="checkbox" id="mb-r" ${b.rem || !id ? 'checked' : ''} style="width:22px;height:22px"> 🔔 Remind me the day before</label>
+      <button class="big ok" data-a="mb-save" data-id="${E(id || '')}" style="margin-top:14px">✓ Save</button>${id ? `<button class="btn" data-a="mb-del" data-id="${E(id)}" style="width:100%;margin-top:8px;color:#b91c1c">🗑 Delete</button>` : ''}</div>`);
+  }
+  function myGoalSheet(id) {
+    const g = myLoad().goals.find(x => x.id === id) || { n: '', target: '', saved: 0, by: '', f: '2week', em: '🐷', rem: '' };
+    const EM = ['🐷', '🚗', '🏝️', '🏡', '🎓', '💍', '🛻', '☂️', '🎁', '🛠️'];
+    sheetOpen(`<div>${mHead(id ? '🐷 Change goal' : '🐷 New savings goal')}${mIn('mg-n', 'What are you saving for?', g.n, 'type="text" maxlength="60" placeholder="e.g. Truck, trip, rainy-day fund"')}
+      <div class="emos">${EM.map(e => `<button type="button" class="emo${(g.em || '🐷') === e ? ' on' : ''}" data-a="mg-em" data-v="${e}">${e}</button>`).join('')}</div>
+      <div class="grid2"><div>${mIn('mg-t', 'How much do you need?', g.target, NUM + ' placeholder="0"')}</div><div>${mIn('mg-s', 'Saved so far', g.saved || '', NUM + ' placeholder="0"')}</div></div>
+      <div class="grid2"><div>${mIn('mg-b', 'By when?', g.by, 'type="date"')}</div><div>${mSel('mg-f', 'I get paid', g.f, { week: 'Every week', '2week': 'Every 2 weeks', month: 'Every month' })}</div></div>
+      <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:16px;cursor:pointer"><input type="checkbox" id="mg-r" ${g.rem || !id ? 'checked' : ''} style="width:22px;height:22px"> 🔔 Remind me each payday to put it away</label>
+      <div id="mg-nx" style="display:${g.rem || !id ? 'block' : 'none'}">${mIn('mg-p', 'Next payday', (() => { let s = today(); return s; })(), 'type="date"')}</div>
+      <button class="big ok" data-a="mg-save" data-id="${E(id || '')}" style="margin-top:14px">✓ Save</button>${id ? `<button class="btn" data-a="mg-del" data-id="${E(id)}" style="width:100%;margin-top:8px;color:#b91c1c">🗑 Delete</button>` : ''}</div>`);
+    sheetEl()._em = g.em || '🐷';
+  }
+  function myIncSheet(id) {
+    const x = myLoad().inc.find(i => i.id === id) || { n: 'My pay', amt: '', f: '2week' };
+    sheetOpen(`<div>${mHead(id ? '💵 Change money in' : '💵 Add money in')}${mIn('mi-n', 'What is it?', x.n, 'type="text" maxlength="60" placeholder="e.g. My pay, side job"')}
+      <div class="grid2" style="margin-top:10px"><div>${mIn('mi-m', 'How much lands in your account?', x.amt || '', NUM + ' placeholder="0.00"')}</div><div>${mSel('mi-f', 'How often?', x.f, { week: 'Every week', '2week': 'Every 2 weeks', semi: 'Twice a month', month: 'Every month', year: 'Every year' })}</div></div>
+      <div class="mut" style="font-size:12.5px;margin-top:6px">💡 Use your take-home pay — the amount after taxes and deductions. It’s the “net pay” on your pay stub. If it changes, use a normal one.</div>
+      <button class="big ok" data-a="mi-save" data-id="${E(id || '')}" style="margin-top:14px">✓ Save</button>${id ? `<button class="btn" data-a="mi-del" data-id="${E(id)}" style="width:100%;margin-top:8px;color:#b91c1c">🗑 Delete</button>` : ''}</div>`);
+  }
+  function mySpSheet(id) {
+    const x = myLoad().spend.find(i => i.id === id) || { n: '', amt: '' };
+    const quick = ['Groceries', 'Gas', 'Eating out', 'Fun', 'Kids', 'Pets', 'Clothes', 'Gifts'];
+    sheetOpen(`<div>${mHead(id ? '🛒 Change spending' : '🛒 Add spending', 'About how much in a month · 🔒 only you')}${mIn('ms-n', 'What on?', x.n, 'type="text" maxlength="60" placeholder="e.g. Groceries"')}
+      ${id ? '' : `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${quick.map(q => `<button type="button" class="btn" data-a="ms-q" data-v="${q}" style="padding:6px 10px;font-size:14px">${q}</button>`).join('')}</div>`}
+      ${mIn('ms-a', 'About how much a month?', x.amt, NUM + ' placeholder="0"')}
+      <button class="big ok" data-a="ms-save" data-id="${E(id || '')}" style="margin-top:14px">✓ Save</button>${id ? `<button class="btn" data-a="ms-del" data-id="${E(id)}" style="width:100%;margin-top:8px;color:#b91c1c">🗑 Delete</button>` : ''}</div>`);
+  }
+  async function myRemind(old, item) { // a private reminder for a bill or goal (My reminders shows them too)
+    if (!item) { if (old) { const j = await api('mine-del', { id: old }); if (!j.error) D.mine = j.mine || D.mine; } return ''; }
+    const j = await api('mine-save', { item: Object.assign({ id: old || '', hm: '09:00', note: 'From 💰 My money', tz: myTz() }, item) });
+    if (j.error) return old || '';
+    D.mine = j.mine || D.mine; const it = (j.mine || []).find(x => x.t === item.t && x.d === item.d) || (j.mine || []).slice(-1)[0];
+    return (old && (j.mine || []).some(x => x.id === old)) ? old : (it ? it.id : '');
+  }
+  async function myTap(a, t) {
+    const M = myLoad(), id = t.dataset.id || '';
+    if (a === 'my') { scr = 'money'; myCalc = ''; render(); window.scrollTo(0, 0); return true; }
+    if (a === 'my-bill') { myBillSheet(id); return true; }
+    if (a === 'my-goal') { myGoalSheet(id); return true; }
+    if (a === 'my-inc') { myIncSheet(id); return true; }
+    if (a === 'my-sp') { mySpSheet(id); return true; }
+    if (a === 'mg-em') { sheetEl()._em = t.dataset.v; sheetEl().querySelectorAll('[data-a="mg-em"]').forEach(b => b.classList.toggle('on', b === t)); return true; }
+    if (a === 'ms-q') { const i = document.getElementById('ms-n'); if (i) i.value = t.dataset.v; const m2 = document.getElementById('ms-a'); if (m2) m2.focus(); return true; }
+    if (a === 'my-paid') {
+      const b = M.bills.find(x => x.id === id); if (!b) return true; const due = billDue(b); if (!due) return true;
+      b.paid = (b.paid || []).concat([due]).slice(-24); render(); snd('kaching'); toast(`✓ ${b.n} paid — nice!`);
+      await mySave(); return true;
+    }
+    if (a === 'my-add') {
+      const g = M.goals.find(x => x.id === id); if (!g) return true; const gp = goalPer(g);
+      sheetOpen(`<div>${mHead(`${E(g.em || '🐷')} ${E(g.n)}`, `${$$(g.saved, false)} of ${$$(g.target, false)} saved`)}${mIn('mga-a', 'How much did you put away?', gp.per ? Math.round(gp.per * 100) / 100 : '', NUM + ' placeholder="0"')}
+        <button class="big ok" data-a="mga-go" data-id="${E(id)}" style="margin-top:14px">🐷 Add it</button></div>`);
+      setTimeout(() => { const i = document.getElementById('mga-a'); if (i) i.select(); }, 200); return true;
+    }
+    if (a === 'mga-go') {
+      const g = M.goals.find(x => x.id === id), v = mn('mga-a'); if (!g || !v) { toast('How much? Type an amount'); return true; }
+      const was = g.saved || 0; g.saved = Math.round((was + v) * 100) / 100; closeSheet(); render();
+      const done = g.target && g.saved >= g.target && was < g.target; snd(done ? 'fanfare' : 'tada'); toast(done ? `🎉 You reached ${g.n}!` : `🐷 ${$$(v)} saved — ${$$(Math.max(0, g.target - g.saved), false)} to go`);
+      if (done && g.rem) { g.rem = await myRemind(g.rem, null); }
+      await mySave(); return true;
+    }
+    if (a === 'mb-save' || a === 'mb-del') {
+      if (busy) return true;
+      if (a === 'mb-del') { if (!confirm('Delete this bill?')) return true; const b = M.bills.find(x => x.id === id); busy = true; if (b && b.rem) await myRemind(b.rem, null); M.bills = M.bills.filter(x => x.id !== id); await mySave(); busy = false; closeSheet(); render(); snd('whoosh'); return true; }
+      const n = mv('mb-n').trim(), amt = mn('mb-a'), f = mv('mb-f'), d = mv('mb-d'), rem = (document.getElementById('mb-r') || {}).checked;
+      if (!n) { toast('What is it? Type a few words'); return true; } if (!d) { toast('Pick when it’s due'); return true; }
+      let b = M.bills.find(x => x.id === id); if (!b) { b = { id: myId(), paid: [] }; M.bills.push(b); }
+      Object.assign(b, { n, amt, f, d }); b.paid = (b.paid || []).filter(x => x < d);
+      busy = true; b.rem = await myRemind(b.rem, rem ? { t: `💸 Pay ${n}${amt ? ' (' + $$(amt) + ')' : ''}`, d, rep: { week: 'week', '2week': '2week', month: 'month', year: 'year' }[f] || '', lead: 1440, em: '💸' } : null);
+      const ok = await mySave(); busy = false; if (!ok) return true; closeSheet(); render(); snd('pop'); toast(rem ? '🧾 Saved — 🔔 you’ll get a reminder the day before' : '🧾 Saved'); return true;
+    }
+    if (a === 'mg-save' || a === 'mg-del') {
+      if (busy) return true;
+      if (a === 'mg-del') { if (!confirm('Delete this goal?')) return true; const g = M.goals.find(x => x.id === id); busy = true; if (g && g.rem) await myRemind(g.rem, null); M.goals = M.goals.filter(x => x.id !== id); await mySave(); busy = false; closeSheet(); render(); snd('whoosh'); return true; }
+      const n = mv('mg-n').trim(), target = mn('mg-t'), saved = mn('mg-s'), by = mv('mg-b'), f = mv('mg-f'), rem = (document.getElementById('mg-r') || {}).checked, pay = mv('mg-p') || today();
+      if (!n) { toast('What are you saving for?'); return true; } if (!target) { toast('How much do you need?'); return true; }
+      let g = M.goals.find(x => x.id === id); if (!g) { g = { id: myId() }; M.goals.push(g); }
+      Object.assign(g, { n, target, saved, by, f, em: sheetEl()._em || '🐷' }); const gp = goalPer(g);
+      busy = true; g.rem = await myRemind(g.rem, rem && saved < target ? { t: `🐷 Put ${gp.per ? $$(gp.per) + ' ' : 'some money '}away for ${n}`, d: pay, rep: f, lead: 0, em: '🐷' } : null);
+      const ok = await mySave(); busy = false; if (!ok) return true; closeSheet(); render(); snd('pop'); toast(gp.per ? `🐷 Saved — about ${$$(gp.per)} each payday` : '🐷 Saved'); return true;
+    }
+    if (a === 'mi-save' || a === 'mi-del') {
+      if (a === 'mi-del') { if (!confirm('Delete this?')) return true; M.inc = M.inc.filter(x => x.id !== id); await mySave(); closeSheet(); render(); snd('whoosh'); return true; }
+      const x0 = { n: mv('mi-n').trim() || 'My pay', amt: mn('mi-m'), f: mv('mi-f') };
+      if (!x0.amt) { toast('How much lands in your account? Type an amount'); return true; }
+      let x = M.inc.find(i => i.id === id); if (!x) { x = { id: myId() }; M.inc.push(x); } Object.assign(x, x0);
+      if (!(await mySave())) return true; closeSheet(); render(); snd('pop'); return true;
+    }
+    if (a === 'ms-save' || a === 'ms-del') {
+      if (a === 'ms-del') { M.spend = M.spend.filter(x => x.id !== id); await mySave(); closeSheet(); render(); snd('whoosh'); return true; }
+      const n = mv('ms-n').trim(), amt = mn('ms-a'); if (!n) { toast('What on? Type a word or two'); return true; }
+      let x = M.spend.find(i => i.id === id); if (!x) { x = { id: myId() }; M.spend.push(x); } Object.assign(x, { n, amt });
+      if (!(await mySave())) return true; closeSheet(); render(); snd('pop'); return true;
+    }
+    if (a === 'my-calc') { myCalc = t.dataset.v; myCalcIn = {}; render(); window.scrollTo(0, 0); return true; }
+    if (a === 'my-calc-back') { myCalc = ''; render(); window.scrollTo(0, 0); return true; }
+    if (a === 'cd-add') { calcRead(); (myCalcIn.debts = myCalcIn.debts || [{}, {}]).push({}); render(); return true; }
+    if (a === 'cd-del') { calcRead(); myCalcIn.debts.splice(+t.dataset.v, 1); render(); return true; }
+    if (a === 'cm-c') { calcRead(); myCalcIn.cc = t.dataset.v; render(); return true; }
+    return false;
+  }
+  // —— calculators ——
+  function calcRead() { document.querySelectorAll('#app [data-c]').forEach(el => { const k = el.dataset.c, m = /^d(\d+)-(\w+)$/.exec(k); if (m) { (myCalcIn.debts = myCalcIn.debts || [])[+m[1]] = Object.assign((myCalcIn.debts || [])[+m[1]] || {}, { [m[2]]: el.value }); } else myCalcIn[k] = el.value; }); }
+  const cIn = (k, lbl, ph, suf) => `<div><label class="f">${lbl}</label><div style="position:relative"><input type="text" inputmode="decimal" data-c="${k}" value="${E(myCalcIn[k] == null ? '' : myCalcIn[k])}" placeholder="${E(ph)}" oninput="window.mqCalcGo&&mqCalcGo()" autocomplete="off" style="${suf ? 'padding-right:46px' : ''}">${suf ? `<span class="mut" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);font-weight:700">${suf}</span>` : ''}</div></div>`;
+  const cn = k => { const v = parseFloat(String(myCalcIn[k] == null ? '' : myCalcIn[k]).replace(/[^0-9.]/g, '')); return isFinite(v) ? v : 0; };
+  const yrs = mths => { const y = Math.floor(mths / 12), m = mths % 12; return (y ? y + ' year' + (y > 1 ? 's' : '') : '') + (y && m ? ' ' : '') + (m ? m + ' month' + (m > 1 ? 's' : '') : '') || '0 months'; };
+  window.mqCalcGo = () => { calcRead(); const out = document.getElementById('calc-out'); if (out) out.innerHTML = calcOut(); };
+  function payoff(bal, aprPct, pay) { const r = aprPct / 100 / 12; let b = bal, n = 0, int = 0; if (pay <= b * r + 0.005) return null; while (b > 0.005 && n < 1200) { const i = b * r; int += i; b = b + i - pay; n++; } return { n, int }; }
+  function debtPlan(debts, extra, way) {
+    const D2 = debts.map(d => ({ n: d.n, b: d.b, r: d.r / 100 / 12, min: d.min })); let m = 0, int = 0; const order = [];
+    const pick = () => D2.filter(d => d.b > 0.005).sort((x, y) => way === 'snow' ? x.b - y.b : y.r - x.r)[0];
+    while (D2.some(d => d.b > 0.005) && m < 1200) {
+      m++; let pool = extra + D2.filter(d => d.b <= 0.005).reduce((t, d) => t + d.min, 0); // paid-off minimums roll over
+      D2.forEach(d => { if (d.b > 0.005) { const i = d.b * d.r; int += i; d.b += i; const p = Math.min(d.min, d.b); d.b -= p; } });
+      let tg = pick(); while (tg && pool > 0.005) { const p = Math.min(pool, tg.b); tg.b -= p; pool -= p; if (tg.b <= 0.005) { order.push({ n: tg.n, m }); tg = pick(); } else break; }
+      D2.forEach(d => { if (d.b <= 0.005 && !order.some(o => o.n === d.n)) order.push({ n: d.n, m }); });
+      if (m > 600 && D2.every(d => d.b > 0.005)) return null;
+    }
+    return m >= 1200 ? null : { m, int, order };
+  }
+  function calcOut() {
+    const big = (l, v, sub) => `<div style="text-align:center;padding:10px 0"><div class="mut" style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em">${l}</div><div style="font-size:30px;font-weight:900;margin-top:2px">${v}</div>${sub ? `<div class="mut" style="font-size:13.5px;margin-top:2px">${sub}</div>` : ''}</div>`;
+    if (myCalc === 'save') {
+      const P = cn('s0'), add = cn('sm'), r = cn('sr') / 100, y = Math.min(80, cn('sy')); if (!y) return '<div class="mut">Fill in the boxes above.</div>';
+      const i = r / 12; let b = P; const pts = []; for (let m = 1; m <= y * 12; m++) { b = b * (1 + i) + add; if (m % 12 === 0) pts.push(b); }
+      const put = P + add * y * 12, gr = b - put;
+      return big(`In ${y} year${y > 1 ? 's' : ''} you’d have`, $$(b, false), `You put in ${$$(put, false)} · it grew ${$$(gr, false)}`) + bar(put / Math.max(b, 1), '#2563eb') + `<div class="mut" style="font-size:12.5px;margin-top:4px">🔵 what you put in · the rest is growth</div>` +
+        `<div style="margin-top:10px">${pts.filter((_, k) => (k + 1) % Math.max(1, Math.round(y / 5)) === 0 || k === pts.length - 1).map((v, k, A) => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid var(--line)"><span class="mut">Year ${pts.indexOf(v) + 1}</span><b>${$$(v, false)}</b></div>`).join('')}</div>`;
+    }
+    if (myCalc === 'mort') {
+      const price = cn('mp'), down = cn('md'), r = cn('mr') / 100, y = Math.min(40, cn('my')) || 25, ca = (myCalcIn.cc || (D.tz && /America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise)/.test(D.tz) ? 'us' : 'ca')) === 'ca';
+      const loan0 = Math.max(0, price - down); if (!loan0 || !r) return '<div class="mut">Fill in the price, down payment and rate.</div>';
+      const dp = price ? down / price : 0; let ins = 0, insNote = '';
+      if (ca && dp < 0.2) { if (dp < 0.05) return '<div class="warn">In Canada the down payment has to be at least 5%.</div>'; const rate = dp < 0.1 ? 0.04 : dp < 0.15 ? 0.031 : 0.028; ins = loan0 * rate; insNote = `Includes about ${$$(ins, false)} mortgage default insurance (less than 20% down).`; }
+      const loan = loan0 + ins, mi = ca ? Math.pow(1 + r / 2, 1 / 6) - 1 : r / 12, n = y * 12, pm = loan * mi / (1 - Math.pow(1 + mi, -n));
+      const total = pm * n, int = total - loan, bi = pm * 12 / 26, acc = pm / 2;
+      const acc2 = (() => { const bi2 = ca ? Math.pow(1 + r / 2, 2 / 26) - 1 : r / 26; let b = loan, k = 0, it = 0; while (b > 0.005 && k < 2000) { const x = b * bi2; it += x; b = b + x - acc; k++; } return { yrs: k / 26, it }; })();
+      return big('Monthly payment', $$(pm), `on a ${$$(loan, false)} mortgage over ${y} years`) +
+        `<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span>Every 2 weeks</span><b>${$$(bi)}</b></div>
+         <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span>Total interest</span><b>${$$(int, false)}</b></div>
+         <div class="card" style="background:#f0fdf4;border-color:#bbf7d0;margin-top:10px">💡 <b>Tip:</b> paying <b>${$$(acc)}</b> every 2 weeks (half the monthly payment, “accelerated”) pays it off in about <b>${yrs(Math.round(acc2.yrs * 12))}</b> and saves about <b>${$$(int - acc2.it, false)}</b> in interest.</div>
+         ${insNote ? `<div class="mut" style="font-size:12.5px;margin-top:6px">${insNote}</div>` : ''}<div class="mut" style="font-size:12.5px;margin-top:4px">${ca ? '🇨🇦 Worked out the Canadian way (interest adds up twice a year).' : '🇺🇸 Worked out the US way (interest adds up monthly).'} Taxes and home insurance aren’t included.</div>`;
+    }
+    if (myCalc === 'card') {
+      const bal = cn('cb'), apr = cn('ca'), pay = cn('cp'), want = cn('cw'); if (!bal || !apr) return '<div class="mut">Fill in what you owe and the interest rate.</div>';
+      let h = '';
+      if (pay) { const p = payoff(bal, apr, pay); h += p ? big('Paid off in', yrs(p.n), `Interest: ${$$(p.int, false)} · total ${$$(bal + p.int, false)}`) : `<div class="warn">At ${$$(pay)} a month the interest is bigger than the payment — it never gets paid off. Try more.</div>`; }
+      if (want) { const r = apr / 100 / 12, n = want, need = bal * r / (1 - Math.pow(1 + r, -n)); h += big(`To be done in ${yrs(n)}`, $$(need) + ' a month', `Interest: ${$$(need * n - bal, false)}`); }
+      return h || '<div class="mut">Put in a payment, or how many months you want to take.</div>';
+    }
+    if (myCalc === 'debt') {
+      const debts = (myCalcIn.debts || []).map((d, k) => ({ n: String(d.n || '').trim() || 'Debt ' + (k + 1), b: parseFloat(String(d.b || '').replace(/[^0-9.]/g, '')) || 0, r: parseFloat(String(d.r || '').replace(/[^0-9.]/g, '')) || 0, min: parseFloat(String(d.min || '').replace(/[^0-9.]/g, '')) || 0 })).filter(d => d.b > 0);
+      if (!debts.length) return '<div class="mut">Add what you owe above.</div>';
+      if (debts.some(d => !d.min)) return '<div class="mut">Put in the minimum payment for each one.</div>';
+      const ex = cn('dx'), sn = debtPlan(debts, ex, 'snow'), av = debtPlan(debts, ex, 'aval'), base = debtPlan(debts, 0, 'aval');
+      if (!sn || !av) return '<div class="warn">With these payments some debts never get paid off — the interest is bigger than the payment. Add a little extra each month.</div>';
+      const card = (t, d, why, best) => `<div class="card" style="${best ? 'border-color:#16a34a;background:#f0fdf4' : ''}"><div style="font-weight:900;font-size:16px">${t}${best ? ' <span style="font-size:12px;background:#16a34a;color:#fff;border-radius:99px;padding:2px 8px;margin-left:4px">Saves the most</span>' : ''}</div><div class="mut" style="font-size:13px">${why}</div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px"><span>Debt-free in</span><b>${yrs(d.m)}</b></div><div style="display:flex;justify-content:space-between"><span>Interest</span><b>${$$(d.int, false)}</b></div>
+        <div class="mut" style="font-size:13px;margin-top:6px">Order: ${d.order.map(o => E(o.n) + ' (' + yrs(o.m) + ')').join(' → ')}</div></div>`;
+      return `${base && ex ? `<div class="mut" style="text-align:center;margin-bottom:8px">Paying only the minimums: ${yrs(base.m)}, ${$$(base.int, false)} interest. With ${$$(ex)} extra a month:</div>` : ''}${card('❄️ Smallest first (snowball)', sn, 'Pay off the smallest balance first — quick wins keep you going.', sn.int < av.int - 1)}${card('🔥 Highest interest first (avalanche)', av, 'Pay off the most expensive one first — usually saves the most.', av.int <= sn.int - 1)}`;
+    }
+    return '';
+  }
+  function renderCalc() {
+    const T = { save: '📈 Savings & investing', mort: '🏡 Mortgage', card: '💳 Pay off a credit card', debt: '⛓️ Debt payoff plan' }[myCalc];
+    let form = '';
+    if (myCalc === 'save') form = `<div class="grid2">${cIn('s0', 'Start with', '0', myCur())}${cIn('sm', 'Add each month', '200', myCur())}</div><div class="grid2">${cIn('sr', 'Growth a year', '5', '%')}${cIn('sy', 'For how many years', '10', 'yrs')}</div><div class="mut" style="font-size:12.5px;margin-top:6px">A savings account might grow 2–4% a year; investing has been more over the long run, but it goes up and down.</div>`;
+    if (myCalc === 'mort') { const cc = myCalcIn.cc || (D.tz && /America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise)/.test(D.tz) ? 'us' : 'ca');
+      form = `<div class="grid2">${cIn('mp', 'Home price', '450000', myCur())}${cIn('md', 'Down payment', '45000', myCur())}</div><div class="grid2">${cIn('mr', 'Interest rate', '4.5', '%')}${cIn('my', 'Paid off over', '25', 'yrs')}</div>
+      <div class="grid2" style="margin-top:10px"><button class="btn${cc === 'ca' ? ' on' : ''}" data-a="cm-c" data-v="ca">🇨🇦 Canada</button><button class="btn${cc === 'us' ? ' on' : ''}" data-a="cm-c" data-v="us">🇺🇸 United States</button></div>`; }
+    if (myCalc === 'card') form = `<div class="grid2">${cIn('cb', 'You owe', '3000', myCur())}${cIn('ca', 'Interest rate', '19.99', '%')}</div><div class="grid2">${cIn('cp', 'You pay a month', '150', myCur())}${cIn('cw', 'Or: done in', '12', 'months')}</div>`;
+    if (myCalc === 'debt') { const L = myCalcIn.debts = myCalcIn.debts && myCalcIn.debts.length ? myCalcIn.debts : [{}, {}];
+      form = L.map((d, k) => `<div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row" style="gap:8px"><input type="text" data-c="d${k}-n" value="${E(d.n || '')}" placeholder="${['Credit card', 'Car loan', 'Line of credit', 'Student loan'][k] || 'Debt ' + (k + 1)}" oninput="mqCalcGo()" style="flex:1;font-weight:800">${L.length > 1 ? `<button class="x" data-a="cd-del" data-v="${k}" aria-label="Remove">×</button>` : ''}</div>
+        <div class="grid2" style="grid-template-columns:1fr 1fr 1fr;gap:6px">${[['b', 'Owe', '2000'], ['r', 'Rate %', '19.99'], ['min', 'Min / mo', '60']].map(([f, l, ph]) => `<div><label class="f" style="font-size:12px">${l}</label><input type="text" inputmode="decimal" data-c="d${k}-${f}" value="${E(d[f] || '')}" placeholder="${ph}" oninput="mqCalcGo()"></div>`).join('')}</div></div>`).join('') +
+        `<button class="btn" data-a="cd-add" style="width:100%">＋ Add another</button><div style="margin-top:10px">${cIn('dx', 'Extra you can pay each month (on top of the minimums)', '100', myCur())}</div>`; }
+    app.innerHTML = `<div class="top slim"><button class="back" data-a="my-calc-back">‹ My money</button><h1>${T}</h1></div>
+      <div class="wrap"><div class="card">${form}</div><div class="card" id="calc-out">${calcOut()}</div>
+      <div class="mut" style="text-align:center;font-size:12.5px;margin:6px 0 20px">An estimate to help you plan — not financial advice.</div></div>`;
+  }
   function dotHtml(s, big) {
     const st = dayState(s), c = COL[st.k], t = today(), wd = parseD(s).toLocaleDateString(undefined, { weekday: 'narrow' });
     return `<button type="button" class="dot${s === t ? ' now' : ''}" data-a="tap" data-d="${s}" aria-label="${E(longDay(s))}${st.label ? ' — ' + E(st.label) : ''}"><span class="w">${E(wd)}</span><span class="c" style="${c ? `background:${c[0]};color:${c[1]}` : ''}">${E(parseD(s).getDate())}</span><span class="hv">${st.k === 'done' ? E(st.short) + 'h' : st.k ? E(st.short) : ''}</span></button>`;
@@ -850,6 +1130,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     if (scr === 'more' || scr === 'sched' || scr === 'off') return renderMore();
     if (scr === 'lists') return renderLists();
     if (scr === 'mine') return renderMine();
+    if (scr === 'money') return renderMoney();
     if (scr === 'one') return renderOne();
     if (scr === 'ts') return renderTs();
     const t = today(), d = dayOf(t), off = offOn(t), aw = awayOn(t), u = D.person.usual;
@@ -899,6 +1180,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
           <button class="tile" data-a="lists"><span>📝</span>Lists${NOTES && ntOpenCount() ? `<i class="tdot">${ntOpenCount()}</i>` : ''}</button>
           <button class="tile" data-a="more"><span>⚙️</span>Settings</button>
           <button class="tile" data-a="mine"><span>🔔</span>My reminders${mineSoon().length ? `<i class="tdot">${mineSoon().length}</i>` : ''}</button>
+          <button class="tile" data-a="my" style="grid-column:1/-1"><span>💰</span>My money${(() => { try { const M = myLoad(), t2 = today(), n = M.bills.filter(b => { const d = billDue(b); return d && d <= addD(t2, 1); }).length; return n ? `<i class="tdot">${n}</i>` : ''; } catch (e) { return ''; } })()}</button>
         </div>
         <button class="lnk" data-a="help-show" style="display:block;margin:10px auto 0">❓ How Timebook works</button>
         ${installHtml()}
@@ -1746,13 +2028,14 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     const sms = `sms:${E((st.phone || '').replace(/[^0-9+]/g, ''))}${/iphone|ipad/i.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(txt)}`;
     const mail = `mailto:${E(st.email || '')}?subject=${encodeURIComponent(D.person.name + ' — hours')}&body=${encodeURIComponent(txt)}`;
     // 📄 the PDF is made as the window opens, so the Share tap opens the share sheet right away
-    pdfJob = { sd, blob: null, err: '' };
-    const job = pdfJob; mqTbPdf(sd).then(bl => { job.blob = bl; const b = document.getElementById('pdf-share'); if (b && pdfJob === job) { b.disabled = false; b.innerHTML = '📄 Share my timesheet (PDF)'; } }).catch(e => { job.err = e.message || 'Couldn’t make the PDF'; const b = document.getElementById('pdf-share'); if (b) { b.innerHTML = '⚠️ ' + E(job.err); } });
+    const as = ['csv', 'both'].includes(st.as) ? st.as : 'pdf', shareLbl = as === 'csv' ? '📊 Share my timesheet (spreadsheet)' : as === 'both' ? '📄 Share my timesheet (PDF + spreadsheet)' : '📄 Share my timesheet (PDF)';
+    pdfJob = { sd, blob: null, err: '', as };
+    const job = pdfJob; mqTbPdf(sd).then(bl => { job.blob = bl; const b = document.getElementById('pdf-share'); if (b && pdfJob === job) { b.disabled = false; b.innerHTML = shareLbl; } }).catch(e => { job.err = e.message || 'Couldn’t make the PDF'; const b = document.getElementById('pdf-share'); if (b) { b.innerHTML = '⚠️ ' + E(job.err); } });
     sh.innerHTML = `<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>📤 Send my hours</h2><div class="mut">${E(sd.period)} · ${E(SH())} can already see these in their Timebook.</div></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
       <div class="ts-paper" style="max-height:52vh;overflow:auto;border-radius:12px;font-size:15px">${mqTbHtml(sd)}</div>
       <div style="height:12px"></div>
       <button class="btn gold" id="pdf-share" data-a="pdf-share" style="width:100%;padding:14px;font-size:16px" disabled>⏳ Making your timesheet…</button>
-      <div class="mut" style="text-align:center;margin-top:6px">Sends a clean, printable PDF — pick Messages, Mail or anything else.</div>
+      <div class="mut" style="text-align:center;margin-top:6px">${as === 'csv' ? 'Sends a spreadsheet file (opens in Excel or Google Sheets)' : as === 'both' ? 'Sends a printable PDF and a spreadsheet together' : 'Sends a clean, printable PDF'} — pick Messages, Mail or anything else.</div>
       <button class="btn" data-a="pdf-open" style="width:100%;margin-top:8px">🖨 Open it to print or save</button>
       <details style="margin-top:12px"><summary class="mut" style="cursor:pointer;font-weight:700">Send as a plain text message instead</summary>
       <pre style="white-space:pre-wrap;background:#f5f6f8;border-radius:12px;padding:12px;font-size:13px;font-family:inherit;max-height:30vh;overflow:auto;margin:10px 0">${E(txt)}</pre>
@@ -1842,7 +2125,8 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       const job = pdfJob; if (!job) return;
       if (!job.blob) { if (job.err) { toast(job.err); return; } toast('Still making it — one second…'); try { job.blob = await mqTbPdf(job.sd); } catch (x) { toast(x.message || 'Couldn’t make the PDF'); return; } }
       if (a === 'pdf-open') { mqTbOpenPdf(job.blob); return; }
-      const r = await mqTbShare(job.blob, job.sd.file, D.person.name + ' — timesheet'); if (r === 'shared') sentTs(); else if (r === 'saved') { snd('ding'); toast('📄 Saved — attach it to a text or email'); } return;
+      const csvF = { blob: mqTbCsv(job.sd), name: String(job.sd.file || 'timesheet.pdf').replace(/\.pdf$/i, '') + '.csv', type: 'text/csv' }, pdfF = { blob: job.blob, name: job.sd.file, type: 'application/pdf' };
+      const r = await mqTbShareFiles(job.as === 'csv' ? [csvF] : job.as === 'both' ? [pdfF, csvF] : [pdfF], D.person.name + ' — timesheet'); if (r === 'shared') sentTs(); else if (r === 'saved') { snd('ding'); toast(job.as === 'both' ? '📄📊 Saved — attach them to a text or email' : '📄 Saved — attach it to a text or email'); } return;
     }
     if (a === 'usual-edit') { ue = JSON.parse(JSON.stringify(D.person.usual || { days: [1, 2, 3, 4, 5], start: '08:00', end: '16:30', lunch: 30 })); usualSheet(); return; }
     if (a === 'ue-day') { ueRead(); const d = +t.dataset.v; ue.days = ue.days.includes(d) ? ue.days.filter(x => x !== d) : ue.days.concat([d]); usualSheet(); return; }
@@ -1974,6 +2258,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       const m = D.months[t.dataset.m]; if (m) m.away = (m.away || []).filter(x => x.id !== t.dataset.id); render(); return;
     }
     if (a === 'mine') { scr = 'mine'; render(); window.scrollTo(0, 0); return; }
+    if (/^(my|mb-|mg-|mi-|ms-|mga-|cd-|cm-)/.test(a) && await myTap(a, t)) return; // 💰 My money
     if (a === 'mine-new') { mineSheet('', t.dataset.d || ''); return; }
     if (a === 'mine-edit') { mineSheet(t.dataset.id); return; }
     if (a === 'mn-em') { sheetEl()._em = t.dataset.v; sheetEl().querySelectorAll('[data-a="mn-em"]').forEach(b => b.classList.toggle('on', b === t)); return; }
