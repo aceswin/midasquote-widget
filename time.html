@@ -847,7 +847,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   function render() {
     document.body.classList.remove('wide'); // only the home screen goes two across on a computer
     if (scr === 'cal') return renderCal();
-    if (scr === 'more' || scr === 'sched') return renderMore();
+    if (scr === 'more' || scr === 'sched' || scr === 'off') return renderMore();
     if (scr === 'lists') return renderLists();
     if (scr === 'mine') return renderMine();
     if (scr === 'one') return renderOne();
@@ -1248,6 +1248,17 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
         <button class="x" data-a="away-del" data-id="${E(a.id)}" data-m="${monthOf(a.date)}" title="Remove">×</button></div></div>`).join('') : '<div class="mut">Nothing booked.</div>';
     const sched = (D.schedule || []).filter(a => String(a.start).slice(0, 10) >= addD(t, -1));
     const schedHtml = sched.length ? sched.slice(0, 15).map(schedItem).join('') : '<div class="mut">Nothing on the schedule for you right now.</div>';
+    if (scr === 'off') {
+      app.innerHTML = `<div class="top slim"><button class="back" data-a="home">‹ Home</button><h1>🌴 My time off</h1></div>
+      <div class="wrap">
+        <div class="card"><div class="h">Coming up</div>${upcoming.length ? awayList : '<div class="mut" style="font-size:16px;padding:6px 0">No time off booked. 🙂</div>'}
+          <div class="mut" style="margin-top:8px">${D.approve && (D.approve.off || D.approve.away) ? `${E(SH())} OKs these. × takes one off.` : '× takes one off.'}</div></div>
+        <div class="grid2"><button class="btn" data-a="off-new">🌴 Book days off</button><button class="btn" data-a="away-new">🔔 Leaving early</button></div>
+        ${upHol()}
+        <button class="big cal-btn" data-a="cal" style="margin-top:12px">📅 See my calendar</button>
+      </div>`;
+      return;
+    }
     if (scr === 'sched') {
       app.innerHTML = `<div class="top slim"><button class="back" data-a="home">‹ Home</button><h1>📅 My schedule</h1></div>
       <div class="wrap">
@@ -1815,7 +1826,9 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (a === 'off-pick') { sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>🌴 Time off</h2></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
         <button class="big off" data-a="off-new" style="margin-top:10px">🌴 Book days off<small>A whole day or a few days</small></button>
         <button class="big ghost" data-a="away-new" style="margin-top:8px">🔔 Leaving early / appointment<small>Part of a day</small></button>
-        <button class="lnk" data-a="more" style="display:block;margin:12px auto 0">See what’s booked ›</button></div>`); return; }
+        <button class="lnk" data-a="my-off" style="display:block;margin:12px auto 0">See my booked time off ›</button></div>`); return; }
+    // Dec 29 (Jordan: "see what's booked button seems to do nothing… should show my time off booked or none"): it opened Settings behind the sheet
+    if (a === 'my-off') { closeSheet(); scr = 'off'; render(); window.scrollTo(0, 0); return; }
     if (a === 'clock-in' || a === 'clock-out') {
       if (busy) return; busy = true; const was0 = dayState(today()).k; const j = await api('clock', { date: today(), act: a === 'clock-in' ? 'in' : 'out', hm: nowHM() }); busy = false;
       if (j.error) { toast(j.message || 'Couldn’t save'); return; }
