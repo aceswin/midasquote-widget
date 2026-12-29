@@ -495,7 +495,7 @@ async function mqTbPdf(o, into) {
   const B = hex(ds.colour, 0x0f2a52), A = hex(ds.accent, 0xc9a45c);
   const cols = mqTbCols(ds, W - 2 * M);
   let y = 0, page = 1;
-  const head = first => {
+  const head = (first, label, noCols) => {
     if (band) { doc.setFillColor(...B); doc.rect(0, 0, W, first ? 96 : 44, 'F'); doc.setFillColor(...A); doc.rect(0, first ? 96 : 44, W, 4, 'F'); doc.setTextColor(255, 255, 255); }
     else doc.setTextColor(...B);
     if (first) {
@@ -505,14 +505,43 @@ async function mqTbPdf(o, into) {
       doc.setFont('helvetica', 'normal'); doc.setFontSize(13); if (!band) doc.setTextColor(75, 85, 99); doc.text(T(o.period), W - M, 70, { align: 'right' });
       if (!band) { doc.setDrawColor(...A); doc.setLineWidth(2.5); doc.line(M, 86, W - M, 86); }
       y = 128;
+      if (label) { doc.setTextColor(...(band ? B : B)); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(T(label), M, y); y += 26; }
     } else { doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(T(o.person + ' - ' + o.period), M, 28); y = 72; }
+    if (noCols) return;
     doc.setTextColor(107, 114, 128); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
     let x = M; cols.forEach(c => { const t = doc.splitTextToSize(T(c.t).toUpperCase(), c.w - 8)[0] || ''; doc.text(t, c.r ? x + c.w - 6 : x + 6, y, c.r ? { align: 'right' } : undefined); x += c.w; });
     y += 8; doc.setDrawColor(...B); doc.setLineWidth(1.4); doc.line(M, y, W - M, y); y += 2;
   };
   const foot = () => { doc.setTextColor(156, 163, 175); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text('Made with MidasQuote Timebook', M, H - 20); doc.text('Page ' + page, W - M, H - 20, { align: 'right' }); };
   const room = h => { if (y + h > H - 46) { foot(); doc.addPage(); page++; head(false); } };
-  head(true);
+  // 🔎 page 1: hours at a glance — big and plain (Dec 28, Jordan: "first a condensed view of only the days and
+  // hours in large scale so its easy to read and then a second version with the detailed breakdown")
+  {
+    head(true, 'Hours at a glance', true); y -= 4;
+    const rows = o.rows || [], hasTime = ds.cols.start || ds.cols.end;
+    const room1 = H - 46 - y - 66, rh = Math.max(14, Math.min(40, Math.floor(room1 / Math.max(1, rows.length + 1)))), big = rh >= 30, fs = rh >= 34 ? 17 : rh >= 26 ? 14.5 : rh >= 19 ? 12 : 10.5; // a whole month still fits on one page
+    const cx = { day: M + 8, time: M + 215, hrs: W - M - 8 };
+    doc.setTextColor(107, 114, 128); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5);
+    doc.text('DAY', cx.day, y); if (hasTime) doc.text('TIME', cx.time, y); doc.text('HOURS', cx.hrs, y, { align: 'right' });
+    y += 8; doc.setDrawColor(...B); doc.setLineWidth(1.6); doc.line(M, y, W - M, y);
+    rows.forEach((r, i) => {
+      const off = r.tag && !r.hrs;
+      if (r.warn) { doc.setFillColor(255, 251, 235); doc.rect(M, y, W - 2 * M, rh, 'F'); } else if (off) { doc.setFillColor(250, 248, 242); doc.rect(M, y, W - 2 * M, rh, 'F'); } else if (i % 2) { doc.setFillColor(246, 247, 250); doc.rect(M, y, W - 2 * M, rh, 'F'); }
+      const base = y + rh / 2 + fs * 0.36;
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(fs); doc.setTextColor(17, 24, 39); doc.text(T(r.day), cx.day, base); const dw = doc.getTextWidth(T(r.day) + '  ');
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(fs * 0.82); doc.setTextColor(107, 114, 128); doc.text(T(r.date), cx.day + dw, base);
+      if (off) { doc.setFont('helvetica', r.warn ? 'bold' : 'italic'); doc.setFontSize(fs * 0.86); if (r.warn) doc.setTextColor(180, 83, 9); else doc.setTextColor(120, 113, 98); doc.text(doc.splitTextToSize(T(r.tag), cx.hrs - cx.time - 70)[0] || '', cx.time, base); }
+      else if (hasTime && (r.start || r.end)) { doc.setFont('helvetica', 'normal'); doc.setFontSize(fs * 0.9); doc.setTextColor(55, 65, 81); doc.text(T((r.start || '?') + '  -  ' + (r.end || '?')), cx.time, base); }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(fs * 1.06); doc.setTextColor(17, 24, 39); doc.text(T(r.hrs || '-'), cx.hrs, base, { align: 'right' });
+      y += rh; doc.setDrawColor(229, 231, 235); doc.setLineWidth(0.7); doc.line(M, y, W - M, y);
+    });
+    const th = big ? 46 : rh >= 19 ? 38 : 30; doc.setFillColor(...B); doc.rect(M, y + 10, W - 2 * M, th, 'F'); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(big ? 20 : 16);
+    doc.text('Total', M + 10, y + 10 + th / 2 + 6); doc.text(T(o.total), W - M - 10, y + 10 + th / 2 + 6, { align: 'right' });
+    y += th + 26;
+    if (y < H - 70) { doc.setTextColor(107, 114, 128); doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.text('The day-by-day details (jobs, notes, breaks' + (ds.sign ? ', signatures' : '') + ') are on the next page.', M, y); }
+    foot(); doc.addPage(); page++;
+  }
+  head(true, 'Day by day, in detail');
   const totals = {};
   o.rows.forEach((r, i) => {
     doc.setFontSize(12);
