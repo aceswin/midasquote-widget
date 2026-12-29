@@ -548,6 +548,9 @@ async function mqTbPdf(o, into) {
     const th = big ? 46 : rh >= 19 ? 38 : 30; doc.setFillColor(...B); doc.rect(M, y + 10, W - 2 * M, th, 'F'); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(big ? 20 : 16);
     doc.text('Total', M + 10, y + 10 + th / 2 + 6); doc.text(T(o.total), W - M - 10, y + 10 + th / 2 + 6, { align: 'right' });
     y += th + 26;
+    if ((o.otLines || []).length && y < H - 60) { // ⏱ extra hours under the total
+      y -= 8; o.otLines.forEach(([k, v]) => { if (y > H - 52) return; if (k) { doc.setFont('helvetica', 'bold'); doc.setFontSize(12.5); doc.setTextColor(/not decided/.test(k) ? 180 : 17, /not decided/.test(k) ? 83 : 24, /not decided/.test(k) ? 9 : 39); doc.text(T(k), M + 10, y); doc.text(T(v), W - M - 10, y, { align: 'right' }); y += 18; } else { doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(107, 114, 128); doc.text(T(v), M + 10, y); y += 16; } }); y += 8;
+    }
     if (y < H - 70) { doc.setTextColor(107, 114, 128); doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.text('The day-by-day details (jobs, notes, breaks' + (ds.sign ? ', signatures' : '') + ') are on the next page.', M, y); }
     foot(); doc.addPage(); page++;
   }
@@ -634,6 +637,7 @@ function mqTbHtml(o, opts) {
     <div style="padding:.5em .7em .9em">
       <table><tr>${cols.map(c => `<th style="width:${(c.w / tot * 100).toFixed(1)}%;text-align:${c.r ? 'right' : 'left'}">${E(c.t)}</th>`).join('')}</tr>${rows}
         <tr>${cols.map((c, i) => `<td style="background:${E(B)};color:${ink};font-weight:800;font-size:1.08em;padding:.65em .45em;text-align:${c.r ? 'right' : 'left'}">${i === 0 ? 'Total' : c.k === 'hrs' ? E(o.total) : totals[c.k] != null ? E(String(Math.round(totals[c.k] * 100) / 100)) : ''}</td>`).join('')}</tr></table>
+      ${(o.otLines || []).length ? `<div style="margin-top:.6em">${o.otLines.map(([k, v]) => k ? `<div class="mqts-li"${/not decided/.test(k) ? ' style="color:#b45309"' : ''}><span>${E(k.replace(' - ', ' — '))}</span><b>${E(v)}</b></div>` : `<div style="color:#6b7280;font-size:.82em;margin-top:.3em">${E(v)}</div>`).join('')}</div>` : ''}
       ${ds.jobs && (o.jobs || []).length ? `<div class="mqts-sec">Time by job</div><div class="mqts-bar"></div>${o.jobs.map(j => `<div class="mqts-li"><span>${E(j[0])}</span><b>${E(j[1])}</b></div>`).join('')}` : ''}
       ${ds.away && (o.away || []).length ? `<div class="mqts-sec">Time away &amp; days off</div><div class="mqts-bar"></div>${o.away.map(a => `<div class="mqts-li"><span>${E(a)}</span></div>`).join('')}` : ''}
       ${ds.sign ? `<div style="display:flex;justify-content:space-between;gap:1.5em;margin-top:2.2em;color:#6b7280;font-size:.85em"><div style="border-top:1px solid #9ca3af;flex:1;padding-top:.3em">Employee</div><div style="border-top:1px solid #9ca3af;flex:1;padding-top:.3em">Approved by</div></div>` : ''}
@@ -654,12 +658,38 @@ async function mqTbShare(blob, name, title) {
 }
 // 📊 the same timesheet as a spreadsheet (Dec 29, Jordan: "maybe in pro settings the shop owner could determine what he
 // wants sent? pdf and csv or just one or another?")
+// ⏱ extra hours (Dec 29, Jordan: "everywhere has their own thing really… only overtime if you have been asked").
+// The shop sets its own numbers (no list of places); Timebook only SHOWS hours past them. The owner decides, week
+// by week, whether they're paid as overtime or at regular pay. With both a daily and weekly number, the bigger of
+// the two totals counts (so no hour is counted twice). Weeks are counted inside the pay period.
+function mqTbExtra(rows, ot, decide) {
+  ot = ot || {}; const d = +ot.d || 0, w = +ot.w || 0; if (!d && !w) return null;
+  const ws = [0, 1, 2, 3, 4, 5, 6].includes(+ot.ws) ? +ot.ws : 1, wk = {}; let total = 0;
+  (rows || []).forEach(r => {
+    if (!r || !r.s || !r.m) return; total += r.m;
+    const t = new Date(r.s + 'T12:00:00Z'), k = new Date(t.getTime() - ((t.getUTCDay() - ws + 7) % 7) * 864e5).toISOString().slice(0, 10);
+    const x = wk[k] = wk[k] || { wk: k, tot: 0, day: 0 }; x.tot += r.m; if (d) x.day += Math.max(0, r.m - d * 60);
+  });
+  let ext = 0, otM = 0, reg = 0;
+  const weeks = Object.values(wk).sort((a, b) => a.wk < b.wk ? -1 : 1).map(x => {
+    const e = Math.round(Math.max(d ? x.day : 0, w ? Math.max(0, x.tot - w * 60) : 0)), st = e ? ((decide && decide(x.wk)) || '') : '';
+    ext += e; if (st === 'ot') otM += e; else if (st === 'reg') reg += e;
+    return { wk: x.wk, tot: x.tot, ext: e, st };
+  });
+  return { rule: [d ? `${d} h a day` : '', w ? `${w} h a week` : ''].filter(Boolean).join(' or '), weeks, total, ext, ot: otM, reg, und: ext - otM - reg, regular: total - otM - (ext - otM - reg) };
+}
+function mqTbExtraLines(x, fmt) {
+  if (!x || !x.ext) return [];
+  return [['Regular hours', fmt(x.regular)], x.ot ? ['Overtime', fmt(x.ot)] : null, x.und ? ['Extra hours - not decided yet', fmt(x.und)] : null].filter(Boolean)
+    .concat([['', `Extra hours = over ${x.rule}: ${fmt(x.ext)}${x.reg ? ` (${fmt(x.reg)} at regular pay)` : ''}`]]);
+}
 function mqTbCsv(o) {
   const q = v => { const t = String(v == null ? '' : v); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   const num = h => { const n = parseFloat(String(h || '').replace(/[^0-9.]/g, '')); return isFinite(n) ? n : ''; };
   const out = [['Name', 'Date', 'Day', 'Start', 'Finish', 'Lunch (min)', 'Hours', 'Notes']];
   (o.rows || []).forEach(r => out.push([o.person, r.s || r.date, r.day, r.start || '', r.end || '', r.lunch ? parseInt(r.lunch, 10) || '' : '', r.hrs ? num(r.hrs) : '', [r.tag, r.notes].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' · ')]));
   out.push(['', '', '', '', '', 'Total', num(o.total), '']);
+  if (o.ot && o.ot.ext) { const h = m => Math.round(m / 60 * 100) / 100; out.push(['', '', '', '', '', 'Regular hours', h(o.ot.regular), '']); out.push(['', '', '', '', '', 'Overtime', h(o.ot.ot), '']); if (o.ot.und) out.push(['', '', '', '', '', 'Extra - not decided yet', h(o.ot.und), 'Over ' + o.ot.rule]); }
   if ((o.jobs || []).length) { out.push([]); out.push(['Time by job', '', '', '', '', '', 'Hours', '']); o.jobs.forEach(j => out.push([j[0], '', '', '', '', '', num(j[1]), ''])); }
   return new Blob(['\ufeff' + out.map(r => r.map(q).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv' });
 }
@@ -717,7 +747,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
   async function load(month) {
     const j = await api('me', { month });
     if (j.error) { app.innerHTML = `<div class="wrap"><div class="err" style="margin-top:3rem"><b>Can’t open your Timebook.</b><br>${E(j.message || 'Please try again.')}</div><button class="btn" style="margin-top:12px;width:100%" onclick="location.reload()">Try again</button></div>`; return false; }
-    if (!D) D = j; else { Object.assign(D.months, j.months); ['schedule', 'cal', 'mine', 'money', 'person', 'approve', 'sendTo', 'period', 'jobs', 'sheet', 'extras', 'hol', 'holX', 'shop', 'show'].forEach(k => { if (j[k] !== undefined) D[k] = j[k]; }); }
+    if (!D) D = j; else { Object.assign(D.months, j.months); ['schedule', 'cal', 'mine', 'money', 'ot', 'person', 'approve', 'sendTo', 'period', 'jobs', 'sheet', 'extras', 'hol', 'holX', 'shop', 'show'].forEach(k => { if (j[k] !== undefined) D[k] = j[k]; }); }
     return true;
   }
   async function ensureMonths(a, b) {
@@ -2003,10 +2033,11 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       const notes = dl.lines.join(' · ');
       // Dec 27: timed jobs show on the day, but the day itself still needs its hours put in
       if (!d.done && !m) return { day: wd, date: fd(s), hrs: '', notes, lines: dl.lines, tag: 'Day’s hours not put in yet', warn: true, s, f: d.f || {} };
-      return { day: wd, date: fd(s), start: t12(d.start), end: t12(d.end), lunch: d.lunch ? d.lunch + ' min' : '', hrs: hrs(m), notes: notes || (tag ? tag : ''), lines: dl.lines, tag: notes ? '' : tag, s, f: d.f || {} };
+      return { day: wd, date: fd(s), start: t12(d.start), end: t12(d.end), lunch: d.lunch ? d.lunch + ' min' : '', hrs: hrs(m), notes: notes || (tag ? tag : ''), lines: dl.lines, tag: notes ? '' : tag, s, m, f: d.f || {} };
     });
+    const ot = D.ot ? mqTbExtra(rows, D.ot, wk => (D.ot.ok || {})[wk]) : null; // ⏱ the shop's extra-hours line
     const away = allAway().filter(x => x.status !== 'no' && (x.to || x.date) >= a && x.date <= b).map(x => x.kind === 'off' ? `${x.why || 'Day off'}: ${fd(x.date)}${x.to && x.to !== x.date ? ' to ' + fd(x.to) : ''}${x.status === 'pending' ? ' (waiting for OK)' : ''}` : `${x.why || 'Time away'}: ${fd(x.date)}, ${t12(x.from)}–${t12(x.until)}`);
-    return { shop: D.shop.name, person: D.person.name, colour: D.shop.colour, design: D.sheet, period: `${fd(a)} – ${fd(b)}, ${parseD(b).getFullYear()}`, rows, total: hrs(tot), jobs: Object.entries(jobs).sort((x, y) => y[1] - x[1]).map(([n, m]) => [n, hrs(m)]), away, file: `${D.person.name} timesheet ${a} to ${b}.pdf`.replace(/[\\/:*?"<>|]/g, '') };
+    return { ot, otLines: mqTbExtraLines(ot, hrs), shop: D.shop.name, person: D.person.name, colour: D.shop.colour, design: D.sheet, period: `${fd(a)} – ${fd(b)}, ${parseD(b).getFullYear()}`, rows, total: hrs(tot), jobs: Object.entries(jobs).sort((x, y) => y[1] - x[1]).map(([n, m]) => [n, hrs(m)]), away, file: `${D.person.name} timesheet ${a} to ${b}.pdf`.replace(/[\\/:*?"<>|]/g, '') };
   }
   function hoursText() {
     const [a, b] = view, days = daysIn(a, b); let tot = 0;
