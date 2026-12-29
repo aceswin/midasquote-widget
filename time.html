@@ -328,7 +328,16 @@
   const API = 'https://api.midasquote.com';
   const qs = new URLSearchParams(location.search);
   let S_ = qs.get('s') || '', K_ = qs.get('k') || '';
-  try { if (S_ && K_) localStorage.setItem('mq_tb', JSON.stringify({ s: S_, k: K_ })); else { const m = JSON.parse(localStorage.getItem('mq_tb') || '{}'); S_ = m.s || ''; K_ = m.k || ''; } } catch (e) {}
+  // Dec 29 (Jordan: "once in a while… it will open to the very first one we made"): the home-screen app keeps the link it
+  // was installed with, so a cold start opened that first person. Opened as the installed app, the Timebook last used on
+  // this phone wins; a link opened in the browser still opens whoever it's for.
+  try {
+    const m = JSON.parse(localStorage.getItem('mq_tb') || '{}') || {};
+    const app = (() => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } })();
+    if (S_ && K_ && app && m.s && m.k && (m.s !== S_ || m.k !== K_) && !qs.get('still') && !qs.get('open') && !qs.get('n') && !qs.get('nt')) { S_ = m.s; K_ = m.k; try { qs.set('s', S_); qs.set('k', K_); history.replaceState(null, '', location.pathname + '?' + qs.toString()); } catch (e) {} }
+    else if (S_ && K_) localStorage.setItem('mq_tb', JSON.stringify({ s: S_, k: K_, t: Date.now() }));
+    else { S_ = m.s || ''; K_ = m.k || ''; }
+  } catch (e) {}
   const app = document.getElementById('app');
   const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad = n => String(n).padStart(2, '0');
