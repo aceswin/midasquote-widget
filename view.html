@@ -51,7 +51,7 @@
   @media print {
     @page { margin: 0.6in; }
     body { background: #fff; padding: 0; }
-    .bar, .state, .foot, .acc { display: none !important; }
+    .bar, .state, .foot, .acc, #payst { display: none !important; }
     #doc { box-shadow: none; border-radius: 0; padding: 0; }
     .mq-keep { break-inside: avoid; page-break-inside: avoid; }
     #doc tr { break-inside: avoid; page-break-inside: avoid; }
@@ -87,7 +87,7 @@
     });
     return d.body.firstChild.innerHTML;
   }
-  function mqSignSetup(k, accBlock, whenTxt) {
+  function mqSignSetup(k, accBlock, whenTxt, accent) {
     var cv = document.getElementById('acc-pad'), ctx = cv.getContext('2d'), ink = 0, drawing = false, last = null;
     var fit = function () {
       var r = cv.getBoundingClientRect(), img = ink ? cv.toDataURL() : null;
@@ -126,12 +126,37 @@
           document.getElementById('doc').insertAdjacentHTML('beforeend', accBlock(a));
           var stEl = document.querySelector('.state'); if (stEl) stEl.outerHTML = '<div class="state" style="background:#dcfce7;color:#166534"><span>✓ Accepted by <strong style="font-size:15px">' + esc(a.name) + '</strong> on ' + esc(whenTxt(a.at)) + '. Thank you!</span></div>';
           document.getElementById('acc').outerHTML = '<div class="acc" style="text-align:center"><div style="font-size:34px">✅</div><h3>Thank you — it’s accepted!</h3><div class="sub" style="margin:6px 0 0">The business has been told and will be in touch about next steps. Your signature is now on the proposal — use Print or Download PDF to keep a copy.</div></div>';
+          // 💳 a deposit can be paid right away, if the business takes cards
+          fetch(PROXY + '/doc?k=' + encodeURIComponent(k) + '&preview=1').then(function (r) { return r.ok ? r.json() : null; }).then(function (d2) {
+            if (!d2 || !d2.pay || document.getElementById('paybox')) return;
+            var stEl2 = document.querySelector('.state'); if (stEl2) { stEl2.insertAdjacentHTML('afterend', payBox(d2, accent || '#1a3a6b')); paySetup(); }
+          }).catch(function () {});
         })
         .catch(function () { go.disabled = false; say('No connection — please try again.', '#b91c1c'); });
     };
   }
   function money(v, cur) { return (cur || '$') + (Math.round((+v || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function nice(d) { var x = new Date(String(d).slice(0, 10) + 'T12:00:00'); return isNaN(x) ? '' : x.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
+  // 💳 Pay by card (Dec 28) — Stripe's own checkout page; the card never touches this page
+  var justPaid = /[?&]paid=1(&|$)/.test(location.search);
+  function payBox(d, accent) {
+    var s = d.shop || {}, P = d.pay;
+    if (justPaid) return '<div class="state" id="paybox" style="background:#ede9fe;color:#5b21b6"><span>✓ <strong>Thank you — your payment went through.</strong><br>Your receipt is on its way by email. This page updates in a minute.</span></div>';
+    if (!P) return '';
+    var t = P.w === 'dep' ? 'Pay your deposit' : 'Pay this invoice';
+    return '<div class="state" id="paybox" style="background:#fff;border:1px solid #e5e7eb"><span style="font-size:14.5px">' + t + '<br><strong>' + money(P.amount, s.currency) + '</strong></span><button class="btn p" type="button" id="paygo" style="background:' + accent + '">💳 Pay by card</button></div>' +
+      '<div id="payst" style="font-size:13px;color:#b91c1c;margin:-4px 0 10px;min-height:0"></div>';
+  }
+  function paySetup() {
+    var b = document.getElementById('paygo'); if (!b) return;
+    b.onclick = function () {
+      var st = document.getElementById('payst'); b.disabled = true; b.textContent = 'Opening secure payment…'; if (st) st.textContent = '';
+      fetch(PROXY + '/pay/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: k }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (j) { if (j && j.url && /^https:\/\/checkout\.stripe\.com\//.test(j.url)) { location.href = j.url; return; } b.disabled = false; b.textContent = '💳 Pay by card'; if (st) st.textContent = (j && j.message) || 'That didn’t work — please try again.'; })
+        .catch(function () { b.disabled = false; b.textContent = '💳 Pay by card'; if (st) st.textContent = 'No connection — please try again.'; });
+    };
+  }
   if (!/^[A-Za-z0-9_-]{24,64}$/.test(k)) return fail();
   fetch(PROXY + '/doc?k=' + encodeURIComponent(k)).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
     if (!d || !d.kind) return fail();
@@ -165,11 +190,13 @@
       '<div class="bar"><div class="who"><div class="n">' + esc(s.name || '') + '</div>' + (contact ? '<div class="c">' + contact + '</div>' : '') + '</div>' +
       '<button class="btn" id="pr" type="button">🖨 Print</button>' +
       '<button class="btn p" id="dl" type="button" style="background:' + accent + '">⬇ Download PDF</button></div>' +
-      state +
+      state + payBox(d, accent) +
       '<div id="doc">' + clean(d.html) + (A && A.accepted ? accBlock(A.accepted) : '') + '</div>' + accCard +
       '<div class="foot">Sent by ' + esc(s.name || 'your contractor') + ' with MidasQuote</div>';
     document.getElementById('pr').onclick = function () { window.print(); };
-    if (accCard) mqSignSetup(k, accBlock, whenTxt);
+    if (accCard) mqSignSetup(k, accBlock, whenTxt, accent);
+    paySetup();
+    if (justPaid) { try { history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(k)); } catch (x) {} }
     document.getElementById('dl').onclick = function () {
       var b = this, src = document.getElementById('doc');
       b.disabled = true; b.textContent = 'Preparing PDF…';
