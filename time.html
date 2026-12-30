@@ -256,6 +256,9 @@
   .hstep .n { width: 30px; height: 30px; border-radius: 50%; background: var(--b); color: var(--on-b, #fff); font-weight: 800; display: flex; align-items: center; justify-content: center; flex: 0 0 30px; }
   .mini { border-radius: 12px; padding: 10px; text-align: center; font-weight: 800; color: #fff; font-size: 14px; } .mini.ok { background: #15803d; } .mini small { display: block; font-weight: 600; font-size: 12px; opacity: .9; }
   .mini-week .dot { cursor: default; }
+  .hsec { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mut, #6b7280); margin: 16px 0 0; }
+  .hrow { display: flex; gap: 8px; } .hpill { flex: 1; text-align: center; border: 1.5px solid #d1d5db; border-radius: 12px; padding: 10px 6px; font-weight: 700; font-size: 14px; background: #fff; color: #374151; }
+  .hstep.hmore { padding: 11px 0; } .hic { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 11px; background: #f3f4f6; display: flex; align-items: center; justify-content: center; font-size: 20px; }
   .tt { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
   .tt > div { flex: 1 1 0; min-width: 0; } .tt .ar { flex: 0 0 auto; font-size: 20px; color: var(--mut); }
   .tt label { display: block; text-align: center; font-weight: 800; font-size: 13px; color: var(--mut); margin-bottom: 4px; }
@@ -1755,18 +1758,41 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       <button class="big ok" data-a="ue-save" style="margin-top:16px">Save</button></div>`);
   }
   const ueRead = () => { const a = document.getElementById('ue-s'), b = document.getElementById('ue-e'); if (a) ue.start = a.value; if (b) ue.end = b.value; };
-  // first time: three pictures, not a page of words
+  // first time: pictures, not a page of words. Dec 30 (Jordan: "the read aloud… mentions more than what the help shows…
+  // make the visuals catch up… add in the budget part and any other things missing"): what's shown and what's read out
+  // come from ONE list, so they always match. Only the things this person's Timebook actually has.
+  function helpItems() {
+    const ud = usualDay(), dot = (bg, fg, n, w) => `<span class="dot"><span class="w">${w}</span><span class="c" style="background:${bg};color:${fg}">${n}</span></span>`;
+    const pill = (t, cls) => `<span class="hpill${cls ? ' ' + cls : ''}">${t}</span>`;
+    const basics = [
+      { vis: `<div class="mini ok">✓ I worked my normal day<small>${E(t12(ud.start))} – ${E(t12(ud.end))}</small></div>`, txt: 'Normal day? Tap the green button. Done.', say: 'On a normal day, tap the big green button, I worked my normal day. That’s it.' },
+      { vis: `<div class="hrow">${pill('⏱ Start work')}${pill('✏️ Different')}</div>`, txt: 'Different day? Tap <b>Different</b> and change it. Or tap <b>Start work</b> when you get there, and <b>Stop work</b> when you leave.', say: 'If your day was different, tap Different and change it. Or tap Start work when you get there, and Stop work when you leave.' },
+      { vis: `<div class="week mini-week">${dot('#15803d', '#fff', 1, 'M') + dot('#15803d', '#fff', 2, 'T') + dot('#fcd34d', '#713f12', 3, 'W') + dot('#3b82f6', '#fff', 4, 'T') + dot('#f9a8d4', '#831843', 5, 'F')}</div><div class="legend" style="margin:6px 0 0;justify-content:flex-start"><span><i style="background:#15803d"></i>Done</span><span><i style="background:#fcd34d"></i>Fill in</span><span><i style="background:#3b82f6"></i>Day off</span><span><i style="background:#f9a8d4"></i>Holiday</span></div>`, txt: 'The colours tell you how each day is doing. Tap any day to fill it in.', say: 'The calendar shows each day in colour. Green is done. Yellow means you still need to fill it in. Blue is a day off. Pink is a holiday. Tap any day to fill it in.' },
+    ];
+    const more = [
+      X().jobs ? { ic: '⏱', t: 'Time each job', txt: 'Tap <b>Start timing a job</b> when you start one. Tap again when you switch or finish.', say: 'Time each job. Tap Start timing a job when you start one, and tap again when you switch or finish.' } : null,
+      { ic: '🌴', t: 'Time off', txt: 'Book days off, or say you’re <b>leaving early</b>. ' + (D.approve && (D.approve.off || D.approve.away) ? E(SH()) + ' says OK.' : 'It comes off your hours by itself.'), say: 'Time off. Book days off, or say you’re leaving early.' + (D.approve && (D.approve.off || D.approve.away) ? ' ' + SH() + ' says OK.' : '') },
+      { ic: '📄', t: 'My timesheet', txt: 'See your hours for the pay period. At the end, tap <b>Send</b> — that’s it. 🔊 It can read your hours to you too.', say: 'My timesheet. See your hours for the pay period. At the end, tap Send. It can read your hours to you too.' },
+      { ic: '📅', t: 'My schedule', txt: 'Where you’re booked to work in the next 3 weeks.', say: 'My schedule shows where you’re booked to work.' },
+      { ic: '📝', t: 'Lists', txt: 'To-do lists, materials, notes — just for you, or shared with the team.', say: 'Lists. Keep to-do lists and notes, just for you or shared with the team.' },
+      { ic: '🔔', t: 'My reminders', txt: 'Reminders for work or life. Only you see them.', say: 'My reminders. Set reminders for work or life. Only you see them.' },
+      { ic: '💰', t: 'My money', txt: 'Your own private budget: bills with reminders, savings goals, your take-home pay, and money calculators. Only you see it — nobody else, not even the shop.', say: 'My money is your own private budget. Add your bills and get a reminder before each one is due. Save for things, like a truck or a trip. Put in your take-home pay to see what’s left over. And there are calculators for savings, mortgages, credit cards and paying off debt. Only you can see it. Nobody else, not even the shop.' },
+      { ic: '⚙️', t: 'Settings', txt: 'Change your normal day and your reminders. Open this help again any time.', say: 'In Settings you can change your normal day and your reminders.' },
+    ].filter(Boolean);
+    return { basics, more };
+  }
   function firstTime(force) {
     let seen = false; try { seen = localStorage.getItem('mq_tb_help') === '1'; } catch (e) {}
     if (seen && !force) return;
     let sh = document.getElementById('sheet'); if (sh && !force) return; if (!sh) { sh = document.createElement('div'); sh.id = 'sheet'; sh.className = 'sheet'; document.body.appendChild(sh); }
-    const ud = usualDay();
-    sh.innerHTML = `<div id="tb-help"><h2 style="text-align:center">Your Timebook</h2><div class="mut" style="text-align:center">Three things to know</div>
-      <div class="hstep"><span class="n">1</span><div style="flex:1"><div class="mini ok">✓ I worked my normal day<small>${E(t12(ud.start))} – ${E(t12(ud.end))}</small></div><div class="mut" style="margin-top:6px">Normal day? Tap the green button. Done.</div></div></div>
-      <div class="hstep"><span class="n">2</span><div style="flex:1"><div class="week mini-week">${['M', 'T', 'W', 'T', 'F'].map((w, i) => `<span class="dot"><span class="w">${w}</span><span class="c" style="${['background:#15803d;color:#fff', 'background:#15803d;color:#fff', 'background:#fcd34d;color:#713f12', 'background:#3b82f6;color:#fff', ''][i]}">${i + 1}</span></span>`).join('')}</div><div class="mut" style="margin-top:6px">Different day? Tap that day and change it.</div></div></div>
-      <div class="hstep"><span class="n">3</span><div style="flex:1"><div class="legend" style="margin:0;justify-content:flex-start"><span><i style="background:#15803d"></i>Done</span><span><i style="background:#fcd34d"></i>Fill in</span><span><i style="background:#3b82f6"></i>Day off</span><span><i style="background:#f9a8d4"></i>Holiday</span></div><div class="mut" style="margin-top:6px">The colours tell you how each day is doing.</div></div></div>
-      ${'speechSynthesis' in window ? '<button class="btn" data-a="say-help" style="width:100%;margin-top:14px">🔊 Read it to me</button>' : ''}
-      <button class="big ok" data-a="help-x" style="margin-top:10px">Got it 👍</button></div>`;
+    const H = helpItems();
+    sh.innerHTML = `<div id="tb-help"><h2 style="text-align:center">How Timebook works</h2>
+      ${'speechSynthesis' in window ? '<button class="btn" data-a="say-help" style="width:100%;margin:10px 0 2px">🔊 Read it to me</button>' : ''}
+      <div class="hsec">The basics</div>
+      ${H.basics.map((b, i) => `<div class="hstep"><span class="n">${i + 1}</span><div style="flex:1;min-width:0">${b.vis}<div class="mut" style="margin-top:6px">${b.txt}</div></div></div>`).join('')}
+      <div class="hsec">More you can do</div>
+      ${H.more.map(m => `<div class="hstep hmore"><span class="hic">${m.ic}</span><div style="flex:1;min-width:0"><div style="font-weight:800">${m.t}</div><div class="mut">${m.txt}</div></div></div>`).join('')}
+      <button class="big ok" data-a="help-x" style="margin-top:12px">Got it 👍</button></div>`;
   }
   // 🔊 read things out loud (Dec 27, Jordan: "it could be helpful to have a voice read to the employee… give me my
   // time period review… a time period summary"). The phone's own voice — free, works without signal once loaded.
@@ -2357,7 +2383,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (a === 'say-ts' || a === 'say-list' || a === 'say-help') {
       if (sayStop()) return;
       if (a === 'say-ts') return say(periodSpeech());
-      if (a === 'say-help') { const ud = usualDay(); return say(`Here's how your Timebook works. One: on a normal day, tap the big green button, I worked my normal day. That's it. Two: if your day was different, tap Different, or tap Start work when you get there and Stop work when you leave. Three: the calendar shows each day in colour. Green is done. Yellow means you still need to fill it in. Blue is a day off. Tap any day to fill it in or book it off. You can also time each job with Start timing a job, keep lists, and see where you're booked under My schedule.`); }
+      if (a === 'say-help') { const H = helpItems(); return say(['Here’s how your Timebook works.', ...H.basics.map((b, i) => ['One', 'Two', 'Three', 'Four'][i] + ': ' + b.say), 'There’s more you can do.', ...H.more.map(m => m.say)].join(' ')); }
       const n = one && ntFind(one.owner, one.id); if (!n) return;
       const left = (n.items || []).filter(x => !x.done), done2 = (n.items || []).filter(x => x.done);
       return say(`${n.title || 'Your list'}. ` + (left.length ? `${left.length} thing${left.length === 1 ? '' : 's'} left: ${left.map(x => x.t).join('. ')}. ` : (n.items || []).length ? 'Everything is ticked off. ' : '') + (done2.length && left.length ? `Already done: ${done2.map(x => x.t).join('. ')}. ` : '') + (n.text ? `Notes: ${n.text}` : ''));
