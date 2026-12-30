@@ -1278,7 +1278,11 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       const card = (t, d, why, best) => `<div class="card" style="${best ? 'border-color:#16a34a;background:#f0fdf4' : ''}"><div style="font-weight:900;font-size:16px">${t}${best ? ' <span style="font-size:12px;background:#16a34a;color:#fff;border-radius:99px;padding:2px 8px;margin-left:4px">Saves the most</span>' : ''}</div><div class="mut" style="font-size:13px">${why}</div>
         <div style="display:flex;justify-content:space-between;margin-top:8px"><span>Debt-free in</span><b>${yrs(d.m)}</b></div><div style="display:flex;justify-content:space-between"><span>Interest</span><b>${$$(d.int, false)}</b></div>
         <div class="mut" style="font-size:13px;margin-top:6px">Order: ${d.order.map(o => E(o.n) + ' (' + yrs(o.m) + ')').join(' → ')}</div></div>`;
-      return `${base && ex ? `<div class="mut" style="text-align:center;margin-bottom:8px">Paying only the minimums: ${yrs(base.m)}, ${$$(base.int, false)} interest. With ${$$(ex)} extra a month:</div>` : ''}${card('❄️ Smallest first (snowball)', sn, 'Pay off the smallest balance first — quick wins keep you going.', sn.int < av.int - 1)}${card('🔥 Highest interest first (avalanche)', av, 'Pay off the most expensive one first — usually saves the most.', av.int <= sn.int - 1)}`;
+      // Dec 30 (Jordan: "the result was the same whether i paid smallest first or highest interest first"): when the
+      // smallest balance also has the highest interest, both ways go in the same order — say so, so it doesn't look broken
+      const same = sn.order.map(o => o.n).join('|') === av.order.map(o => o.n).join('|');
+      const sameNote = same && debts.length > 1 ? `<div class="card" style="background:#eff6ff;border-color:#bfdbfe;font-size:14px">💡 Both ways come out the same here: <b>${E(sn.order[0].n)}</b> is your smallest debt <i>and</i> has the highest interest, so it gets paid off first either way. That’s good news — no hard choice to make.</div>` : '';
+      return sameNote + `${base && ex ? `<div class="mut" style="text-align:center;margin-bottom:8px">Paying only the minimums: ${yrs(base.m)}, ${$$(base.int, false)} interest. With ${$$(ex)} extra a month:</div>` : ''}${card('❄️ Smallest first (snowball)', sn, 'Pay off the smallest balance first — quick wins keep you going.', sn.int < av.int - 1)}${card('🔥 Highest interest first (avalanche)', av, 'Pay off the most expensive one first — usually saves the most.', av.int <= sn.int - 1)}`;
     }
     return '';
   }
