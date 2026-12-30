@@ -337,6 +337,8 @@
     // is currently showing. Module-level since mqLightbox and
     // mqLightboxNav both need to read/update it across separate calls.
     let LB_ITEMS = [];
+    const LB_Z = { s: 1, x: 0, y: 0 }; // 🔍 how far the open photo is zoomed
+    let LB_NOCLOSE = 0;
     let LB_INDEX = -1;
 
     // "3 / 12" counter under the caption — blank when there's only one photo.
@@ -351,6 +353,7 @@
       const item = LB_ITEMS[LB_INDEX];
       const img = document.getElementById('sr-lb-img');
       const token = ++LB_SWAP_TOKEN;
+      if (window.mqLightboxUnzoom) window.mqLightboxUnzoom();
       // Quick cross-fade: fade the old photo out, swap the source, fade the new one in.
       img.style.opacity = '0';
       setTimeout(() => {
@@ -367,6 +370,7 @@
     function mqLightboxClose() {
       const lb = document.getElementById('sr-lightbox');
       if (!lb || lb.style.display === 'none') return;
+      if (window.mqLightboxUnzoom) window.mqLightboxUnzoom();
       lb.style.opacity = '0';
       clearTimeout(lb._hideTimer);
       lb._hideTimer = setTimeout(() => { lb.style.display = 'none'; }, 230);
@@ -408,7 +412,7 @@
         // dark space around the photo, not just the photo itself) — the
         // "×" button below is a second, more obvious way to do the same
         // thing for anyone who doesn't notice the "click anywhere" hint.
-        lb.onclick = () => mqLightboxClose();
+        lb.onclick = (e) => { if (Date.now() < LB_NOCLOSE) return; if (e && e.target && e.target.id === 'sr-lb-img') return; mqLightboxClose(); };
         lb.innerHTML = `
           <div id="sr-lb-inner" style="display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1rem;padding:1.5rem">
             <div id="sr-lb-photowrap" style="position:relative;max-width:100%;display:flex;align-items:center;justify-content:center">
@@ -421,7 +425,7 @@
             </div>
             <div id="sr-lb-label" style="color:#fff;font-size:15px;font-weight:500;text-align:center"></div>
             <div id="sr-lb-count"></div>
-            <div style="color:rgba(255,255,255,0.4);font-size:12px">Click anywhere or press Esc to close</div>
+            <div id="sr-lb-hint" style="color:rgba(255,255,255,0.45);font-size:12px;text-align:center">${window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches ? 'Double-click or scroll on the photo to zoom · click outside it or press Esc to close' : 'Pinch or double-tap the photo to zoom · tap outside it to close'}</div>
           </div>`;
         document.body.appendChild(lb);
         // Swipe left/right on the photo itself moves to the next/previous
@@ -430,22 +434,49 @@
         // natural drag gesture on top for touch devices. A plain
         // horizontal-distance threshold, ignoring the vertical axis, so
         // an accidental diagonal drag doesn't misfire.
+        // 🔍 Dec 30 (Jordan: "almost impossible to zoom in on photos… be nice to fully zoom a photo on phone — right
+        // now it skips you to the next photo"): pinch (or double-tap) to zoom, drag to look around while zoomed.
+        // Swiping to the next photo only happens when the photo isn't zoomed.
         const photowrap = document.getElementById('sr-lb-photowrap');
-        let touchStartX = null, touchStartY = null;
+        const zimg = document.getElementById('sr-lb-img');
+        zimg.style.touchAction = 'none';
+        const Z = LB_Z;
+        const zApply = (anim) => { zimg.style.transition = anim ? 'transform .2s ease, opacity .18s ease' : 'opacity .18s ease'; zimg.style.transform = Z.s > 1 ? `translate(${Z.x}px, ${Z.y}px) scale(${Z.s})` : ''; zimg.style.cursor = Z.s > 1 ? 'grab' : ''; };
+        const zClamp = () => { const w = zimg.offsetWidth, h = zimg.offsetHeight, mx = Math.max(0, (w * Z.s - w) / 2 + 40), my = Math.max(0, (h * Z.s - h) / 2 + 40); Z.x = Math.max(-mx, Math.min(mx, Z.x)); Z.y = Math.max(-my, Math.min(my, Z.y)); };
+        // zoom to scale ns, keeping the point (cx, cy) on screen where it is
+        const zTo = (ns, cx, cy, anim) => { ns = Math.max(1, Math.min(5, ns)); const r = zimg.getBoundingClientRect(), ox = r.left + r.width / 2, oy = r.top + r.height / 2, k = ns / Z.s;
+          Z.x += (cx - ox) * (1 - k); Z.y += (cy - oy) * (1 - k); Z.s = ns; if (Z.s <= 1.02) { Z.s = 1; Z.x = 0; Z.y = 0; } zClamp(); zApply(anim); };
+        window.mqLightboxUnzoom = () => { Z.s = 1; Z.x = 0; Z.y = 0; zApply(false); };
+        let g = null, lastTap = 0, lastTouch = 0;
+        const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
         photowrap.addEventListener('touchstart', e => {
-          if (!e.touches || !e.touches.length) return;
-          touchStartX = e.touches[0].clientX;
-          touchStartY = e.touches[0].clientY;
+          const t = e.touches; if (!t || !t.length) return; lastTouch = Date.now();
+          if (t.length >= 2) { g = { k: 'pinch', d: dist(t), s: Z.s, cx: (t[0].clientX + t[1].clientX) / 2, cy: (t[0].clientY + t[1].clientY) / 2, moved: true }; return; }
+          g = { k: Z.s > 1 ? 'pan' : 'swipe', x: t[0].clientX, y: t[0].clientY, px: Z.x, py: Z.y, moved: false, at: Date.now() };
         }, { passive: true });
+        photowrap.addEventListener('touchmove', e => {
+          if (!g) return; const t = e.touches;
+          if (g.k === 'pinch' && t.length >= 2) { e.preventDefault(); zTo(g.s * dist(t) / g.d, g.cx, g.cy, false); return; }
+          if (g.k === 'pan' && t.length === 1) { e.preventDefault(); Z.x = g.px + t[0].clientX - g.x; Z.y = g.py + t[0].clientY - g.y; g.moved = g.moved || Math.abs(t[0].clientX - g.x) + Math.abs(t[0].clientY - g.y) > 8; zClamp(); zApply(false); }
+        }, { passive: false });
         photowrap.addEventListener('touchend', e => {
-          if (touchStartX === null || !e.changedTouches || !e.changedTouches.length) return;
-          const dx = e.changedTouches[0].clientX - touchStartX;
-          const dy = e.changedTouches[0].clientY - touchStartY;
-          touchStartX = null; touchStartY = null;
-          if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
-            mqLightboxNav(dx < 0 ? 1 : -1);
+          lastTouch = Date.now(); if (!g) return; const c = e.changedTouches && e.changedTouches[0];
+          if (g.k === 'pinch') { if (e.touches && e.touches.length) return; if (Z.s <= 1.05) window.mqLightboxUnzoom(); LB_NOCLOSE = Date.now() + 500; g = null; return; }
+          const k = g.k, dx = c ? c.clientX - g.x : 0, dy = c ? c.clientY - g.y : 0, quick = Date.now() - g.at < 300, still = Math.abs(dx) < 10 && Math.abs(dy) < 10; g = null;
+          if (k === 'pan' && !still) { LB_NOCLOSE = Date.now() + 500; return; }
+          if (still && quick && c) { // a tap — two quick taps zoom in (or back out)
+            if (Date.now() - lastTap < 320) { lastTap = 0; LB_NOCLOSE = Date.now() + 500; if (Z.s > 1) { Z.s = 1; Z.x = 0; Z.y = 0; zApply(true); } else zTo(2.5, c.clientX, c.clientY, true); return; }
+            lastTap = Date.now(); return;
           }
+          if (k === 'swipe' && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) mqLightboxNav(dx < 0 ? 1 : -1);
         });
+        // computer: double-click zooms, the mouse wheel zooms, drag to look around
+        zimg.addEventListener('dblclick', e => { e.stopPropagation(); if (Date.now() - lastTouch < 900) return; if (Z.s > 1) { Z.s = 1; Z.x = 0; Z.y = 0; zApply(true); } else zTo(2.5, e.clientX, e.clientY, true); });
+        photowrap.addEventListener('wheel', e => { if (!e.ctrlKey && Z.s === 1 && e.deltaY > 0) return; e.preventDefault(); zTo(Z.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY, false); }, { passive: false });
+        let md = null;
+        zimg.addEventListener('mousedown', e => { if (Z.s <= 1) return; e.preventDefault(); md = { x: e.clientX, y: e.clientY, px: Z.x, py: Z.y }; zimg.style.cursor = 'grabbing'; });
+        window.addEventListener('mousemove', e => { if (!md) return; Z.x = md.px + e.clientX - md.x; Z.y = md.py + e.clientY - md.y; zClamp(); zApply(false); });
+        window.addEventListener('mouseup', e => { if (!md) return; if (Math.abs(e.clientX - md.x) + Math.abs(e.clientY - md.y) > 4) LB_NOCLOSE = Date.now() + 300; md = null; zApply(false); });
       }
       // Build the swipeable set from every other zoomable photo in the
       // SAME category grid as the one just clicked (Box Materials stays
@@ -472,6 +503,7 @@
       if (nextBtn) nextBtn.style.display = showNav ? 'flex' : 'none';
       const img = document.getElementById('sr-lb-img');
       LB_SWAP_TOKEN++;           // cancel any half-finished cross-fade from before
+      if (window.mqLightboxUnzoom) window.mqLightboxUnzoom();
       img.style.opacity = '1';
       img.src = src;
       document.getElementById('sr-lb-label').textContent = label;
