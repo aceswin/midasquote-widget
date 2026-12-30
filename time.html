@@ -447,6 +447,9 @@ const MQ_TB_TPLS = {
   classic: { tpl: 'classic', name: 'Classic', title: 'Timesheet', style: 'band', colour: '#0f2a52', accent: '#c9a45c', cols: { start: true, end: true, lunch: true, notes: true }, fields: [], jobs: true, away: true, sign: true },
   clean: { tpl: 'clean', name: 'Clean & simple', title: 'Timesheet', style: 'line', colour: '#111827', accent: '#9ca3af', cols: { start: true, end: true, lunch: true, notes: true }, fields: [], jobs: true, away: true, sign: true },
   crew: { tpl: 'crew', name: 'Field crew', title: 'Field timesheet', style: 'band', colour: '#14532d', accent: '#f59e0b', cols: { start: true, end: true, lunch: true, notes: true }, fields: [{ id: 'site', label: 'Job site', kind: 'text' }, { id: 'km', label: 'Km', kind: 'number', total: true }], jobs: true, away: true, sign: true },
+  // 🧾 Dec 29 (Jordan's paper Time Slip: Date · Working on · S.T. · O.T. — "more horizontally focused… if you tilt
+  // your phone sideways would look perfect"): one line a day, what they worked on right in the row, landscape PDF.
+  slip: { tpl: 'slip', name: 'Time slip', title: 'Time slip', style: 'band', wide: true, colour: '#1e293b', accent: '#c9a45c', cols: { start: true, end: true, lunch: false, notes: true }, fields: [], jobs: true, away: true, sign: true },
   compact: { tpl: 'compact', name: 'Compact', title: 'Hours', style: 'line', colour: '#1d4ed8', accent: '#93c5fd', cols: { start: true, end: true, lunch: false, notes: false }, fields: [], jobs: false, away: false, sign: false },
 };
 function mqTbDesign(d) {
@@ -496,9 +499,10 @@ function mqTbDay(d, h) {
 // o = { shop, person, period, design, rows: [{ day, date, start, end, lunch, hrs, notes, lines, tag, f }], total, jobs: [[name, hrs]], away: [text] }
 async function mqTbPdf(o, into) {
   // into: add this person to a PDF that's being built (everyone in one file)
-  const J = await mqTbLoadPdf(), doc = into || new J({ unit: 'pt', format: 'letter' });
-  if (into) doc.addPage();
   const ds = mqTbDesign(o.design || (o.colour ? { colour: o.colour } : null));
+  if (ds.wide) return mqTbPdfWide(o, into, ds);
+  const J = await mqTbLoadPdf(), doc = into || new J({ unit: 'pt', format: 'letter' });
+  if (into) doc.addPage('letter', 'p');
   const W = 612, H = 792, M = 36, band = ds.style !== 'line';
   const T = v => String(v == null ? '' : v).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[^\x20-\x7E\xA0-\xFF]/g, '').replace(/\s+/g, ' ').trim();
   const hex = (c, d) => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); const n = m ? parseInt(m[1], 16) : d; return [n >> 16, (n >> 8) & 255, n & 255]; };
@@ -606,10 +610,144 @@ async function mqTbPdf(o, into) {
   return into ? doc : doc.output('blob');
 }
 // 🧾 the same timesheet on a screen — sized in em, so it reads well on a phone (font-size 16px) and
+// 🧾 the wide sheet's columns and each day's cells — shared by the landscape PDF and the sideways phone view
+const mqTbFmt = m => (Math.round(m / 60 * 100) / 100) + ' h';
+function mqTbWideCols(ds, o) {
+  const c = [{ k: 'day', t: 'Date', w: 92 }];
+  if (ds.cols.start) c.push({ k: 'start', t: 'Start', w: 62 });
+  if (ds.cols.end) c.push({ k: 'end', t: 'Finish', w: 62 });
+  if (ds.cols.lunch) c.push({ k: 'lunch', t: 'Lunch', w: 50 });
+  ds.fields.forEach(f => c.push({ k: 'f:' + f.id, t: f.label, w: f.kind === 'number' ? 52 : f.kind === 'yesno' ? 46 : 96, r: f.kind === 'number', f }));
+  if (ds.cols.notes) c.push({ k: 'work', t: 'Working on', w: 0, grow: 1 });
+  if (o.ot && o.ot.ext) { c.push({ k: 'reg', t: 'Regular', w: 66, r: 1 }); c.push({ k: 'ot', t: 'Overtime', w: 70, r: 1 }); }
+  else c.push({ k: 'hrs', t: 'Hours', w: 66, r: 1 });
+  return c;
+}
+function mqTbWideFit(c, W) { // the leftover width goes to "Working on" (or to Date when it's off)
+  const fixed = c.reduce((t, x) => t + x.w, 0), g = c.find(x => x.grow) || c[0];
+  if (fixed > W) { const k = W / fixed; c.forEach(x => { x.w = Math.floor(x.w * k); }); }
+  g.w += W - c.reduce((t, x) => t + x.w, 0); return c;
+}
+function mqTbWideCell(r, c, o) {
+  const p = (o.ot && o.ot.per && r.s && o.ot.per[r.s]) || null, f = o.fmt || mqTbFmt;
+  if (c.k === 'work') return (Array.isArray(r.lines) ? r.lines.filter(Boolean) : r.notes ? String(r.notes).split(' · ') : []).join('  ·  ');
+  if (c.k === 'reg') return r.m ? f(r.m - (p && p.st !== 'reg' ? p.m : 0)) : (r.hrs || '');
+  if (c.k === 'ot') return p && p.st !== 'reg' ? f(p.m) + (p.st === 'ot' ? '' : ' ?') : '';
+  if (c.k === 'hrs') return r.hrs || '';
+  return mqTbCell(r, c);
+}
+async function mqTbPdfWide(o, into, ds) {
+  const J = await mqTbLoadPdf(), doc = into || new J({ unit: 'pt', format: 'letter', orientation: 'landscape' });
+  if (into) doc.addPage('letter', 'l');
+  const W = 792, H = 612, M = 32, band = ds.style !== 'line';
+  const T = v => String(v == null ? '' : v).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[^\x20-\x7E\xA0-\xFF]/g, '').replace(/\s+/g, ' ').trim();
+  const hex = (c, d) => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); const n = m ? parseInt(m[1], 16) : d; return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const B = hex(ds.colour, 0x1e293b), A = hex(ds.accent, 0xc9a45c), cols = mqTbWideFit(mqTbWideCols(ds, o), W - 2 * M), totals = {};
+  let y = 0, page = 1;
+  const colHead = () => {
+    doc.setTextColor(107, 114, 128); doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5);
+    let x = M; cols.forEach(c => { doc.text(T(c.t).toUpperCase(), c.r ? x + c.w - 6 : x + 6, y, c.r ? { align: 'right' } : undefined); x += c.w; });
+    y += 7; doc.setDrawColor(...B); doc.setLineWidth(1.4); doc.line(M, y, W - M, y);
+    let xx = M; doc.setDrawColor(229, 231, 235); doc.setLineWidth(0.6); cols.slice(0, -1).forEach(c => { xx += c.w; doc.line(xx, y - 18, xx, y); });
+  };
+  const head = first => {
+    if (first) {
+      if (band) { doc.setFillColor(...B); doc.rect(0, 0, W, 74, 'F'); doc.setFillColor(...A); doc.rect(0, 74, W, 4, 'F'); doc.setTextColor(255, 255, 255); } else doc.setTextColor(...B);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(24); doc.text(T(ds.title || 'Time slip'), M, 38);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(12); if (!band) doc.setTextColor(75, 85, 99); doc.text(T(o.shop), M, 58);
+      const lab = (l, v, x) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); if (band) doc.setTextColor(255, 255, 255); else doc.setTextColor(107, 114, 128); doc.text(l.toUpperCase(), x, 30); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); if (!band) doc.setTextColor(...B); doc.text(T(v), x, 50); };
+      lab('Name', o.person, W - M - 430); lab('Pay period', o.period, W - M - 210);
+      if (!band) { doc.setDrawColor(...A); doc.setLineWidth(2.5); doc.line(M, 72, W - M, 72); }
+      y = 104;
+    } else { doc.setTextColor(...B); doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text(T(o.person + ' - ' + o.period), M, 28); y = 56; }
+    colHead();
+  };
+  const foot = () => { doc.setTextColor(156, 163, 175); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text('Made with MidasQuote Timebook', M, H - 16); doc.text('Page ' + page, W - M, H - 16, { align: 'right' }); };
+  const room = h => { if (y + h > H - 40) { foot(); doc.addPage('letter', 'l'); page++; head(false); } };
+  head(true);
+  const rows = o.rows || [], fs = rows.length > 18 ? 10 : 11;
+  rows.forEach((r, i) => {
+    const off = r.tag && !r.hrs; doc.setFontSize(fs);
+    const wrap = cols.map(c => (c.k === 'work' || (c.f && c.f.kind === 'text')) && !off ? doc.splitTextToSize(T(mqTbWideCell(r, c, o)), c.w - 10).slice(0, c.k === 'work' ? 3 : 2) : null);
+    const h = Math.max(rows.length > 18 ? 22 : 26, Math.max(1, ...wrap.map(w => w ? w.length : 1)) * (fs + 3) + 11);
+    room(h);
+    if (r.warn) { doc.setFillColor(255, 251, 235); doc.rect(M, y, W - 2 * M, h, 'F'); } else if (off) { doc.setFillColor(250, 248, 242); doc.rect(M, y, W - 2 * M, h, 'F'); } else if (i % 2) { doc.setFillColor(247, 248, 250); doc.rect(M, y, W - 2 * M, h, 'F'); }
+    let x = M; const base = y + fs + 5;
+    cols.forEach((c, ci) => {
+      if (c.k === 'day') { doc.setFont('helvetica', 'bold'); doc.setFontSize(fs + 0.5); doc.setTextColor(17, 24, 39); doc.text(T(r.day), x + 6, base); doc.setFont('helvetica', 'normal'); doc.setFontSize(fs - 0.5); doc.setTextColor(107, 114, 128); doc.text(T(r.date), x + 6 + doc.getTextWidth(T(r.day) + ' ') * (fs + 0.5) / (fs - 0.5), base); }
+      else if (off && !c.r) { if (ci === 1) { doc.setFont('helvetica', r.warn ? 'bold' : 'italic'); doc.setFontSize(fs); if (r.warn) doc.setTextColor(180, 83, 9); else doc.setTextColor(120, 113, 98); doc.text(T(r.tag), x + 6, base); } }
+      else if (wrap[ci]) { doc.setFont('helvetica', 'normal'); doc.setFontSize(fs); doc.setTextColor(55, 65, 81); doc.text(wrap[ci], x + 6, base); }
+      else {
+        const v = T(mqTbWideCell(r, c, o)), hrsCol = c.k === 'reg' || c.k === 'ot' || c.k === 'hrs';
+        if (c.f && c.f.kind === 'number' && c.f.total) { const n = Number(v); if (isFinite(n) && v !== '') totals[c.k] = (totals[c.k] || 0) + n; }
+        doc.setFont('helvetica', hrsCol ? 'bold' : 'normal'); doc.setFontSize(hrsCol ? fs + 1 : fs); if (/\?$/.test(v)) doc.setTextColor(180, 83, 9); else doc.setTextColor(17, 24, 39);
+        doc.text(v || (hrsCol && !off ? '-' : ''), c.r ? x + c.w - 6 : x + 6, base, c.r ? { align: 'right' } : undefined);
+      }
+      x += c.w;
+    });
+    y += h; doc.setDrawColor(229, 231, 235); doc.setLineWidth(0.6); doc.line(M, y, W - M, y);
+    let xx = M; cols.slice(0, -1).forEach(c => { xx += c.w; doc.line(xx, y - h, xx, y); });
+  });
+  // total hours
+  room(34); doc.setFillColor(...B); doc.rect(M, y + 6, W - 2 * M, 30, 'F'); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
+  doc.text('Total hours', M + 8, y + 26);
+  { const f = o.fmt || mqTbFmt; let x = M; cols.forEach(c => { const v = c.k === 'hrs' ? o.total : c.k === 'reg' ? f(o.ot.regular + o.ot.und) : c.k === 'ot' ? f(o.ot.ot) : totals[c.k] != null ? String(Math.round(totals[c.k] * 100) / 100) : ''; if (v) doc.text(T(v), x + c.w - 6, y + 26, { align: 'right' }); x += c.w; }); }
+  y += 50;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(107, 114, 128);
+  if (o.ot && o.ot.ext) { room(14); doc.text(T(`Overtime = over ${o.ot.rule}.` + (o.ot.und ? ` ? = ${(o.fmt || mqTbFmt)(o.ot.und)} of extra hours not decided yet (counted as regular until then).` : '') + (o.ot.reg ? ` ${(o.fmt || mqTbFmt)(o.ot.reg)} extra paid at regular pay.` : '')), M, y); y += 16; }
+  const inline = (title, list) => { if (!list.length) return; doc.setFontSize(10.5); const txt = doc.splitTextToSize(T(list.join('   ·   ')), W - 2 * M - 110); room(12 + txt.length * 14); doc.setFont('helvetica', 'bold'); doc.setTextColor(...B); doc.text(T(title), M, y + 10); doc.setFont('helvetica', 'normal'); doc.setTextColor(55, 65, 81); doc.text(txt, M + 110, y + 10); y += 8 + txt.length * 14; };
+  if (ds.jobs) inline('Time by job', (o.jobs || []).map(j => j[0] + ': ' + j[1]));
+  if (ds.away) inline('Time away', o.away || []);
+  if (ds.sign) {
+    room(58); y = Math.max(y + 14, H - 96);
+    doc.setDrawColor(...B); doc.setLineWidth(0.9); doc.rect(M, y, 300, 44); doc.rect(M + 316, y, 300, 44);
+    doc.setFillColor(...B); doc.rect(W - M - 128, y, 128, 44, 'F'); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('TOTAL HOURS', W - M - 120, y + 15); doc.setFontSize(17); doc.text(T(o.total), W - M - 8, y + 36, { align: 'right' });
+    doc.setTextColor(107, 114, 128); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.text('EMPLOYEE SIGNATURE', M + 6, y + 12); doc.text('APPROVED BY', M + 322, y + 12);
+  }
+  foot();
+  return into ? doc : doc.output('blob');
+}
+// the wide sheet on a screen: a real one-line-a-day table. On a phone held upright it slides sideways (and says
+// "turn your phone sideways"); turned sideways it fits.
+function mqTbHtmlWide(o, opts, ds) {
+  const E = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const light = c => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return false; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 170; };
+  const band = ds.style !== 'line', B = ds.colour, A = ds.accent, ink = light(B) ? '#111827' : '#fff', cols = mqTbWideFit(mqTbWideCols(ds, o), 720), tot = cols.reduce((t, c) => t + c.w, 0), totals = {}, f = o.fmt || mqTbFmt;
+  const rows = (o.rows || []).map((r, i) => {
+    const off = r.tag && !r.hrs, tap = opts.tap && r.s ? ` data-a="ts-day" data-d="${E(r.s)}"` : '';
+    cols.forEach(c => { if (c.f && c.f.kind === 'number' && c.f.total) { const n = Number(mqTbCell(r, c)); if (isFinite(n) && mqTbCell(r, c) !== '') totals[c.k] = (totals[c.k] || 0) + n; } });
+    const bg = r.warn ? '#fffbeb' : off ? '#faf8f2' : i % 2 ? '#f8f9fb' : '#fff';
+    const firstTxt = cols.findIndex((c, ci) => ci > 0 && !c.r), span = cols.filter((c, ci) => ci > 0 && !c.r).length;
+    return `<tr class="mqtw-r${tap ? ' mqts-tap' : ''}" style="background:${bg}"${tap}>${cols.map((c, ci) => c.k === 'day' ? `<td class="mqtw-d"><b>${E(r.day)}</b> <span>${E(r.date)}</span></td>`
+      : off && !c.r ? (ci === firstTxt ? `<td colspan="${span}" class="mqts-off"${r.warn ? ' style="color:#b45309;font-style:normal;font-weight:700"' : ''}>${r.warn ? '⚠️ ' : ''}${E(r.tag)}</td>` : '')
+      : (() => { const v = mqTbWideCell(r, c, o), h = c.k === 'reg' || c.k === 'ot' || c.k === 'hrs'; return `<td style="text-align:${c.r ? 'right' : 'left'}${h ? ';font-weight:800;white-space:nowrap' : ''}${/\?$/.test(v) ? ';color:#b45309' : ''}${['start', 'end', 'lunch'].includes(c.k) ? ';white-space:nowrap' : ''}${c.k === 'work' ? ';color:#374151' : ''}">${E(v || (h && !off ? '–' : ''))}</td>`; })()).join('')}</tr>`;
+  }).join('');
+  const totRow = cols.map((c, i) => `<td style="text-align:${c.r ? 'right' : 'left'};white-space:nowrap">${i === 0 ? 'Total hours' : c.k === 'hrs' ? E(o.total) : c.k === 'reg' ? E(f(o.ot.regular + o.ot.und)) : c.k === 'ot' ? E(f(o.ot.ot)) : totals[c.k] != null ? E(String(Math.round(totals[c.k] * 100) / 100)) : ''}</td>`).join('');
+  return `<div class="mqts mqtw">
+    <style>.mqtw{background:#fff;color:#111827;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;line-height:1.35}
+      .mqtw .mqtw-sc{overflow-x:auto;-webkit-overflow-scrolling:touch}.mqtw table{width:100%;min-width:720px;border-collapse:collapse;table-layout:fixed}
+      .mqtw th{font-size:.7em;letter-spacing:.05em;text-transform:uppercase;color:#6b7280;font-weight:800;padding:.55em .5em .5em;border-bottom:2px solid ${E(B)};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .mqtw td{padding:.55em .5em;vertical-align:top;font-size:.92em;border-top:1px solid #eceef1;border-left:1px solid #f1f3f6;overflow-wrap:anywhere}.mqtw td:first-child{border-left:0}
+      .mqtw .mqtw-d{white-space:nowrap}.mqtw .mqtw-d span{color:#6b7280;font-size:.85em}.mqtw .mqts-off{font-style:italic;color:#786f5e}.mqtw .mqts-tap{cursor:pointer}
+      .mqtw .mqtw-t td{background:${E(B)};color:${ink};font-weight:800;font-size:1.02em;border:0}
+      .mqtw .mqtw-tilt{display:none;align-items:center;gap:.5em;background:#f5f3ff;color:#5b21b6;font-size:.82em;font-weight:700;padding:.45em .8em}
+      @media (orientation:portrait) and (max-width:700px){.mqtw .mqtw-tilt{display:flex}}</style>
+    <div style="${band ? `background:${E(B)};color:${ink};border-bottom:4px solid ${E(A)}` : `color:${E(light(B) ? '#111827' : B)};border-bottom:3px solid ${E(A)};margin:0 .9em`};padding:.9em ${band ? '1em' : '.1em'} .8em;display:flex;justify-content:space-between;gap:1em;align-items:flex-end;flex-wrap:wrap">
+      <div style="min-width:0"><div style="font-size:1.4em;font-weight:800;line-height:1.15">${E(ds.title || 'Time slip')}</div><div style="opacity:.85;font-size:.88em;margin-top:.15em">${E(o.shop)}</div></div>
+      <div style="display:flex;gap:1.6em;text-align:left"><div><div style="font-size:.68em;letter-spacing:.06em;opacity:.8">NAME</div><div style="font-weight:800">${E(o.person)}</div></div><div><div style="font-size:.68em;letter-spacing:.06em;opacity:.8">PAY PERIOD</div><div style="font-weight:800">${E(o.period)}</div></div></div></div>
+    <div class="mqtw-tilt">📱↻ Turn your phone sideways to see the whole sheet</div>
+    <div class="mqtw-sc" style="padding:.4em .6em .8em"><table><tr>${cols.map(c => `<th style="width:${(c.w / tot * 100).toFixed(1)}%;text-align:${c.r ? 'right' : 'left'}">${E(c.t)}</th>`).join('')}</tr>${rows}<tr class="mqtw-t">${totRow}</tr></table>
+      ${o.ot && o.ot.ext ? `<div style="color:#6b7280;font-size:.8em;margin-top:.45em">Overtime = over ${E(o.ot.rule)}.${o.ot.und ? ` <b style="color:#b45309">?</b> = ${E(f(o.ot.und))} of extra hours not decided yet (counted as regular until then).` : ''}${o.ot.reg ? ` ${E(f(o.ot.reg))} extra paid at regular pay.` : ''}</div>` : ''}
+      ${ds.jobs && (o.jobs || []).length ? `<div style="margin-top:.7em;font-size:.88em"><b style="color:${E(light(B) ? '#111827' : B)}">Time by job</b> &nbsp;${o.jobs.map(j => `${E(j[0])}: <b>${E(j[1])}</b>`).join(' &nbsp;·&nbsp; ')}</div>` : ''}
+      ${ds.away && (o.away || []).length ? `<div style="margin-top:.4em;font-size:.88em"><b style="color:${E(light(B) ? '#111827' : B)}">Time away</b> &nbsp;${o.away.map(E).join(' &nbsp;·&nbsp; ')}</div>` : ''}
+      ${ds.sign ? `<div style="display:flex;gap:1em;margin-top:1.4em;color:#6b7280;font-size:.72em;font-weight:700;letter-spacing:.04em"><div style="flex:1;border:1px solid ${E(B)};height:3.2em;padding:.3em .5em">EMPLOYEE SIGNATURE</div><div style="flex:1;border:1px solid ${E(B)};height:3.2em;padding:.3em .5em">APPROVED BY</div></div>` : ''}
+    </div></div>`;
+}
 // shrinks for the little preview in Pro's designer. opts.tap: rows get data-a="ts-day" data-d="<date>".
 function mqTbHtml(o, opts) {
   opts = opts || {};
   const ds = mqTbDesign(o.design || (o.colour ? { colour: o.colour } : null)), band = ds.style !== 'line';
+  if (ds.wide) return mqTbHtmlWide(o, opts, ds);
   const E = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const light = c => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return false; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 170; };
   const ink = light(ds.colour) ? '#111827' : '#fff', cols = mqTbCols(ds, 540).map(c => c.k === 'day' ? Object.assign({}, c, { w: Math.round(c.w * 0.62) }) : c), tot = cols.reduce((t, c) => t + c.w, 0), totals = {};
@@ -668,15 +806,22 @@ function mqTbExtra(rows, ot, decide) {
   (rows || []).forEach(r => {
     if (!r || !r.s || !r.m) return; total += r.m;
     const t = new Date(r.s + 'T12:00:00Z'), k = new Date(t.getTime() - ((t.getUTCDay() - ws + 7) % 7) * 864e5).toISOString().slice(0, 10);
-    const x = wk[k] = wk[k] || { wk: k, tot: 0, day: 0 }; x.tot += r.m; if (d) x.day += Math.max(0, r.m - d * 60);
+    const x = wk[k] = wk[k] || { wk: k, tot: 0, day: 0, ds: [] }; x.tot += r.m; if (d) x.day += Math.max(0, r.m - d * 60); x.ds.push(r);
   });
+  const per = {}; // date → minutes of extra hours that day (for the wide sheet's Overtime column)
   let ext = 0, otM = 0, reg = 0;
   const weeks = Object.values(wk).sort((a, b) => a.wk < b.wk ? -1 : 1).map(x => {
     const e = Math.round(Math.max(d ? x.day : 0, w ? Math.max(0, x.tot - w * 60) : 0)), st = e ? ((decide && decide(x.wk)) || '') : '';
     ext += e; if (st === 'ot') otM += e; else if (st === 'reg') reg += e;
+    if (e) { // each day's share: past the daily line first, then the rest of a weekly overage from the end of the week back
+      const ds = x.ds.slice().sort((a, b) => a.s < b.s ? -1 : 1), got = {}; let left = e;
+      if (d) ds.forEach(r => { const v = Math.min(left, Math.max(0, r.m - d * 60)); got[r.s] = v; left -= v; });
+      for (let i = ds.length - 1; i >= 0 && left > 0; i--) { const r = ds[i], v = Math.min(left, r.m - (got[r.s] || 0)); got[r.s] = (got[r.s] || 0) + v; left -= v; }
+      Object.keys(got).forEach(s => { if (got[s]) per[s] = { m: got[s], st }; });
+    }
     return { wk: x.wk, tot: x.tot, ext: e, st };
   });
-  return { rule: [d ? `${d} h a day` : '', w ? `${w} h a week` : ''].filter(Boolean).join(' or '), weeks, total, ext, ot: otM, reg, und: ext - otM - reg, regular: total - otM - (ext - otM - reg) };
+  return { per, rule: [d ? `${d} h a day` : '', w ? `${w} h a week` : ''].filter(Boolean).join(' or '), weeks, total, ext, ot: otM, reg, und: ext - otM - reg, regular: total - otM - (ext - otM - reg) };
 }
 function mqTbExtraLines(x, fmt) {
   if (!x || !x.ext) return [];
