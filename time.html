@@ -1318,6 +1318,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     if (scr === 'money') return renderMoney();
     if (scr === 'one') return renderOne();
     if (scr === 'ts') return renderTs();
+    if (renderGate()) return;
     const t = today(), d = dayOf(t), off = offOn(t), aw = awayOn(t), u = D.person.usual;
     const oc = openClock(), clockIn = oc && oc.s === t ? oc.c : null, hol = holOn(t), st = dayState(t);
     const dt = parseD(t);
@@ -1785,6 +1786,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       { ic: '🔔', t: 'My reminders', txt: 'Reminders for work or life. Only you see them.', say: 'My reminders. Set reminders for work or life. Only you see them.' },
       { ic: '💰', t: 'My money', txt: 'Your own private budget: bills with reminders, savings goals, your take-home pay, and money calculators. Only you see it — nobody else, not even the shop.', say: 'My money is your own private budget. Add your bills and get a reminder before each one is due. Save for things, like a truck or a trip. Put in your take-home pay to see what’s left over. And there are calculators for savings, mortgages, credit cards and paying off debt. Only you can see it. Nobody else, not even the shop.' },
       { ic: '⚙️', t: 'Settings', txt: 'Change your normal day and your reminders. Open this help again any time.', say: 'In Settings you can change your normal day and your reminders.' },
+      installed() ? null : { ic: '📲', t: 'Put it on your home screen', txt: 'Open Timebook with one tap, like an app — no link to find. <button class="lnk" data-a="install" style="font-weight:800">📲 Add it now</button>', say: 'Put Timebook on your home screen, so it opens with one tap like an app. Tap Add it now.' },
     ].filter(Boolean);
     return { basics, more };
   }
@@ -1859,7 +1861,7 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
     const iOS = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) return '';
     if (iOS && !standalone) return ''; // the home-screen card comes first on iPhone
-    let on = false, no = false; try { on = localStorage.getItem('mq_tb_push') === '1' && Notification.permission === 'granted'; no = localStorage.getItem('mq_tb_notif_no') === '1'; } catch (e) {}
+    let on = false, no = false; try { on = localStorage.getItem('mq_tb_push') === '1' && Notification.permission === 'granted'; no = localStorage.getItem('mq_tb_notif_no') === today(); } catch (e) {}
     if (on || no) return '';
     const blocked = Notification.permission === 'denied';
     return `<div class="card nfy"><div class="row" style="align-items:flex-start;gap:12px"><div style="font-size:30px;line-height:1;flex:0 0 auto">🔔</div><div style="flex:1"><b style="font-size:16px">Turn on reminders?</b><div class="mut" style="margin-top:2px">So you don’t forget your hours, and you know when you’re booked on the schedule.</div></div></div>
@@ -1873,8 +1875,65 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       <div class="mut" style="margin-top:12px;line-height:1.55">Changed your mind later? It’s in <b>⚙️ Settings → Reminders</b>.</div>
       <div class="grid2" style="margin-top:14px"><button class="btn" data-a="nfy-no2">Keep them off</button><button class="btn go" data-a="push-on">🔔 Turn on</button></div></div>`);
   }
+  // 🚪 Dec 31 (Jordan: "I don't want them to have any option but to add it to their phone home screen, and on desktop
+  // as an icon on the taskbar… it's the most important thing, they need to use it like an app… force it and automate
+  // it as much as possible, and stress to allow notifications"). Before Timebook opens in a browser tab, a set-up
+  // screen: 1) put it on the home screen / computer (the phone's own Install pop-up when it offers one, otherwise
+  // the steps for that phone), 2) then — opened from the home screen — turn on reminders. A browser can't install
+  // or allow notifications by itself, so this is as far as "forcing" goes: it asks every time until it's done.
+  // The only way past step 1 is "Having trouble?" → use it in the browser for today (tomorrow it asks again).
+  const isAppNow = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+  const skipToday = k => { try { return localStorage.getItem(k) === today(); } catch (e) { return false; } };
+  function renderGate() {
+    const ua = navigator.userAgent, iOS = /iphone|ipad|ipod/i.test(ua) || (navigator.maxTouchPoints > 1 && /macintosh/i.test(ua));
+    const pc = !iOS && !/android/i.test(ua), where = pc ? 'computer' : 'home screen';
+    const head = `<div class="top"><div class="shop">${D.shop.logo ? `<img src="${E(D.shop.logo)}" alt="">` : ''}${E(D.shop.name)}</div><h1>Hi ${E(String(D.person.name || '').split(' ')[0])} 👋</h1></div>`;
+    const stepDots = n => `<div style="display:flex;gap:6px;justify-content:center;margin:2px 0 14px">${[1, 2].map(i => `<span style="width:${i === n ? 26 : 8}px;height:8px;border-radius:99px;background:${i <= n ? '#0f2a52' : '#cbd5e1'}"></span>`).join('')}</div>`;
+    // ── step 1: on the home screen / computer ──
+    if (!isAppNow() && !skipToday('mq_tb_gate_skip')) {
+      let done = false; try { done = localStorage.getItem('mq_tb_inst') === '1'; } catch (e) {}
+      app.innerHTML = head + `<div class="card" style="text-align:center;padding:22px 18px">${stepDots(1)}
+        <img src="icons/timebook-180.png" alt="" style="width:76px;height:76px;border-radius:18px;box-shadow:0 6px 18px rgba(15,42,82,.25)">
+        ${done ? `<h2 style="margin:14px 0 6px">✓ Timebook is on your ${where}</h2><div style="font-size:16px;line-height:1.5">Now open it from there — tap the <b>Timebook</b> icon${pc ? ' on your taskbar, dock or desktop' : ' on your home screen'}.<br>That’s how you use it from now on.</div>
+          <button class="btn" data-a="install" style="width:100%;margin-top:16px">I can’t find it — show me again</button>`
+        : `<h2 style="margin:14px 0 6px">First, put Timebook on your ${where}</h2><div style="font-size:16px;line-height:1.5">Timebook works like an app. Add it once, then open it with one tap${pc ? ' from your taskbar' : ''} — every time. It takes 10 seconds.</div>
+          <button class="btn go" data-a="install" style="width:100%;margin-top:16px;font-size:18px;padding:16px">📲 ${instPrompt ? 'Add Timebook — one tap' : 'Show me how'}</button>`}
+        <button class="lnk" data-a="gate-help" style="display:block;margin:14px auto 0;font-size:13px">Having trouble?</button></div>`;
+      return true;
+    }
+    // ── step 2: reminders (only works once it's opened from the home screen on iPhone) ──
+    const can = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    let on = false; try { on = localStorage.getItem('mq_tb_push') === '1' && Notification.permission === 'granted'; } catch (e) {}
+    if (can && !on && (isAppNow() || !iOS) && !skipToday('mq_tb_notif_no')) {
+      const blocked = Notification.permission === 'denied';
+      app.innerHTML = head + `<div class="card" style="text-align:center;padding:22px 18px">${stepDots(2)}
+        <div style="font-size:58px;line-height:1">🔔</div>
+        <h2 style="margin:10px 0 6px">Turn on reminders</h2>
+        <div style="font-size:16px;line-height:1.5">This is what makes Timebook work. You’ll get:</div>
+        <div style="text-align:left;margin:12px auto 0;max-width:330px;font-size:15.5px;line-height:1.9">⏱ A reminder to put in your hours<br>📅 A heads-up when you’re booked on the schedule<br>🌴 Answers about your time off<br>🔔 Your own reminders</div>
+        ${blocked ? `<div class="warn" style="margin-top:14px;text-align:left">Notifications are blocked. Turn them on in your phone’s <b>Settings → Notifications</b>${iOS ? ' → <b>Timebook</b>' : ' → <b>Timebook</b> (or your browser)'}, then come back and tap below.</div><button class="btn go" data-a="push-on" style="width:100%;margin-top:12px;font-size:17px;padding:15px">I turned them on</button>`
+          : `<button class="btn go" data-a="push-on" style="width:100%;margin-top:16px;font-size:18px;padding:16px">🔔 Turn on reminders</button><div class="mut" style="font-size:13px;margin-top:6px">Your phone will ask — tap <b>Allow</b>.</div>`}
+        <button class="lnk" data-a="nfy-no" style="display:block;margin:14px auto 0;font-size:13px">Not now</button></div>`;
+      return true;
+    }
+    return false;
+  }
+  function gateHelp() {
+    const ua = navigator.userAgent, inApp = /FBAN|FBAV|Instagram|Line\/|GSA\/|; wv\)/i.test(ua), iOS = /iphone|ipad|ipod/i.test(ua), pc = !iOS && !/android/i.test(ua), ff = /Firefox/i.test(ua);
+    sheetOpen(`<div><div class="row" style="align-items:flex-start"><div style="flex:1"><h2>Can’t add it?</h2></div><button class="x" data-a="close" style="flex:0 0 36px">×</button></div>
+      <div style="margin-top:8px;line-height:1.6">${inApp ? 'This page opened inside another app. Tap <b>⋯</b> or <b>⋮</b> and choose <b>Open in browser</b> (Safari or Chrome), then add it from there.'
+        : pc && ff ? 'Firefox can’t put websites on your taskbar. Open this same link in <b>Chrome</b> or <b>Edge</b>, then add it from there.'
+        : iOS && !/Safari/i.test(ua) ? 'Open this same link in <b>Safari</b>, then tap Share → <b>Add to Home Screen</b>.'
+        : 'Try the steps again, slowly. Still stuck? Ask ' + E(SH()) + ' — or open this same link in Chrome' + (iOS ? ' or Safari' : '') + '.'}</div>
+      <button class="btn go" data-a="install" style="width:100%;margin-top:14px">📲 Show me the steps again</button>
+      <button class="lnk" data-a="gate-skip" style="display:block;margin:14px auto 0;font-size:13px">Use it in the browser just for today</button></div>`);
+  }
   function installHtml() {
-    if (installed() || later('mq_tb_inst_later')) return '';
+    if (installed()) return '';
+    // Dec 31 (Jordan: "my brother must have said no… and now can't find how to do it. As long as they haven't added it
+    // it always shows add to home screen… they need to be able to do it as easily as possible and never lose it"):
+    // after "Not now" the big card becomes this one line, and it stays until Timebook is on the home screen
+    if (later('mq_tb_inst_later')) return `<button class="btn" data-a="install" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;border:1.5px dashed #93c5fd;background:#eff6ff;color:#1e3a8a;font-weight:800"><img src="icons/timebook-180.png" alt="" style="width:24px;height:24px;border-radius:6px">📲 Put Timebook on your home screen</button>`;
     const pc = !/iphone|ipad|ipod|android/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /macintosh/i.test(navigator.userAgent));
     return `<div class="card"><div class="inst"><img src="icons/timebook-180.png" alt=""><div style="flex:1"><b>${pc ? 'Put Timebook on this computer' : 'Put Timebook on your home screen'}</b><div class="mut">${pc ? 'It opens in its own window, like an app — one click from your taskbar or dock.' : 'One tap to open — like an app. Reminders need it on iPhone.'}</div></div></div>
       <div class="grid2" style="margin-top:12px"><button class="btn" data-a="inst-later">Not now</button><button class="btn go" data-a="install">📲 Add it</button></div></div>`;
@@ -1891,8 +1950,17 @@ function mqTbOpenPdf(blob) { const u = URL.createObjectURL(blob); const w = wind
       ['Scroll down and tap <b>Add to Home Screen</b>', ADD_SVG],
       ['Tap <b>Add</b> in the top corner', ''],
       ['Open <b>Timebook</b> from your home screen from now on', '<img src="icons/timebook-180.png" alt="" style="width:30px;height:30px;border-radius:8px">']];
+    else if (android && /SamsungBrowser/i.test(ua)) steps = [ // 📱 Samsung Internet (the blue-planet browser on Samsung phones)
+      ['See a <b>⬇</b> (download) icon in the address bar? Tap it, then <b>Install</b> — done. If not:', ''],
+      ['Tap the <b>☰</b> menu — <b>bottom right</b> of the screen', ''],
+      ['Tap <b>+ Add page to</b>', ADD_SVG],
+      ['Tap <b>Home screen</b>, then <b>Add</b>', ''],
+      ['Open <b>Timebook</b> from your home screen from now on', '<img src="icons/timebook-180.png" alt="" style="width:30px;height:30px;border-radius:8px">']];
+    else if (android && /Firefox/i.test(ua)) steps = [
+      ['Tap the <b>⋮</b> menu', ''], ['Tap <b>Add to Home screen</b> (or <b>Install</b>)', ADD_SVG], ['Tap <b>Add</b>', ''],
+      ['Open <b>Timebook</b> from your home screen from now on', '<img src="icons/timebook-180.png" alt="" style="width:30px;height:30px;border-radius:8px">']];
     else if (android) steps = [
-      ['Tap the <b>⋮</b> menu at the top right of Chrome', ''],
+      ['Tap the <b>⋮</b> menu' + (/EdgA/i.test(ua) ? ' (<b>⋯</b> at the bottom in Edge)' : ' at the top right of Chrome'), ''],
       ['Tap <b>Add to Home screen</b> (or <b>Install app</b>)', ADD_SVG],
       ['Tap <b>Add</b> / <b>Install</b>', ''],
       ['Open <b>Timebook</b> from your home screen from now on', '<img src="icons/timebook-180.png" alt="" style="width:30px;height:30px;border-radius:8px">']];
@@ -2304,6 +2372,8 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
     if (a === 'ts-day') { const s2 = t.dataset.d; if (locked(s2)) { toast('🔒 That pay period is finished — ' + SH() + ' can change it'); return; } if (s2 > today()) return futurePick(s2); return openDay(s2); }
     if (a === 'ts-send') return openSend();
     if (a === 'install') return install();
+    if (a === 'gate-help') return gateHelp();
+    if (a === 'gate-skip') { try { localStorage.setItem('mq_tb_gate_skip', today()); } catch (x) {} closeSheet(); toast('OK — just for today. Tomorrow it’ll ask again.'); render(); return; }
     if (a === 'inst-later') { try { localStorage.setItem('mq_tb_inst_later', String(Date.now() + 7 * 864e5)); } catch (x) {} render(); return; }
     if (a === 'help-x') { try { localStorage.setItem('mq_tb_help', '1'); } catch (x) {} closeSheet(); return; }
     if (a === 'help-show') { firstTime(true); return; }
@@ -2421,7 +2491,7 @@ ${ed.mode === 'hrs' ? `<label class="f">Hours worked</label><div class="row"><in
       if (await saveNotes('✓ Saved')) { closeSheet(); nt2 = null; render(); } return; }
     if (a === 'nt-del') { if (!confirm('Delete this list?')) return; NOTES = NOTES.filter(x => x.id !== nt2.id); if (await saveNotes('Deleted')) { closeSheet(); nt2 = null; render(); } return; }
     if (a === 'nfy-no') return nfyNo();
-    if (a === 'nfy-no2') { try { localStorage.setItem('mq_tb_notif_no', '1'); } catch (e) {} closeSheet(); toast('OK — turn them on any time in ⚙️ Settings → Reminders'); render(); return; }
+    if (a === 'nfy-no2') { try { localStorage.setItem('mq_tb_notif_no', today()); } catch (e) {} closeSheet(); toast('OK — we’ll ask again next time. Or turn them on in ⚙️ Settings → Reminders'); render(); return; }
     if (a === 'job-open') { const n = (t.dataset.v || (document.getElementById('job-n') || {}).value || '').trim(); if (!n) { toast('Say what job it is'); return; } return openJobPick({ id: t.dataset.id || '', n }); }
     if (a === 'job-back') return openJobPick();
     if (a === 'job-go') { if (!jp) return openJobPick(); const n = jp.n, desc = (t.dataset.t != null ? t.dataset.t : ((document.getElementById('job-d') || {}).value || '')).trim();
