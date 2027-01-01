@@ -331,4 +331,30 @@ Every picture: ⬇️ Download (saves the file and says ✓ Downloaded; on a pho
   { t: 'Support MidasQuote — the "Partnered with MidasQuote" badge', p: 'partner', k: 'support midasquote badge partnered with partner logo footer website link backlink help midasquote grow', x: `• Marketing → 💛 Support MidasQuote. Totally optional — it doesn't change your quote tool.
 • Pick the dark badge (for light websites) or the light one (for dark websites), tap Copy code, and paste it in your website's footer (Webflow, Wix, Squarespace, WordPress: add an HTML / Embed block).
 • Website builder won't take code? Tap Download the picture, add it as an image and link it to https://midasquote.com.` },
+  { t: 'What customers go through in the Cabinets quote (step by step)', p: 'pricing', k: 'cabinet quote steps customer flow what does the customer see walk through widget cabinet steps order cabinet selections measurements drawers tall crown details', x: `The built-in Cabinets quote on the widget, in order:
+1. Project type (Kitchen, Bathroom, Laundry room, Garage, Commercial, Other, plus Refacing / Repainting / Restaining if on). Each has a cover photo, a short description, and its own % price adjustments.
+2. How to measure: the project type's guide (text + pictures).
+3. Supply only or Supply + install? (and "Remove existing cabinets?" when removal is priced).
+4. Cabinet selections: Box material, Door style, Door hinges — or "Different styles for uppers and lowers" to pick them separately. Each choice shows its photo and any badge.
+5. Cabinet measurements: Base cabinets (lin ft), Upper cabinets (lin ft) with a calculator, Height (uppers): Standard or Extended; "🏝️ + Add island" (if on for that project type): Island cabinets (lin ft), double-row, dishwasher, Island panels.
+6. Drawers: Drawer amount (None / Some / Mostly), Drawer type, "About how many drawers?".
+7. Tall cabinets (pantry, oven tower…): a tile per type with quantity and width.
+8. Crown moulding / valance (if the shop has them; some only show for certain doors).
+9. Details & Selections: the shop's own Cabinets custom steps and specialty items.
+10. Contact info, then the estimate (a range by default) with every line, and "➕ Add another quote".
+Everything in steps 4–8 comes from Pricing (the built-in cabinet price list); step 9 is custom steps. The widget can't drop the built-in questions, but sections with nothing set up (no tall cabinets, no trim) don't show.` },
+  { t: 'What customers go through in the Countertops quote (step by step)', p: 'pricing', k: 'countertop quote steps customer flow what does the customer see walk through widget countertop surface shape edge backsplash cutout removal', x: `The built-in Countertops quote, in order:
+1. Project type (Kitchen counters, Bathroom counters, Laundry, Garage, Commercial, Other).
+2. How to measure.
+3. Supply only or Supply + install?
+4. Countertops — one card per surface: Countertop material, Shape (Straight / L / U), Section length(s) in inches (each to its outside corner), Depth (default 25.5"), Edge, Add-ons (waterfall etc.), Backsplash (height; footage is worked out automatically, minus side splashes / areas with none), Sink cutout and other cutouts, Removal of existing countertop?, and its own Install choice. "Add another surface" copies the first one's picks.
+5. The shop's Countertops custom steps (quote "ct"), e.g. plumbing disconnect, delivery, sealing — priced flat, per item, per countertop sq ft / lin ft, or from a measurement.
+6. Details & Selections (specialty items), contact info, estimate.
+In Cabinets + Countertops the countertop part can use the cabinet measurements instead of surfaces (base run + dishwasher + island top).` },
+  { t: 'Setting up a cabinet or countertop shop — the quickest path', p: 'pricing', k: 'set up cabinet shop countertop shop first steps where do i start cabinet pricing setup countertop pricing setup sample prices replace', x: `1. Business info → "What does your business do?": tick Cabinetry and/or Countertops. You get the ready-made quotes, project types with photos, and SAMPLE prices (yellow note on Pricing).
+2. Cabinets — replace the sample prices with yours. Easiest: ask Midas "set up my cabinet prices". Midas gives you small sample jobs (e.g. 4 ft of uppers in your basic box material), you price them the way you normally do, and he turns the totals into per-foot rates: ⭐ baseline box material, door and hinge first, then other materials/doors/hinges as upcharges, drawers, install rates, tall cabinets, crown/valance, island panels.
+3. Countertops — tell Midas each material you sell with its supply + install price per sq ft (or lin ft) and any minimums, then edges, sinks/cutouts, backsplash and removal.
+4. Project types: switch off any you don't do (e.g. Commercial), tick "+ Add island" where you build islands, and set % adjustments (e.g. bathroom vanities −5%).
+5. Extras you always charge (crown, lighting, hardware, delivery, plumbing): custom steps on Pricing — Midas can add them.
+6. Try it on your widget like a customer and compare the price to what you'd charge.` },
 ];
