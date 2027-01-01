@@ -323,4 +323,9 @@ Every picture: ⬇️ Download (saves the file and says ✓ Downloaded; on a pho
 • Not sure what to charge? Tell Midas about 2–5 past jobs (what it was, the size, what you charged — or send a screenshot of old quotes). He works out the price per sq ft / lin ft / item, spots a minimum or setup charge, helps you pick the best way to price, tests it on a sample job, then sets it up for you.
 • Send Midas a screenshot or photo of a real quote with its breakdown and he sets up your steps to match.
 • MidasQuote Pro only: Midas can build a whole quote just for Pro (kept off your website), Pro-only project types, or make single steps or options Pro only.` },
+  { t: 'Running out of AI pictures — the AI Visualizer pauses by itself', p: 'aivis', k: 'out of ai pictures run out no pictures left visualizer paused turned off stopped not showing customers button gone email notification alert picture count total how many pictures top bar', x: `• Your AI pictures count is always in the top bar of the dashboard (🎨 33 AI pictures). It turns amber at 3 or fewer and red at 0. Tap it to go to the AI Visualizer page, where you can add more.
+• If you run out while the AI Visualizer is on, it pauses by itself: customers on your website don't see the "See it in your home" button for now. Customers who already started can finish (up to 5 pictures are owed and come off your next pack).
+• Nothing to switch back on: the moment you add pictures, it turns back on by itself. On a paid plan your monthly pictures also come back on the 1st.
+• When it happens, MidasQuote tells you once: a phone notification (if notifications are on in MidasQuote Pro) and an email to your lead email. You'll also see a heads-up at the top of the dashboard and on Pro Home.
+• Never want it to happen? Turn on 🔁 Auto top-up on the AI Visualizer page.` },
 ];
