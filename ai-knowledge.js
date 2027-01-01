@@ -19,7 +19,7 @@ window.MQ_AI_KB = [
 - Marketing: Design Studio [marketing], Showroom [showroom], Google listing [google].
 - Account & help: My account [billing], Help guide [helpguide], Support [support].
 - Admin shops only: Templates (Admin) [templates].
-Top bar: Help, Preview widget ↗ (opens your live widget), Log out. Every page has "Need help?" top right, and "Watch video / Hide video" when that page has a training video. A bar at the bottom says "All changes saved" or "You have unsaved changes" with a Save changes button (pages that autosave don't need it). Leaving a page with unsaved changes asks: Save changes & continue / Leave without saving / Stay.
+Top bar: Help, Preview widget ↗ (opens your live widget), Log out. Every page has "Need help?" top right, and "Watch video / Hide video" when that page has a training video. Business info, Project types and My Products save by themselves a moment after you stop typing — the bar at the bottom says "Saving…" then "✓ All changes saved" (no Save button). If you clear a project type's name it waits until it has a name again. Switching pages finishes the save first.
 The ✦ Ask Midas button (bottom right — Midas is the AI assistant) opens this assistant.` },
 
 { t: 'Recommended setup order for a new shop', p: 'gettingstarted', k: 'start new shop first steps onboarding order',
@@ -179,7 +179,7 @@ Every picture: ⬇️ Download (saves the file and says ✓ Downloaded; on a pho
 { t: 'Fix: a step or option shows for the wrong project type', p: 'pricing', k: 'wrong project type step showing hidden visible rooms',
   x: `Each step has "Show this step for these project types" (step box) and each option has its own project types (option window / My Products 🗂️). Use Pricing's Show only… filter with that project type to see exactly what shows. Measurements only appear when a step for that project type uses them.` },
 { t: 'Fix: a photo isn\'t showing', p: 'products', k: 'photo missing image not showing broken',
-  x: `Check: it's saved in My Products (Save changes), the item isn't hidden, and you're on a paid plan or still in your trial (after the trial, free accounts' own photos are hidden on the widget). Card pictures only show in the Focused layout. If the picture link is broken, the card falls back to its icon — re-upload it.` },
+  x: `Check: it's saved in My Products (it saves by itself — wait for "✓ All changes saved"), the item isn't hidden, and you're on a paid plan or still in your trial (after the trial, free accounts' own photos are hidden on the widget). Card pictures only show in the Focused layout. If the picture link is broken, the card falls back to its icon — re-upload it.` },
 { t: 'Fix: quote card shows the icon instead of my photo', p: 'rooms', k: 'icon instead of photo card picture cover',
   x: `Project types → Card picture: make sure "Photo from my first project type" or "A picture I choose" is selected (not "Just the icon"). "Photo from my first project type" needs the first project type to have a cover photo. Then wait a minute and hard refresh the widget.` },
 { t: 'Fix: wrong number format (1.124 instead of 1,124)', p: 'pricing', k: 'comma decimal format number',
@@ -305,4 +305,13 @@ Every picture: ⬇️ Download (saves the file and says ✓ Downloaded; on a pho
 • Pricing: the training video is behind a small "▶ Watch how" button so your prices show first, right under the Show only… filter. Shops without cabinets or countertops see their own quotes' steps and prices first. Training videos show a sharp picture and only load the player when you tap Play.
 • Say the job and Ask Midas examples now use your own quote names (no kitchen-cabinet examples for other trades).
 • Customers' first visit to your widget: a welcome box — "Welcome to [your shop name]. Your price in about 3 minutes. No sign-up, no phone call." — then short tips: ➕ Add another quote for more than one job, ✨ See it in your home (only if your AI Visualizer is on), the size calculator, and 📅 Book a time (only if Online booking is on). It shows once per browser.` },
+  { t: 'Dec 31 updates: QR code, specialty items guide, tax, AI pictures on the trial', p: 'embed', k: 'qr code direct link download qr truck sign business card specialty items how they work details selections example items switched off active tax 0 gst proposal template free pictures trial ai visualizer overview prize', x: `• Embed code → 📱 Direct link is open to start and has a 📷 QR code for your quote tool with ⬇️ Download QR code — put it on your truck, yard signs, business cards or flyers. Leads from it say "QR code".
+• The first time you open Specialty items, a short guide with pictures shows how they work: they're their own step near the end of the quote (Details & Selections), sorted into categories, and each quote type comes with example items that are switched off — change them and tick Active to use them.
+• New shops' proposal templates (Simple, Standard, Large Project) are made for you as soon as you pick what you quote — so Create proposal in MidasQuote Pro works right away. Tax starts at 0%: open each template on the Proposals tab and set yours (e.g. 5% GST).
+• On the free trial, the AI Visualizer shows "🎁 N free pictures to try" — more come with a plan.
+• Overview: the setup steps come first, the Launch Challenge prize right under them. The bottom-left guide says exactly what's left, e.g. "1 of 7 done · Still to do: add your logo". The raw embed code is only on the Embed code page now.
+• Business info → Branding: your logo comes first, then colours (tap the colour square to pick one).
+• My Products: "Your library" is no longer at the top — your past photos are under 📷 Choose from library → ⭐ Your photos.
+• On your widget, measurement steps are named after what they ask (e.g. "Wall area", "Ceiling area") and the guide step is "How to measure". The estimate heading lists what the customer picked, "See what's included" shows each picture once, and the disclaimer + travel note are one grey box.
+• MidasQuote Pro: ↻ Refresh on a quote in progress asks with a small card — Start new / Keep this one. Schedule's settings tab says ⚙️ Settings.` },
 ];
