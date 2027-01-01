@@ -7174,6 +7174,12 @@ window.mqphGoToWizard = function() {
       if (typeof window.mqTvRefreshAll === 'function') window.mqTvRefreshAll();
       const hw = page.querySelector('.mq-pricing-hardware-note');
       if (hw && hw.previousElementSibling !== top) top.after(hw);
+      // Dec 31 (audit: a painter scrolled ~2 screens before seeing a price): shops without cabinets or countertops
+      // get their own quotes' steps and prices first — right under the filter — with Travel zones etc. after.
+      try {
+        const b = window.mqBizOf ? window.mqBizOf((window._mqShopRecord || {}).fields || {}) : null;
+        if (b && b.set && !b.cab && !b.ct && custom.parentNode === host && host.firstElementChild !== custom) host.insertBefore(custom, host.firstElementChild);
+      } catch (e) {}
     }
     if (!bar) {
       bar = document.createElement('div'); bar.id = 'mqcc-fbar';
