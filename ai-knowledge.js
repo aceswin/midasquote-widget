@@ -328,4 +328,7 @@ Every picture: ⬇️ Download (saves the file and says ✓ Downloaded; on a pho
 • Nothing to switch back on: the moment you add pictures, it turns back on by itself. On a paid plan your monthly pictures also come back on the 1st.
 • When it happens, MidasQuote tells you once: a phone notification (if notifications are on in MidasQuote Pro) and an email to your lead email. You'll also see a heads-up at the top of the dashboard and on Pro Home.
 • Never want it to happen? Turn on 🔁 Auto top-up on the AI Visualizer page.` },
+  { t: 'Support MidasQuote — the "Partnered with MidasQuote" badge', p: 'partner', k: 'support midasquote badge partnered with partner logo footer website link backlink help midasquote grow', x: `• Marketing → 💛 Support MidasQuote. Totally optional — it doesn't change your quote tool.
+• Pick the dark badge (for light websites) or the light one (for dark websites), tap Copy code, and paste it in your website's footer (Webflow, Wix, Squarespace, WordPress: add an HTML / Embed block).
+• Website builder won't take code? Tap Download the picture, add it as an image and link it to https://midasquote.com.` },
 ];
