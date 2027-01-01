@@ -318,6 +318,7 @@ Every picture: ⬇️ Download (saves the file and says ✓ Downloaded; on a pho
 • He picks up where you left off every time you log in, and skips anything you've already done.
 • Under each of his messages: buttons for that topic, "Not now" (closes him until next time) and "Stop setup" (he stays in the corner until you ask). Answer his questions in the box; under his replies a small "Skip to next: …" link (or typing "next") moves on to the next part.
 • Want his setup help back? Open Ask Midas → 💡 Ideas → "🤝 Help me set up".
+• Your chat with Midas is saved with your shop, so it's the same on any browser, computer or phone you log in on (it's private — customers never see it). "New chat" clears it everywhere.
 • His opening lines and buttons don't use any AI help; your chats with him use AI help like any other Midas chat.
 • Not sure what to charge? Tell Midas about 2–5 past jobs (what it was, the size, what you charged — or send a screenshot of old quotes). He works out the price per sq ft / lin ft / item, spots a minimum or setup charge, helps you pick the best way to price, tests it on a sample job, then sets it up for you.
 • Send Midas a screenshot or photo of a real quote with its breakdown and he sets up your steps to match.
